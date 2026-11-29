@@ -1,0 +1,1099 @@
+<style>
+/* ===================== Page-specific styles (8.B.7) ===================== */
+/* integrand = purple, u world = blue, parts: ∫u dv = green, ∫v du = orange, rectangle = ink,
+   partial-fraction pieces: A = orange, B = teal, numerical rules: left = pink, midpoint = blue, trapezoid = orange, Simpson = green */
+:root{ --cv:#7F77DD; --uw:#2F6FDB; --pa:#1D9E75; --pb:#E08A2E; --pA:#E0702E; --pB:#0F8A7A; --rl:#C0507E; --rm:#2F6FDB; --rt:#D98A1E; --rs:#1D9E75; }
+@media (prefers-color-scheme:dark){ :root{ --cv:#AFA9EC; --uw:#6EA2F5; --pa:#5DCAA5; --pb:#F2B266; --pA:#F29A62; --pB:#5DCAB5; --rl:#F08CB4; --rm:#6EA2F5; --rt:#F2B84D; --rs:#5DCAA5; } }
+.kv{color:var(--cv);font-weight:700}.ku{color:var(--uw);font-weight:700}.ka{color:var(--pa);font-weight:700}.kb{color:var(--pb);font-weight:700}.kA{color:var(--pA);font-weight:700}.kB{color:var(--pB);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab,svg text.labS{fill:var(--ink)}
+.split3{display:grid;grid-template-columns:1.85fr 1fr;gap:14px;margin-top:10px;align-items:start}
+.split3 svg,.full svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.full{margin-top:12px}
+.full svg.link{border:none;background:none;border-radius:0;margin:-2px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0}
+.chips .lbl{font:600 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.chips button.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+table.ft{border-collapse:collapse;font:14px var(--sans);margin-top:10px}
+table.ft th,table.ft td{border:1px solid var(--line);padding:4px 10px;text-align:left}
+table.ft th{font:600 12.5px var(--sans);background:var(--paper)}
+table.ft td.m{font-family:var(--mono)}
+table.ft i.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+table.rules td.m{font-family:var(--mono)}
+pre.code{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:10px 0 16px}
+.traps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block}
+.qtext{font:17px/1.55 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Basics</span>
+  <span class="pid">8.B.7</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Integration Techniques</h1>
+  <p class="dek">The fundamental theorem turns every area into “find an antiderivative and subtract”. Finding one is the hard part. Each technique here runs a derivative rule backwards, and when no formula exists, a computer adds up clever shapes instead.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier on">Basics <small>you are here</small></span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Undo the chain rule with <b>u-substitution</b>, and change the limits along with the variable.</li>
+      <li>Undo the product rule with <b>integration by parts</b>, choose u with <b>LIATE</b>, and speed up repeats with the <b>tabular method</b>.</li>
+      <li>Split a fraction into simple pieces with <b>partial fractions</b>, using the <b>cover-up method</b>.</li>
+      <li>Estimate integrals that have no formula with the <b>trapezoid rule</b> and <b>Simpson’s rule</b>, and see how fast their errors shrink.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Running the rules backwards</h2>
+  <p>In 8.B.6 the table of antiderivatives handled powers, eˣ, sin and cos. But the derivative rules of 8.B.4 build new functions out of old ones: the <b>chain rule</b> handles a function inside a function, the <b>product rule</b> handles two functions multiplied. Undoing those needs a method of its own:</p>
+  <table class="rules">
+    <tr><th>the integral looks like…</th><th>example</th><th>technique</th><th>undoes</th></tr>
+    <tr><td>an inside function, with its derivative sitting outside</td><td class="m">∫ 2x cos(x²) dx</td><td><b>u-substitution</b></td><td>the chain rule</td></tr>
+    <tr><td>a product where one factor gets simpler when differentiated</td><td class="m">∫ x eˣ dx</td><td><b>integration by parts</b></td><td>the product rule</td></tr>
+    <tr><td>a fraction of polynomials whose bottom factors</td><td class="m">∫ 1/(x(x + 1)) dx</td><td><b>partial fractions</b></td><td>adding fractions</td></tr>
+    <tr><td>no formula answer at all</td><td class="m">∫ e^(−x²/2) dx</td><td><b>numerical integration</b></td><td>(a computer adds up shapes)</td></tr>
+  </table>
+  <p>Differentiating is mechanical: any formula you can write, you can differentiate. Integrating is a search, and sometimes the search fails, because the answer isn’t a formula you can write with the usual functions. That’s not a gap in your knowledge; it’s a theorem.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Substitution: undo the chain rule</h2>
+  <p>The chain rule says (sin(x²))′ = cos(x²) · 2x. Read backwards: ∫ 2x cos(x²) dx = sin(x²) + C. To spot this in general, name the inside function <i>u</i> = <i>x</i>² and its <b>differential</b> <i>du</i> = 2<i>x dx</i>. The integral becomes</p>
+  <div class="math">\[ \int \cos(\underbrace{x^2}_{u})\,\underbrace{2x\,dx}_{du} = \int \cos u\,du = \sin u + C = \sin(x^2) + C. \]</div>
+  <p>That’s <b>u-substitution</b> (a <b>change of variables</b>). The derivative of the inside must be present, up to a constant factor: ∫ <i>x</i> cos(<i>x</i>²) <i>dx</i> has only <i>x dx</i> = ½ <i>du</i>, so it equals ½ sin(<i>x</i>²) + C. If the inside’s derivative is missing altogether (∫ cos(<i>x</i>²) <i>dx</i>), substitution can’t help.</p>
+  <p>What does it mean as area? The substitution <i>u</i> = <i>g</i>(<i>x</i>) moves every strip of the x-axis to a new place on the u-axis. Where <i>g</i>′ is big, a strip gets stretched wide, and the factor <i>g</i>′ in the integrand is exactly what makes it the right amount shorter: width × <i>g</i>′, height ÷ <i>g</i>′, area unchanged. For a definite integral, <b>change the limits</b> too: the strip at <i>x</i> = <i>a</i> lands at <i>u</i> = <i>g</i>(<i>a</i>).</p>
+</section>
+<section class="wide">
+  <div class="card" id="sb">
+    <div class="card-h"><span class="tag">Explore</span><h3>Substitution as a stretch</h3>
+      <span class="sub">Top: the integrand in the <b>x world</b>, cut into 8 coloured strips. Bottom: the same strips after <i>u</i> = <i>g</i>(<i>x</i>) moves them into the <b class="ku">u world</b>. The lines between show where each strip boundary goes. Play to watch the top picture stretch into the bottom one: every strip keeps its area.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="inputs">
+      <label class="field"><span>from <i>a</i></span><input id="sA" type="text" autocomplete="off" style="width:90px"></label>
+      <label class="field"><span>to <i>b</i></span><input id="sB" type="text" autocomplete="off" style="width:90px"></label>
+      <div class="row" style="margin:0 0 6px"><button class="primary" id="sPlay">Play: stretch into u</button><button id="sReset">Reset</button></div>
+    </div>
+    <div class="err" id="sErr"></div>
+    <div class="full"><svg id="sX" viewBox="0 0 960 230" role="img" aria-label="x world"></svg></div>
+    <div class="full"><svg id="sL" class="link" viewBox="0 0 960 46" aria-hidden="true"></svg></div>
+    <div class="full" style="margin-top:0"><svg id="sU" viewBox="0 0 960 230" role="img" aria-label="u world"></svg></div>
+    <div class="readout" id="sOut"></div>
+    <div id="sTab"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cv)"></i><span>integrand f(g(x))·g′(x), x world</span></span>
+      <span><i class="sw" style="background:var(--uw)"></i><span>f(u), u world</span></span>
+      <span><i class="sw" style="background:linear-gradient(90deg,hsl(200 65% 55%),hsl(290 65% 55%),hsl(20 65% 55%),hsl(110 65% 55%))"></i><span>strip k in both worlds (same area)</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>Three more substitutions, from three worlds:</p>
+  <ul>
+    <li><b>Cooling.</b> A cup of tea cools at 6e^(−0.1t) °C per minute. Over the first 10 minutes it drops ∫₀¹⁰ 6e^(−0.1t) dt. With <i>u</i> = −0.1<i>t</i>, <i>du</i> = −0.1 <i>dt</i>, so <i>dt</i> = −10 <i>du</i>, and the limits 0 and 10 become 0 and −1: −60 ∫₀^(−1) eᵘ du = 60(1 − e^(−1)) ≈ 37.9 °C. A linear substitution like this one stretches every strip by the same factor.</li>
+    <li><b>Physics: work.</b> A rubber cord pulls back with force <i>F</i>(<i>x</i>) = <i>x</i>/√(1 + <i>x</i>²) newtons when stretched <i>x</i> metres (it levels off at 1 N). The work to stretch it 2 m is ∫₀² <i>F dx</i>. With <i>u</i> = 1 + <i>x</i>², <i>x dx</i> = ½ <i>du</i> and the limits become 1 and 5: ∫₁⁵ ½ u^(−1/2) du = √5 − 1 ≈ 1.24 J.</li>
+    <li><b>Probability.</b> The bell curve e^(−x²/2) has no formula antiderivative (section 5), but <i>x</i> e^(−x²/2) does: with <i>u</i> = <i>x</i>²/2, <i>du</i> = <i>x dx</i>, so ∫ <i>x</i> e^(−x²/2) dx = −e^(−x²/2) + C. The extra <i>x</i> is what makes it possible.</li>
+  </ul>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Integration by parts: undo the product rule</h2>
+  <p>The product rule says (<i>uv</i>)′ = <i>u</i>′<i>v</i> + <i>uv</i>′. Integrate both sides and rearrange:</p>
+  <div class="math">\[ \int u\,dv = uv - \int v\,du. \]</div>
+  <p>That’s <b>integration by parts</b>. It doesn’t finish the job; it <em>trades</em> one integral for another. The trade is worth it when the new integral ∫ <i>v du</i> is easier. For ∫ <i>x</i> eˣ <i>dx</i>, pick <i>u</i> = <i>x</i> (its derivative is just 1) and <i>dv</i> = eˣ <i>dx</i> (easy to integrate: <i>v</i> = eˣ). Then ∫ <i>x</i> eˣ <i>dx</i> = <i>x</i> eˣ − ∫ eˣ <i>dx</i> = (<i>x</i> − 1)eˣ + C. The other choice, <i>u</i> = eˣ and <i>dv</i> = <i>x dx</i>, leads to ∫ (<i>x</i>²/2) eˣ <i>dx</i>: worse than where you started.</p>
+  <p>The picture: plot the points (<i>v</i>, <i>u</i>) as <i>x</i> moves. ∫ <i>u dv</i> is the area between that curve and the <i>v</i>-axis; ∫ <i>v du</i> is the area between the curve and the <i>u</i>-axis. Together they fill a rectangle of area <i>u</i> · <i>v</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pt">
+    <div class="card-h"><span class="tag">Explore</span><h3>Parts as a rectangle</h3>
+      <span class="sub">The curve traces the points (<i>v</i>, <i>u</i>) as <i>x</i> runs from <i>a</i> to <i>b</i>. <b class="ka">Green</b>: ∫ <i>u dv</i>, the integral you want. <b class="kb">Orange</b>: ∫ <i>v du</i>, the one parts trades it for. Together they fill the <i>uv</i> rectangle. Drag along the curve, type <i>b</i>, or play.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="inputs">
+      <label class="field"><span>up to <i>b</i></span><input id="pB" type="text" autocomplete="off" style="width:90px"></label>
+      <div class="row" style="margin:0 0 6px"><button class="primary" id="pPlay">Play: sweep b</button><button id="pReset">Reset</button></div>
+    </div>
+    <div class="err" id="pErr"></div>
+    <div class="full"><svg id="pG" viewBox="0 0 960 400" role="img" aria-label="The uv rectangle split by the curve"></svg></div>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cv)"></i><span>the curve (v(x), u(x))</span></span>
+      <span><i class="sw" style="background:var(--pa)"></i><span>∫ u dv (wanted)</span></span>
+      <span><i class="sw" style="background:var(--pb)"></i><span>∫ v du (the trade)</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>rectangle u·v at x = b</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p><b>Choosing u: LIATE.</b> Make <i>u</i> the factor that comes first in this list, since earlier types get simpler when differentiated and later types are easy to integrate: <b>L</b>ogarithms, <b>I</b>nverse trig, <b>A</b>lgebraic (powers of x), <b>T</b>rig, <b>E</b>xponentials. In ∫ <i>x</i>³ ln <i>x</i> <i>dx</i>, ln comes first, so <i>u</i> = ln <i>x</i>. It’s a rule of thumb, not a law, but it rarely steers you wrong. Even ∫ ln <i>x dx</i> works, with <i>dv</i> = <i>dx</i>: ∫ ln <i>x dx</i> = <i>x</i> ln <i>x</i> − ∫ <i>x</i> · (1/<i>x</i>) <i>dx</i> = <i>x</i> ln <i>x</i> − <i>x</i> + C.</p>
+  <p><b>Repeats: the tabular method.</b> ∫ <i>x</i>² eˣ <i>dx</i> needs parts twice (the <i>x</i>² drops to 2<i>x</i>, then to 2). The bookkeeping fits a table: differentiate <i>u</i> down to 0, integrate <i>dv</i> alongside, multiply along the diagonals with alternating signs + − + …</p>
+  <table class="rules">
+    <tr><th>sign</th><th>differentiate u</th><th>integrate dv</th></tr>
+    <tr><td class="m">+</td><td class="m">x²</td><td class="m">eˣ</td></tr>
+    <tr><td class="m">−</td><td class="m">2x</td><td class="m">eˣ</td></tr>
+    <tr><td class="m">+</td><td class="m">2</td><td class="m">eˣ</td></tr>
+    <tr><td class="m"></td><td class="m">0 (stop)</td><td class="m">eˣ</td></tr>
+  </table>
+  <p>Diagonals: +<i>x</i>²eˣ − 2<i>x</i>eˣ + 2eˣ, so ∫ <i>x</i>² eˣ <i>dx</i> = (<i>x</i>² − 2<i>x</i> + 2)eˣ + C. Differentiate to check: the terms cancel down to <i>x</i>²eˣ.</p>
+  <p><b>Where parts shows up.</b> After a dose, a drug’s level in the blood often rises and then fades like <i>t</i> e^(−t). Doctors measure total exposure as the area under that curve, ∫₀⁴ <i>t</i> e^(−t) dt = 1 − 5e^(−4) ≈ 0.908, by parts. In physics, the <b>centre of mass</b> of a 2 m rod whose density thins out as e^(−x) kg/m is (∫ <i>x</i> e^(−x) dx) ÷ (∫ e^(−x) dx) over [0, 2] = (1 − 3e^(−2)) ÷ (1 − e^(−2)) ≈ 0.687 m from the heavy end. The top needs parts; the bottom doesn’t.</p>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Partial fractions: split, then integrate</h2>
+  <p>Adding fractions is easy: 1/<i>x</i> − 1/(<i>x</i> + 1) = 1/(<i>x</i>(<i>x</i> + 1)). <b>Partial fractions</b> runs it backwards: split a <b>rational function</b> (a polynomial over a polynomial) into simple pieces, each of which integrates to a logarithm:</p>
+  <div class="math">\[ \int \frac{dx}{x(x+1)} = \int \Big(\frac{1}{x} - \frac{1}{x+1}\Big)dx = \ln|x| - \ln|x+1| + C. \]</div>
+  <p>For two different linear factors, write (<i>px</i> + <i>q</i>)/((<i>x</i> − <i>r</i>₁)(<i>x</i> − <i>r</i>₂)) = <i>A</i>/(<i>x</i> − <i>r</i>₁) + <i>B</i>/(<i>x</i> − <i>r</i>₂). The <b>cover-up method</b> finds <i>A</i> in one step: cover the factor (<i>x</i> − <i>r</i>₁) with your thumb and put <i>x</i> = <i>r</i>₁ into what’s left. Why it works: near <i>x</i> = <i>r</i>₁, the <i>A</i> piece is the only one that blows up, so the whole function and the <i>A</i> piece must blow up the same way.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Partial fractions splitter</h3>
+      <span class="sub">The whole function in <b class="kv">purple</b>, the two pieces dashed in <b class="kA">orange</b> and <b class="kB">teal</b>. At the probe <i>x</i> the bars stack piece <i>A</i> and piece <i>B</i>: they always land exactly on the purple curve. Type the numerator and the two roots, drag the probe, or play.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="inputs">
+      <label class="field"><span><i>p</i> (top: px + q)</span><input id="fP" type="text" autocomplete="off" style="width:70px"></label>
+      <label class="field"><span><i>q</i></span><input id="fQ" type="text" autocomplete="off" style="width:70px"></label>
+      <label class="field"><span>root <i>r</i>₁</span><input id="fR1" type="text" autocomplete="off" style="width:70px;border-color:var(--pA)"></label>
+      <label class="field"><span>root <i>r</i>₂</span><input id="fR2" type="text" autocomplete="off" style="width:70px;border-color:var(--pB)"></label>
+      <label class="field"><span>probe <i>x</i></span><input id="fX" type="text" autocomplete="off" style="width:70px"></label>
+      <div class="row" style="margin:0 0 6px"><button class="primary" id="fPlay">Play: sweep the probe</button><button id="fReset">Reset</button></div>
+    </div>
+    <div class="err" id="fErr"></div>
+    <div class="full"><svg id="fG" viewBox="0 0 960 360" role="img" aria-label="A rational function and its two pieces"></svg></div>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cv)"></i><span>the whole fraction</span></span>
+      <span><i class="sw" style="background:var(--pA)"></i><span>piece A/(x − r₁)</span></span>
+      <span><i class="sw" style="background:var(--pB)"></i><span>piece B/(x − r₂)</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>vertical asymptotes x = r₁, r₂</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>Partial fractions is how the <b>logistic model</b> of growth is solved (8.B.8): a population <i>P</i> (as a fraction of its limit) grows at a rate proportional to <i>P</i>(1 − <i>P</i>), and separating the variables needs ∫ <i>dP</i>/(<i>P</i>(1 − <i>P</i>)) = ∫ (1/<i>P</i> + 1/(1 − <i>P</i>)) <i>dP</i> = ln |<i>P</i>/(1 − <i>P</i>)| + C. Two rules before you start: if the top’s degree is at least the bottom’s, divide first (like turning 7/3 into 2 + 1/3); and a factor like <i>x</i>² + 1 that never reaches 0 doesn’t split into real linear pieces (its integral involves arctan, from 5.B.6).</p>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>When there’s no formula: numerical integration</h2>
+  <p>The bell curve e^(−x²/2) has an antiderivative (part 1 of the fundamental theorem guarantees it), but in 1835 Liouville proved it can’t be written with powers, roots, exp, log and trig: it has no <b>elementary antiderivative</b>. Neither do sin(<i>x</i>)/<i>x</i>, √(1 + <i>x</i>³), or the integral for a pendulum’s exact period. And measured data (a speedometer read every 10 seconds, river depths every few metres) has no formula at all. For these, <b>numerical integration</b> adds up shapes:</p>
+  <ul>
+    <li><b>Left</b> and <b>midpoint rule</b>: rectangles (8.B.3), heights from the left end or the middle of each interval.</li>
+    <li><b>Trapezoid rule</b>: join neighbouring points with straight lines. Area = <i>h</i>/2 · (<i>f</i>₀ + 2<i>f</i>₁ + 2<i>f</i>₂ + … + 2<i>f</i>ₙ₋₁ + <i>f</i>ₙ): the ends count half.</li>
+    <li><b>Simpson’s rule</b>: fit a parabola through each three neighbouring points. Area = <i>h</i>/3 · (<i>f</i>₀ + 4<i>f</i>₁ + 2<i>f</i>₂ + 4<i>f</i>₃ + … + 4<i>f</i>ₙ₋₁ + <i>f</i>ₙ), with <i>n</i> even.</li>
+  </ul>
+  <p>The real difference is the speed of improvement. Double <i>n</i>, and the trapezoid and midpoint errors shrink about 4× (error ∝ 1/<i>n</i>², <b>second order</b>); Simpson’s shrinks about 16× (∝ 1/<i>n</i>⁴, <b>fourth order</b>). Simpson’s parabolas are exact for any cubic.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Numerical rules race</h3>
+      <span class="sub">Left: the function with the shapes of one rule (pick it below). Right: each rule’s error against <i>n</i>, on log scales: a steeper line means faster improvement. Play doubles <i>n</i> from 2 to 128.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="chips" id="nRule"></div>
+    <div class="inputs">
+      <label class="field"><span>intervals <i>n</i></span><input id="nN" type="text" inputmode="numeric" autocomplete="off" style="width:80px"></label>
+      <div class="row" style="margin:0 0 6px"><button class="primary" id="nPlay">Play: double n</button><button id="nMore">n × 2</button><button id="nReset">Reset</button></div>
+    </div>
+    <div class="err" id="nErr"></div>
+    <div class="split3"><svg id="nG" viewBox="0 0 620 340" role="img" aria-label="The function and the rule's shapes"></svg><svg id="nE" viewBox="0 0 340 340" role="img" aria-label="Error against n"></svg></div>
+    <div class="readout" id="nOut"></div>
+    <div id="nTab"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cv)"></i><span>the function</span></span>
+      <span><i class="sw" style="background:var(--rl)"></i><span>left rule</span></span>
+      <span><i class="sw" style="background:var(--rm)"></i><span>midpoint rule</span></span>
+      <span><i class="sw" style="background:var(--rt)"></i><span>trapezoid rule</span></span>
+      <span><i class="sw" style="background:var(--rs)"></i><span>Simpson’s rule</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>With measured data the rules are all you have. Here, a river 20 m wide has its depth measured every 2.5 m; the cross-section area (m²) is the integral of depth across the river:</p>
+  <pre class="code"><code>import math                                          # for exp, sqrt, pi and erf
+
+depth = [0, 1.2, 2.1, 2.8, 3.0, 2.7, 2.0, 1.1, 0]    # depth (m) measured every 2.5 m across the river
+h = 2.5                                              # spacing between measurements (m)
+trap = h * (depth[0] / 2 + sum(depth[1:-1]) + depth[-1] / 2)   # trapezoid: the two ends count half
+simp = h / 3 * (depth[0] + 4 * sum(depth[1:-1:2])     # Simpson: odd-numbered points get weight 4,
+                + 2 * sum(depth[2:-1:2]) + depth[-1]) # even-numbered inside points weight 2, ends weight 1
+print(trap, round(simp, 2))                          # 37.25 and 37.83 square metres
+
+def simpson(f, a, b, n):                             # Simpson's rule for a formula f on [a, b], n even
+    h = (b - a) / n                                  # width of each interval
+    inside = sum((4 if i % 2 else 2) * f(a + i * h) for i in range(1, n))   # weights 4, 2, 4, ..., 4
+    return h / 3 * (f(a) + inside + f(b))            # add the ends and scale
+
+bell = lambda x: math.exp(-x * x / 2) / math.sqrt(2 * math.pi)   # the standard bell curve
+for n in (2, 4, 8, 16):                              # double the number of intervals each time
+    print(n, round(simpson(bell, -1, 1, n), 6))     # 0.693237, 0.683058, 0.682711, 0.682691
+print(round(math.erf(1 / math.sqrt(2)), 6))          # 0.682689: the true area, about 68%</code></pre>
+  <p>The two river answers differ by 0.6 m², about 1.5%. Which to trust? With only nine measurements, Simpson usually wins when the riverbed is smooth. The bell-curve run shows the payoff: 16 intervals already give 5 correct decimals. Calculators and statistics tables get their bell-curve areas this way (or with smarter versions of the same idea).</p>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+</section>
+<section class="wide">
+  <div class="card" id="traps">
+    <div class="card-h"><span class="tag">Compare</span><h3>Easy to get wrong</h3></div>
+    <div class="traps">
+      <div class="t"><h4 style="color:var(--bad)">✕ Forgetting du</h4><svg id="tr1" viewBox="0 0 300 220"></svg><p>The integral of x cos(x²) from 0 to 1.2: with u = x², x dx is only ½ du. The answer is ½ sin(1.44) ≈ 0.50 (purple). Dropping the ½ gives sin(1.44) ≈ 0.99, the whole blue u-world area, twice too big.</p></div>
+      <div class="t"><h4 style="color:var(--bad)">✕ Keeping the old limits</h4><svg id="tr2" viewBox="0 0 300 220"></svg><p>∫₀² 2x e^(x²) dx with u = x²: x = 2 means u = 4. The answer is e⁴ − 1 ≈ 53.6. Keeping the limits 0 to 2 integrates only the faint part of the u world: e² − 1 ≈ 6.4.</p></div>
+      <div class="t"><h4 style="color:var(--bad)">✕ The sign in parts</h4><svg id="tr3" viewBox="0 0 300 220"></svg><p>∫ x sin x dx: v = −cos x, so uv − ∫ v du = −x cos x + ∫ cos x dx = −x cos x + sin x. Writing − sin x gives −1 on [0, π/2], but the area there is clearly positive: it’s 1.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Which technique?</h2>
+  <ol>
+    <li><b>Simplify first.</b> Expand, cancel, or split a sum: ∫ (<i>x</i>² + 1)/<i>x dx</i> = ∫ (<i>x</i> + 1/<i>x</i>) <i>dx</i>, no technique needed.</li>
+    <li><b>Look for an inside function whose derivative is also there</b> (up to a constant): substitution.</li>
+    <li><b>A product of two different types</b> (x · eˣ, x · sin x, x² · ln x): parts, with <i>u</i> chosen by LIATE.</li>
+    <li><b>A fraction of polynomials with a factorable bottom</b>: partial fractions (divide first if the top is too big).</li>
+    <li><b>Nothing works, or it’s data</b>: numerical. Check your answer to any method by differentiating it.</li>
+  </ol>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \textbf{Substitution: } \int_a^b f\big(g(x)\big)\,g'(x)\,dx = \int_{g(a)}^{g(b)} f(u)\,du \qquad (u = g(x),\ du = g'(x)\,dx). \]</div>
+  <div class="math">\[ \textbf{Parts: } \int_a^b u\,dv = \Big[uv\Big]_a^b - \int_a^b v\,du. \]</div>
+  <div class="math">\[ \textbf{Partial fractions: } \frac{px+q}{(x-r_1)(x-r_2)} = \frac{A}{x-r_1} + \frac{B}{x-r_2},\quad A = \frac{pr_1+q}{r_1-r_2},\ B = \frac{pr_2+q}{r_2-r_1}. \]</div>
+  <div class="math">\[ \textbf{Trapezoid: } T_n = \tfrac{h}{2}\big(f_0 + 2f_1 + \dots + 2f_{n-1} + f_n\big), \quad |E_T| \le \frac{(b-a)\,h^2}{12}\max|f''|. \]</div>
+  <div class="math">\[ \textbf{Simpson } (n \text{ even})\textbf{: } S_n = \tfrac{h}{3}\big(f_0 + 4f_1 + 2f_2 + \dots + 4f_{n-1} + f_n\big), \quad |E_S| \le \frac{(b-a)\,h^4}{180}\max|f^{(4)}|. \]</div>
+  <p>Here <i>h</i> = (<i>b</i> − <i>a</i>)/<i>n</i> and <i>f</i>ₖ = <i>f</i>(<i>a</i> + <i>kh</i>). The error bounds explain the race: <i>h</i>² shrinks 4× when <i>n</i> doubles, <i>h</i>⁴ shrinks 16×, and a cubic has <i>f</i>⁽⁴⁾ = 0, so Simpson is exact for it. The substitution rule is the chain rule integrated: if <i>F</i>′ = <i>f</i>, then (<i>F</i>(<i>g</i>(<i>x</i>)))′ = <i>f</i>(<i>g</i>(<i>x</i>))<i>g</i>′(<i>x</i>), so both sides equal <i>F</i>(<i>g</i>(<i>b</i>)) − <i>F</i>(<i>g</i>(<i>a</i>)).</p>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 8.B.8 A first look at differential equations, where separating variables needs exactly these techniques (partial fractions gives the logistic curve).</li>
+    <li><b>Later in this book:</b> trigonometric substitution and improper integrals (8.U), substitution in several variables with the Jacobian (8.U.6), probability densities and expected values (chapter 9), and numerical methods for differential equations.</li>
+    <li><b>In the world:</b> drug exposure (area under the curve) in medicine, bell-curve probabilities in every statistics package, river flow and land survey areas from measurements, and the integrators inside physics and climate simulations.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>u-substitution</b>Name an inside function u = g(x); then f(g(x))g′(x) dx becomes f(u) du. Undoes the chain rule.</div>
+    <div class="term"><b>Change of variables</b>Rewriting an integral in a new variable, here u; another name for substitution.</div>
+    <div class="term"><b>Differential (du)</b>du = g′(x) dx: how a small step in x turns into a step in u.</div>
+    <div class="term"><b>Changing the limits</b>In a definite integral, x = a and x = b become u = g(a) and u = g(b).</div>
+    <div class="term"><b>Integration by parts</b>∫ u dv = uv − ∫ v du. Undoes the product rule.</div>
+    <div class="term"><b>LIATE</b>Order for choosing u: Logs, Inverse trig, Algebraic, Trig, Exponentials.</div>
+    <div class="term"><b>Tabular method</b>Parts repeated in a table: differentiate u to 0, integrate dv, alternate signs.</div>
+    <div class="term"><b>Rational function</b>A polynomial divided by a polynomial.</div>
+    <div class="term"><b>Partial fractions</b>Splitting a rational function into simple pieces like A/(x − r).</div>
+    <div class="term"><b>Cover-up method</b>A = (the rest of the fraction) evaluated at x = r₁, with the factor (x − r₁) covered.</div>
+    <div class="term"><b>Elementary antiderivative</b>One written with powers, roots, exp, log and trig. e^(−x²/2) has none.</div>
+    <div class="term"><b>Numerical integration</b>Estimating an integral by adding up simple shapes.</div>
+    <div class="term"><b>Midpoint rule</b>Rectangles with heights from the middle of each interval.</div>
+    <div class="term"><b>Trapezoid rule</b>Straight lines between points: h/2 (f₀ + 2f₁ + … + fₙ).</div>
+    <div class="term"><b>Simpson’s rule</b>Parabolas through each three points: h/3 (f₀ + 4f₁ + 2f₂ + … + fₙ), n even.</div>
+    <div class="term"><b>Order (of a rule)</b>How fast the error shrinks: second order ∝ 1/n², fourth order ∝ 1/n⁴.</div>
+    <div class="term"><b>Centre of mass</b>The balance point: ∫ x·density dx ÷ ∫ density dx.</div>
+    <div class="term"><b>Logistic model</b>Growth that levels off at a limit; solved with partial fractions (8.B.8).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: pick the technique, evaluate an integral, set up u and du (or u and dv), and traps. Answers can be decimals, fractions, or expressions like e − 1, π/2, ln(5)/2.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="inputs" id="qIn">
+      <label class="field"><span id="qL1">answer =</span><input id="q1" type="text" autocomplete="off" style="width:180px;border-color:var(--uw)"></label>
+      <div class="row" style="margin:0"><button class="primary" id="qCheck">Check</button></div>
+    </div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="err" id="qErr"></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.B.7 · Prerequisites: 8.B.4 (derivative rules), 8.B.6 (the fundamental theorem) · Leads to: 8.B.8 (differential equations), 8.U (more integration), 9 (probability)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with the other pages)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, cls, extra){                 // create an SVG text element
+  extra = Object.assign({}, extra || {});
+  if (extra['text-anchor']){ extra.style = (extra.style ? extra.style + ';' : '') + 'text-anchor:' + extra['text-anchor']; delete extra['text-anchor']; }
+  const t = mk('text', Object.assign({ x, y, class: cls || '' }, extra), parent);
+  t.textContent = s;
+  return t;
+}
+// round for display, use a true minus sign, never show −0
+function num(x, d){ if (d === undefined) d = 2; const r = Math.round(x * Math.pow(10, d)) / Math.pow(10, d); return r === 0 ? '0' : (r < 0 ? '−' : '') + String(Math.abs(r)); }
+const pn = x => x < 0 ? `(${num(x)})` : num(x);              // wrap negatives in brackets when substituting
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));   // random whole number from a to b
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function parseNum(s){                                     // integers, decimals, minus, simple fractions
+  s = String(s).trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\/(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+function selectOnFocus(ids){ ids.forEach(id => $(id).addEventListener('focus', e => e.target.select())); }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.n; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function svgPt(svg, ev){                                  // mouse position in the SVG's own coordinates
+  const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+const svgCss = document.createElement('style');
+svgCss.textContent = `
+  .grid{stroke:var(--line);stroke-width:1}
+  .axis{stroke:var(--ink);stroke-width:1.4;opacity:.7}
+  .tl{fill:var(--muted);font:500 11.5px var(--mono);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+  .lab{font:700 14px var(--mono);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+  .labS{font:600 12.5px var(--mono);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+  .cap{fill:var(--muted);font:600 12px var(--sans);letter-spacing:.06em;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+  .oval{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+`;
+document.head.appendChild(svgCss);
+let clipN = 0;                                            // unique clip-path ids
+
+/* ---------- axes: a coordinate grid inside an SVG, with separate x and y scales ---------- */
+function axes(svg, W, H, b, o){
+  o = o || {};
+  svg.innerHTML = '';
+  const L = o.padL ?? 44, R = o.padR ?? 16, T = o.padT ?? 16, B = o.padB ?? 30;
+  const sx = (W - L - R) / (b.x1 - b.x0), sy = (H - T - B) / (b.y1 - b.y0);   // pixels per unit
+  const X = x => L + (x - b.x0) * sx, Y = y => T + (b.y1 - y) * sy;
+  const step = (s, px) => (o.half ? [0.5, 1, 2, 5, 10, 20, 50, 100] : [1, 2, 5, 10, 20, 50, 100]).find(k => k * s >= px) || 200;   // a round step at least px pixels wide
+  const xg = o.xg || step(sx, 9), yg = o.yg || step(sy, 9);        // grid-line spacing
+  const xt = o.xt || step(sx, 34), yt = o.yt || step(sy, 26);      // tick-label spacing
+  const gGrid = mk('g', {}, svg), id = 'clp' + (++clipN);
+  const cp = mk('clipPath', { id }, svg); mk('rect', { x: L, y: T, width: W - L - R, height: H - T - B }, cp);
+  const cg = mk('g', { 'clip-path': `url(#${id})` }, svg);         // clipped layer for curves
+  const m = mk('g', {}, svg), top = mk('g', {}, svg);              // free layer, then labels on top
+  const near = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
+  for (let x = Math.ceil(b.x0 / xg) * xg; x <= b.x1 + 1e-9; x += xg) mk('line', { x1: X(x), y1: T, x2: X(x), y2: H - B, class: 'grid' }, gGrid);
+  for (let y = Math.ceil(b.y0 / yg) * yg; y <= b.y1 + 1e-9; y += yg) mk('line', { x1: L, y1: Y(y), x2: W - R, y2: Y(y), class: 'grid' }, gGrid);
+  const ay = (b.y0 <= 0 && b.y1 >= 0) ? Y(0) : H - B;              // where the x-axis is drawn
+  const ax = (b.x0 <= 0 && b.x1 >= 0) ? X(0) : L;                  // where the y-axis is drawn
+  mk('line', { x1: L, y1: ay, x2: W - R, y2: ay, class: 'axis' }, gGrid);
+  mk('line', { x1: ax, y1: T, x2: ax, y2: H - B, class: 'axis' }, gGrid);
+  const fx = o.fx || (v => num(v)), fy = o.fy || (v => num(v));
+  for (let x = Math.ceil(b.x0 / xt) * xt; x <= b.x1 + 1e-9; x += xt){
+    if (Math.abs(x) < 1e-9 && ax === X(0) && !o.zeroX) continue;
+    txt(top, X(x), ay + 16, fx(x), 'tl', { 'text-anchor': 'middle' });
+  }
+  for (let y = Math.ceil(b.y0 / yt) * yt; y <= b.y1 + 1e-9; y += yt){
+    if (Math.abs(y) < 1e-9 && ay === Y(0)) continue;
+    txt(top, ax - 6, Y(y) + 4, fy(y), 'tl', { 'text-anchor': 'end' });
+  }
+  if (o.xT) txt(top, W - R - 2, ay - 8, o.xT, 'cap', { 'text-anchor': 'end' });
+  if (o.yT) txt(top, ax + 8, T + 12, o.yT, 'cap');
+  return { svg, X, Y, sx, sy, cg, m, top, b, L, R, T, B, W, H, ay, ax,
+           inv: (px, py) => [b.x0 + (px - L) / sx, b.y1 - (py - T) / sy] };
+}
+function dPath(P, pts){ return pts.map((p, i) => (i ? 'L' : 'M') + P.X(p[0]).toFixed(1) + ' ' + P.Y(p[1]).toFixed(1)).join(''); }
+// sample y = f(x) from a to b, breaking the curve where f is undefined or jumps
+function sample(f, a, b, n, ok){
+  const out = []; let cur = [];
+  for (let i = 0; i <= n; i++){
+    const x = a + (b - a) * i / n, y = (ok && !ok(x)) ? NaN : f(x);
+    if (!isFinite(y)){ if (cur.length > 1) out.push(cur); cur = []; continue; }
+    if (cur.length && Math.abs(y - cur[cur.length - 1][1]) > 40){ if (cur.length > 1) out.push(cur); cur = []; }
+    cur.push([x, y]);
+  }
+  if (cur.length > 1) out.push(cur);
+  return out;
+}
+function dot(P, x, y, col, o){                              // a filled (or open) point
+  o = o || {};
+  return mk('circle', { cx: P.X(x), cy: P.Y(y), r: o.r || 6, style: o.open ? `fill:var(--bg);stroke:${col};stroke-width:2.6` : `fill:${col};stroke:var(--bg);stroke-width:1.5` }, o.layer || P.m);
+}
+function vline(P, x, col, o){ o = o || {}; return mk('line', { x1: P.X(x), y1: o.y0 !== undefined ? P.Y(o.y0) : P.T, x2: P.X(x), y2: o.y1 !== undefined ? P.Y(o.y1) : P.H - P.B, style: `stroke:${col};stroke-width:${o.w || 2.5};${o.dash ? 'stroke-dasharray:' + o.dash : ''}` }, o.layer || P.m); }
+function hline(P, y, col, o){ o = o || {}; return mk('line', { x1: o.x0 !== undefined ? P.X(o.x0) : P.L, y1: P.Y(y), x2: o.x1 !== undefined ? P.X(o.x1) : P.W - P.R, y2: P.Y(y), style: `stroke:${col};stroke-width:${o.w || 2.5};${o.dash ? 'stroke-dasharray:' + o.dash : ''}` }, o.layer || P.m); }
+function arrowHead(g, x1, y1, x2, y2, col, size){            // a small triangle at (x2, y2) pointing away from (x1, y1)
+  const a = Math.atan2(y2 - y1, x2 - x1), s = size || 9;
+  const p = [[x2, y2], [x2 - s * Math.cos(a - 0.4), y2 - s * Math.sin(a - 0.4)], [x2 - s * Math.cos(a + 0.4), y2 - s * Math.sin(a + 0.4)]];
+  mk('polygon', { points: p.map(q => q.join(',')).join(' '), style: `fill:${col}` }, g);
+}
+
+/* ---------- arrow diagram: inputs in a left oval, outputs in a right oval, one arrow per pair ---------- */
+// pairs: [[in, out], ...]; o.ins / o.outs give the order (defaults: sorted values); o.fmt formats a value;
+// o.hl = input to highlight (others fade); o.lit = [in, out] arrow drawn thick; o.dead = inputs shown crossed out
+function arrowDiagram(svg, W, H, pairs, o){
+  o = o || {};
+  svg.innerHTML = '';
+  const fmt = o.fmt || (v => typeof v === 'number' ? num(v) : v);
+  const key = v => String(v);
+  const uniq = arr => { const s = new Set(), r = []; arr.forEach(v => { if (!s.has(key(v))){ s.add(key(v)); r.push(v); } }); return r; };
+  const srt = arr => arr.every(v => typeof v === 'number') ? arr.slice().sort((a, b) => a - b) : arr;
+  const ins = o.ins || srt(uniq(pairs.map(p => p[0]))), outs = o.outs || srt(uniq(pairs.map(p => p[1])));
+  const top = o.top ?? 34, bot = H - (o.bottom ?? 14);
+  const lx = W * 0.25, rx = W * 0.75, ow = Math.min(W * 0.17, 90);
+  mk('ellipse', { cx: lx, cy: (top + bot) / 2, rx: ow, ry: (bot - top) / 2, class: 'oval' }, svg);
+  mk('ellipse', { cx: rx, cy: (top + bot) / 2, rx: ow, ry: (bot - top) / 2, class: 'oval' }, svg);
+  txt(svg, lx, 18, o.inLab || 'INPUTS x', 'cap', { 'text-anchor': 'middle', style: 'fill:var(--in)' });
+  txt(svg, rx, 18, o.outLab || 'OUTPUTS y', 'cap', { 'text-anchor': 'middle', style: 'fill:var(--out)' });
+  const ypos = (i, n) => n === 1 ? (top + bot) / 2 : top + 26 + (bot - top - 52) * i / (n - 1);
+  const iy = {}, oy = {};
+  ins.forEach((v, i) => iy[key(v)] = ypos(i, ins.length));
+  outs.forEach((v, i) => oy[key(v)] = ypos(i, outs.length));
+  const cnt = {}; pairs.forEach(p => cnt[key(p[0])] = (cnt[key(p[0])] || 0) + 1);   // how many outputs each input has
+  const dx = Math.min(ow * 0.45, 34), fs = ins.length > 9 || outs.length > 9 ? 'labS' : 'lab';
+  const ga = mk('g', {}, svg), gd = mk('g', {}, svg);
+  pairs.forEach(p => {                                     // arrows
+    const k = key(p[0]), bad = cnt[k] > 1, faded = o.hl !== undefined && o.hl !== null && key(o.hl) !== k;
+    const lit = o.lit && key(o.lit[0]) === k && key(o.lit[1]) === key(p[1]);
+    const col = bad ? 'var(--no)' : 'var(--pt)';
+    const x1 = lx + dx + 8, y1 = iy[k], x2 = rx - dx - 9, y2 = oy[key(p[1])];
+    mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${lit ? 4.5 : 2.4};opacity:${faded ? .18 : 1}` }, ga);
+    if (!faded) arrowHead(ga, x1, y1, x2, y2, col, lit ? 12 : 10);
+  });
+  ins.forEach(v => {                                       // input dots and labels
+    const k = key(v), dead = o.dead && o.dead.map(key).includes(k), bad = cnt[k] > 1;
+    const faded = o.hl !== undefined && o.hl !== null && key(o.hl) !== k;
+    const col = dead ? 'var(--muted)' : bad ? 'var(--no)' : 'var(--in)';
+    mk('circle', { cx: lx + dx, cy: iy[k], r: o.hl !== undefined && key(o.hl) === k ? 8 : 6, style: `fill:${col};opacity:${faded ? .35 : 1}` }, gd);
+    const t = txt(gd, lx + dx - 12, iy[k] + 5, fmt(v), fs, { 'text-anchor': 'end', style: `fill:${col};opacity:${faded ? .45 : 1}${dead ? ';text-decoration:line-through' : ''}` });
+  });
+  outs.forEach(v => {                                      // output dots and labels
+    const k = key(v);
+    mk('circle', { cx: rx - dx, cy: oy[k], r: 6, style: 'fill:var(--out)' }, gd);
+    txt(gd, rx - dx + 12, oy[k] + 5, fmt(v), fs, { style: 'fill:var(--out)' });
+  });
+  return { ins, outs };
+}
+// group pairs by input: Map from input to its list of distinct outputs
+function byInput(pairs){
+  const m = new Map();
+  pairs.forEach(([x, y]) => { const k = String(x); if (!m.has(k)) m.set(k, { x, ys: [] }); const e = m.get(k); if (!e.ys.some(v => String(v) === String(y))) e.ys.push(y); });
+  return m;
+}
+const setStr = arr => '{' + arr.map(v => num(v)).join(', ') + '}';
+
+
+/* ---------- helpers for zoomable graphs (any scale) ---------- */
+const niceStep = raw => { const p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+const decs = st => Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+function fmt(v, st){ const d = decs(st); const r = Number(v.toFixed(d)); return r === 0 ? '0' : (r < 0 ? '−' : '') + Math.abs(r).toFixed(d); }
+// a coordinate system with any box (tiny or huge), labelled ticks, a clipped layer for curves
+function ax2(svg, W, H, b, o){
+  o = o || {}; svg.innerHTML = '';
+  const L = o.padL ?? 52, R = o.padR ?? 14, T = o.padT ?? 14, B = o.padB ?? 28;
+  const sx = (W - L - R) / (b.x1 - b.x0), sy = (H - T - B) / (b.y1 - b.y0), X = x => L + (x - b.x0) * sx, Y = y => T + (b.y1 - y) * sy;
+  const gx = niceStep((b.x1 - b.x0) / 8), gy = niceStep((b.y1 - b.y0) / 7);
+  const g = mk('g', {}, svg), id = 'c' + Math.random().toString(36).slice(2);
+  const cp = mk('clipPath', { id }, svg); mk('rect', { x: L, y: T, width: W - L - R, height: H - T - B }, cp);
+  const cg = mk('g', { 'clip-path': `url(#${id})` }, svg), m = mk('g', {}, svg), top = mk('g', {}, svg);
+  for (let v = Math.ceil(b.x0 / gx) * gx; v <= b.x1 + gx * 1e-6; v += gx){ mk('line', { x1: X(v), y1: T, x2: X(v), y2: H - B, class: 'grid' }, g); txt(top, X(v), H - B + 16, o.fx ? o.fx(v) : fmt(v, gx), 'tl', { 'text-anchor': 'middle' }); }
+  for (let v = Math.ceil(b.y0 / gy) * gy; v <= b.y1 + gy * 1e-6; v += gy){ mk('line', { x1: L, y1: Y(v), x2: W - R, y2: Y(v), class: 'grid' }, g); txt(top, L - 6, Y(v) + 4, fmt(v, gy), 'tl', { 'text-anchor': 'end' }); }
+  if (b.y0 < 0 && b.y1 > 0) mk('line', { x1: L, y1: Y(0), x2: W - R, y2: Y(0), class: 'axis' }, g);
+  if (b.x0 < 0 && b.x1 > 0) mk('line', { x1: X(0), y1: T, x2: X(0), y2: H - B, class: 'axis' }, g);
+  mk('rect', { x: L, y: T, width: W - L - R, height: H - T - B, style: 'fill:none;stroke:var(--line2)' }, g);
+  if (o.xT) txt(top, W - R - 4, H - B - 6, o.xT, 'cap', { 'text-anchor': 'end' });
+  if (o.yT) txt(top, L + 6, T + 14, o.yT, 'cap');
+  return { X, Y, sx, sy, cg, m, top, b, L, R, T, B, W, H, inv: (px, py) => [b.x0 + (px - L) / sx, b.y1 - (py - T) / sy] };
+}
+// sample a curve across the box, breaking at undefined points, at listed jumps, and at big leaps
+function curve(P, f, o){
+  o = o || {}; const b = P.b, n = o.n || 900, brk = o.breaks || [], polys = []; let cur = [];
+  const lim = (b.y1 - b.y0) * 3;
+  for (let i = 0; i <= n; i++){
+    const x = b.x0 + (b.x1 - b.x0) * i / n, y = f(x);
+    const crossed = cur.length && brk.some(c => (cur[cur.length - 1][0] - c) * (x - c) <= 0);
+    if (!isFinite(y) || crossed || (cur.length && Math.abs(y - cur[cur.length - 1][1]) > lim)){ if (cur.length > 1) polys.push(cur); cur = []; if (!isFinite(y)) continue; }
+    cur.push([x, Math.max(b.y0 - lim, Math.min(b.y1 + lim, y))]);
+  }
+  if (cur.length > 1) polys.push(cur);
+  polys.forEach(p => mk('path', { d: dPath(P, p), style: `fill:none;stroke:${o.col || 'var(--cv)'};stroke-width:${o.w || 3};${o.dash ? 'stroke-dasharray:' + o.dash : ''}` }, P.cg));
+}
+const holeAt = (P, x, y, col) => mk('circle', { cx: P.X(x), cy: P.Y(y), r: 6, style: `fill:var(--bg);stroke:${col || 'var(--cv)'};stroke-width:2.5` }, P.m);
+const dotAt = (P, x, y, col, r) => mk('circle', { cx: P.X(x), cy: P.Y(y), r: r || 6, style: `fill:${col || 'var(--cv)'};stroke:var(--bg);stroke-width:1.5` }, P.m);
+const sig = v => !isFinite(v) ? (v > 0 ? '∞' : v < 0 ? '−∞' : 'undefined') : Math.abs(v) >= 1e5 ? v.toExponential(2).replace('-', '−') : num(v, 6);
+function parseLim(s){
+  const t = String(s).trim().toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-');
+  if (/^(dne|none|doesnotexist|noLimit|nolimit|no)$/i.test(t)) return 'DNE';
+  if (/^\+?(inf|infinity|∞|oo)$/.test(t)) return Infinity;
+  if (/^-(inf|infinity|∞|oo)$/.test(t)) return -Infinity;
+  return parseNum(s);
+}
+
+const minus = s => String(s).replace(/(^|[\s(,=>→\/·+×])-(\d)/g, '$1−$2');
+const r4 = v => Number((Math.abs(v) < 1e-300 ? 0 : v).toPrecision(5));
+const SUP = k => String(k).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const sci = v => { if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e7) return minus(String(r4(v))); let e = Math.floor(Math.log10(a)); if (Math.abs(v / Math.pow(10, e)) >= 9.995) e++; const m = v / Math.pow(10, e); return minus(`${m.toFixed(2)}×10${SUP(e)}`); };
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+function frc(x){ if (Math.abs(x - Math.round(x)) < 1e-9) return num(Math.round(x)); for (let d = 2; d <= 10000; d++){ const n = x * d; if (Math.abs(n - Math.round(n)) < 1e-9 * d && gcd(Math.round(n), d) === 1) return (x < 0 ? '−' : '') + Math.abs(Math.round(n)) + '/' + d; } return sci(x); }
+// a readable value: whole numbers with commas, otherwise 4–5 significant figures
+const big = v => Math.abs(v) >= 1e7 ? sci(v) : Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v).toLocaleString().replace('-', '−') : minus(String(r4(v)));
+
+const pct = p => num(p * 100, 1) + '%';                                    // 0.25 -> "25%"
+const dec = p => num(p, 3);                                                // 0.16666 -> "0.167"
+const fr = (k, n) => { const g = gcd(k, n) || 1; return n === 0 ? '0' : k === 0 ? '0' : k === n ? '1' : `${k / g}/${n / g}`; };   // reduced fraction
+function word(p){                                                          // the word on the probability scale
+  if (p <= 1e-12) return 'impossible'; if (p >= 1 - 1e-12) return 'certain';
+  if (Math.abs(p - 0.5) < 1e-12) return 'even chance'; return p < 0.5 ? 'unlikely' : 'likely';
+}
+// parse a probability typed as a fraction, a decimal or a percent
+function parseP(s){ s = String(s).trim().replace(/−/g, '-'); if (/%$/.test(s)){ const v = parseNum(s.slice(0, -1)); return v / 100; } return parseNum(s); }
+
+// the probability scale: a 0-to-1 bar with the five words and a marker at p
+function scaleBar(svg, W, p, o){
+  o = o || {}; svg.innerHTML = ''; const L = 18, R = W - 18, y = 34, X = v => L + v * (R - L);
+  mk('rect', { x: L, y: y - 7, width: R - L, height: 14, rx: 7, style: 'fill:var(--paper);stroke:var(--line)' }, svg);
+  mk('rect', { x: L, y: y - 7, width: (R - L) / 2, height: 14, rx: 7, style: 'fill:var(--line);opacity:.5' }, svg);
+  [[0, '0'], [0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, '1']].forEach(([v, l]) => { mk('line', { x1: X(v), y1: y - 10, x2: X(v), y2: y + 10, style: 'stroke:var(--muted);stroke-width:1.3' }, svg); txt(svg, X(v), y + 24, l, 'tl', { 'text-anchor': 'middle' }); });
+  [[0, 'impossible', 'start'], [0.25, 'unlikely', 'middle'], [0.5, 'even', 'middle'], [0.75, 'likely', 'middle'], [1, 'certain', 'end']].forEach(([v, l, a]) => txt(svg, X(v) + (a === 'start' ? -4 : a === 'end' ? 4 : 0), y + 44, l, 'cap', { 'text-anchor': a }));
+  if (p !== null && isFinite(p)){
+    const x = X(clamp(p, 0, 1));
+    mk('path', { d: `M${x} ${y - 8} l-8 -14 h16 z`, style: `fill:${o.col || 'var(--hit)'}` }, svg);
+    txt(svg, clamp(x, L + 14, R - 14), y - 25, o.lab || '', 'labS', { 'text-anchor': 'middle', style: `fill:${o.col || 'var(--hit)'}` });
+  }
+}
+
+/* ---------- small pictures: die faces, coins, cards, marbles ---------- */
+const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+function dieFace(g, cx, cy, s, n, o){                  // a die face of side s centred at (cx, cy)
+  o = o || {};
+  mk('rect', { x: cx - s / 2, y: cy - s / 2, width: s, height: s, rx: s * 0.18, style: `fill:${o.fill || 'var(--paper)'};stroke:${o.stroke || 'var(--ink)'};stroke-width:${o.sw || 1.6}` }, g);
+  (PIPS[n] || []).forEach(([a, b]) => mk('circle', { cx: cx + a * s * 0.26, cy: cy + b * s * 0.26, r: s * 0.085, style: `fill:${o.pip || 'var(--ink)'}` }, g));
+}
+function coin(g, cx, cy, r, face, o){                  // a coin showing H or T
+  o = o || {};
+  mk('circle', { cx, cy, r, style: `fill:${face === 'H' ? 'var(--yel)' : 'var(--paper)'};stroke:${o.stroke || 'var(--gold)'};stroke-width:${o.sw || 2}` }, g);
+  txt(g, cx, cy + r * 0.36, face, '', { 'text-anchor': 'middle', style: `font:700 ${r}px var(--sans);fill:var(--ink)` });
+}
+function marble(g, cx, cy, r, col){ mk('circle', { cx, cy, r, style: `fill:${col};stroke:var(--ink);stroke-width:1;opacity:.95` }, g); mk('circle', { cx: cx - r * 0.35, cy: cy - r * 0.35, r: r * 0.25, style: 'fill:#fff;opacity:.55' }, g); }
+const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+function card(g, x, y, w, h, r, s){                    // a playing card: rank r (0-12) of suit s (0-3)
+  const col = s === 1 || s === 2 ? 'var(--red)' : 'var(--ink)';
+  mk('rect', { x, y, width: w, height: h, rx: 4, style: 'fill:var(--paper);stroke:var(--muted);stroke-width:1' }, g);
+  txt(g, x + w / 2, y + h * 0.42, RANKS[r], '', { 'text-anchor': 'middle', style: `font:700 ${w * 0.34}px var(--sans);fill:${col}` });
+  txt(g, x + w / 2, y + h * 0.82, SUITS[s], '', { 'text-anchor': 'middle', style: `font:${w * 0.38}px var(--sans);fill:${col}` });
+}
+// a spinner: sectors [{p, col, l}], highlighted indices hi, optional pointer angle (radians, 0 = up, clockwise)
+function spinner(g, cx, cy, r, secs, o){
+  o = o || {}; let a = 0;
+  secs.forEach((s, i) => {
+    const a2 = a + s.p * 2 * Math.PI, P = t => [cx + r * Math.sin(t), cy - r * Math.cos(t)], [x1, y1] = P(a), [x2, y2] = P(a2);
+    const big = a2 - a > Math.PI ? 1 : 0, on = o.hi ? o.hi.has(i) : false;
+    const path = mk('path', { d: s.p >= 0.9999 ? `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0` : `M${cx} ${cy}L${x1} ${y1}A${r} ${r} 0 ${big} 1 ${x2} ${y2}Z`, style: `fill:${s.col};stroke:${on ? 'var(--hit)' : 'var(--bg)'};stroke-width:${on ? 4 : 2};opacity:${o.hi && !on ? 0.3 : 0.9}` }, g);
+    if (o.click) { path.classList.add('cellg'); path.addEventListener('click', () => o.click(i)); }
+    const m = (a + a2) / 2, lr = r * (s.p < 0.2 ? 0.72 : 0.6);
+    if (s.l) txt(g, cx + lr * Math.sin(m), cy - lr * Math.cos(m) + 6, s.l, 'lab', { 'text-anchor': 'middle', style: 'pointer-events:none' });
+    a = a2;
+  });
+  if (o.ptr !== undefined && o.ptr !== null){
+    const t = o.ptr, px = cx + r * 0.92 * Math.sin(t), py = cy - r * 0.92 * Math.cos(t);
+    mk('line', { x1: cx, y1: cy, x2: px, y2: py, style: 'stroke:var(--ink);stroke-width:5;stroke-linecap:round' }, g);
+    arrowHead(g, cx, cy, px + 6 * Math.sin(t), py - 6 * Math.cos(t), 'var(--ink)', 12);
+    mk('circle', { cx, cy, r: 8, style: 'fill:var(--ink)' }, g);
+  }
+}
+
+const range = n => [...Array(n).keys()];                                    // [0, 1, ..., n-1]
+const fracK = (k, n) => fr(k, n) === `${k}/${n}` ? `${k}/${n}` : `${k}/${n} = ${fr(k, n)}`;   // "6/36 = 1/6"
+// a probability shown neatly: short decimals as decimals, others as a fraction (1/12)
+const fmtP = p => Math.abs(p * 1000 - Math.round(p * 1000)) < 1e-6 ? num(p, 3) : frc(p);
+// which of the four regions an outcome is in: both, A only, B only, neither
+const region = (inA, inB) => inA && inB ? 'ab' : inA ? 'a' : inB ? 'b' : 'n';
+// which regions each "show" option keeps bright
+const OPS = [
+  { k: 'A', n: 'A', on: ['ab', 'a'] }, { k: 'B', n: 'B', on: ['ab', 'b'] },
+  { k: 'and', n: 'A and B', on: ['ab'] }, { k: 'or', n: 'A or B', on: ['a', 'ab', 'b'] },
+  { k: 'notA', n: 'not A', on: ['b', 'n'] }, { k: 'neither', n: 'neither', on: ['n'] },
+  { k: 'one', n: 'exactly one', on: ['a', 'b'] }
+];
+const RCOL = { a: 'var(--a)', b: 'var(--b)', ab: 'var(--ab)', n: 'var(--nn)' };            // strong colours
+const RBG = { a: 'var(--a-bg)', b: 'var(--b-bg)', ab: 'var(--ab-bg)', n: 'var(--bg)' };    // light tints for grid cells
+// a row of chip buttons with a label; returns a function that marks one as on
+function chipRow(boxId, label, names, onPick){
+  const box = $(boxId); box.innerHTML = `<span class="lbl">${label}</span>`;
+  names.forEach((n, i) => { const b = document.createElement('button'); b.innerHTML = n; b.onclick = () => onPick(i); box.appendChild(b); });
+  return i => [...box.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+// the two-way table: v = {ab, a, b, n} region values, tot = {A, nA, B, nB, all}, on = regions to highlight, f = formatter
+function twTable(v, tot, nameA, nameB, on, f){
+  const td = r => `<td class="${on.includes(r) ? 'on-' + r : ''}">${f(v[r])}</td>`;
+  return `<table class="tw"><tr><th></th><th><span class="kb">B</span>${nameB ? ': ' + nameB : ''}</th><th>not B</th><th>Total</th></tr>
+    <tr><th><span class="ka">A</span>${nameA ? ': ' + nameA : ''}</th>${td('ab')}${td('a')}<td class="tot">${f(tot.A)}</td></tr>
+    <tr><th>not A</th>${td('b')}${td('n')}<td class="tot">${f(tot.nA)}</td></tr>
+    <tr><th>Total</th><td class="tot">${f(tot.B)}</td><td class="tot">${f(tot.nB)}</td><td class="tot">${f(tot.all)}</td></tr></table>`;
+}
+
+/* =====================================================================
+   2. TOOLS
+   ===================================================================== */
+const nm = (x, d) => num(x, d === undefined ? 3 : d);
+// read a typed expression: numbers, fractions, e, π (or pi), ln( ), sqrt( ), ^; NaN if anything else
+function evalX(s){
+  s = String(s).trim().toLowerCase().replace(/−/g, '-').replace(/[\s,]/g, '').replace(/√/g, 'sqrt');
+  if (s === '') return NaN;
+  s = s.replace(/sqrt\(/g, '√(').replace(/ln\(/g, 'λ(').replace(/π|pi/g, '¶').replace(/e/g, '§');   // swap names for single symbols
+  if (!/^[0-9.+\-*/()^§¶λ√]+$/.test(s)) return NaN;                       // nothing else is allowed
+  s = s.replace(/([0-9.)§¶])(?=[§¶λ√(])/g, '$1*').replace(/\)(?=[0-9.])/g, ')*');   // 2π → 2*π, (…)(…) → (…)*(…)
+  const js = s.replace(/§/g, '(Math.E)').replace(/¶/g, '(Math.PI)').replace(/λ/g, 'Math.log').replace(/√/g, 'Math.sqrt').replace(/\^/g, '**');
+  try { const v = Function('"use strict";return (' + js + ')')(); return typeof v === 'number' && isFinite(v) ? v : NaN; } catch (e){ return NaN; }
+}
+function poly(c, pts, style, parent){ mk('path', { d: 'M' + pts.map(p => `${c.X(p[0]).toFixed(1)} ${c.Y(p[1]).toFixed(1)}`).join('L') + 'Z', style }, parent || c.cg); }
+function line(c, pts, style, parent){ mk('path', { d: 'M' + pts.map(p => `${c.X(p[0]).toFixed(1)} ${c.Y(p[1]).toFixed(1)}`).join('L'), style }, parent || c.cg); }
+function simp(f, a, b, n){ n = n || 200; const h = (b - a) / n; let s = f(a) + f(b); for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(a + i * h); return s * h / 3; }
+const stripCol = (i, N) => `hsl(${(200 + i * 360 / N) % 360} 65% 55%)`;
+// a value as a short fraction if it is one (denominator up to 12), otherwise a decimal
+function qf(v){ for (let d = 1; d <= 12; d++){ const n = Math.round(v * d); if (Math.abs(v * d - n) < 1e-9) return d === 1 ? nm(n, 0) : `${n < 0 ? '−' : ''}${Math.abs(n)}/${d}`; } return nm(v, 3); }
+
+/* =====================================================================
+   3. SUBSTITUTION AS A STRETCH
+   ===================================================================== */
+const SB = [
+  { n: '3 sin(3x)', h: x => 3 * Math.sin(3 * x), g: x => 3 * x, gp: () => 3, f: Math.sin, F: u => -Math.cos(u), hs: '3 sin(3x)', gs: '3x', gps: '3', fs: 'sin u', Fs: '−cos u', d: [0, 1.2], a: 0, b: 1, desc: 'The simplest stretch: u = 3x makes every strip 3× wider and the factor 3 is gone, so every strip is 3× flatter. Same area, new shape.' },
+  { n: '2x cos(x²)', h: x => 2 * x * Math.cos(x * x), g: x => x * x, gp: x => 2 * x, f: Math.cos, F: Math.sin, hs: '2x cos(x²)', gs: 'x²', gps: '2x', fs: 'cos u', Fs: 'sin u', d: [0, 2], a: 0, b: 1.5, desc: 'u = x²: strips near 0 are squeezed (g′ = 2x < 1), strips past x = ½ are stretched. The wiggly integrand becomes a plain cosine.' },
+  { n: 'sin x cos x', h: x => Math.sin(x) * Math.cos(x), g: Math.sin, gp: Math.cos, f: u => u, F: u => u * u / 2, hs: 'sin x cos x', gs: 'sin x', gps: 'cos x', fs: 'u', Fs: 'u²/2', d: [0, 1.5708], a: 0, b: 1.5708, desc: 'u = sin x, du = cos x dx. The hump becomes a straight line: ∫₀¹ u du = ½. Near π/2 the strips get squeezed hard (cos x → 0) and grow tall.' },
+  { n: '(ln x)/x', h: x => Math.log(x) / x, g: Math.log, gp: x => 1 / x, f: u => u, F: u => u * u / 2, hs: '(ln x)/x', gs: 'ln x', gps: '(1/x)', fs: 'u', Fs: 'u²/2', d: [0.5, 4], a: 1, b: 2.7183, desc: 'u = ln x, du = (1/x) dx. From 1 to e, the u world runs from 0 to 1 and the integral is ½. Here g′ < 1, so every strip narrows and grows taller.' },
+  { n: 'Bell curve: x e^(−x²/2)', h: x => x * Math.exp(-x * x / 2), g: x => x * x / 2, gp: x => x, f: u => Math.exp(-u), F: u => -Math.exp(-u), hs: 'x e^(−x²/2)', gs: 'x²/2', gps: 'x', fs: 'e^(−u)', Fs: '−e^(−u)', d: [0, 3], a: 0, b: 2, desc: 'Probability: the bell curve times x. u = x²/2 turns it into plain exponential decay: ∫₀² = 1 − e^(−2) ≈ 0.865.' },
+  { n: 'Work: rubber cord', h: x => x / Math.sqrt(1 + x * x), g: x => 1 + x * x, gp: x => 2 * x, f: u => 0.5 / Math.sqrt(u), F: u => Math.sqrt(u), hs: 'x/√(1 + x²)', gs: '1 + x²', gps: '2x', fs: '½ u^(−1/2)', Fs: '√u', d: [0, 3], a: 0, b: 2, desc: 'Physics: force x/√(1 + x²) N pulling back on a cord stretched x m. The work to stretch it 2 m is √5 − 1 ≈ 1.24 J. Note the u limits start at 1, not 0.' }
+];
+const SBS = { k: 0, a: 0, b: 1, e: 0, raf: 0 };
+const markS = buttons('sPresets', SB, i => { sStop(); markS(i); const P = SB[i]; Object.assign(SBS, { k: i, a: P.a, b: P.b, e: 0 }); $('sA').value = nm(P.a, 4); $('sB').value = nm(P.b, 4); $('sDesc').textContent = P.desc; $('sErr').textContent = ''; sDraw(); });
+// where a point of the x world sits partway (e from 0 to 1) through the stretch; heights divide by the
+// local stretch factor so every strip keeps exactly its area
+function sMorph(P, x, e){ const X = (1 - e) * x + e * P.g(x); const Y = e >= 1 ? P.f(P.g(x)) : P.h(x) / ((1 - e) + e * P.gp(x)); return [X, Y]; }
+function sDraw(){
+  const P = SB[SBS.k], a = SBS.a, b = SBS.b, e = SBS.e, N = 8, ga = P.g(a), gb = P.g(b);
+  // one shared scale for both worlds, so widths and heights can be compared by eye
+  const lo = Math.min(a, ga), hi = Math.max(b, gb), px = (hi - lo) * 0.04;
+  const ys = []; for (let i = 0; i <= 200; i++){ const x = a + (b - a) * i / 200; ys.push(P.h(x), P.f(P.g(x))); }
+  const ylo = Math.min(0, ...ys.filter(isFinite)), yhi = Math.max(0, ...ys.filter(isFinite)), py = (yhi - ylo) * 0.12 || 1;
+  const box = { x0: lo - px, x1: hi + px, y0: ylo - py, y1: yhi + py };
+  const xs = i => a + (b - a) * i / N;
+  // top: the x world (morphing during Play)
+  const t = ax2($('sX'), 960, 230, box, { padL: 52, padT: 30, yT: e < 0.02 ? `x world: ${P.hs}` : e > 0.98 ? 'stretched: now it is the u world' : 'stretching…', xT: e < 0.5 ? 'x' : 'u' });
+  for (let i = 0; i < N; i++){ const pts = []; for (let j = 0; j <= 30; j++) pts.push(sMorph(P, xs(i) + (xs(i + 1) - xs(i)) * j / 30, e));
+    pts.push([sMorph(P, xs(i + 1), e)[0], 0], [sMorph(P, xs(i), e)[0], 0]); poly(t, pts, `fill:${stripCol(i, N)};opacity:.55;stroke:var(--bg);stroke-width:1`); }
+  const cpts = []; for (let j = 0; j <= 240; j++) cpts.push(sMorph(P, a + (b - a) * j / 240, e));
+  line(t, cpts, `fill:none;stroke:${e > 0.98 ? 'var(--uw)' : 'var(--cv)'};stroke-width:2.8`);
+  if (e < 0.02 && (box.x0 < a || box.x1 > b)){   // faint integrand outside [a, b] for context
+    const d0 = Math.max(P.d[0], box.x0), d1 = Math.min(P.d[1], box.x1); const g = []; for (let j = 0; j <= 200; j++) g.push([d0 + (d1 - d0) * j / 200, P.h(d0 + (d1 - d0) * j / 200)]); line(t, g, 'fill:none;stroke:var(--cv);stroke-width:1.4;opacity:.3'); }
+  [[a, 'a'], [b, 'b']].forEach(([v, l]) => { const X = sMorph(P, v, e)[0]; txt(t.top, t.X(X), 22, e < 0.5 ? l : `g(${l})`, 'labS', { 'text-anchor': 'middle', style: 'fill:var(--muted);font-style:italic' }); });
+  // bottom: the u world
+  const u = ax2($('sU'), 960, 230, box, { padL: 52, padT: 30, yT: `u world: ${P.fs}`, xT: 'u' });
+  for (let i = 0; i < N; i++){ const u0 = P.g(xs(i)), u1 = P.g(xs(i + 1)), pts = []; for (let j = 0; j <= 30; j++){ const uu = u0 + (u1 - u0) * j / 30; pts.push([uu, P.f(uu)]); } pts.push([u1, 0], [u0, 0]); poly(u, pts, `fill:${stripCol(i, N)};opacity:.55;stroke:var(--bg);stroke-width:1`); }
+  const d0 = box.x0, d1 = box.x1, uf = []; for (let j = 0; j <= 240; j++){ const uu = d0 + (d1 - d0) * j / 240; uf.push([uu, P.f(uu)]); }
+  line(u, uf.filter(p => isFinite(p[1]) && p[0] >= Math.min(ga, gb) - 1e-9 && p[0] <= Math.max(ga, gb) + 1e-9), 'fill:none;stroke:var(--uw);stroke-width:2.8');
+  line(u, uf.filter(p => isFinite(p[1]) && Math.abs(p[1]) < 1e3), 'fill:none;stroke:var(--uw);stroke-width:1.4;opacity:.3');
+  [[ga, 'g(a)'], [gb, 'g(b)']].forEach(([v, l]) => txt(u.top, u.X(v), 22, l, 'labS', { 'text-anchor': 'middle', style: 'fill:var(--muted);font-style:italic' }));
+  // the link: where each strip boundary goes
+  const L = $('sL'); L.innerHTML = '';
+  for (let i = 0; i <= N; i++){ const x0 = t.X(sMorph(P, xs(i), e)[0]), x1 = u.X(P.g(xs(i))); mk('line', { x1: x0, y1: 2, x2: x1, y2: 44, style: `stroke:${stripCol(Math.min(i, N - 1), N)};stroke-width:2;opacity:.85` }, L); }
+  txt(L, 16, 27, 'u = ' + P.gs, 'tl', { style: 'fill:var(--muted)' });
+  // readout
+  const val = P.F(gb) - P.F(ga); let gmin = Infinity, gmax = -Infinity; for (let i = 0; i <= 100; i++){ const v = P.gp(a + (b - a) * i / 100); gmin = Math.min(gmin, v); gmax = Math.max(gmax, v); }
+  const st = Math.abs(gmax - gmin) < 1e-9 ? `Here g′ = ${nm(gmax, 3)} everywhere: every strip is ${nm(gmax, 3)}× ${gmax >= 1 ? 'wider' : 'narrower'} and ${nm(gmax, 3)}× ${gmax >= 1 ? 'flatter' : 'taller'}.`
+    : `Here g′ runs from ${nm(gmin, 2)} to ${nm(gmax, 2)}. Where g′ &gt; 1 strips get wider and flatter; where g′ &lt; 1, narrower and taller. Each strip keeps its area.`;
+  $('sOut').innerHTML = `u = ${P.gs}, so du = ${P.gps} dx. The limits move too: x = ${nm(a, 3)} → u = ${nm(ga, 3)}, and x = ${nm(b, 3)} → u = ${nm(gb, 3)}.<br>` +
+    `∫<sub>${nm(a, 3)}</sub><sup>${nm(b, 3)}</sup> <span class="kv">${P.hs}</span> dx = ∫<sub>${nm(ga, 3)}</sub><sup>${nm(gb, 3)}</sup> <span class="ku">${P.fs}</span> du = [${P.Fs}] = <b class="ku">${nm(val, 4)}</b>.<br>${st}`;
+  // table of strip widths and areas
+  let r1 = '<th>strip</th>', r2 = '<th>width in x</th>', r3 = '<th>width in u</th>', r4 = '<th>area, x world (by rectangles)</th>', r5 = '<th>area, u world: F(u) − F(u)</th>';
+  for (let i = 0; i < N; i++){ const x0 = xs(i), x1 = xs(i + 1); r1 += `<td><i class="sw" style="background:${stripCol(i, N)}"></i> ${i + 1}</td>`; r2 += `<td class="m">${nm(x1 - x0, 3)}</td>`; r3 += `<td class="m">${nm(P.g(x1) - P.g(x0), 3)}</td>`; r4 += `<td class="m">${nm(simp(P.h, x0, x1, 60), 4)}</td>`; r5 += `<td class="m">${nm(P.F(P.g(x1)) - P.F(P.g(x0)), 4)}</td>`; }
+  $('sTab').innerHTML = `<table class="ft"><tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr><tr>${r4}</tr><tr>${r5}</tr></table>`;
+}
+function sStop(){ cancelAnimationFrame(SBS.raf); }
+['sA', 'sB'].forEach(id => $(id).addEventListener('input', () => { sStop(); const P = SB[SBS.k], a = evalX($('sA').value), b = evalX($('sB').value);
+  if (isNaN(a) || isNaN(b) || a < P.d[0] - 1e-9 || b > P.d[1] + 1e-9 || a >= b){ $('sErr').textContent = `Use numbers with ${nm(P.d[0], 4)} ≤ a < b ≤ ${nm(P.d[1], 4)}.`; return; }
+  $('sErr').textContent = ''; SBS.a = a; SBS.b = b; SBS.e = 0; sDraw(); }));
+$('sPlay').onclick = () => { sStop(); const t0 = performance.now(); const tick = now => { const p = Math.min(1, (now - t0) / 3200); SBS.e = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p); sDraw(); if (p < 1) SBS.raf = requestAnimationFrame(tick); }; SBS.raf = requestAnimationFrame(tick); };
+$('sReset').onclick = () => { sStop(); $('sPresets').children[SBS.k].click(); };
+
+/* =====================================================================
+   4. PARTS AS A RECTANGLE
+   ===================================================================== */
+const PT = [
+  { n: 'x eˣ', u: x => x, v: Math.exp, is: 'x eˣ', us: 'x', dus: 'dx', dvs: 'eˣ dx', vs: 'eˣ', a: 0, bmax: 1.5, b: 1, desc: 'u = x (gets simpler), dv = eˣ dx (easy to integrate). ∫₀¹ x eˣ dx = [x eˣ]₀¹ − ∫₀¹ eˣ dx = e − (e − 1) = 1.', note: '' },
+  { n: 'x cos x', u: x => x, v: Math.sin, is: 'x cos x', us: 'x', dus: 'dx', dvs: 'cos x dx', vs: 'sin x', a: 0, bmax: 1.5708, b: 1.5708, desc: 'u = x, dv = cos x dx, v = sin x. ∫₀^(π/2) x cos x dx = π/2 − 1 ≈ 0.571.', note: '' },
+  { n: 'ln x', u: Math.log, v: x => x, is: 'ln x', us: 'ln x', dus: '(1/x) dx', dvs: 'dx', vs: 'x', a: 1, bmax: 4, b: 2.7183, desc: 'The sneaky one: u = ln x, dv = dx. The curve (x, ln x) is just the log graph, and ∫₁ᵉ ln x dx = e − (e − 1) = 1.', note: '' },
+  { n: 'Drug level t e^(−t)', u: t => t, v: t => 1 - Math.exp(-t), is: 't e^(−t)', us: 't', dus: 'dt', dvs: 'e^(−t) dt', vs: '1 − e^(−t)', dx: 'dt', a: 0, bmax: 6, b: 4, desc: 'Drug in the blood: rises, then fades. Exposure = ∫₀⁴ t e^(−t) dt = 1 − 5e^(−4) ≈ 0.908. Any antiderivative works for v; 1 − e^(−t) starts at 0, which keeps the picture in one quadrant.', note: '' },
+  { n: 'x² eˣ (twice)', u: x => x * x, v: Math.exp, is: 'x² eˣ', us: 'x²', dus: '2x dx', dvs: 'eˣ dx', vs: 'eˣ', a: 0, bmax: 1.5, b: 1, desc: 'u = x². The trade leaves ∫ 2x eˣ dx: still a product, so parts again (or the tabular method). ∫₀¹ x² eˣ dx = e − 2 ≈ 0.718.', note: ' The orange integral ∫ 2x eˣ dx still needs parts once more: that’s the tabular method’s second row.' },
+  { n: 'x ln x', u: Math.log, v: x => x * x / 2, is: 'x ln x', us: 'ln x', dus: '(1/x) dx', dvs: 'x dx', vs: 'x²/2', a: 1, bmax: 3, b: 2.7183, desc: 'LIATE: ln comes before x, so u = ln x and dv = x dx. ∫₁ᵉ x ln x dx = e²/2 − (e² − 1)/4 = (e² + 1)/4 ≈ 2.097.', note: '' }
+];
+const PTS = { k: 0, b: 1, raf: 0 };
+const markP = buttons('pPresets', PT, i => { pStop(); markP(i); PTS.k = i; PTS.b = PT[i].b; $('pB').value = nm(PT[i].b, 4); $('pDesc').textContent = PT[i].desc; $('pErr').textContent = ''; pDraw(); });
+const dv = (f, x) => (f(x + 1e-6) - f(x - 1e-6)) / 2e-6;
+// centroid of a polygon, for placing a label inside it
+function centroid(pts){ let A = 0, cx = 0, cy = 0; for (let i = 0; i < pts.length; i++){ const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length], c = x0 * y1 - x1 * y0; A += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c; } return Math.abs(A) < 1e-12 ? pts[0] : [cx / (3 * A), cy / (3 * A)]; }
+function pDraw(){
+  const P = PT[PTS.k], a = P.a, b = PTS.b;
+  let vmax = 0, umax = 0; for (let i = 0; i <= 200; i++){ const x = a + (P.bmax - a) * i / 200; vmax = Math.max(vmax, P.v(x)); umax = Math.max(umax, P.u(x)); }
+  const c = ax2($('pG'), 960, 400, { x0: 0, x1: vmax * 1.12, y0: -umax * 0.05, y1: umax * 1.14 }, { padL: 52, xT: 'v = ' + P.vs, yT: 'u = ' + P.us });
+  mk('line', { x1: c.X(0), y1: c.Y(0), x2: c.X(vmax * 1.12), y2: c.Y(0), class: 'axis' }, c.cg);
+  const cur = []; for (let i = 0; i <= 240; i++){ const x = a + (b - a) * i / 240; cur.push([P.v(x), P.u(x)]); }
+  const vb = P.v(b), ub = P.u(b), va = P.v(a), ua = P.u(a);
+  const gPts = cur.concat([[vb, 0], [va, 0]]), oPts = cur.concat([[0, ub], [0, ua]]);
+  poly(c, gPts, 'fill:var(--pa);opacity:.35'); poly(c, oPts, 'fill:var(--pb);opacity:.35');
+  mk('rect', { x: c.X(0), y: c.Y(ub), width: c.X(vb) - c.X(0), height: c.Y(0) - c.Y(ub), style: 'fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:7 5' }, c.cg);
+  const full = []; for (let i = 0; i <= 240; i++){ const x = a + (P.bmax - a) * i / 240; full.push([P.v(x), P.u(x)]); }
+  line(c, full, 'fill:none;stroke:var(--cv);stroke-width:1.6;opacity:.35'); line(c, cur, 'fill:none;stroke:var(--cv);stroke-width:3.2');
+  mk('circle', { cx: c.X(vb), cy: c.Y(ub), r: 7, style: 'fill:var(--cv);stroke:var(--bg);stroke-width:2' }, c.m);
+  const W = simp(x => P.u(x) * dv(P.v, x), a, b, 400), V = simp(x => P.v(x) * dv(P.u, x), a, b, 400), R = ub * vb - ua * va;
+  const big = (c.X(vb) - c.X(0)) * (c.Y(0) - c.Y(ub)) > 9000;
+  if (big){ const gc = centroid(gPts), oc = centroid(oPts);
+    txt(c.top, c.X(gc[0]), c.Y(gc[1]) + 5, `∫ u dv = ${nm(W, 3)}`, 'lab', { 'text-anchor': 'middle', style: 'fill:var(--pa)' });
+    txt(c.top, c.X(oc[0]), c.Y(oc[1]) + 5, `∫ v du = ${nm(V, 3)}`, 'lab', { 'text-anchor': 'middle', style: 'fill:var(--pb)' }); }
+  const right = c.X(vb) > 700;
+  txt(c.top, c.X(vb) + (right ? -12 : 12), c.Y(ub) - 10, `x = ${nm(b, 2)}: u·v = ${nm(ub, 3)} × ${nm(vb, 3)} = ${nm(R, 3)}`, 'labS', { 'text-anchor': right ? 'end' : 'start' });
+  $('pOut').innerHTML = `u = ${P.us} → du = ${P.dus}.   dv = ${P.dvs} → v = ${P.vs}.<br>` +
+    `∫<sub>${nm(a, 3)}</sub><sup>${nm(b, 3)}</sup> ${P.is} ${P.dx || 'dx'} = <b class="ka">${nm(W, 4)}</b> = [uv]<sub>${nm(a, 3)}</sub><sup>${nm(b, 3)}</sup> − ∫ v du = <b>${nm(R, 4)}</b> − <b class="kb">${nm(V, 4)}</b>.<br>` +
+    `Green + orange = ${nm(W, 4)} + ${nm(V, 4)} = ${nm(W + V, 4)}: exactly the rectangle u·v${Math.abs(ua * va) > 1e-12 ? ' minus the small corner rectangle at x = a' : ' (the curve starts on an axis, so nothing is cut from the corner)'}. Parts swaps the green area for the orange one.${P.note}`;
+}
+function pStop(){ cancelAnimationFrame(PTS.raf); }
+$('pB').addEventListener('input', () => { pStop(); const P = PT[PTS.k], v = evalX($('pB').value);
+  if (isNaN(v) || v <= P.a || v > P.bmax + 1e-9){ $('pErr').textContent = `Use a number b with ${nm(P.a, 3)} < b ≤ ${nm(P.bmax, 4)}.`; return; }
+  $('pErr').textContent = ''; PTS.b = v; pDraw(); });
+(() => { const svg = $('pG'); let on = false;
+  const move = ev => { const p = svgPt(svg, ev), P = PT[PTS.k]; let vmax = 0, umax = 0; for (let i = 0; i <= 200; i++){ const x = P.a + (P.bmax - P.a) * i / 200; vmax = Math.max(vmax, P.v(x)); umax = Math.max(umax, P.u(x)); }
+    const sx = (960 - 52 - 14) / (vmax * 1.12), sy = (400 - 14 - 28) / (umax * 1.19), X = v => 52 + v * sx, Y = u => 14 + (umax * 1.14 - u) * sy;
+    let best = P.b, bd = Infinity; for (let i = 1; i <= 300; i++){ const x = P.a + (P.bmax - P.a) * i / 300, d = (X(P.v(x)) - p.x) ** 2 + (Y(P.u(x)) - p.y) ** 2; if (d < bd){ bd = d; best = x; } }
+    PTS.b = Number(best.toFixed(3)); $('pB').value = PTS.b; $('pErr').textContent = ''; pDraw(); };
+  svg.addEventListener('pointerdown', e => { on = true; pStop(); svg.setPointerCapture(e.pointerId); move(e); });
+  svg.addEventListener('pointermove', e => { if (on) move(e); }); svg.addEventListener('pointerup', () => on = false); })();
+$('pPlay').onclick = () => { pStop(); const P = PT[PTS.k], t0 = performance.now(); const tick = now => { const e = Math.min(1, (now - t0) / 4500); PTS.b = P.a + (P.bmax - P.a) * Math.max(0.005, e); $('pB').value = nm(PTS.b, 3); pDraw(); if (e < 1) PTS.raf = requestAnimationFrame(tick); }; PTS.raf = requestAnimationFrame(tick); };
+$('pReset').onclick = () => { pStop(); $('pPresets').children[PTS.k].click(); };
+
+/* =====================================================================
+   5. PARTIAL FRACTIONS SPLITTER
+   ===================================================================== */
+const PF = [
+  { n: '1/(x(x + 1))', p: 0, q: 1, r1: 0, r2: -1, x: 1, desc: 'The classic: 1/x − 1/(x + 1). Cover x, put x = 0 into 1/(x + 1): A = 1. Cover x + 1, put x = −1 into 1/x: B = −1.' },
+  { n: '2x/(x² − 1)', p: 2, q: 0, r1: 1, r2: -1, x: 2, desc: 'x² − 1 = (x − 1)(x + 1). Both pieces have coefficient 1: 2x/(x² − 1) = 1/(x − 1) + 1/(x + 1). (Substitution u = x² − 1 also works here.)' },
+  { n: '(3x + 5)/((x + 1)(x + 3))', p: 3, q: 5, r1: -1, r2: -3, x: 0, desc: 'A = (3(−1) + 5)/(−1 + 3) = 1 and B = (3(−3) + 5)/(−3 + 1) = 2. The integral is ln|x + 1| + 2 ln|x + 3| + C.' },
+  { n: 'Logistic growth 1/(P(1 − P))', p: 0, q: -1, r1: 0, r2: 1, x: 0.5, desc: 'Growth that levels off: 1/(P(1 − P)) = 1/P + 1/(1 − P). Its integral, ln|P/(1 − P)|, is the key step to the logistic curve (8.B.8). Here x plays the part of P.' },
+  { n: '1/((x − 1)(x + 2))', p: 0, q: 1, r1: 1, r2: -2, x: 3, desc: 'Fractions appear: A = 1/(1 + 2) = 1/3, B = 1/(−2 − 1) = −1/3. The pieces are mirror images, a third of the size.' },
+  { n: 'Reaction 1/((2 − x)(3 − x))', p: 0, q: 1, r1: 2, r2: 3, x: 1, desc: 'Chemistry: when two chemicals react, the time to make x units involves ∫ dx/((2 − x)(3 − x)) = ∫ (1/(2 − x) − 1/(3 − x)) dx. Same as 1/((x − 2)(x − 3)).' }
+];
+const PFS = { p: 0, q: 1, r1: 0, r2: -1, x: 1, k: 0, raf: 0 };
+const markF = buttons('fPresets', PF, i => { fStop(); markF(i); const P = PF[i]; Object.assign(PFS, { k: i, p: P.p, q: P.q, r1: P.r1, r2: P.r2, x: P.x }); ['p', 'q', 'r1', 'r2', 'x'].forEach(k => $('f' + k.toUpperCase()).value = nm(P[k], 3)); $('fDesc').textContent = P.desc; $('fErr').textContent = ''; fDraw(); });
+const lin = (p, q) => p === 0 ? nm(q, 3) : `${p === 1 ? '' : p === -1 ? '−' : nm(p, 3)}x${q === 0 ? '' : ` ${q > 0 ? '+' : '−'} ${nm(Math.abs(q), 3)}`}`;
+const fac = r => r === 0 ? 'x' : `x ${r > 0 ? '−' : '+'} ${nm(Math.abs(r), 3)}`;
+const pfac = r => r === 0 ? 'x' : `(${fac(r)})`;                       // a factor ready to multiply
+const bot = (r1, r2) => r2 === 0 ? 'x' + pfac(r1) : pfac(r1) + pfac(r2); // the bottom, with a bare x first
+const coef = k => { const f = qf(Math.abs(k)); return f.includes('/') ? `(${f})` : f; };   // a coefficient, fractions in brackets
+const piece = (k, r, first) => `${k < 0 ? (first ? '−' : '− ') : (first ? '' : '+ ')}${coef(k)}/${pfac(r)}`;
+function fDraw(){
+  const { p, q, r1, r2 } = PFS, x = PFS.x, A = (p * r1 + q) / (r1 - r2), B = (p * r2 + q) / (r2 - r1);
+  const whole = t => (p * t + q) / ((t - r1) * (t - r2)), pa = t => A / (t - r1), pb = t => B / (t - r2);
+  const x0 = Math.min(r1, r2) - 3, x1 = Math.max(r1, r2) + 3;
+  const c = ax2($('fG'), 960, 360, { x0, x1, y0: -6, y1: 6 }, { padL: 44, xT: 'x' });
+  [[r1, 'var(--pA)', 'r₁'], [r2, 'var(--pB)', 'r₂']].forEach(([r, col, l]) => { mk('line', { x1: c.X(r), y1: c.T, x2: c.X(r), y2: c.H - c.B, style: `stroke:${col};stroke-dasharray:3 4;opacity:.8` }, c.m); const wx = (x1 - x0) * 70 / 900, spots = [[1, 6, 'start'], [-1, 6, 'end'], [1, -6, 'start'], [-1, -6, 'end']];
+    const sp = spots.find(([sd, yy]) => { for (let j = 0; j <= 10; j++){ const xx = r + sd * (0.02 + wx * j / 10), v = (p * xx + q) / ((xx - r1) * (xx - r2)); if (yy > 0 ? v > 4.2 : v < -4.2) return false; } return true; }) || spots[0];
+    txt(c.top, c.X(r) + sp[0] * 5, sp[1] > 0 ? c.T + 14 : c.H - c.B - 8, `${l} = ${nm(r, 2)}`, 'labS', { 'text-anchor': sp[2], style: `fill:${col}` }); });
+  if (Math.abs(A) > 1e-12) curve(c, pa, { breaks: [r1], col: 'var(--pA)', w: 2.2, dash: '8 5' });
+  if (Math.abs(B) > 1e-12) curve(c, pb, { breaks: [r2], col: 'var(--pB)', w: 2.2, dash: '8 5' });
+  curve(c, whole, { breaks: [r1, r2], col: 'var(--cv)', w: 3.4 });
+  const near = Math.min(Math.abs(x - r1), Math.abs(x - r2)) < 0.05;
+  mk('line', { x1: c.X(x), y1: c.T, x2: c.X(x), y2: c.H - c.B, style: 'stroke:var(--ink);stroke-width:1.2;opacity:.5' }, c.m);
+  let o;
+  if (!near){
+    const ya = pa(x), yb = pb(x), w = whole(x), cl = v => clamp(v, -6.5, 6.5), bx = c.X(x);
+    mk('rect', { x: bx - 13, y: c.Y(cl(Math.max(0, ya))), width: 12, height: Math.abs(c.Y(cl(ya)) - c.Y(0)), style: 'fill:var(--pA);opacity:.85' }, c.cg);
+    mk('rect', { x: bx + 1, y: c.Y(cl(Math.max(ya, ya + yb))), width: 12, height: Math.abs(c.Y(cl(ya + yb)) - c.Y(cl(ya))), style: 'fill:var(--pB);opacity:.85' }, c.cg);
+    mk('line', { x1: bx - 16, y1: c.Y(cl(ya)), x2: bx + 16, y2: c.Y(cl(ya)), style: 'stroke:var(--ink);stroke-width:1;stroke-dasharray:2 2' }, c.cg);
+    if (Math.abs(w) < 6) mk('circle', { cx: bx, cy: c.Y(w), r: 6, style: 'fill:var(--cv);stroke:var(--bg);stroke-width:2' }, c.m);
+    o = `At x = ${nm(x, 3)}: piece A = <b class="kA">${nm(ya, 4)}</b>, piece B = <b class="kB">${nm(yb, 4)}</b>, and ${nm(ya, 4)} ${yb < 0 ? '−' : '+'} ${nm(Math.abs(yb), 4)} = <b>${nm(ya + yb, 4)}</b> = the whole fraction <b class="kv">${nm(w, 4)}</b>. ✓`;
+  } else o = `The probe is at an asymptote (x = ${nm(Math.abs(x - r1) < 0.05 ? r1 : r2, 3)}): there the fraction is undefined. Move it a little.`;
+  const cancel = Math.abs(A) < 1e-12 || Math.abs(B) < 1e-12;
+  const ints = [[A, r1], [B, r2]].filter(([k]) => Math.abs(k) > 1e-12).map(([k, r]) => `${k === 1 ? '' : k === -1 ? '−' : (k < 0 ? '−' : '') + coef(k) + ' '}ln|${fac(r)}|`).join(' + ').replace('+ −', '− ');
+  const top = p === 0 ? lin(p, q) : `(${lin(p, q)})`;
+  $('fOut').innerHTML = `<span class="kv">${top}/(${bot(r1, r2)})</span> = <span class="kA">${piece(A, r1, true)}</span> <span class="kB">${piece(B, r2, false)}</span>.<br>` +
+    `Cover-up for A: cover ${pfac(r1)} and put x = ${nm(r1, 3)} into what’s left: ${nm(p * r1 + q, 3)}/${pn(r1 - r2)} = <b class="kA">${qf(A)}</b>. ` +
+    `For B: cover ${pfac(r2)}, put x = ${nm(r2, 3)}: ${nm(p * r2 + q, 3)}/${pn(r2 - r1)} = <b class="kB">${qf(B)}</b>.<br>` + o +
+    (cancel ? '<br>One piece is 0: the top shares a factor with the bottom, which cancels. The fraction was simpler than it looked.' : '') +
+    `<br>Integrate piece by piece: ∫ = ${ints || '0'} + C.`;
+}
+function fStop(){ cancelAnimationFrame(PFS.raf); }
+['fP', 'fQ', 'fR1', 'fR2', 'fX'].forEach(id => $(id).addEventListener('input', () => { fStop();
+  const v = ['fP', 'fQ', 'fR1', 'fR2', 'fX'].map(k => evalX($(k).value));
+  if (v.some(isNaN)){ $('fErr').textContent = 'Fill in every box with a number.'; return; }
+  const [p, q, r1, r2, x] = v;
+  if (Math.abs(r1 - r2) < 1e-9){ $('fErr').textContent = 'Use two different roots (a repeated factor needs a different form, in 8.U).'; return; }
+  if (Math.abs(r1) > 5 || Math.abs(r2) > 5 || Math.abs(p) > 20 || Math.abs(q) > 20){ $('fErr').textContent = 'Keep the roots between −5 and 5, and p, q between −20 and 20.'; return; }
+  if (p === 0 && q === 0){ $('fErr').textContent = 'The top can’t be 0: that fraction is just 0.'; return; }
+  const lo = Math.min(r1, r2) - 3, hi = Math.max(r1, r2) + 3;
+  if (x < lo || x > hi){ $('fErr').textContent = `Keep the probe between ${nm(lo, 2)} and ${nm(hi, 2)}.`; return; }
+  $('fErr').textContent = ''; Object.assign(PFS, { p, q, r1, r2, x }); fDraw(); }));
+(() => { const svg = $('fG'); let on = false;
+  const move = ev => { const pt = svgPt(svg, ev), lo = Math.min(PFS.r1, PFS.r2) - 3, hi = Math.max(PFS.r1, PFS.r2) + 3; PFS.x = Number(clamp(lo + (pt.x - 44) / (960 - 44 - 14) * (hi - lo), lo, hi).toFixed(2)); $('fX').value = PFS.x; $('fErr').textContent = ''; fDraw(); };
+  svg.addEventListener('pointerdown', e => { on = true; fStop(); svg.setPointerCapture(e.pointerId); move(e); });
+  svg.addEventListener('pointermove', e => { if (on) move(e); }); svg.addEventListener('pointerup', () => on = false); })();
+$('fPlay').onclick = () => { fStop(); const lo = Math.min(PFS.r1, PFS.r2) - 2.9, hi = Math.max(PFS.r1, PFS.r2) + 2.9, t0 = performance.now();
+  const tick = now => { const e = Math.min(1, (now - t0) / 6000); PFS.x = Number((lo + (hi - lo) * e).toFixed(2)); $('fX').value = PFS.x; fDraw(); if (e < 1) PFS.raf = requestAnimationFrame(tick); }; PFS.raf = requestAnimationFrame(tick); };
+$('fReset').onclick = () => { fStop(); $('fPresets').children[PFS.k].click(); };
+
+/* =====================================================================
+   6. NUMERICAL RULES RACE
+   ===================================================================== */
+const NM = [
+  { n: 'Bell curve, ±1', f: x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI), a: -1, b: 1, ex: 0.6826894921370859, desc: 'Probability: the area within one standard deviation of the middle of a bell curve, about 68%. No formula antiderivative exists, so every calculator uses a rule like these.' },
+  { n: 'Bell curve, ±2', f: x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI), a: -2, b: 2, ex: 0.9544997361036416, desc: 'Within two standard deviations: about 95.4%. The famous 68–95 rule comes from integrals like this one.' },
+  { n: 'Pendulum swinging to 60°', f: t => 1 / Math.sqrt(1 - 0.25 * Math.sin(t) ** 2), a: 0, b: Math.PI / 2, ex: 1.685750354812596, desc: 'Physics: a pendulum swung out to 60° has period 4√(L/g) times this integral. No formula exists; the answer 1.6858 is 7% more than the small-swing value π/2 ≈ 1.5708. Surprise: the integrand is smooth and repeats itself, and for such functions the trapezoid and midpoint rules are astonishingly accurate, beating Simpson. The 4× and 16× rates are for typical functions.' },
+  { n: 'sin x on [0, π]', f: Math.sin, a: 0, b: Math.PI, ex: 2, desc: 'Here the exact answer is 2, so you can see each rule’s error plainly.' },
+  { n: 'x³ on [0, 2]', f: x => x ** 3, a: 0, b: 2, ex: 4, desc: 'Simpson’s parabolas get a cubic exactly right, for every even n: its error line sits on the floor.' },
+  { n: '1/x on [1, 2] (ln 2)', f: x => 1 / x, a: 1, b: 2, ex: Math.LN2, desc: 'The area is ln 2 ≈ 0.6931. For centuries, logarithm tables were computed with sums like these.' }
+];
+const RULES = [
+  { n: 'left', col: 'var(--rl)', q: (f, a, b, n) => { const h = (b - a) / n; let s = 0; for (let i = 0; i < n; i++) s += f(a + i * h); return s * h; } },
+  { n: 'midpoint', col: 'var(--rm)', q: (f, a, b, n) => { const h = (b - a) / n; let s = 0; for (let i = 0; i < n; i++) s += f(a + (i + 0.5) * h); return s * h; } },
+  { n: 'trapezoid', col: 'var(--rt)', q: (f, a, b, n) => { const h = (b - a) / n; let s = (f(a) + f(b)) / 2; for (let i = 1; i < n; i++) s += f(a + i * h); return s * h; } },
+  { n: 'Simpson', col: 'var(--rs)', q: (f, a, b, n) => simp(f, a, b, n) }
+];
+const NS2 = { k: 0, n: 4, rule: 3, raf: 0, timer: 0 };
+const markN = buttons('nPresets', NM, i => { nStop(); markN(i); NS2.k = i; NS2.n = 4; $('nN').value = 4; $('nDesc').textContent = NM[i].desc; $('nErr').textContent = ''; nDraw(); });
+const markRule = chipRow('nRule', 'Draw', RULES.map(r => r.n), i => { NS2.rule = i; markRule(i); nDraw(); });
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const pow10 = k => '10' + (k < 0 ? '⁻' : '') + String(Math.abs(k)).split('').map(d => SUPD[d]).join('');
+function nDraw(){
+  const P = NM[NS2.k], { a, b } = P, n = NS2.n, h = (b - a) / n, R = RULES[NS2.rule];
+  let lo = 0, hi = 0; for (let i = 0; i <= 200; i++){ const v = P.f(a + (b - a) * i / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const c = ax2($('nG'), 620, 340, { x0: a - (b - a) * 0.03, x1: b + (b - a) * 0.03, y0: lo - (hi - lo) * 0.06, y1: hi + (hi - lo) * 0.12 }, { padL: 46, xT: 'x' });
+  const st = `fill:${R.col};opacity:.28;stroke:${R.col};stroke-width:${n > 48 ? 0 : 1.2}`;
+  for (let i = 0; i < n; i++){ const x0 = a + i * h, x1 = x0 + h;
+    if (NS2.rule === 0) poly(c, [[x0, 0], [x0, P.f(x0)], [x1, P.f(x0)], [x1, 0]], st);
+    else if (NS2.rule === 1){ const y = P.f(x0 + h / 2); poly(c, [[x0, 0], [x0, y], [x1, y], [x1, 0]], st); }
+    else if (NS2.rule === 2) poly(c, [[x0, 0], [x0, P.f(x0)], [x1, P.f(x1)], [x1, 0]], st);
+    else if (i % 2 === 0){ const xm = x1, x2 = x0 + 2 * h, y0 = P.f(x0), y1 = P.f(xm), y2 = P.f(x2);
+      // the parabola through three points (Lagrange form)
+      const par = x => y0 * (x - xm) * (x - x2) / ((x0 - xm) * (x0 - x2)) + y1 * (x - x0) * (x - x2) / ((xm - x0) * (xm - x2)) + y2 * (x - x0) * (x - xm) / ((x2 - x0) * (x2 - xm));
+      const pts = [[x0, 0]]; for (let j = 0; j <= 24; j++){ const x = x0 + 2 * h * j / 24; pts.push([x, par(x)]); } pts.push([x2, 0]); poly(c, pts, st); } }
+  line(c, Array.from({ length: 241 }, (_, i) => { const x = a + (b - a) * i / 240; return [x, P.f(x)]; }), 'fill:none;stroke:var(--cv);stroke-width:2.6');
+  for (let i = 0; i <= n && n <= 64; i++) mk('circle', { cx: c.X(a + i * h), cy: c.Y(P.f(a + i * h)), r: n > 32 ? 2 : 3.2, style: 'fill:var(--cv)' }, c.m);
+  txt(c.top, c.L + 8, c.T + 16, `${R.n} rule, n = ${n}: ${nm(R.q(P.f, a, b, n), 6)}`, 'labS', { style: `fill:${R.col}` });
+  // error plot on log scales
+  const E = $('nE'); E.innerHTML = ''; const L = 52, Rr = 12, T = 14, B = 40, W = 340, H = 340, k0 = 1, k1 = 8, y0 = -14, y1 = 1;
+  const X = k => L + (k - k0) / (k1 - k0) * (W - L - Rr), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  for (let k = k0; k <= k1; k++){ mk('line', { x1: X(k), y1: T, x2: X(k), y2: H - B, class: 'grid' }, E); txt(E, X(k), H - B + 16, String(2 ** k), 'tl', { 'text-anchor': 'middle' }); }
+  for (let v = y0; v <= 0; v += 2){ mk('line', { x1: L, y1: Y(v), x2: W - Rr, y2: Y(v), class: 'grid' }, E); txt(E, L - 5, Y(v) + 4, pow10(v), 'tl', { 'text-anchor': 'end' }); }
+  mk('rect', { x: L, y: T, width: W - L - Rr, height: H - T - B, style: 'fill:none;stroke:var(--line2)' }, E);
+  txt(E, (L + W - Rr) / 2, H - 6, 'n (doubling each step)', 'cap', { 'text-anchor': 'middle' }); txt(E, L + 6, T + 14, 'error', 'cap');
+  const lg = e => clamp(Math.log10(Math.max(e, 1e-14)), y0, y1);
+  RULES.forEach((r, j) => { if (j === 3 && n % 2) return; const pts = []; for (let k = k0; k <= k1; k++) pts.push([X(k), Y(lg(Math.abs(r.q(P.f, a, b, 2 ** k) - P.ex)))]);
+    mk('path', { d: 'M' + pts.map(p => p.join(' ')).join('L'), style: `fill:none;stroke:${r.col};stroke-width:${j === NS2.rule ? 3 : 1.8};opacity:${j === NS2.rule ? 1 : .75}` }, E);
+    pts.forEach(p => mk('circle', { cx: p[0], cy: p[1], r: 2.6, style: `fill:${r.col}` }, E)); });
+  const kn = Math.log2(n); if (kn >= k0 && kn <= k1) mk('line', { x1: X(kn), y1: T, x2: X(kn), y2: H - B, style: 'stroke:var(--ink);stroke-width:1.4;stroke-dasharray:4 3' }, E);
+  // table and readout
+  let rows = '';
+  RULES.forEach((r, j) => { if (j === 3 && n % 2){ rows += `<tr><td><i class="sw" style="background:${r.col}"></i> ${r.n}</td><td colspan="3">needs an even n</td></tr>`; return; }
+    const est = r.q(P.f, a, b, n), err = est - P.ex, eh = n >= 2 && (j < 3 || (n / 2) % 2 === 0) ? r.q(P.f, a, b, n / 2) - P.ex : NaN;
+    const ratio = isFinite(eh) && Math.abs(err) > 1e-13 && Math.abs(eh) > 1e-13 && n >= 2 && Number.isInteger(n / 2) ? nm(Math.abs(eh / err), 1) + '×' : Math.abs(err) <= 1e-13 ? 'exact' : '—';
+    rows += `<tr><td><i class="sw" style="background:${r.col}"></i> ${r.n}</td><td class="m">${nm(est, 8)}</td><td class="m">${Math.abs(err) < 1e-13 ? '0' : err.toExponential(2).replace(/-/g, '−')}</td><td class="m">${ratio}</td></tr>`; });
+  $('nTab').innerHTML = `<table class="ft"><tr><th>rule</th><th>estimate (n = ${n})</th><th>error</th><th>error shrank by (vs n = ${n / 2 >= 1 && Number.isInteger(n / 2) ? n / 2 : '—'})</th></tr>${rows}<tr><td>exact</td><td class="m"><b>${nm(P.ex, 8)}</b></td><td colspan="2"></td></tr></table>`;
+  const eT = RULES[2].q(P.f, a, b, n) - P.ex, eM = RULES[1].q(P.f, a, b, n) - P.ex;
+  $('nOut').innerHTML = `h = (${nm(b, 4)} − ${pn(Number(a.toFixed(4)))}) / ${n} = ${nm(h, 4)}. Double n and compare the last column: left about 2× (first order), midpoint and trapezoid about 4× (second order), Simpson about 16× (fourth order).` +
+    (Math.abs(eT) > 1e-12 && Math.abs(eM) > 1e-12 && eT * eM < 0 ? ` Midpoint and trapezoid miss in opposite directions, midpoint by about ${nm(Math.abs(eM / eT), 2)}× as much: that’s why Simpson (which equals ⅔ midpoint + ⅓ trapezoid, each with half as many intervals) cancels most of both.` : '');
+}
+function nStop(){ clearTimeout(NS2.timer); }
+$('nN').addEventListener('input', () => { nStop(); const v = parseNum($('nN').value); if (!Number.isInteger(v) || v < 1 || v > 256){ $('nErr').textContent = 'Use a whole number of intervals from 1 to 256 (Simpson needs it even).'; return; } $('nErr').textContent = ''; NS2.n = v; nDraw(); });
+$('nMore').onclick = () => { nStop(); NS2.n = Math.min(256, NS2.n * 2); $('nN').value = NS2.n; $('nErr').textContent = ''; nDraw(); };
+$('nPlay').onclick = () => { nStop(); NS2.n = 2; const step = () => { $('nN').value = NS2.n; nDraw(); if (NS2.n < 128){ NS2.n *= 2; NS2.timer = setTimeout(step, 900); } }; step(); };
+$('nReset').onclick = () => { nStop(); $('nPresets').children[NS2.k].click(); };
+
+/* =====================================================================
+   7. TRAPS
+   ===================================================================== */
+function miniAx(svg, x0, x1, y0, y1){ svg.innerHTML = ''; const X = x => 25 + (x - x0) / (x1 - x0) * 260, Y = v => 190 - (v - y0) / (y1 - y0) * 160; mk('line', { x1: 25, y1: Y(0), x2: 285, y2: Y(0), class: 'axis' }, svg); return { X, Y, cg: svg }; }
+function area(c, f, p, q, style){ const pts = [[p, 0]]; for (let j = 0; j <= 60; j++){ const x = p + (q - p) * j / 60; pts.push([x, f(x)]); } pts.push([q, 0]); poly(c, pts, style); }
+function drawTraps(){
+  let s = $('tr1'), c = miniAx(s, 0, 1.6, -0.15, 1.3);
+  area(c, Math.cos, 0, 1.44, 'fill:var(--uw);opacity:.18;stroke:var(--uw);stroke-dasharray:4 3');
+  area(c, x => x * Math.cos(x * x), 0, 1.2, 'fill:var(--cv);opacity:.45');
+  line(c, Array.from({ length: 61 }, (_, i) => [1.6 * i / 60, Math.cos(1.6 * i / 60)]), 'fill:none;stroke:var(--uw);stroke-width:1.8');
+  line(c, Array.from({ length: 61 }, (_, i) => [1.2 * i / 60, (1.2 * i / 60) * Math.cos((1.2 * i / 60) ** 2)]), 'fill:none;stroke:var(--cv);stroke-width:2.4');
+  txt(s, c.X(0.6), c.Y(0.2), '0.50 ✓', 'lab', { 'text-anchor': 'middle', style: 'fill:var(--ok)' }); txt(s, c.X(0.32), c.Y(1.08), 'cos u: 0.99 ✕', 'labS', { style: 'fill:var(--uw)' });
+  txt(s, 150, 22, 'x cos(x²) vs cos u', 'tl', { 'text-anchor': 'middle' });
+  s = $('tr2'); c = miniAx(s, 0, 4.3, -3, 58);
+  area(c, Math.exp, 0, 4, 'fill:var(--uw);opacity:.45'); area(c, Math.exp, 0, 2, 'fill:var(--bad);opacity:.35');
+  line(c, Array.from({ length: 61 }, (_, i) => [4.3 * i / 60, Math.exp(4.3 * i / 60)]), 'fill:none;stroke:var(--uw);stroke-width:2.2');
+  mk('line', { x1: c.X(2), y1: c.Y(0), x2: c.X(2), y2: c.Y(30), style: 'stroke:var(--bad);stroke-dasharray:3 3' }, s); mk('line', { x1: c.X(4), y1: c.Y(0), x2: c.X(4), y2: c.Y(58), style: 'stroke:var(--uw);stroke-dasharray:3 3' }, s);
+  txt(s, c.X(2), c.Y(0) + 15, 'u = 2 ✕', 'labS', { 'text-anchor': 'middle', style: 'fill:var(--bad)' }); txt(s, c.X(4), c.Y(0) + 15, 'u = 4 ✓', 'labS', { 'text-anchor': 'end', style: 'fill:var(--ok)' });
+  txt(s, c.X(1), c.Y(10), '6.4', 'lab', { 'text-anchor': 'middle', style: 'fill:var(--bad)' }); txt(s, c.X(3.3), c.Y(8), '53.6', 'lab', { 'text-anchor': 'middle', style: 'fill:var(--ok)' });
+  txt(s, 150, 22, 'eᵘ: the u limits are 0 and 4', 'tl', { 'text-anchor': 'middle' });
+  s = $('tr3'); c = miniAx(s, 0, 1.75, -1.25, 1.5);
+  area(c, x => x * Math.sin(x), 0, Math.PI / 2, 'fill:var(--pa);opacity:.45');
+  line(c, Array.from({ length: 61 }, (_, i) => [1.75 * i / 60, (1.75 * i / 60) * Math.sin(1.75 * i / 60)]), 'fill:none;stroke:var(--cv);stroke-width:2.4');
+  txt(s, c.X(1.15), c.Y(0.35), '+1 ✓', 'lab', { 'text-anchor': 'middle', style: 'fill:var(--ok)' });
+  mk('rect', { x: c.X(0.25), y: c.Y(0), width: c.X(0.55) - c.X(0.25), height: c.Y(-1) - c.Y(0), style: 'fill:var(--bad);opacity:.3;stroke:var(--bad);stroke-dasharray:3 3' }, s);
+  txt(s, c.X(0.4), c.Y(-1) + 15, '−1 ✕', 'labS', { 'text-anchor': 'middle', style: 'fill:var(--bad)' });
+  txt(s, 150, 22, 'x sin x on [0, π/2]', 'tl', { 'text-anchor': 'middle' });
+}
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { pick: 'Pick the technique', ev: 'Evaluate the integral', set: 'Set it up', trap: 'Spot the trap' };
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; $('qErr').textContent = ''; $('qIn').style.display = ''; $('q1').value = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  $('qIn').style.display = 'none'; qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+// a multiple-choice question: ok answer, wrong answers (each [text, why it is wrong] or plain text), and the explanation
+function qMC(s, ok, bad, why){
+  const opts = shuffle([ok, ...bad.map(b => Array.isArray(b) ? b[0] : b)]), msg = {}; bad.forEach(b => { if (Array.isArray(b)) msg[b[0]] = b[1]; });
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok && msg[opts[k]] ? msg[opts[k]] + ' ' : '') + why);
+}
+// --- pick the technique ---
+const TECH = ['u-substitution', 'integration by parts', 'partial fractions', 'a basic rule (no technique needed)', 'numerical: no formula antiderivative'];
+const MISS = ['Substitution needs an inside function whose derivative is also a factor.', 'Parts is for a product where differentiating one factor makes it simpler.', 'Partial fractions is for a fraction of polynomials whose bottom factors.', 'This one isn’t in the basic table as it stands.', 'This one does have a formula antiderivative.'];
+function qPick(){
+  const c = pick([
+    { s: '∫ 3x² cos(x³) dx', k: 0, w: 'The inside x³ has derivative 3x², sitting right there: u = x³ gives ∫ cos u du = sin(x³) + C.' },
+    { s: '∫ eˣ/(1 + eˣ) dx', k: 0, w: 'u = 1 + eˣ, du = eˣ dx: ∫ du/u = ln(1 + eˣ) + C.' },
+    { s: '∫ 2x/(x² + 1) dx', k: 0, w: 'u = x² + 1 gives ln(x² + 1) + C. It’s a fraction, but x² + 1 doesn’t factor, and the top is the bottom’s derivative: substitution.' },
+    { s: '∫ x cos x dx', k: 1, w: 'Algebraic × trig: u = x (its derivative is 1), dv = cos x dx. Answer: x sin x + cos x + C.' },
+    { s: '∫ ln x dx', k: 1, w: 'u = ln x, dv = dx: x ln x − x + C. Parts works even with an invisible second factor, 1.' },
+    { s: '∫ x² eˣ dx', k: 1, w: 'Parts twice (the tabular method): (x² − 2x + 2)eˣ + C.' },
+    { s: '∫ 1/(x² − 4) dx', k: 2, w: 'x² − 4 = (x − 2)(x + 2): split into ¼/(x − 2) − ¼/(x + 2).' },
+    { s: '∫ 1/(x(x + 3)) dx', k: 2, w: 'Cover-up: ⅓/x − ⅓/(x + 3), giving ⅓ ln|x/(x + 3)| + C.' },
+    { s: '∫ (x³ + 2x) dx', k: 3, w: 'Just the power rule, term by term: x⁴/4 + x² + C.' },
+    { s: '∫ cos x dx', k: 3, w: 'Straight from the table: sin x + C.' },
+    { s: '∫ e^(−x²) dx', k: 4, w: 'The bell-curve shape has no elementary antiderivative. A definite integral of it is found numerically.' },
+    { s: '∫ √(1 + x³) dx', k: 4, w: 'No elementary antiderivative (it’s an elliptic integral). Use Simpson or a computer.' },
+    { s: '∫ sin(x)/x dx', k: 4, w: 'No elementary antiderivative: the “sine integral” is computed numerically.' }
+  ]);
+  const opts = TECH.slice(); $('qText').innerHTML = `Which technique fits <b>${c.s}</b>?`;
+  qChoices(opts, c.k, k => (k === c.k ? '' : MISS[k] + ' ') + c.w);
+}
+// --- evaluate ---
+function qEv(){
+  const c = pick([
+    () => { const m = ri(1, 2), n = ri(1, 2), U = m * m + 1, v = (U ** (n + 1) - 1) / (n + 1);
+      return { s: `∫<sub>0</sub><sup>${m}</sup> 2x (x² + 1)${n > 1 ? SUP(n) : ''} dx`, v, w: `u = x² + 1, du = 2x dx; the limits become 1 and ${U}. ∫₁^${U} u${n > 1 ? SUP(n) : ''} du = [u${SUP(n + 1)}/${n + 1}] = (${U ** (n + 1)} − 1)/${n + 1} = ${qf(v)}.`,
+        tr: [[m ** (n + 1) / (n + 1), `You kept the old limits 0 and ${m}. In the u world they are u = 1 and u = ${U}.`], [U ** (n + 1) - 1, `Raise the power and divide by the new power, ${n + 1}.`]] }; },
+    () => ({ s: '∫<sub>0</sub><sup>1</sup> x e^(x²) dx', v: (Math.E - 1) / 2, w: 'u = x², du = 2x dx, so x dx = ½ du; limits 0 and 1. ½ ∫₀¹ eᵘ du = (e − 1)/2 ≈ 0.859.', tr: [[Math.E - 1, 'You forgot that x dx is only ½ du: halve it.']] }),
+    () => ({ s: '∫<sub>0</sub><sup>π/2</sup> sin x cos x dx', v: 0.5, w: 'u = sin x, du = cos x dx; limits sin 0 = 0 and sin(π/2) = 1. ∫₀¹ u du = ½.', tr: [[Math.PI * Math.PI / 8, 'You kept the old limits (0 to π/2) in the u world: with u = sin x they become 0 and 1.']] }),
+    () => ({ s: '∫<sub>0</sub><sup>1</sup> x eˣ dx', v: 1, w: 'Parts: u = x, dv = eˣ dx. [x eˣ]₀¹ − ∫₀¹ eˣ dx = e − (e − 1) = 1.', tr: [[2 * Math.E - 1, 'The second piece is subtracted: uv − ∫ v du, not plus.'], [Math.E, 'That’s only [uv]. Subtract ∫ v du = e − 1.']] }),
+    () => ({ s: '∫<sub>1</sub><sup>e</sup> ln x dx', v: 1, w: 'Parts: u = ln x, dv = dx, v = x. [x ln x]₁ᵉ − ∫₁ᵉ 1 dx = e − (e − 1) = 1.', tr: [[Math.E, 'That’s only [x ln x]. Subtract ∫ x · (1/x) dx = e − 1.']] }),
+    () => ({ s: '∫<sub>0</sub><sup>π</sup> x sin x dx', v: Math.PI, w: 'Parts: u = x, dv = sin x dx, v = −cos x. [−x cos x]₀^π + ∫₀^π cos x dx = π + 0 = π.', tr: [[-Math.PI, 'Sign slip: −π cos π = −π · (−1) = +π. The area is above the axis, so it must be positive.']] }),
+    () => ({ s: '∫<sub>0</sub><sup>1</sup> 3/((x + 1)(x + 4)) dx', v: Math.log(8 / 5), w: 'Cover-up: 3/((x + 1)(x + 4)) = 1/(x + 1) − 1/(x + 4). [ln(x + 1) − ln(x + 4)]₀¹ = ln 2 − ln 5 + ln 4 = ln(8/5) ≈ 0.470.', tr: [[-Math.log(8 / 5), 'The pieces are +1/(x + 1) and −1/(x + 4): check the signs with the cover-up.'], [3 * Math.log(8 / 5), 'The 3 is already used up in A = 3/3 = 1 and B = 3/(−3) = −1.']] }),
+    () => ({ s: 'Use the <b>trapezoid rule</b> with n = 2 on ∫<sub>0</sub><sup>2</sup> x² dx', v: 3, w: 'h = 1, values 0, 1, 4: (1/2)(0 + 2·1 + 4) = 3. (Exact: 8/3; the straight lines sit above a curve that bends up.)', tr: [[8 / 3, 'That’s the exact area (and Simpson’s answer). The trapezoid rule gives (h/2)(f₀ + 2f₁ + f₂).'], [5, 'Ends count half in the trapezoid rule: (h/2)(f₀ + 2f₁ + f₂).']] }),
+    () => ({ s: 'Use <b>Simpson’s rule</b> with n = 2 on ∫<sub>0</sub><sup>2</sup> x³ dx', v: 4, w: 'h = 1, values 0, 1, 8: (1/3)(0 + 4·1 + 8) = 4, exactly right (Simpson is exact for cubics).', tr: [[5, 'That’s the trapezoid rule. Simpson’s weights are 1, 4, 1, times h/3.'], [13 / 3, 'Simpson’s weights are 1, 4, 1 (not 1, 1, 1 … or 1, 2, 1) times h/3.']] }),
+    () => ({ s: 'A car’s speed (m/s) is read every 10 s: 0, 12, 18, 20, 20. Estimate the distance (m) with the <b>trapezoid rule</b>', v: 600, w: '10 × (0/2 + 12 + 18 + 20 + 20/2) = 10 × 60 = 600 m.', tr: [[700, 'Ends count half in the trapezoid rule: 0/2 and 20/2.'], [500, 'That’s the left rule (heights from the start of each interval). The trapezoid rule averages both ends.']] }),
+    () => ({ s: 'A stream’s depth (m) is measured every 2 m across: 0, 1.5, 2.5, 2, 0. Estimate the cross-section area (m²) with <b>Simpson’s rule</b>', v: 38 / 3, w: '(2/3)(0 + 4·1.5 + 2·2.5 + 4·2 + 0) = (2/3)(19) = 12.667 m².', tr: [[12, 'That’s the trapezoid rule. Simpson’s weights are 1, 4, 2, 4, 1, times h/3.']] })
+  ])();
+  $('qText').innerHTML = `${c.s}. Give the value.`; $('qL1').textContent = 'value =';
+  Object.assign(qq, { ans: c.v, show: qf(c.v), why: c.w, traps: c.tr });
+}
+// --- set it up: u and du, or u and dv ---
+function qSet(){
+  const c = pick([
+    () => qMC('For ∫ x² cos(x³) dx, the best substitution is…', 'u = x³, du = 3x² dx', [['u = x², du = 2x dx', 'x² isn’t the inside function: cos(x³) would still contain x.'], ['u = cos(x³), du = −sin(x³) dx', 'There’s no sin(x³) in the integral to match du.'], ['u = x³, du = x² dx', 'The derivative of x³ is 3x²: du = 3x² dx, so x² dx = ⅓ du.']], 'Pick the inside function. Its derivative 3x² matches the x² outside up to the constant 3: ∫ = ⅓ sin(x³) + C.'),
+    () => qMC('If u = x² + 1, then du = …', '2x dx', [['x dx', 'Differentiate x² + 1: 2x. The 2 stays.'], ['(x² + 1) dx', 'du is the derivative of u times dx, not u itself.'], ['2x', 'Don’t drop the dx: du = 2x dx is an equation between small changes.']], 'du = (derivative of u) dx = 2x dx.'),
+    () => qMC('With u = sin x, ∫ sin³x cos x dx becomes…', '∫ u³ du', [['∫ u³ cos x du', 'The cos x dx is exactly du: it’s used up.'], ['∫ u³ dx', 'Once you substitute, every x must go, including dx.'], ['∫ 3u² du', 'That differentiated u³ instead of keeping it.']], 'du = cos x dx, so sin³x cos x dx = u³ du. Answer: sin⁴x / 4 + C.'),
+    () => qMC('For ∫ x eˣ dx by parts, choose…', 'u = x, dv = eˣ dx', [['u = eˣ, dv = x dx', 'Then v = x²/2 and the new integral ∫ (x²/2) eˣ dx is harder.'], ['u = x eˣ, dv = dx', 'Then du is messier than what you started with.'], ['u = 1, dv = x eˣ dx', 'Then you need ∫ x eˣ dx to find v: the same problem.']], 'Differentiating x gives 1, and eˣ integrates to itself: x eˣ − eˣ + C.'),
+    () => qMC('For ∫ x³ ln x dx by parts, choose…', 'u = ln x, dv = x³ dx', [['u = x³, dv = ln x dx', 'Then you need ∫ ln x dx for v, and the trade gets worse. LIATE: logs first.'], ['u = x³ ln x, dv = dx', 'Then du is a mess of two terms.'], ['u = x, dv = x² ln x dx', 'Finding v needs ∫ x² ln x dx: as hard as the original.']], 'LIATE: L comes before A. du = (1/x) dx, v = x⁴/4, and ∫ v du = ∫ x³/4 dx is easy.'),
+    () => qMC('For ∫ ln x dx by parts, dv is…', 'dx', [['ln x dx', 'Then you’d need ∫ ln x dx to find v: the original problem.'], ['(1/x) dx', 'That’s du (with u = ln x), not dv.'], ['x dx', 'There’s no extra x in the integral.']], 'u = ln x, dv = dx, v = x: x ln x − ∫ 1 dx = x ln x − x + C.'),
+    () => qMC('For ∫₀² x(x² + 1)³ dx with u = x² + 1, the new limits are…', 'u from 1 to 5', [['u from 0 to 2', 'Those are the old x limits. Put them into u = x² + 1.'], ['u from 0 to 4', 'x = 0 gives u = 0² + 1 = 1, not 0, and x = 2 gives 5.'], ['u from 1 to 3', 'x = 2 gives u = 2² + 1 = 5.']], 'x = 0 → u = 1; x = 2 → u = 5.'),
+    () => qMC('The tabular method for ∫ x² eˣ dx gives…', '(x² − 2x + 2)eˣ + C', [['(x² + 2x + 2)eˣ + C', 'The signs alternate + − +: the middle term is −2x eˣ.'], ['x²eˣ − 2x eˣ + C', 'The table has a third row: x² → 2x → 2, so +2eˣ too.'], ['(x³/3)eˣ + C', 'Integrating each factor separately doesn’t work for a product.']], 'Diagonals with signs + − +: x²eˣ − 2xeˣ + 2eˣ.'),
+    () => qMC('Cover-up for 5/((x − 1)(x + 4)) = A/(x − 1) + B/(x + 4): A is…', '1', [['5', 'Cover (x − 1) and put x = 1 into what’s left: 5/(1 + 4).'], ['−1', 'That’s B: 5/(−4 − 1) = −1.'], ['5/3', 'Put x = 1 into 5/(x + 4): the bottom is 5, not 3.']], 'Cover (x − 1), put x = 1: 5/(1 + 4) = 1. Likewise B = 5/(−4 − 1) = −1.')
+  ]);
+  c();
+}
+// --- traps ---
+function qTrap(){
+  pick([
+    () => qMC('∫ x cos(x²) dx = ?', '½ sin(x²) + C', [['sin(x²) + C', 'That forgot du: x dx is only ½ du.'], ['2 sin(x²) + C', 'du = 2x dx means x dx = ½ du: divide by 2, don’t multiply.'], ['x sin(x²) + C', 'The x is used up in du; it doesn’t stay outside.']], 'u = x², du = 2x dx. Check: (½ sin x²)′ = ½ · cos x² · 2x = x cos x².'),
+    () => qMC('∫₀² 2x e^(x²) dx (with u = x²) equals…', 'e⁴ − 1', [['e² − 1', 'Those are the old limits: x = 2 means u = 4.'], ['e⁴', 'Subtract the lower end too: e⁰ = 1.'], ['2e⁴ − 2', 'The 2x dx is exactly du: no extra factor 2.']], 'u runs from 0 to 4: ∫₀⁴ eᵘ du = e⁴ − 1 ≈ 53.6.'),
+    () => qMC('∫ x sin x dx = −x cos x ___ sin x + C. The missing sign is…', '+', [['−', 'uv − ∫ v du with v = −cos x gives −x cos x − ∫(−cos x) dx: two minuses make +.']], 'Check by differentiating: (−x cos x + sin x)′ = −cos x + x sin x + cos x = x sin x.'),
+    () => qMC('Simpson’s rule with n = 5 intervals…', 'can’t be used: n must be even', [['is exact for any function', 'It’s exact only for cubics and simpler.'], ['gives the trapezoid answer', 'Different weights, different answer, and it needs pairs of intervals.'], ['uses the weights 1, 4, 2, 4, 2, 1', 'Simpson’s parabolas need pairs of intervals, so n must be even.']], 'Each parabola covers two intervals, so n must be even.'),
+    () => qMC('Partial fractions on ∫ 1/(x² + 1) dx…', 'doesn’t apply: x² + 1 has no real linear factors', [['gives ln|x − 1| + ln|x + 1|', 'x² + 1 isn’t (x − 1)(x + 1); that’s x² − 1.'], ['gives ½ ln(x² + 1)', 'That’s ∫ x/(x² + 1) dx, by substitution.'], ['gives 1/(2x)', 'Not an antiderivative: differentiate it to check.']], 'x² + 1 is never 0, so it doesn’t split. The answer is arctan x + C (inverse trig, 5.B.6).'),
+    () => qMC('Trying parts on ∫ x eˣ dx with u = eˣ and dv = x dx leads to…', 'a harder integral, ∫ (x²/2) eˣ dx', [['the answer in one step', 'The power of x went up instead of down.'], ['an error: parts needs u = x', 'It isn’t wrong, just unhelpful: the new integral is harder.'], ['∫ eˣ dx', 'That’s the trade with the other choice of u.']], 'Choose u so that it gets simpler when differentiated: u = x.'),
+    () => qMC('Midpoint and trapezoid estimates of an integral are 1.98 and 2.04. Simpson’s rule (from the same points) gives about…', '2.00', [['2.01', 'That’s the plain average. Simpson weights midpoint twice: (2 × 1.98 + 2.04)/3.'], ['2.04', 'Simpson isn’t the trapezoid rule.'], ['4.02', 'Averages, not sums.']], 'Simpson = ⅔ midpoint + ⅓ trapezoid = (2 × 1.98 + 2.04)/3 = 2.00.')
+  ])();
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['pick', 'ev', 'set', 'trap']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ pick: qPick, ev: qEv, set: qSet, trap: qTrap })[t]();
+}
+$('qCheck').onclick = () => {
+  $('qErr').textContent = ''; const v = evalX($('q1').value);
+  if (isNaN(v)){ $('qErr').textContent = 'Type a number, a fraction, or an expression like e − 1, π/2 or ln(5)/2.'; return; }
+  const tol = Math.max(0.006, Math.abs(qq.ans) * 0.003), ok = Math.abs(v - qq.ans) < tol; let why = qq.why;
+  if (!ok){ const t = (qq.traps || []).find(([x]) => Math.abs(x - qq.ans) > 1e-9 && Math.abs(v - x) < Math.max(0.006, Math.abs(x) * 0.003)); if (t) why = t[1] + ' ' + why; }
+  qScore(ok); qFeedback(ok, why);
+};
+$('q1').addEventListener('keydown', e => { if (e.key === 'Enter') $('qCheck').click(); });
+$('q1').addEventListener('input', () => $('qErr').textContent = '');
+$('qShow').onclick = () => {
+  qScore(false);
+  if (qq.correctIdx !== undefined){ [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); }); qFeedback(false, qq.explainFn(qq.correctIdx)); return; }
+  $('q1').value = qq.show.replace(/−/g, '-'); $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer filled in.</b> ' + qq.why;
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+selectOnFocus(['q1', 'sA', 'sB', 'pB', 'fP', 'fQ', 'fR1', 'fR2', 'fX', 'nN']);
+$('sPresets').children[0].click();
+$('pPresets').children[0].click();
+$('fPresets').children[0].click();
+markRule(3); $('nPresets').children[0].click();
+drawTraps();
+qNew();
+</script>
+</body></html>
