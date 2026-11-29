@@ -85,7 +85,7 @@ window.MM_TOC = [
     { id: '5.B.3', title: 'Laws of Sines and Cosines', url: 'https://claude.ai/artifact/4XKZtQCi8BzMeDLysvJqh5', built: true },
     { id: '5.B.4', title: 'Waves and Periodic Functions', built: true, url: 'https://claude.ai/artifact/Ge7zmxuBizyzBUH5Ub8pz2' },
     { id: '5.B.5', title: 'Trigonometric Identities', built: true, url: 'https://claude.ai/artifact/BB1vy4rh6YvAapajeRnkGt' },
-    { id: '5.B.6', title: 'Inverse Trigonometric Functions' },
+    { id: '5.B.6', title: 'Inverse Trigonometric Functions', built: true, url: 'https://claude.ai/artifact/KMD2jXj7yu7C2Z1FmGivRw' },
     { id: '5.U.1', title: 'Euler\'s Formula' },
     { id: '5.U.2', title: 'Fourier Series' },
     { id: '5.M.1', title: 'The Fourier Transform and Signal Processing' },
