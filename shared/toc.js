@@ -136,7 +136,7 @@ window.MM_TOC = [
     { id: '8.B.3', title: 'Integrals', url: 'https://claude.ai/artifact/JvwEgjNqHfuVvxDpxzNZH9', built: true },
     { id: '8.B.4', title: 'Derivative Rules', built: true, url: 'https://claude.ai/artifact/UQM5BS2KNZDbn6xAbbYULQ' },
     { id: '8.B.5', title: 'Optimization and Related Rates', built: true, url: 'https://claude.ai/artifact/Aqj3oM61bn7XbuoMLL2K1V' },
-    { id: '8.B.6', title: 'The Fundamental Theorem of Calculus' },
+    { id: '8.B.6', title: 'The Fundamental Theorem of Calculus', built: true, url: 'https://claude.ai/artifact/Eq3YN27iiAw9Ajso7CQ5cj' },
     { id: '8.B.7', title: 'Integration Techniques' },
     { id: '8.B.8', title: 'A First Look at Differential Equations' },
     { id: '8.U.1', title: 'Infinite Series', url: 'https://claude.ai/artifact/RT5XL4SNFJ841QbHQozsqL', built: true },
