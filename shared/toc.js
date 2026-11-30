@@ -26,7 +26,7 @@ window.MM_TOC = [
     { id: '1.M.2', title: 'Floating-Point Numbers and Rounding Error' },
   ]},
   { ch: 2, title: 'Logic, Sets & Proof', pages: [
-    { id: '2.B.1', title: 'Statements, And, Or, Not' },
+    { id: '2.B.1', title: 'Statements, And, Or, Not', built: true, url: 'https://claude.ai/artifact/WWe3mUL5oUesGJKjy6zzoY' },
     { id: '2.B.2', title: 'If-Then: Converse and Contrapositive' },
     { id: '2.B.3', title: 'Sets and Venn Diagrams' },
     { id: '2.B.4', title: 'Counting with Lists and Trees' },
