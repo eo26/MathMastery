@@ -1,0 +1,763 @@
+<style>
+/* ===================== Page-specific styles (2.B.2) ===================== */
+/* P (hypothesis) = blue, Q (conclusion) = orange; true = green, false = rose; broken / counterexample = red; the version being checked = purple */
+:root{ --P:#2F6FDB; --Q:#E0702E; --tt:#1D9E75; --ff:#C2415B; --res:#7F77DD; --brk:#D8443A; --red:#D23B3B; --blu:#2F6FDB; }
+@media (prefers-color-scheme:dark){ :root{ --P:#6EA2F5; --Q:#F29A62; --tt:#5DCAA5; --ff:#F2809A; --res:#AFA9EC; --brk:#F07B72; --red:#F07B72; --blu:#6EA2F5; } }
+.kp{color:var(--P);font-weight:700}.kq{color:var(--Q);font-weight:700}
+.kt{color:var(--tt);font-weight:700}.kf{color:var(--ff);font-weight:700}.kv{color:var(--res);font-weight:700}.kb{color:var(--brk);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.small{font:11.5px var(--mono);fill:var(--muted)}
+.tog{display:flex;flex-wrap:wrap;gap:10px 26px;margin:8px 0 4px}
+.tog .one{display:flex;align-items:center;gap:8px;font:15px var(--sans)}
+.tog button{min-width:64px}
+.tog button.onT{background:var(--ok-bg);border-color:var(--tt);color:var(--tt);font-weight:700}
+.tog button.onF{background:var(--bad-bg);border-color:var(--ff);color:var(--ff);font-weight:700}
+.claim{font:600 19px/1.4 var(--serif);margin:10px 0 4px}
+table.tt{border-collapse:collapse;font:14px var(--mono);margin-top:12px}
+table.tt th,table.tt td{border:1px solid var(--line);padding:5px 12px;text-align:center}
+table.tt th{font:600 12.5px var(--sans);background:var(--paper)}
+table.tt td.T{color:var(--tt);font-weight:700}table.tt td.F{color:var(--ff);font-weight:700}
+table.tt td.story{font:14px/1.45 var(--sans);text-align:left;max-width:560px}
+table.tt tr.now td{background:var(--accent-bg)}
+table.tt tr.brk td{color:var(--brk)}
+table.tt tr.brk td.F{font-size:15px}
+table.tt tr{cursor:pointer}
+.vals{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.vals button{min-width:44px;font-family:var(--mono)}
+.vals button.TT{border-color:var(--tt)}.vals button.TF{border-color:var(--brk);background:var(--bad-bg);color:var(--brk);font-weight:700}
+.vals button.sel{outline:2.5px solid var(--ink);outline-offset:1px}
+.big{font:700 18px var(--sans);margin-top:10px}
+.big.ok{color:var(--ok)}.big.bad{color:var(--brk)}
+.twocol{display:grid;grid-template-columns:560px 1fr;gap:18px;align-items:start;margin-top:10px}
+.twocol svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.vers{display:flex;flex-direction:column;gap:8px}
+.ver{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--bg)}
+.ver .h{font:600 13px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ver .s{font:15px/1.4 var(--serif);margin-top:2px}
+.ver .v{font:13.5px var(--sans);margin-top:4px}
+.ver.on{border-color:var(--res);box-shadow:0 0 0 2px var(--res)}
+.cards{display:flex;gap:18px;margin:14px 0 6px;flex-wrap:wrap}
+.cardx{width:150px;height:200px;perspective:800px;cursor:pointer}
+.cardx .in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+.cardx.flip .in{transform:rotateY(180deg)}
+.cardx .f,.cardx .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font:600 20px/1.3 var(--sans);background:var(--paper)}
+.cardx .b{transform:rotateY(180deg);background:var(--bg)}
+.cardx.sel .f{border-color:var(--res);box-shadow:0 0 0 3px var(--res)}
+.cardx .tagc{position:absolute;bottom:8px;left:0;right:0;font:12px var(--sans);color:var(--muted)}
+.cardx .b.broke{border-color:var(--brk);box-shadow:0 0 0 3px var(--brk)}
+.face-red{background:#D23B3B !important;color:#fff}.face-blue{background:#2F6FDB !important;color:#fff}
+.cnote{display:grid;grid-template-columns:repeat(4,150px);gap:18px;font:13.5px/1.45 var(--sans);color:var(--muted)}
+.cnote b{color:var(--ink)}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+table.rules td.m{font-family:var(--mono);white-space:nowrap}
+pre.code{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:10px 0 16px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.qtext{font:17px/1.55 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.choice button.pick{border-color:var(--res);background:var(--accent-bg);color:var(--accent);font-weight:600}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 2 · Logic, Sets &amp; Proof › Basics</span>
+  <span class="pid">2.B.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 2 · Logic, Sets &amp; Proof</div>
+  <h1>If-Then: Converse and Contrapositive</h1>
+  <p class="dek">Almost every fact in mathematics has the shape “if this, then that.” Read one like a promise and you’ll know when it is true, which rewordings keep its meaning, and which famous rewording quietly changes it.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier on">Basics <small>you are here</small></span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read a <b>conditional</b> “if P, then Q” as a promise, and know the one case that breaks it.</li>
+      <li>Form the <b>converse</b>, <b>inverse</b> and <b>contrapositive</b>, and see in a picture which of them always agrees with the original.</li>
+      <li>Use <b>if and only if</b>, and translate “only if”, “unless”, <b>necessary</b> and <b>sufficient</b> into if-then form.</li>
+      <li>Test a rule efficiently: decide which cards really need to be turned over.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>If-then is a promise</h2>
+  <p>A parent says: “If you clean your room, then you can go to the park.” This is a <b>conditional</b> statement, written “if P, then Q” or P → Q. The part after “if” is the <b>hypothesis</b> (P: you clean your room). The part after “then” is the <b>conclusion</b> (Q: you go to the park).</p>
+  <p>When is the parent’s promise broken? Only one way: you clean your room and still don’t get to go. If you didn’t clean, the promise never kicked in, whatever happens next. So a conditional is false in exactly one case, P true and Q false, and true in the other three. Try each case below, then switch to the math facts, where P and Q depend on a number you choose.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Promise checker</h3>
+      <span class="sub">Set what happened, or click a row of the table. In the math facts, click values instead: each one lands in one row. A conditional is false only in the red row: hypothesis true, conclusion false.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="claim" id="pClaim"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="tog" id="pTog">
+      <div class="one"><span class="kp">P</span><button id="pT">True</button><button id="pF">False</button><span id="pTxt" class="kp" style="font-weight:400"></span></div>
+      <div class="one"><span class="kq">Q</span><button id="qT">True</button><button id="qF">False</button><span id="qTxt" class="kq" style="font-weight:400"></span></div>
+    </div>
+    <div class="vals" id="pVals"></div>
+    <table class="tt" id="pTab"></table>
+    <div class="big" id="pBig"></div>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--P)"></i><span>P, the hypothesis</span></span>
+      <span><i class="sw" style="background:var(--Q)"></i><span>Q, the conclusion</span></span>
+      <span><i class="sw" style="background:var(--brk)"></i><span>the only case that breaks it</span></span>
+      <span><i class="sw" style="background:var(--accent-bg);border:1px solid var(--line)"></i><span>the case you’re looking at</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>The rows where P is false may feel odd: “If you clean your room you can go” is counted true when you didn’t clean and went anyway. But the speaker made no promise about that case, so nothing was broken. Logicians say the conditional is <b>vacuously true</b> when its hypothesis is false.</p>
+  <p>For a math fact like “if <i>n</i> is divisible by 4, then <i>n</i> is even,” the claim is that it holds for <i>every n</i>. One value in the red row, a <b>counterexample</b>, is enough to make the whole claim false. That’s why “if <i>n</i> is even, then <i>n</i> is divisible by 4” fails: <i>n</i> = 6 is even but not divisible by 4.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Converse, inverse, contrapositive</h2>
+  <p>From one conditional, if P then Q, you can make three relatives:</p>
+  <table class="rules">
+    <tr><th>Name</th><th>Form</th><th>Example</th></tr>
+    <tr><td><b>Original</b></td><td class="m">if P, then Q</td><td>If <i>n</i> is divisible by 4, then <i>n</i> is even.</td></tr>
+    <tr><td><b>Converse</b> (swap)</td><td class="m">if Q, then P</td><td>If <i>n</i> is even, then <i>n</i> is divisible by 4.</td></tr>
+    <tr><td><b>Inverse</b> (negate)</td><td class="m">if not P, then not Q</td><td>If <i>n</i> is not divisible by 4, then <i>n</i> is not even.</td></tr>
+    <tr><td><b>Contrapositive</b> (swap and negate)</td><td class="m">if not Q, then not P</td><td>If <i>n</i> is not even, then <i>n</i> is not divisible by 4.</td></tr>
+  </table>
+  <p>The original is true. The contrapositive is true as well: an odd number certainly isn’t divisible by 4. But the converse and the inverse are false (try 6). The picture below shows why. “If P then Q” says the P circle lies entirely inside the Q circle. Click a version to see its hypothesis shaded and the place its counterexamples would have to live.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Region picture: where can a counterexample hide?</h3>
+      <span class="sub">The box holds every case; each number or shape sits in the region where it belongs. A version is true when its shaded hypothesis region fits entirely inside its conclusion, so the <span class="kb">red</span> region (hypothesis true, conclusion false) is empty. Click an item to check it.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="twocol">
+      <svg id="rG" viewBox="0 0 560 340" role="img" aria-label="Two circles, P and Q, with items in their regions"></svg>
+      <div class="vers" id="rVers"></div>
+    </div>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--P)"></i><span>where P is true</span></span>
+      <span><i class="sw" style="background:var(--Q)"></i><span>where Q is true</span></span>
+      <span><i class="sw" style="background:var(--res);opacity:.5"></i><span>the chosen version’s hypothesis</span></span>
+      <span><i class="sw" style="background:var(--brk)"></i><span>hypothesis true, conclusion false: counterexamples</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>Look at which versions share a red region. The original and the contrapositive both fail in “P but not Q”, so they are true together or false together: they are <b>logically equivalent</b>. The converse and the inverse both fail in “Q but not P”, so they are equivalent to each other, but not to the original. That’s why proving the contrapositive counts as proving the original, a trick you’ll use in 2.U.2.</p>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>If and only if</h2>
+  <p>Sometimes a conditional and its converse are both true. “If <i>n</i> is even, then <i>n</i>² is even” and “if <i>n</i>² is even, then <i>n</i> is even” both hold. We combine them into one <b>biconditional</b>: “<i>n</i> is even <b>if and only if</b> <i>n</i>² is even,” often shortened to <b>iff</b> and written P ↔ Q. In the region picture (the “Iff” preset) the two circles are the same circle: P and Q are true in exactly the same cases.</p>
+  <p>Every <b>definition</b> is an iff, even when it’s written with a plain “if”: “a triangle is isosceles if it has two equal sides” means if and only if. A theorem, by contrast, is usually one-way, and its converse needs its own proof, or is false.</p>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Only if, unless, necessary, sufficient</h2>
+  <p>Everyday language has many ways to say P → Q. The trick is to find the part that guarantees the other. If P guarantees Q, then P is <b>sufficient</b> for Q (it’s enough), and Q is <b>necessary</b> for P (you can’t have P without it).</p>
+  <table class="rules">
+    <tr><th>You read</th><th>It means</th><th>Example</th></tr>
+    <tr><td>If P, then Q · Q whenever P · All P are Q</td><td class="m">P → Q</td><td>All squares are rectangles: if a shape is a square, it is a rectangle.</td></tr>
+    <tr><td>P <b>only if</b> Q</td><td class="m">P → Q</td><td>You may board only if you have a ticket: if you board, you have a ticket. (Having a ticket alone doesn’t make you board.)</td></tr>
+    <tr><td>Q <b>if</b> P</td><td class="m">P → Q</td><td>The alarm rings if the door opens: if the door opens, the alarm rings.</td></tr>
+    <tr><td>P is <b>sufficient</b> for Q</td><td class="m">P → Q</td><td>Being divisible by 4 is sufficient for being even.</td></tr>
+    <tr><td>Q is <b>necessary</b> for P</td><td class="m">P → Q</td><td>Being even is necessary for being divisible by 4. (But not sufficient: 6.)</td></tr>
+    <tr><td>Q <b>unless</b> P</td><td class="m">not P → Q</td><td>The match is on unless it rains: if it doesn’t rain, the match is on.</td></tr>
+    <tr><td>P <b>if and only if</b> Q · P is necessary and sufficient for Q</td><td class="m">P ↔ Q</td><td>A number is even if and only if its last digit is even.</td></tr>
+  </table>
+  <p>The most common slip is reading “only if” backwards. “P only if Q” puts Q in the conclusion: the “only if” marks what is required, not what is promised.</p>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Testing a rule: which cards must you turn?</h2>
+  <p>Each card below has something on both sides, and a rule claims if P (on one side), then Q (on the other). You can see one side of each card. Which cards must you turn over to check the rule, and no more? Most people, including most university students in the famous 1966 experiment by Peter Wason, get the letters-and-numbers version wrong. Think about where a counterexample could hide.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Card-flip puzzle</h3>
+      <span class="sub">Click the cards you would turn over, then Flip my choices. Only a card that could be “P on one side and not Q on the other” can break the rule.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="claim" id="wRule"></div>
+    <div class="cards" id="wCards"></div>
+    <div class="row"><button class="primary" id="wFlip">Flip my choices</button><button id="wAll">Show all backs</button><button id="wNew">Deal again</button></div>
+    <div class="cnote" id="wNotes"></div>
+    <div class="readout" id="wOut"></div>
+  </div>
+</section>
+<section class="prose">
+  <p>Two cards matter. The P card must be turned, because a not-Q on its back breaks the rule. The not-Q card must be turned too, because a P on its back breaks it; that’s the contrapositive at work. The Q card is the famous trap: whatever is on its back, the rule survives, because the rule never said only P cards have Q. And the not-P card can’t break the rule at all, since its hypothesis is false.</p>
+  <p>Notice that people find the go-kart version much easier than the letters version, though the logic is identical. Rules about who is allowed to do what feel natural; abstract symbols don’t. Practising with symbols is how you make the logic automatic.</p>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+</section>
+<section class="wide">
+  <div class="card" id="traps">
+    <div class="card-h"><span class="tag">Compare</span><h3>Easy to get wrong</h3></div>
+    <div class="traps">
+      <div class="t"><h4 style="color:var(--bad)">✕ Assuming the converse</h4>
+        <p><i>If it rains, the street is wet. The street is wet. So it rained.</i> No: a sprinkler or a street cleaner also wets the street. Knowing Q tells you nothing about P. This error is called <b>affirming the consequent</b>; ads use it all the time (“Champions drink this. Drink it and be a champion.”).</p></div>
+      <div class="t"><h4 style="color:var(--bad)">✕ Assuming the inverse</h4>
+        <p><i>If n is divisible by 4, then n is even. 6 isn’t divisible by 4, so 6 isn’t even.</i> No: the original says nothing about numbers outside P. This error is <b>denying the antecedent</b>. The valid moves are: P, so Q (<b>modus ponens</b>), and not Q, so not P (<b>modus tollens</b>).</p></div>
+      <div class="t"><h4 style="color:var(--bad)">✕ A false hypothesis makes it false</h4>
+        <table class="tt"><tr><th>P</th><th>Q</th><th>if P then Q</th></tr><tr class="now"><td class="F">F</td><td class="T">T</td><td class="T">T</td></tr><tr class="now"><td class="F">F</td><td class="F">F</td><td class="T">T</td></tr></table>
+        <p>When P is false the promise was never triggered, so it can’t be broken. Even “if 2 + 2 = 5, then the Moon is cheese” is a true conditional.</p></div>
+      <div class="t"><h4 style="color:var(--bad)">✕ Reading “only if” backwards</h4>
+        <p>“You can vote only if you are registered” means if you vote, you are registered. It does <i>not</i> promise that registering lets you vote (you may also need to be old enough). The negation of P → Q is not “if P then not Q”; it is <b>P and not Q</b>: the one broken row.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <p>The conditional and biconditional:</p>
+  <table class="rules">
+    <tr><th>P</th><th>Q</th><th>P → Q</th><th>Q → P</th><th>¬Q → ¬P</th><th>P ↔ Q</th></tr>
+    <tr><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td></tr>
+    <tr><td class="m kt">T</td><td class="m kf">F</td><td class="m kf">F</td><td class="m kt">T</td><td class="m kf">F</td><td class="m kf">F</td></tr>
+    <tr><td class="m kf">F</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kf">F</td><td class="m kt">T</td><td class="m kf">F</td></tr>
+    <tr><td class="m kf">F</td><td class="m kf">F</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td><td class="m kt">T</td></tr>
+  </table>
+  <div class="math">\[ P \to Q \;\equiv\; \neg P \lor Q \;\equiv\; \neg Q \to \neg P, \qquad \neg(P \to Q) \;\equiv\; P \land \neg Q \]</div>
+  <div class="math">\[ P \leftrightarrow Q \;\equiv\; (P \to Q) \land (Q \to P) \]</div>
+  <p>The converse Q → P and the inverse ¬P → ¬Q are equivalent to each other (the inverse is the converse’s contrapositive), but in general neither is equivalent to P → Q. The two valid rules of inference:</p>
+  <div class="math">\[ \frac{P \to Q \qquad P}{Q}\ \text{(modus ponens)} \qquad\qquad \frac{P \to Q \qquad \neg Q}{\neg P}\ \text{(modus tollens)} \]</div>
+  <p>A computer can hunt for counterexamples. It can never prove a claim about every <i>n</i> this way, but one hit settles a false claim instantly.</p>
+<pre class="code">def counterexamples(P, Q, values):              # the values where an if-then fails
+    return [n for n in values if P(n) and not Q(n)]  # P true and Q false: the only breaking case
+
+def is_prime(n):                                # True if n is prime
+    return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))  # no divisor up to sqrt(n)
+
+print(counterexamples(lambda n: n % 4 == 0,     # P: n divisible by 4
+                      lambda n: n % 2 == 0,     # Q: n even
+                      range(1, 10**6)))         # prints []: none below a million (evidence, not proof)
+print(counterexamples(is_prime,                 # P: n prime
+                      lambda n: n % 2 == 1,     # Q: n odd
+                      range(1, 10**6)))         # prints [2]: one counterexample sinks the claim
+print(counterexamples(lambda n: n % 2 == 0,     # the converse: P is now "n even"
+                      lambda n: n % 4 == 0,     # Q: n divisible by 4
+                      range(1, 30)))            # prints [2, 6, 10, 14, 18, 22, 26]</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 2.B.3 turns statements into sets. “If P then Q” becomes “the set of P’s sits inside the set of Q’s,” exactly the region picture on this page.</li>
+    <li><b>Later in this book:</b> almost every theorem is an if-then. In 2.B.5 and 2.U.2 you prove them directly, by contrapositive and by contradiction, and the converse of a famous theorem (Pythagoras’s converse, the converse of Fermat’s little theorem) is a story in itself.</li>
+    <li><b>In the world:</b> laws and contracts (“if the tenant…, then…”), safety rules, medical tests (a positive test doesn’t mean disease: the converse trap), the if statements in every computer program, and checking claims in the news.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Conditional</b>A statement “if P, then Q,” written P → Q. False only when P is true and Q is false.</div>
+    <div class="term"><b>Hypothesis</b>The “if” part, P. Also called the antecedent.</div>
+    <div class="term"><b>Conclusion</b>The “then” part, Q. Also called the consequent.</div>
+    <div class="term"><b>Vacuously true</b>True because the hypothesis is false, so the promise was never triggered.</div>
+    <div class="term"><b>Counterexample</b>A case with the hypothesis true and the conclusion false. One is enough to disprove an if-then.</div>
+    <div class="term"><b>Converse</b>Swap the parts: if Q, then P. Not equivalent to the original.</div>
+    <div class="term"><b>Inverse</b>Negate both parts: if not P, then not Q. Equivalent to the converse, not the original.</div>
+    <div class="term"><b>Contrapositive</b>Swap and negate: if not Q, then not P. Always equivalent to the original.</div>
+    <div class="term"><b>Logically equivalent</b>True in exactly the same cases.</div>
+    <div class="term"><b>Biconditional</b>“P if and only if Q” (iff), P ↔ Q: true when P and Q have the same truth value.</div>
+    <div class="term"><b>If and only if (iff)</b>Both P → Q and Q → P. Every definition has this form.</div>
+    <div class="term"><b>Definition</b>A statement that gives a word its meaning; always an iff.</div>
+    <div class="term"><b>Sufficient condition</b>P is sufficient for Q when P → Q: P is enough to guarantee Q.</div>
+    <div class="term"><b>Necessary condition</b>Q is necessary for P when P → Q: you can’t have P without Q.</div>
+    <div class="term"><b>Only if</b>“P only if Q” means P → Q: Q is required for P.</div>
+    <div class="term"><b>Unless</b>“Q unless P” means if not P, then Q.</div>
+    <div class="term"><b>Modus ponens</b>From P → Q and P, conclude Q.</div>
+    <div class="term"><b>Modus tollens</b>From P → Q and not Q, conclude not P (the contrapositive in action).</div>
+    <div class="term"><b>Affirming the consequent</b>The converse error: from P → Q and Q, wrongly concluding P.</div>
+    <div class="term"><b>Denying the antecedent</b>The inverse error: from P → Q and not P, wrongly concluding not Q.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Four kinds of questions: name the version (converse, inverse or contrapositive), decide whether a conditional is true, choose which cards to turn over, and rewrite everyday phrasing in if-then form.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button class="primary" id="qCheck" style="display:none">Check</button><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">2.B.2 · Prerequisites: 2.B.1 (statements, and, or, not) · Leads to: 2.B.3 (sets and Venn diagrams), 2.B.5 (what makes a proof), 2.U.2 (proof techniques)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const TF = b => b ? 'T' : 'F';
+const tfs = b => `<span class="${b ? 'kt' : 'kf'}">${TF(b)}</span>`;
+const imp = (p, q) => !p || q;                              // if p then q: false only when p is true and q is false
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function setTog(tId, fId, v){ $(tId).className = v ? 'onT' : ''; $(fId).className = v ? '' : 'onF'; }
+const ROWS = [[true, true], [true, false], [false, true], [false, false]];
+const key = (p, q) => TF(p) + TF(q);
+const isPrime = n => n > 1 && [...Array(Math.max(0, Math.floor(Math.sqrt(n)) - 1))].every((_, i) => n % (i + 2) !== 0);
+
+/* =====================================================================
+   2. PROMISE CHECKER
+   ===================================================================== */
+const PROM = [
+  { name: 'Room and park', s: 'If you clean your room, then you can go to the park.', P: 'you clean your room', Q: 'you go to the park',
+    st: { TT: 'You cleaned your room and went to the park. Promise kept.', TF: 'You cleaned your room, but no park. The promise is broken.',
+          FT: 'You didn’t clean, but you went anyway (Grandma took you). The promise said nothing about this case, so it wasn’t broken.', FF: 'You didn’t clean and didn’t go. Fair enough: promise kept.' } },
+  { name: 'Library card', s: 'If you show your library card, then you can borrow books.', P: 'you show your card', Q: 'you borrow books',
+    st: { TT: 'Card shown, books borrowed. Rule kept.', TF: 'You showed your card and were refused. The rule is broken.',
+          FT: 'No card, but the librarian knew you and let you borrow. The rule didn’t promise only card-holders could borrow: not broken.', FF: 'No card, no books. Rule kept.' } },
+  { name: 'Test grade', s: 'If you score 90 or more, then you get an A.', P: 'you score 90 or more', Q: 'you get an A',
+    st: { TT: 'Scored 94, got an A. Rule kept.', TF: 'Scored 92 and got a B. The rule is broken.',
+          FT: 'Scored 88 and still got an A (the teacher rounded up). The rule never said only 90+ gets an A: not broken.', FF: 'Scored 75, got a C. Rule kept.' } },
+  { name: 'Rain rule', s: 'If it rains, then the match is cancelled.', P: 'it rains', Q: 'the match is cancelled',
+    st: { TT: 'It rained; the match was cancelled. Rule kept.', TF: 'It rained, and they played anyway. The rule is broken.',
+          FT: 'No rain, but the match was cancelled (the referee was ill). The rule only covered rain: not broken.', FF: 'Dry day, match played. Rule kept.' } },
+  { name: 'n ÷ 4 → even', s: 'If n is divisible by 4, then n is even.', P: 'n is divisible by 4', Q: 'n is even', vals: [...Array(20)].map((_, i) => i + 1),
+    f: n => [n % 4 === 0, n % 2 === 0], lab: n => 'n = ' + n },
+  { name: 'Even → n ÷ 4', s: 'If n is even, then n is divisible by 4.', P: 'n is even', Q: 'n is divisible by 4', vals: [...Array(20)].map((_, i) => i + 1),
+    f: n => [n % 2 === 0, n % 4 === 0], lab: n => 'n = ' + n },
+  { name: 'x > 3 → x² > 9', s: 'If x > 3, then x² > 9.', P: 'x > 3', Q: 'x² > 9', vals: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6],
+    f: x => [x > 3, x * x > 9], lab: x => 'x = ' + String(x).replace('-', '−') },
+  { name: 'x² > 9 → x > 3', s: 'If x² > 9, then x > 3.', P: 'x² > 9', Q: 'x > 3', vals: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6],
+    f: x => [x * x > 9, x > 3], lab: x => 'x = ' + String(x).replace('-', '−') }
+];
+const Pc = { c: 0, p: true, q: true, v: null };
+const markP = buttons('pPresets', PROM, i => { Pc.c = i; markP(i); const C = PROM[i]; Pc.v = C.vals ? C.vals[C.vals.length > 12 ? 3 : 9] : null; if (Pc.v !== null){ [Pc.p, Pc.q] = C.f(Pc.v); } drawP(); });
+function drawP(){
+  const C = PROM[Pc.c], math = !!C.vals, cur = key(Pc.p, Pc.q);
+  $('pClaim').innerHTML = C.s.replace(C.P, `<span class="kp">${C.P}</span>`).replace(C.Q, `<span class="kq">${C.Q}</span>`);
+  $('pDesc').textContent = math ? 'A math fact claims its promise for every value. Click values: each lands in one row of the table. One value in the red row is a counterexample.' : 'Set what happened with the buttons, or click a row.';
+  $('pTog').style.display = math ? 'none' : '';
+  setTog('pT', 'pF', Pc.p); setTog('qT', 'qF', Pc.q);
+  $('pTxt').textContent = '“' + C.P + '”'; $('qTxt').textContent = '“' + C.Q + '”';
+  // value chips for math facts, coloured by row
+  const vb = $('pVals'); vb.innerHTML = ''; vb.style.display = math ? '' : 'none';
+  const byRow = { TT: [], TF: [], FT: [], FF: [] };
+  if (math) C.vals.forEach(v => {
+    const [p, q] = C.f(v), k = key(p, q); byRow[k].push(v);
+    const b = document.createElement('button'); b.textContent = String(v).replace('-', '−');
+    b.className = (k === 'TF' ? 'TF' : k === 'TT' ? 'TT' : '') + (v === Pc.v ? ' sel' : '');
+    b.onclick = () => { Pc.v = v; [Pc.p, Pc.q] = C.f(v); drawP(); };
+    vb.appendChild(b);
+  });
+  // the truth table with a story (or the values) for each row
+  let h = `<tr><th><span class="kp">P</span></th><th><span class="kq">Q</span></th><th>if P, then Q</th><th>${math ? 'values in this row' : 'what happened'}</th></tr>`;
+  ROWS.forEach(([p, q]) => {
+    const k = key(p, q), v = imp(p, q);
+    const story = math ? (byRow[k].length ? byRow[k].map(x => C.lab(x).split(' = ')[1]).join(', ') : '<i>none</i>') + (k === 'TF' ? (byRow[k].length ? ' ← counterexamples!' : ' ← nobody here: never broken') : '') : C.st[k];
+    h += `<tr class="${k === cur ? 'now' : ''} ${k === 'TF' ? 'brk' : ''}" data-k="${k}"><td class="${TF(p)}">${TF(p)}</td><td class="${TF(q)}">${TF(q)}</td><td class="${TF(v)}">${TF(v)}</td><td class="story">${story}</td></tr>`;
+  });
+  $('pTab').innerHTML = h;
+  [...$('pTab').querySelectorAll('tr[data-k]')].forEach(tr => tr.onclick = () => {
+    const k = tr.dataset.k;
+    if (math){ const v = byRow[k][0]; if (v === undefined) return; Pc.v = v; }
+    Pc.p = k[0] === 'T'; Pc.q = k[1] === 'T'; drawP();
+  });
+  // verdict
+  const v = imp(Pc.p, Pc.q);
+  if (math){
+    const cx = byRow.TF;
+    $('pBig').className = 'big ' + (cx.length ? 'bad' : 'ok');
+    $('pBig').textContent = cx.length ? `✕ The claim is false: ${cx.map(C.lab).join(', ')} ${cx.length > 1 ? 'are counterexamples' : 'is a counterexample'}.` : `✓ No counterexample among these values: the claim holds for every one.`;
+    const [p, q] = [Pc.p, Pc.q];
+    $('pOut').innerHTML = `<b>${C.lab(Pc.v)}</b>: P (“${C.P}”) is ${tfs(p)}, Q (“${C.Q}”) is ${tfs(q)}. `
+      + (p ? (q ? 'The hypothesis holds and so does the conclusion: the promise is kept for this value.' : '<span class="kb">The hypothesis holds but the conclusion fails: this value breaks the claim.</span>')
+           : 'The hypothesis is false, so this value can’t break the claim: the conditional is vacuously true here.');
+  } else {
+    $('pBig').className = 'big ' + (v ? 'ok' : 'bad');
+    $('pBig').textContent = v ? (Pc.p ? '✓ Promise kept: the conditional is true.' : '✓ Not broken: the hypothesis is false, so the conditional is (vacuously) true.') : '✕ Promise broken: the conditional is false.';
+    $('pOut').innerHTML = `P is ${tfs(Pc.p)} and Q is ${tfs(Pc.q)}, so “if P, then Q” is ${tfs(v)}. ${C.st[cur]}`;
+  }
+}
+$('pT').onclick = () => { Pc.p = true; drawP(); };  $('pF').onclick = () => { Pc.p = false; drawP(); };
+$('qT').onclick = () => { Pc.q = true; drawP(); };  $('qF').onclick = () => { Pc.q = false; drawP(); };
+
+/* =====================================================================
+   3. REGION PICTURE
+   ===================================================================== */
+const SHAPES = [
+  ['sq', 'a square'], ['sq', 'a small square'], ['sq', 'a big square'],
+  ['rect', 'a wide rectangle'], ['rect', 'a tall rectangle'], ['rect', 'a long rectangle'], ['rect', 'a rectangle'],
+  ['rhom', 'a rhombus'], ['tri', 'a triangle'], ['circ', 'a circle'], ['trap', 'a trapezoid'], ['pent', 'a pentagon'], ['tri', 'a right triangle']
+];
+const RP = [
+  { name: 'n ÷ 4 → even', P: 'n divisible by 4', Q: 'n even', cl: ['n is divisible by 4', 'n is even', 'n is not divisible by 4', 'n is odd'], geo: 'nest', items: [...Array(24)].map((_, i) => i + 1), f: n => [n % 4 === 0, n % 2 === 0],
+    desc: 'If n is divisible by 4, then n is even. Numbers 1 to 24. The P circle sits inside Q: no number can be in P but outside Q.' },
+  { name: 'Square → rectangle', P: 'square', Q: 'rectangle', cl: ['the shape is a square', 'the shape is a rectangle', 'the shape is not a square', 'the shape is not a rectangle'], geo: 'nest', items: SHAPES.map((s, i) => i), f: i => [SHAPES[i][0] === 'sq', SHAPES[i][0] === 'sq' || SHAPES[i][0] === 'rect'], shapes: true,
+    desc: 'If a shape is a square, then it is a rectangle (four right angles). Every square is inside the rectangles, but most rectangles aren’t squares.' },
+  { name: 'Even → n ÷ 4 (false)', P: 'n even', Q: 'n divisible by 4', cl: ['n is even', 'n is divisible by 4', 'n is odd', 'n is not divisible by 4'], geo: 'rev', items: [...Array(24)].map((_, i) => i + 1), f: n => [n % 2 === 0, n % 4 === 0],
+    desc: 'If n is even, then n is divisible by 4. This time P is the big circle, and it spills outside Q: 2, 6, 10, … are counterexamples.' },
+  { name: 'Prime → odd (false)', P: 'n prime', Q: 'n odd', cl: ['n is prime', 'n is odd', 'n is not prime', 'n is even'], geo: 'over', items: [...Array(24)].map((_, i) => i + 1), f: n => [isPrime(n), n % 2 === 1],
+    desc: 'If n is prime, then n is odd. Almost: the primes nearly fit inside the odd numbers, but one, 2, sticks out. One counterexample is enough.' },
+  { name: 'Iff: n even ↔ n² even', P: 'n even', Q: 'n² even', cl: ['n is even', 'n² is even', 'n is odd', 'n² is odd'], geo: 'same', items: [...Array(16)].map((_, i) => i + 1), f: n => [n % 2 === 0, (n * n) % 2 === 0],
+    desc: 'n is even if and only if n² is even. The two circles coincide: P and Q are true for exactly the same n, so all four versions are true.' }
+];
+const GEO = {                                               // circle P and circle Q for each kind of picture
+  nest: { P: [255, 200, 70], Q: [285, 180, 128] },
+  rev:  { P: [285, 180, 128], Q: [255, 200, 70] },
+  over: { P: [205, 188, 92], Q: [335, 180, 130] },
+  same: { P: [280, 182, 125], Q: [280, 182, 125] }
+};
+const VERS = [                                              // hyp and con as functions of (p, q)
+  { k: 'orig', name: 'Original', form: c => `If ${c[0]}, then ${c[1]}.`, h: (p, q) => p, c: (p, q) => q },
+  { k: 'conv', name: 'Converse', form: c => `If ${c[1]}, then ${c[0]}.`, h: (p, q) => q, c: (p, q) => p },
+  { k: 'inv', name: 'Inverse', form: c => `If ${c[2]}, then ${c[3]}.`, h: (p, q) => !p, c: (p, q) => !q },
+  { k: 'contra', name: 'Contrapositive', form: c => `If ${c[3]}, then ${c[2]}.`, h: (p, q) => !q, c: (p, q) => !p }
+];
+const Rg = { c: 0, v: 0, sel: null };
+const markR = buttons('rPresets', RP, i => { Rg.c = i; Rg.sel = null; markR(i); drawR(); });
+const inC = (x, y, c, m) => Math.hypot(x - c[0], y - c[1]) < c[2] - m;     // inside circle c, at least m from its edge
+const outC = (x, y, c, m) => Math.hypot(x - c[0], y - c[1]) > c[2] + m;   // outside circle c, at least m from its edge
+function slots(G, need){                                    // spread-out positions inside each of the four regions
+  const out = { TT: [], TF: [], FT: [], FF: [] }, m = 15;
+  for (let y = 46; y <= 318; y += 11) for (let x = 26; x <= 534; x += 11){
+    const lab = (Math.abs(y - 30) < 16) || [G.P, G.Q].some(c => Math.abs(x - c[0]) < 70 && Math.abs(y - (c[1] - c[2] + 14)) < 16);  // keep clear of labels
+    if (lab) continue;
+    const p = inC(x, y, G.P, m), np = outC(x, y, G.P, m), q = inC(x, y, G.Q, m), nq = outC(x, y, G.Q, m);
+    if (p && q) out.TT.push([x, y]); else if (p && nq) out.TF.push([x, y]); else if (np && q) out.FT.push([x, y]); else if (np && nq) out.FF.push([x, y]);
+  }
+  const res = {};
+  for (const k in out){                                     // pick `need[k]` points, each as far as possible from those already chosen
+    const cand = out[k], ch = [];
+    for (let i = 0; i < (need[k] || 0) && cand.length; i++){
+      let best = null, bd = -Infinity;
+      cand.forEach(c => { const d = ch.length ? Math.min(...ch.map(a => Math.hypot(a[0] - c[0], a[1] - c[1]))) : -Math.hypot(c[0] - 280, c[1] - 180); if (d > bd){ bd = d; best = c; } });
+      ch.push(best);
+    }
+    res[k] = ch;
+  }
+  return res;
+}
+function shapeIcon(g, kind, x, y, extra){                   // a small drawing of a shape centred at (x, y)
+  const st = 'fill:var(--paper);stroke:var(--ink);stroke-width:1.6' + (extra || '');
+  if (kind === 'sq') mk('rect', { x: x - 10, y: y - 10, width: 20, height: 20, style: st }, g);
+  else if (kind === 'rect') mk('rect', { x: x - 15, y: y - 8, width: 30, height: 16, style: st }, g);
+  else if (kind === 'rhom') mk('polygon', { points: `${x},${y - 12} ${x + 10},${y} ${x},${y + 12} ${x - 10},${y}`, style: st }, g);
+  else if (kind === 'tri') mk('polygon', { points: `${x},${y - 11} ${x + 12},${y + 9} ${x - 12},${y + 9}`, style: st }, g);
+  else if (kind === 'circ') mk('circle', { cx: x, cy: y, r: 10, style: st }, g);
+  else if (kind === 'trap') mk('polygon', { points: `${x - 7},${y - 8} ${x + 7},${y - 8} ${x + 13},${y + 8} ${x - 13},${y + 8}`, style: st }, g);
+  else mk('polygon', { points: [0, 1, 2, 3, 4].map(i => { const t = -Math.PI / 2 + i * 2 * Math.PI / 5; return `${x + 11 * Math.cos(t)},${y + 11 * Math.sin(t)}`; }).join(' '), style: st }, g);
+}
+function drawR(){
+  const C = RP[Rg.c], G = GEO[C.geo], V = VERS[Rg.v], g = $('rG'); g.innerHTML = '';
+  $('rDesc').textContent = C.desc;
+  const defs = mk('defs', {}, g);
+  // masks: where P is true / Q is true, so any region can be shaded exactly
+  const mask = (id, keep, cut) => { const m = mk('mask', { id }, defs); mk('rect', { x: 0, y: 0, width: 560, height: 340, fill: keep === 'all' ? 'white' : 'black' }, m);
+    if (keep !== 'all') mk('circle', { cx: keep[0], cy: keep[1], r: keep[2], fill: 'white' }, m); if (cut) mk('circle', { cx: cut[0], cy: cut[1], r: cut[2], fill: 'black' }, m); };
+  mask('mP', G.P); mask('mQ', G.Q); mask('mnP', 'all', G.P); mask('mnQ', 'all', G.Q);
+  mask('mPnQ', G.P, G.Q); mask('mQnP', G.Q, G.P);
+  mk('rect', { x: 12, y: 14, width: 536, height: 318, rx: 8, style: 'fill:var(--paper);stroke:var(--line);stroke-width:1.5' }, g);
+  const box = (m, style) => mk('rect', { x: 12, y: 14, width: 536, height: 318, rx: 8, mask: `url(#${m})`, style }, g);
+  box({ orig: 'mP', conv: 'mQ', inv: 'mnP', contra: 'mnQ' }[V.k], 'fill:var(--res);opacity:.2');           // this version's hypothesis
+  const cxm = (V.k === 'orig' || V.k === 'contra') ? 'mPnQ' : 'mQnP';                                       // where its counterexamples would live
+  box(cxm, 'fill:var(--brk);opacity:.35');
+  mk('circle', { cx: G.Q[0], cy: G.Q[1], r: G.Q[2], style: 'fill:none;stroke:var(--Q);stroke-width:2.5' + (C.geo === 'same' ? ';stroke-dasharray:10 8' : '') }, g);
+  mk('circle', { cx: G.P[0], cy: G.P[1], r: G.P[2], style: 'fill:none;stroke:var(--P);stroke-width:2.5' + (C.geo === 'same' ? ';stroke-dasharray:10 8;stroke-dashoffset:9' : '') }, g);
+  // labels: the bigger circle is labelled above it, the smaller one just inside its top
+  const lab = (c, s, col, inside) => tx(g, c[0], inside ? c[1] - c[2] + 18 : c[1] - c[2] - 6, s, { 'text-anchor': 'middle', style: `fill:var(--${col});font-weight:700` });
+  if (C.geo === 'same') tx(g, G.P[0], G.P[1] - G.P[2] - 6, `P: ${C.P}   =   Q: ${C.Q}`, { 'text-anchor': 'middle', style: 'fill:var(--res);font-weight:700' });
+  else { lab(G.Q, 'Q: ' + C.Q, 'Q', G.Q[2] < G.P[2] || C.geo === 'over'); lab(G.P, 'P: ' + C.P, 'P', G.P[2] < G.Q[2] || C.geo === 'over'); }
+  tx(g, 540, 30, C.shapes ? 'all shapes' : 'all n from 1 to ' + C.items.length, { 'text-anchor': 'end', class: 'lab small' });
+  // place the items
+  const groups = { TT: [], TF: [], FT: [], FF: [] };
+  C.items.forEach(it => { const [p, q] = C.f(it); groups[key(p, q)].push(it); });
+  const S = slots(G, Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.length])));
+  for (const k in groups) groups[k].forEach((it, i) => {
+    const pt = S[k][i]; if (!pt) return;
+    const [p, q] = C.f(it), bad = V.h(p, q) && !V.c(p, q), sel = Rg.sel === it;
+    const grp = mk('g', { class: 'hit', style: 'cursor:pointer' }, g);
+    if (C.shapes) shapeIcon(grp, SHAPES[it][0], pt[0], pt[1], (bad ? ';stroke:var(--brk);stroke-width:2.6' : '') + (sel ? ';stroke-width:3.2' : ''));
+    else {
+      mk('circle', { cx: pt[0], cy: pt[1], r: 11, style: `fill:${bad ? 'var(--bad-bg)' : 'var(--bg)'};stroke:${bad ? 'var(--brk)' : 'var(--ink)'};stroke-width:${sel ? 3 : bad ? 2.2 : 1.2}` }, grp);
+      tx(grp, pt[0], pt[1] + 4, String(it), { 'text-anchor': 'middle', style: 'font:600 11.5px var(--mono);stroke-width:0' });
+    }
+    if (sel) mk('circle', { cx: pt[0], cy: pt[1], r: 17, style: 'fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3' }, grp);
+    grp.onclick = () => { Rg.sel = it; drawR(); };
+  });
+  // the four versions
+  const nm = it => C.shapes ? SHAPES[it][1] : String(it);
+  const vb = $('rVers'); vb.innerHTML = '';
+  VERS.forEach((W, j) => {
+    const cx = C.items.filter(it => { const [p, q] = C.f(it); return W.h(p, q) && !W.c(p, q); });
+    const d = document.createElement('div'); d.className = 'ver' + (j === Rg.v ? ' on' : '');
+    d.innerHTML = `<div class="h">${W.name}</div><div class="s">${W.form(C.cl)}</div><div class="v">${cx.length ? `<span class="kb">✕ False.</span> Counterexample${cx.length > 1 ? 's' : ''}: ${cx.slice(0, 5).map(nm).join(', ')}${cx.length > 5 ? ', …' : ''}` : '<span class="kt">✓ True.</span> Its red region is empty.'}</div>`;
+    d.onclick = () => { Rg.v = j; drawR(); };
+    vb.appendChild(d);
+  });
+  // readout: the chosen item, checked against every version
+  if (Rg.sel === null){
+    const cx = C.items.filter(it => { const [p, q] = C.f(it); return V.h(p, q) && !V.c(p, q); });
+    $('rOut').innerHTML = `<b>${V.name}</b>: ${V.form(C.cl)} Its hypothesis is the purple area; it fails wherever the hypothesis holds and the conclusion doesn’t (red). `
+      + (cx.length ? `Here that region holds ${cx.map(nm).join(', ')}.` : 'Here that region is empty, so the statement is true.') + ' Click any item to test it.';
+  } else {
+    const [p, q] = C.f(Rg.sel);
+    const parts = VERS.map(W => { const h = W.h(p, q), c = W.c(p, q); return `${W.name}: ${h ? (c ? 'hypothesis and conclusion both hold ✓' : '<span class="kb">hypothesis holds, conclusion fails ✕ counterexample</span>') : 'hypothesis false, so no test ✓'}`; });
+    $('rOut').innerHTML = `<b>${nm(Rg.sel)}</b>: P (${C.P}) is ${tfs(p)}, Q (${C.Q}) is ${tfs(q)}.<br>` + parts.join('<br>');
+  }
+}
+
+/* =====================================================================
+   4. CARD-FLIP PUZZLE
+   ===================================================================== */
+const WP = [
+  { name: 'Go-kart rule', rule: 'If someone is riding the go-kart, then they are at least 12 years old.',
+    hyp: { T: ['riding the go-kart'], F: ['watching from the side', 'eating ice cream'] }, con: { T: ['age 14', 'age 16'], F: ['age 9', 'age 7'] }, side: 'person' },
+  { name: 'Numbers and colors', rule: 'If a card has an even number on one side, then it is red on the other side.',
+    hyp: { T: ['8', '6', '2'], F: ['3', '5', '9'] }, con: { T: ['red'], F: ['blue'] }, side: 'card' },
+  { name: 'Fragile boxes', rule: 'If a box is labelled FRAGILE, then it is packed with bubble wrap.',
+    hyp: { T: ['FRAGILE'], F: ['no label'] }, con: { T: ['bubble wrap inside'], F: ['loose paper inside'] }, side: 'box' },
+  { name: 'Letters (Wason 1966)', rule: 'If a card has a vowel on one side, then it has an even number on the other side.',
+    hyp: { T: ['E', 'A'], F: ['K', 'R'] }, con: { T: ['4', '2'], F: ['7', '5'] }, side: 'card' }
+];
+const Wc = { c: 0, cards: [], sel: new Set(), shown: false };
+const markW = buttons('wPresets', WP, i => { Wc.c = i; markW(i); dealW(); });
+function dealW(){
+  const C = WP[Wc.c];
+  // the four cards: P showing, not-P showing, Q showing, not-Q showing; each gets a random back
+  Wc.cards = shuffle([
+    { kind: 'P', face: C.hyp.T[0], backT: Math.random() < .5, back: null },
+    { kind: 'notP', face: C.hyp.F[0], backT: Math.random() < .5, back: null },
+    { kind: 'Q', face: C.con.T[0], backT: Math.random() < .5, back: null },
+    { kind: 'notQ', face: C.con.F[0], backT: Math.random() < .5, back: null }
+  ]);
+  Wc.cards.forEach(c => { const pool = (c.kind === 'P' || c.kind === 'notP') ? C.con : C.hyp; c.back = pick(pool[c.backT ? 'T' : 'F']); });
+  Wc.sel = new Set(); Wc.shown = false; drawW();
+}
+const faceCls = s => s === 'red' ? 'face-red' : s === 'blue' ? 'face-blue' : '';
+const must = k => k === 'P' || k === 'notQ';
+const breaks = c => (c.kind === 'P' && !c.backT) || (c.kind === 'notQ' && c.backT);   // a P with not-Q behind it, or a not-Q with P behind it
+function drawW(){
+  const C = WP[Wc.c];
+  $('wRule').innerHTML = C.rule;
+  const box = $('wCards'); box.innerHTML = '';
+  Wc.cards.forEach((c, i) => {
+    const d = document.createElement('div'), up = Wc.shown && (Wc.shown === 'all' || Wc.sel.has(i));
+    d.className = 'cardx' + (Wc.sel.has(i) ? ' sel' : '') + (up ? ' flip' : '');
+    d.innerHTML = `<div class="in"><div class="f ${faceCls(c.face)}">${c.face}<span class="tagc">${Wc.sel.has(i) ? '✓ will turn' : 'click to choose'}</span></div><div class="b ${faceCls(c.back)} ${breaks(c) ? 'broke' : ''}">${c.back}<span class="tagc">${breaks(c) ? 'breaks the rule!' : 'back side'}</span></div></div>`;
+    d.onclick = () => { if (Wc.shown) return; Wc.sel.has(i) ? Wc.sel.delete(i) : Wc.sel.add(i); drawW(); };
+    box.appendChild(d);
+  });
+  // notes under each card, once revealed
+  const why = { P: 'Shows P. <b>Must turn</b>: a not-Q on the back would break the rule.', notQ: 'Shows not Q. <b>Must turn</b>: a P on the back would break the rule (contrapositive).',
+                Q: 'Shows Q. <b>No need</b>: whatever is behind it, the rule holds. Turning it is the converse trap.', notP: 'Shows not P. <b>No need</b>: the hypothesis is false, so it can’t break the rule.' };
+  $('wNotes').innerHTML = Wc.shown ? Wc.cards.map(c => `<div>${why[c.kind]}</div>`).join('') : '';
+  if (!Wc.shown){ $('wOut').innerHTML = `Rule: <b>${C.rule}</b> Choose the cards you must turn over, no more and no fewer. You’ve chosen ${Wc.sel.size}.`; return; }
+  const picked = [...Wc.sel].map(i => Wc.cards[i].kind), right = Wc.cards.map((c, i) => must(c.kind) === Wc.sel.has(i)).every(Boolean);
+  const broken = Wc.cards.some(breaks);
+  let msg = right ? '<b class="kt">Exactly right:</b> the P card and the not-Q card, and nothing else.' : '<b class="kf">Not quite.</b> ';
+  if (!right){
+    const tips = [];
+    if (!picked.includes('P')) tips.push(`You skipped “${Wc.cards.find(c => c.kind === 'P').face}”, the P card: its back could show not Q.`);
+    if (!picked.includes('notQ')) tips.push(`You skipped “${Wc.cards.find(c => c.kind === 'notQ').face}”, the not-Q card: its back could show P. Most people miss this one.`);
+    if (picked.includes('Q')) tips.push(`You turned “${Wc.cards.find(c => c.kind === 'Q').face}”, the Q card. Nothing on its back can break the rule: that’s the converse trap.`);
+    if (picked.includes('notP')) tips.push(`You turned “${Wc.cards.find(c => c.kind === 'notP').face}”, the not-P card. Its hypothesis is false, so it can’t break the rule.`);
+    msg += tips.join(' ');
+  }
+  msg += ` <br>This deal: ${broken ? '<span class="kb">the rule is broken</span> (outlined in red).' : 'the rule happens to hold.'} Deal again for new backs.`;
+  $('wOut').innerHTML = msg;
+}
+$('wFlip').onclick = () => { if (!Wc.shown){ Wc.shown = true; drawW(); } };
+$('wAll').onclick = () => { Wc.shown = 'all'; drawW(); };
+$('wNew').onclick = dealW;
+
+/* =====================================================================
+   5. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { name: 'Name the version', truth: 'Is the conditional true?', cards: 'Which cards to turn?', rew: 'Rewrite as if-then' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; $('qCheck').style.display = 'none'; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const CONDS = [                                             // [P, Q, not P, not Q]
+  ['n is divisible by 4', 'n is even', 'n is not divisible by 4', 'n is not even'],
+  ['it rains', 'the match is cancelled', 'it doesn’t rain', 'the match isn’t cancelled'],
+  ['you score 90 or more', 'you get an A', 'you score under 90', 'you don’t get an A'],
+  ['the shape is a square', 'the shape is a rectangle', 'the shape is not a square', 'the shape is not a rectangle'],
+  ['x &gt; 3', 'x² &gt; 9', 'x ≤ 3', 'x² ≤ 9'],
+  ['you clean your room', 'you go to the park', 'you don’t clean your room', 'you don’t go to the park'],
+  ['a number ends in 0', 'it is divisible by 5', 'a number doesn’t end in 0', 'it isn’t divisible by 5']
+];
+const VDESC = { Converse: 'swaps the two parts without negating them', Inverse: 'negates both parts but keeps their order', Contrapositive: 'swaps the parts and negates both' };
+function qName(){
+  const [P, Qq, nP, nQ] = pick(CONDS.slice(0, 6));
+  if (Math.random() < 0.3){
+    qMC(`The statement “If ${P}, then ${Qq}” is true. Which of these must also be true?`, `If ${nQ}, then ${nP}.`,
+      [[`If ${Qq}, then ${P}.`, 'That’s the converse; it can be false even when the original is true (think 6: even, not divisible by 4).'],
+       [`If ${nP}, then ${nQ}.`, 'That’s the inverse; it is equivalent to the converse, not the original.'],
+       [`If ${P}, then ${nQ}.`, 'That contradicts the original whenever P is true.']],
+      'Only the contrapositive is logically equivalent to the original.');
+    return;
+  }
+  const which = pick(['Converse', 'Inverse', 'Contrapositive']);
+  const sent = { Converse: `If ${Qq}, then ${P}.`, Inverse: `If ${nP}, then ${nQ}.`, Contrapositive: `If ${nQ}, then ${nP}.` }[which];
+  const opts = ['Converse', 'Inverse', 'Contrapositive'];
+  $('qText').innerHTML = `Original: <b>If ${P}, then ${Qq}.</b><br>Which version is this? <b>${sent}</b>`;
+  qChoices(opts, opts.indexOf(which), k => (opts[k] !== which ? `The ${opts[k].toLowerCase()} ${VDESC[opts[k]]}; this sentence ${VDESC[which]}. ` : '')
+    + `${which}: ${VDESC[which]}.` + (which === 'Contrapositive' ? ' It is the one that always agrees with the original.' : ' It need not agree with the original.'));
+}
+const CLAIMS = [
+  ['If n is divisible by 6, then n is divisible by 3.', true, 'Any multiple of 6 is 3 × (2k), a multiple of 3. No counterexample exists.'],
+  ['If n is divisible by 3, then n is divisible by 6.', false, 'Counterexample: n = 3 (or 9, 15, …). This is the converse of a true statement.'],
+  ['If x² = 4, then x = 2.', false, 'Counterexample: x = −2 has x² = 4 but x ≠ 2.'],
+  ['If x = 2, then x² = 4.', true, 'The only case with the hypothesis true is x = 2, and 2² = 4.'],
+  ['If a number is prime, then it is odd.', false, 'Counterexample: 2 is prime and even.'],
+  ['If a quadrilateral has four equal sides, then it is a square.', false, 'Counterexample: a rhombus that isn’t a square (a pushed-over square).'],
+  ['If a shape is a square, then it has four equal sides.', true, 'Every square has four equal sides by definition.'],
+  ['If 2 + 2 = 5, then the Moon is made of cheese.', true, 'The hypothesis is false, so the conditional is vacuously true.'],
+  ['If x &gt; 5, then x &gt; 3.', true, 'Any number above 5 is also above 3.'],
+  ['If x &gt; 3, then x &gt; 5.', false, 'Counterexample: x = 4.'],
+  ['If n is odd, then n² is odd.', true, 'An odd number times an odd number is odd: (2k + 1)² = 2(2k² + 2k) + 1.'],
+  ['If 7 is even, then 7 is divisible by 4.', true, 'The hypothesis (7 is even) is false, so the conditional is vacuously true, even though the conclusion is false too.']
+];
+function qTruth(){
+  if (Math.random() < 0.45){                              // a promise with given facts
+    const C = pick(PROM.slice(0, 4)), [p, q] = pick(ROWS), v = imp(p, q), k = key(p, q);
+    $('qText').innerHTML = `Rule: <b>${C.s}</b><br>What happened: ${C.st[k].split('.')[0].replace(/ \(.*\)/, '')}.<br>Was the rule broken?`;
+    const opts = ['Kept (the conditional is true)', 'Broken (the conditional is false)'];
+    qChoices(opts, v ? 0 : 1, j => {
+      if ((j === 0) === v) return C.st[k];
+      if (v && !p) return 'The hypothesis is false, so the rule was never triggered: a false hypothesis can’t break an if-then. ' + C.st[k];
+      if (v && p) return 'The hypothesis and conclusion both hold: that’s the rule working. ' + C.st[k];
+      return 'This is the one breaking case: hypothesis true, conclusion false. ' + C.st[k];
+    });
+    return;
+  }
+  const [s, v, why] = pick(CLAIMS);
+  $('qText').innerHTML = `True or false (for every value)?<br><b>${s}</b>`;
+  qChoices(['True', 'False'], v ? 0 : 1, j => {
+    if ((j === 0) === v) return why;
+    if (v && /vacuously/.test(why)) return 'A false hypothesis can never break an if-then. ' + why;
+    if (v) return 'Look for a case where the hypothesis holds and the conclusion fails: there isn’t one. ' + why;
+    return 'One counterexample makes an if-then false. ' + why;
+  });
+}
+function qCards(){
+  const C = pick(WP), cards = shuffle([['P', C.hyp.T[0]], ['notP', C.hyp.F[0]], ['Q', C.con.T[0]], ['notQ', C.con.F[0]]]);
+  $('qText').innerHTML = `Rule: <b>${C.rule}</b><br>You see one side of each card. Choose every card you must turn over to check the rule, and no others.`;
+  qq.cards = cards; qq.pick = new Set(); qq.correctIdx = -1;
+  cards.forEach(([k, f], i) => { const b = document.createElement('button'); b.textContent = f.replace('&gt;', '>');
+    b.onclick = () => { if (qq.done) return; qq.pick.has(i) ? qq.pick.delete(i) : qq.pick.add(i); b.classList.toggle('pick', qq.pick.has(i)); }; $('qChoice').appendChild(b); });
+  $('qCheck').style.display = '';
+  qq.explainFn = () => `Turn “${cards.find(c => c[0] === 'P')[1]}” (P: its back could be not Q) and “${cards.find(c => c[0] === 'notQ')[1]}” (not Q: its back could be P). The others can’t break the rule.`;
+}
+$('qCheck').onclick = () => {
+  if (!qq || qq.type !== 'cards') return;
+  const ks = [...qq.pick].map(i => qq.cards[i][0]), ok = ks.length === 2 && ks.includes('P') && ks.includes('notQ');
+  qScore(ok); qq.done = true;
+  [...$('qChoice').children].forEach((b, i) => { b.classList.remove('pick'); const need = must(qq.cards[i][0]); if (need) b.classList.add('right'); else if (qq.pick.has(i)) b.classList.add('wrong'); });
+  const f = k => qq.cards.find(c => c[0] === k)[1], tips = [];
+  if (!ks.includes('P')) tips.push(`You missed “${f('P')}”, the P card.`);
+  if (!ks.includes('notQ')) tips.push(`You missed “${f('notQ')}”, the not-Q card: if its back shows P, the rule is broken.`);
+  if (ks.includes('Q')) tips.push(`“${f('Q')}” is the Q card: nothing behind it can break the rule (the converse trap).`);
+  if (ks.includes('notP')) tips.push(`“${f('notP')}” has a false hypothesis, so it can’t break the rule.`);
+  qFeedback(ok, (ok ? '' : tips.join(' ') + ' ') + qq.explainFn());
+};
+const REW = [
+  ['You can vote only if you are registered.', 'If you vote, then you are registered.',
+    [['If you are registered, then you can vote.', '“Only if” marks the requirement, which goes in the conclusion. You’ve written the converse.'], ['If you don’t vote, then you aren’t registered.', 'That’s the inverse of the correct reading.'], ['If you aren’t registered, then you can vote.', 'That contradicts the sentence.']], '“P only if Q” means P → Q.'],
+  ['The match is on unless it rains.', 'If it doesn’t rain, then the match is on.',
+    [['If it rains, then the match is off.', '“Unless” only tells you what happens when it doesn’t rain; this is the inverse.'], ['If the match is on, then it doesn’t rain.', 'That’s the converse of the correct reading.'], ['If it rains, then the match is on.', '“Unless” means “if not”.']], '“Q unless P” means if not P, then Q.'],
+  ['Oxygen is necessary for fire.', 'If there is fire, then there is oxygen.',
+    [['If there is oxygen, then there is fire.', 'Necessary is not sufficient: the air around you has oxygen and isn’t burning. That’s the converse.'], ['If there is no fire, then there is no oxygen.', 'That’s the inverse.'], ['If there is no oxygen, then there is fire.', 'That contradicts the sentence.']], '“Q is necessary for P” means P → Q: you can’t have P without Q.'],
+  ['Being a square is sufficient for being a rectangle.', 'If a shape is a square, then it is a rectangle.',
+    [['If a shape is a rectangle, then it is a square.', 'Sufficient means “enough to guarantee”: the square guarantees the rectangle, not the other way round.'], ['If a shape is not a square, then it is not a rectangle.', 'That’s the inverse, and false (a 2 × 5 rectangle).'], ['A shape is a square if and only if it is a rectangle.', 'Sufficient is one-way, not iff.']], '“P is sufficient for Q” means P → Q.'],
+  ['All multiples of 10 are even.', 'If a number is a multiple of 10, then it is even.',
+    [['If a number is even, then it is a multiple of 10.', 'That’s the converse, and false (4).'], ['If a number is not a multiple of 10, then it is odd.', 'That’s the inverse, and false (4 again).'], ['If a number is even, then it is not a multiple of 10.', 'That contradicts the sentence (20).']], '“All P are Q” means if something is P, then it is Q.'],
+  ['The alarm rings whenever the door opens.', 'If the door opens, then the alarm rings.',
+    [['If the alarm rings, then the door opened.', '“Whenever P” introduces the hypothesis. This is the converse (the alarm might also ring for a window).'], ['If the door doesn’t open, then the alarm doesn’t ring.', 'That’s the inverse.'], ['The door opens only if the alarm doesn’t ring.', 'That contradicts the sentence.']], '“Q whenever P” means P → Q.'],
+  ['You can ride only if you are at least 140 cm tall.', 'If you ride, then you are at least 140 cm tall.',
+    [['If you are at least 140 cm tall, then you can ride.', 'The height is required, not a guarantee (you may also need a ticket). That’s the converse.'], ['If you don’t ride, then you are under 140 cm.', 'That’s the inverse.'], ['If you are under 140 cm, then you can ride.', 'That contradicts the sentence.']], '“P only if Q” means P → Q.']
+];
+function qRew(){
+  const [s, ok, bad, why] = pick(REW);
+  qMC(`Which if-then statement means the same as:<br><b>${s}</b>`, ok, bad, why);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['name', 'truth', 'cards', 'rew']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ name: qName, truth: qTruth, cards: qCards, rew: qRew })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  if (qq.type === 'cards'){ qq.done = true; [...$('qChoice').children].forEach((b, i) => { b.classList.remove('pick'); if (must(qq.cards[i][0])) b.classList.add('right'); }); }
+  else [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   6. START
+   ===================================================================== */
+$('pPresets').children[0].click();
+$('rPresets').children[0].click();
+$('wPresets').children[0].click();
+qNew();
+</script>
+</body></html>
