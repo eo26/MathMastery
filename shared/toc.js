@@ -30,7 +30,7 @@ window.MM_TOC = [
     { id: '2.B.2', title: 'If-Then: Converse and Contrapositive', built: true, url: 'https://claude.ai/artifact/KKvX6QARpYbyVTH3T7i1t3' },
     { id: '2.B.3', title: 'Sets and Venn Diagrams', built: true, url: 'https://claude.ai/artifact/4PgSRfTBHehw7SkhJf6u9c' },
     { id: '2.B.4', title: 'Counting with Lists and Trees', built: true, url: 'https://claude.ai/artifact/3GBHZvpmPgJajS2CEtCcPt' },
-    { id: '2.B.5', title: 'What Makes a Proof' },
+    { id: '2.B.5', title: 'What Makes a Proof', built: true, url: 'https://claude.ai/artifact/DxcV6fD1DZ5g4K7eBmYiWG' },
     { id: '2.U.1', title: 'Quantifiers: For All and There Exists' },
     { id: '2.U.2', title: 'Proof Techniques: Direct, Contradiction, Contrapositive' },
     { id: '2.U.3', title: 'Mathematical Induction' },
