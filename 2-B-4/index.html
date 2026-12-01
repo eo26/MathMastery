@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting with Lists and Trees</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (2.B.4) ===================== */
+/* Stage colors: 1st choice blue, 2nd orange, 3rd teal, 4th purple. Found/outcome = green, repeat = amber, missed = red, picked path = gold. */
+:root{ --s0:#2F6FDB; --s1:#E0702E; --s2:#14907F; --s3:#7F77DD; --hit:#1D9E75; --rep:#C99A12; --miss:#D8443A; --gold:#C99A12; --pur:#7F77DD; }
+@media (prefers-color-scheme:dark){ :root{ --s0:#6EA2F5; --s1:#F29A62; --s2:#4CC7B5; --s3:#AFA9EC; --hit:#5DCAA5; --rep:#E8C15A; --miss:#F07B72; --gold:#E8C15A; --pur:#AFA9EC; } }
+.k0{color:var(--s0);font-weight:700}.k1{color:var(--s1);font-weight:700}.k2{color:var(--s2);font-weight:700}.k3{color:var(--s3);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.sm{fill:var(--muted);font:11.5px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:12px 0 6px}
+.tile{border:1.5px dashed var(--line);border-radius:9px;padding:6px 4px;text-align:center;font:13.5px var(--sans);color:var(--muted);background:var(--bg);min-height:20px;transition:background .25s}
+.tile.f{border:1.5px solid var(--hit);color:var(--ink);background:var(--ok-bg)}
+.tile.r{border-color:var(--rep);background:color-mix(in srgb,var(--rep) 25%,var(--bg))}
+.tile.m{border:1.5px solid var(--miss);color:var(--miss);background:var(--bad-bg)}
+.tile.now{outline:2.5px solid var(--ink);outline-offset:1px}
+.dials{display:flex;gap:10px;margin:10px 0 0;align-items:flex-end;flex-wrap:wrap}
+.dial{border:2px solid var(--line);border-radius:10px;padding:6px 12px;min-width:70px;text-align:center;font:600 16px var(--sans);background:var(--bg)}
+.dial small{display:block;font:500 11px var(--sans);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.log{font:13px/1.5 var(--mono);color:var(--muted);margin-top:6px;min-height:20px}
+.big{font:700 26px var(--mono);margin:10px 0 2px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;align-items:center}
+.slot{border:2px solid var(--line);border-radius:8px;width:54px;text-align:center;padding:6px 0;background:var(--bg)}
+.slot b{display:block;font:700 16px var(--mono)}.slot small{display:block;font:11px var(--sans);color:var(--muted)}
+.slot.d{border-color:var(--s0)}.slot.l{border-color:var(--s1)}.slot.a{border-color:var(--s2)}.slot.k{border-color:var(--s3)}
+.slots .x{font:600 16px var(--mono);color:var(--muted)}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:62px}
+.tog{display:flex;flex-wrap:wrap;gap:8px 24px;margin:10px 0 4px;align-items:center;font:15px var(--sans)}
+.tog .one{display:flex;gap:6px;align-items:center}
+.tog button.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:700}
+table.four{border-collapse:collapse;font:14px var(--sans)}
+table.four th,table.four td{border:1px solid var(--line);padding:7px 10px;text-align:center;vertical-align:middle}
+table.four th{font:600 12.5px var(--sans);background:var(--paper)}
+table.four td{cursor:pointer;min-width:150px}
+table.four td .f{font:13px var(--mono);color:var(--muted)}
+table.four td .v{font:700 20px var(--mono)}
+table.four td.now{background:var(--accent-bg);outline:2.5px solid var(--pur);outline-offset:-2px}
+.pas{font:12px var(--mono);text-align:center;line-height:1.9}
+.pas span{display:inline-block;min-width:30px;margin:0 1px;border-radius:6px}
+.pas span.hl{background:var(--pur);color:#fff;font-weight:700}
+.orw{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin-top:12px}
+.outs{margin-top:12px;font:14px/1.6 var(--sans)}
+.outs .chip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px 3px;background:var(--bg)}
+.outs .grp{border-bottom:1px solid var(--line);padding:3px 0}
+.outs .grp .chip{border-color:var(--pur);font-weight:600}
+.outs .grp .ords{color:var(--muted);font:12.5px var(--sans)}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+table.rules td.m{font-family:var(--mono);white-space:nowrap}
+pre.code{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:10px 0 16px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.qtext{font:17px/1.55 var(--serif);margin:4px 0 10px}
+.qtext svg{max-width:620px;margin-top:8px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 2 · Logic, Sets &amp; Proof › Basics</span>
+  <span class="pid">2.B.4</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 2 · Logic, Sets &amp; Proof</div>
+  <h1>Counting with Lists and Trees</h1>
+  <p class="dek">How many outfits, codes or podiums are there? Listing them in order, or drawing them as a tree, turns counting into multiplication, and two questions — does order matter, can things repeat — tell you which multiplication.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier on">Basics <small>you are here</small></span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>List outcomes <b>systematically</b>, so nothing is missed and nothing is counted twice.</li>
+      <li>Draw a <b>tree diagram</b> and see why choices in a row multiply (the <b>multiplication rule</b>) and either/or choices add (the <b>addition rule</b>).</li>
+      <li>Count codes and passwords, and see why length matters more than anything else.</li>
+      <li>Tell <b>permutations</b> from <b>combinations</b>, and compute <i>n</i>!, P(<i>n</i>, <i>k</i>) and C(<i>n</i>, <i>k</i>).</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>List in order, not at random</h2>
+  <p>You have 3 shirts and 2 pairs of pants. How many outfits? You could name outfits as they come to mind, but then you never know when you’re done, and it’s easy to say the same one twice. A <b>systematic list</b> fixes the first choice and runs through every option for the last one, then moves the first choice on, like the digits of a car’s <b>odometer</b>: the last place turns fastest. Each <b>outcome</b> then appears exactly once.</p>
+  <p>Try both ways below. Random guessing keeps hitting outfits it already has (amber) and can still miss one; odometer order finishes in exactly as many steps as there are outcomes.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Systematic lister</h3>
+      <span class="sub">Pick a list to make and a way to make it. Press Play, or Step one pick at a time. Dashed tiles haven’t been found yet.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="row" id="lMode" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="lPlay">Play</button><button id="lStep">Step</button><button id="lReset">Reset</button><button id="lMiss">Show what’s missing</button></div>
+    <div class="dials" id="lDials"></div>
+    <div class="log" id="lLog"></div>
+    <div class="tiles" id="lTiles"></div>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ok-bg);border:1.5px solid var(--hit)"></i><span>found</span></span>
+      <span><i class="sw" style="background:var(--rep)"></i><span>picked again (a repeat)</span></span>
+      <span><i class="sw" style="background:var(--bad-bg);border:1.5px solid var(--miss)"></i><span>never found</span></span>
+      <span><i class="sw" style="background:var(--bg);border:1.5px dashed var(--line)"></i><span>not found yet</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Trees: why choices multiply</h2>
+  <p>A <b>tree diagram</b> draws the systematic list as branches. Start at the root, draw one <b>branch</b> for each shirt, then from every shirt one branch for each pair of pants. Each path from the root to a <b>leaf</b> is one outcome. Since every shirt grows the same 2 branches, there are 3 × 2 = 6 leaves.</p>
+  <p>That’s the <b>multiplication rule</b> (also called the fundamental counting principle): if a task is a sequence of stages, with <i>a</i> ways to do the first and <i>b</i> ways to do the second whatever the first was, there are <i>a</i> × <i>b</i> ways to do both. More stages, more factors. The number of choices can change from stage to stage (a podium has 4 runners for gold, then only 3 left for silver), as long as it doesn’t depend on <i>which</i> earlier choice was made.</p>
+  <p>The <b>addition rule</b> handles “either/or”: if you pick one thing from group A <i>or</i> one from group B, and no option is in both, there are |A| + |B| ways. In a tree, that’s a first split into two kinds of branches of different sizes. (If the groups overlap, subtract the overlap: that’s inclusion–exclusion from 2.B.3.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="tb">
+    <div class="card-h"><span class="tag">Explore</span><h3>Tree-diagram builder</h3>
+      <span class="sub">Pick a situation, or type how many options each stage has. Press Play to grow the tree one stage at a time. Click a leaf to trace its path.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin" id="tIn"></div>
+    <div class="err" id="tErr"></div>
+    <div class="row" style="margin-top:6px"><button class="primary" id="tPlay">Play</button><button id="tReset">Reset</button></div>
+    <div class="eq" id="tEq" style="margin:10px 0"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 300"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend" id="tLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Codes and passwords</h2>
+  <p>A code is a row of slots, each filled from an alphabet: 10 digits, 26 letters, or the roughly 94 characters on a keyboard. If repeats are allowed, every slot has the full alphabet, so a code of length <i>k</i> from <i>n</i> symbols has <i>n</i> × <i>n</i> × … × <i>n</i> = <i>n</i><sup><i>k</i></sup> possibilities. If no symbol may repeat, the choices shrink: 10 × 9 × 8 × 7 for a 4-digit PIN with all digits different.</p>
+  <p>Exponents grow fast. Each extra character multiplies the count by <i>n</i>, which is why a longer password beats a cleverer short one.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Lock &amp; code cracker</h3>
+      <span class="sub">Pick a code, or set your own length, alphabet and repeat rule. Each slot shows how many choices it has; the bar compares every code on a scale where each tick is ×100.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>length <i>k</i></span><input id="cK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>alphabet size <i>n</i></span><input id="cN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <div class="row" id="cAlpha" style="margin:0"></div>
+    </div>
+    <div class="tog"><div class="one">Repeats allowed? <button id="cRy">Yes</button><button id="cRn">No</button></div></div>
+    <div class="err" id="cErr"></div>
+    <div class="slots" id="cSlots"></div>
+    <div class="big" id="cBig"></div>
+    <div class="readout" id="cOut"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 120" style="margin-top:10px"></svg>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--s0)"></i><span>digit slot (10)</span></span>
+      <span><i class="sw" style="background:var(--s1)"></i><span>letter slot (26)</span></span>
+      <span><i class="sw" style="background:var(--s2)"></i><span>wider alphabet</span></span>
+      <span><i class="sw" style="background:var(--pur)"></i><span>the code you’re looking at</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Order and repeats: permutations and combinations</h2>
+  <p>How many ways can 4 runners line up? 4 choices for first, 3 for second, 2 for third, 1 for last: 4 × 3 × 2 × 1 = 24. This product has a name, <b>4 factorial</b>, written 4!. In general <i>n</i>! = <i>n</i> × (<i>n</i> − 1) × … × 1 counts the arrangements of <i>n</i> different things, and 0! = 1 (there is exactly one way to arrange nothing).</p>
+  <p>An ordered selection without repeats is a <b>permutation</b>. Gold, silver and bronze from 5 runners: 5 × 4 × 3 = 60, written P(5, 3) = 5!/(5 − 3)!.</p>
+  <p>Now pick a relay squad of 3 from the same 5 runners, with no positions. The squad {Ava, Ben, Cy} appeared 3! = 6 times among the 60 podiums (ABC, ACB, BAC, …), and so did every other squad. So there are 60 ÷ 6 = 10 squads. An unordered selection without repeats is a <b>combination</b>, written C(5, 3) or <span style="white-space:nowrap">“5 choose 3”</span>:</p>
+  <div class="math">\[ C(n,k) = \binom{n}{k} = \frac{P(n,k)}{k!} = \frac{n!}{k!\,(n-k)!}. \]</div>
+  <p>Allowing repeats gives two more cases: ordered with repeats is the code count <i>n</i><sup><i>k</i></sup>, and unordered with repeats (a cup of 3 scoops from 4 flavors, two scoops may match) is a <b>multiset</b> count. Flip the two switches below and watch the outcomes regroup.</p>
+</section>
+<section class="wide">
+  <div class="card" id="or">
+    <div class="card-h"><span class="tag">Explore</span><h3>Order &amp; repetition switch</h3>
+      <span class="sub">Choose <i>k</i> items from <i>n</i>. Flip “order matters” and “repeats allowed,” or click a cell of the table. When order doesn’t matter, each outcome is shown with the ordered lists it stands for.</span></div>
+    <div class="row" id="oPresets"></div>
+    <div class="desc" id="oDesc"></div>
+    <div class="cin">
+      <label class="field"><span>choose from <i>n</i></span><input id="oN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>how many <i>k</i></span><input id="oK" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="tog">
+      <div class="one">Order matters? <button id="oOy">Yes</button><button id="oOn">No</button></div>
+      <div class="one">Repeats allowed? <button id="oRy">Yes</button><button id="oRn">No</button></div>
+    </div>
+    <div class="err" id="oErr"></div>
+    <div class="orw">
+      <table class="four" id="oTab"></table>
+      <div><div style="font:600 12.5px var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:center">Pascal’s triangle (rows 0–9)</div><div class="pas" id="oPas"></div></div>
+    </div>
+    <div class="readout" id="oOut"></div>
+    <div class="outs" id="oList"></div>
+  </div>
+</section>
+<section class="prose">
+  <p>Each number in <b>Pascal’s triangle</b> is the sum of the two above it, and the <i>k</i>-th entry of row <i>n</i> (both counted from 0) is C(<i>n</i>, <i>k</i>). Why? To choose <i>k</i> from <i>n</i> people, either the last person is in (choose <i>k</i> − 1 from the other <i>n</i> − 1) or out (choose all <i>k</i> from the other <i>n</i> − 1): the addition rule.</p>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Adding when you should multiply</h4><p>A shirt <i>and</i> pants is two stages in a row: 3 × 2 = 6, not 3 + 2. Add only for “one or the other.”</p></div>
+    <div class="t"><h4>Multiplying when you should add</h4><p>“A soup or a salad” is one choice from two groups: 4 soups + 3 salads = 7, not 12. Multiplying counts meals with both.</p></div>
+    <div class="t"><h4>Counting a team as a podium</h4><p>A squad of 3 has no first or second. P(5, 3) = 60 counts each squad 6 times; divide by 3! to get 10.</p></div>
+    <div class="t"><h4>Forgetting the shrink</h4><p>A 3-digit code with no repeated digit is 10 × 9 × 8 = 720, not 10³ = 1000. Once a digit is used it isn’t available.</p></div>
+    <div class="t"><h4>Dividing a multiset by <i>k</i>!</h4><p>Cups of 3 scoops from 4 flavors: 4³/3! isn’t even a whole number. {mint, mint, mint} has only 1 order, so groups have different sizes. The count is C(6, 3) = 20.</p></div>
+    <div class="t"><h4>“At least one” the long way</h4><p>Codes with at least one 7 are messy to count directly. Count the opposite and subtract: 10⁴ − 9⁴ = 3439 four-digit codes contain a 7.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Now, in symbols</h2>
+  <p>Multiplication and addition rules, for stages in a row and for disjoint either/or choices:</p>
+  <div class="math">\[ |\text{stage 1}| \times |\text{stage 2}| \times \cdots \times |\text{stage } m|, \qquad |A \cup B| = |A| + |B| \ \text{ when } A \cap B = \varnothing \]</div>
+  <p>The four ways to choose <i>k</i> things from <i>n</i>:</p>
+  <table class="rules">
+    <tr><th></th><th>repeats allowed</th><th>no repeats</th></tr>
+    <tr><th>order matters</th><td class="m">n^k</td><td class="m">P(n,k) = n!/(n−k)!</td></tr>
+    <tr><th>order doesn’t matter</th><td class="m">C(n+k−1, k)</td><td class="m">C(n,k) = n!/(k!(n−k)!)</td></tr>
+  </table>
+  <div class="math">\[ n! = n(n-1)(n-2)\cdots 2 \cdot 1, \quad 0! = 1, \qquad P(n,k) = \frac{n!}{(n-k)!}, \qquad \binom{n}{k} = \frac{n!}{k!\,(n-k)!} \]</div>
+  <div class="math">\[ \binom{n}{k} = \binom{n}{n-k}, \qquad \binom{n}{k} = \binom{n-1}{k-1} + \binom{n-1}{k} \quad \text{(Pascal’s rule)} \]</div>
+  <p>Python can list the outcomes for each of the four cases and check the formulas, so you can see them rather than trust them:</p>
+<pre class="code">from itertools import product, permutations, combinations, combinations_with_replacement  <span style="color:var(--muted)"># the four listing tools</span>
+from math import factorial, perm, comb       <span style="color:var(--muted)"># n!, P(n,k), C(n,k)</span>
+
+runners = ["Ava", "Ben", "Cy", "Dee", "Eli"]  <span style="color:var(--muted)"># n = 5 things to choose from</span>
+k = 3                                         <span style="color:var(--muted)"># choose 3 of them</span>
+
+podiums = list(permutations(runners, k))      <span style="color:var(--muted)"># ordered, no repeats</span>
+squads  = list(combinations(runners, k))      <span style="color:var(--muted)"># unordered, no repeats</span>
+codes   = list(product(runners, repeat=k))    <span style="color:var(--muted)"># ordered, repeats allowed</span>
+cups    = list(combinations_with_replacement(runners, k))  <span style="color:var(--muted)"># unordered, repeats allowed</span>
+
+print(len(podiums), perm(5, 3))               <span style="color:var(--muted)"># 60 60</span>
+print(len(squads), comb(5, 3))                <span style="color:var(--muted)"># 10 10</span>
+print(len(codes), 5 ** 3)                     <span style="color:var(--muted)"># 125 125</span>
+print(len(cups), comb(5 + 3 - 1, 3))          <span style="color:var(--muted)"># 35 35</span>
+print(len(podiums) // factorial(k))           <span style="color:var(--muted)"># 10: each squad appears 3! = 6 times as a podium</span>
+print(podiums[:3])                            <span style="color:var(--muted)"># the first few, in odometer order</span></pre>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 2.B.5 asks what makes an argument a proof. The “each squad appears 6 times” step on this page is a small proof.</li>
+    <li><b>Later in this book:</b> probability starts by counting equally likely outcomes; C(<i>n</i>, <i>k</i>) reappears in the binomial theorem and the binomial distribution; and counting the steps of an algorithm tells you whether it will finish in time.</li>
+    <li><b>In the world:</b> password and PIN security, license plates and phone numbers, scheduling and seating plans, tournament brackets, and genetics (4 DNA letters in groups of 3 give 4³ = 64 codons).</li>
+  </ul>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Outcome</b>One complete result of the choices, such as one outfit or one code.</div>
+    <div class="term"><b>Systematic list</b>A list made by a fixed rule, so every outcome appears exactly once.</div>
+    <div class="term"><b>Odometer order</b>Listing where the last place changes fastest, then the one before it, like a car’s mileage counter.</div>
+    <div class="term"><b>Tree diagram</b>A drawing where each stage of choices splits into branches; each root-to-leaf path is an outcome.</div>
+    <div class="term"><b>Branch</b>One line of a tree: one option at one stage.</div>
+    <div class="term"><b>Leaf</b>An end of the tree; leaves and outcomes match one to one.</div>
+    <div class="term"><b>Multiplication rule</b>Stages in a row with <i>a</i>, <i>b</i>, … choices give <i>a</i> × <i>b</i> × … outcomes. Also called the fundamental counting principle.</div>
+    <div class="term"><b>Addition rule</b>One choice from group A or group B, with no overlap: |A| + |B| ways.</div>
+    <div class="term"><b>Factorial</b><i>n</i>! = <i>n</i> × (<i>n</i> − 1) × … × 1, the number of ways to arrange <i>n</i> different things. 0! = 1.</div>
+    <div class="term"><b>Arrangement</b>An ordering of things in a row.</div>
+    <div class="term"><b>Permutation</b>An ordered selection with no repeats. There are P(<i>n</i>, <i>k</i>) = <i>n</i>!/(<i>n</i> − <i>k</i>)! of them.</div>
+    <div class="term"><b>Combination</b>An unordered selection with no repeats: a subset of size <i>k</i>. There are C(<i>n</i>, <i>k</i>) of them.</div>
+    <div class="term"><b>n choose k</b>C(<i>n</i>, <i>k</i>), also written (<i>n</i> over <i>k</i>) and called a binomial coefficient.</div>
+    <div class="term"><b>Order matters</b>Different orders count as different outcomes (podium, code). If not, only who or what is chosen counts (team, cup).</div>
+    <div class="term"><b>With repetition</b>The same option may be chosen more than once (digits in a PIN, two scoops of mint).</div>
+    <div class="term"><b>Multiset</b>An unordered collection where repeats are allowed, like {mint, mint, lemon}. C(<i>n</i> + <i>k</i> − 1, <i>k</i>) of them.</div>
+    <div class="term"><b>Pascal’s triangle</b>The triangle of C(<i>n</i>, <i>k</i>) values; each entry is the sum of the two above it.</div>
+    <div class="term"><b>Overcounting</b>Counting some outcomes more than once, for example counting each team once per ordering.</div>
+    <div class="term"><b>Complement counting</b>Counting what you don’t want and subtracting it from the total.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">9</span>Check yourself</h2>
+  <p>Four kinds of questions: count the outcomes, decide whether order and repeats matter, read a tree, and compute <i>n</i>!, P and C.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">2.B.4 · Prerequisites: 2.B.3 (sets and Venn diagrams), 1.B (multiplication and powers) · Leads to: 2.B.5 (what makes a proof), Chapter 9 (probability)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+const fmt = n => typeof n === 'bigint' ? n.toLocaleString('en-US') : Math.round(n).toLocaleString('en-US');
+const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
+const P = (n, k) => k > n ? 0 : fact(n) / fact(n - k);
+const C = (n, k) => k < 0 || k > n ? 0 : Math.round(fact(n) / (fact(k) * fact(n - k)));
+const SC = ['var(--s0)', 'var(--s1)', 'var(--s2)', 'var(--s3)'];
+const ord = i => ['1st', '2nd', '3rd', '4th'][i];
+function odometer(stages, noRep){                         // every outcome, last stage turning fastest; optional "no repeats"
+  const out = [];
+  (function go(path){
+    if (path.length === stages.length){ out.push(path.slice()); return; }
+    for (const o of stages[path.length]){ if (noRep && path.includes(o)) continue; path.push(o); go(path); path.pop(); }
+  })([]);
+  return out;
+}
+
+/* =====================================================================
+   2. SYSTEMATIC LISTER
+   ===================================================================== */
+const FL = ['🍓', '🍫', '🍦', '🌿'];
+const SLP = [
+  { name: 'Outfits', stages: [['red shirt', 'blue shirt', 'green shirt'], ['jeans', 'shorts']], sn: ['shirt', 'pants'], sep: ' + ', desc: '3 shirts and 2 pairs of pants: one shirt and one pair each.' },
+  { name: 'Letters of CAT', stages: [['C', 'A', 'T'], ['C', 'A', 'T'], ['C', 'A', 'T']], sn: ['1st', '2nd', '3rd'], sep: '', noRep: true, desc: 'Arrange C, A, T in a row, each letter once: CAT, CTA, ACT, …' },
+  { name: 'Two-scoop cones', stages: [FL, FL], sn: ['bottom', 'top'], sep: ' ', desc: 'Bottom scoop then top scoop from 🍓 strawberry, 🍫 chocolate, 🍦 vanilla, 🌿 mint. The same flavor twice is allowed, and 🍓 under 🍫 is a different cone from 🍫 under 🍓.' },
+  { name: 'Podium (4 runners)', stages: [['Ava', 'Ben', 'Cy', 'Dee'], ['Ava', 'Ben', 'Cy', 'Dee'], ['Ava', 'Ben', 'Cy', 'Dee']], sn: ['gold', 'silver', 'bronze'], sep: ' ', noRep: true, short: s => s[0], desc: 'Gold, silver and bronze from Ava, Ben, Cy and Dee. Nobody wins two medals. Tiles show initials in medal order.' },
+  { name: 'Lock: 3 dials of 1–3', stages: [['1', '2', '3'], ['1', '2', '3'], ['1', '2', '3']], sn: ['dial 1', 'dial 2', 'dial 3'], sep: ' ', desc: 'A small lock with three dials, each showing 1, 2 or 3. Repeats are allowed: 1 1 1 is a code.' }
+];
+const Ls = { c: 0, mode: 0, all: [], found: new Map(), picks: 0, rep: 0, pos: 0, now: -1, timer: null, miss: false, last: '' };
+const markLP = buttons('lPresets', SLP, i => { Ls.c = i; markLP(i); $('lDesc').textContent = SLP[i].desc; lReset(); });
+const markLM = buttons('lMode', [{ name: 'Random guessing' }, { name: 'Odometer order' }], i => { Ls.mode = i; markLM(i); lReset(); });
+const lLabel = o => { const p = SLP[Ls.c]; return o.map(x => p.short ? p.short(x) : x).join(p.sep); };
+function lReset(){
+  clearInterval(Ls.timer); Ls.timer = null; $('lPlay').textContent = 'Play';
+  const p = SLP[Ls.c]; Ls.all = odometer(p.stages, p.noRep);
+  Object.assign(Ls, { found: new Map(), picks: 0, rep: 0, pos: 0, now: -1, miss: false, last: '' });
+  lDraw();
+}
+function lStep(){                                           // one pick; returns false when the list is finished
+  const N = Ls.all.length;
+  if (Ls.mode === 1){ if (Ls.pos >= N) return false; Ls.now = Ls.pos++; }
+  else { if (Ls.found.size >= N || Ls.picks >= 6 * N) return false; Ls.now = Math.floor(Math.random() * N); }
+  Ls.picks++;
+  const again = Ls.found.has(Ls.now);
+  if (again) Ls.rep++;
+  Ls.found.set(Ls.now, (Ls.found.get(Ls.now) || 0) + 1);
+  Ls.last = `Pick ${Ls.picks}: ${lLabel(Ls.all[Ls.now])}` + (again ? ' <b style="color:var(--rep)">(repeat)</b>' : ' (new)');
+  lDraw(again);
+  return Ls.mode === 1 ? Ls.pos < N : Ls.found.size < N && Ls.picks < 6 * N;
+}
+function lDraw(flash){
+  const p = SLP[Ls.c], N = Ls.all.length, cur = Ls.now >= 0 ? Ls.all[Ls.now] : null;
+  $('lDials').innerHTML = p.sn.map((s, i) => `<div class="dial" style="border-color:${SC[i]}"><small>${s}</small>${cur ? cur[i] : '–'}</div>`).join('');
+  $('lLog').innerHTML = Ls.last;
+  $('lTiles').innerHTML = Ls.all.map((o, i) => {
+    const f = Ls.found.has(i), cls = f ? 'f' + (flash && i === Ls.now ? ' r' : '') : Ls.miss ? 'm' : '';
+    return `<div class="tile ${cls}${i === Ls.now ? ' now' : ''}">${f || Ls.miss ? lLabel(o) : '?'}</div>`;
+  }).join('');
+  const done = Ls.found.size === N;
+  let o;
+  if (Ls.mode === 1){
+    o = `Step ${Ls.picks} of ${N}. The last place turns fastest; when it runs out, the place before it ticks over, like an odometer.`;
+    if (done) o = `Finished in exactly ${N} steps: every outcome once, no repeats, nothing missed. The count is ${p.stages.map((s, i) => p.noRep ? s.length - i : s.length).join(' × ')} = ${N}.`;
+  } else {
+    o = `Picks: ${Ls.picks} · found ${Ls.found.size} of ${N} · repeats ${Ls.rep}.`;
+    if (done) o += ` It took ${Ls.picks} picks to find ${N} outcomes, ${Ls.rep} of them wasted on repeats. And without the grid, you wouldn’t have known you were done.`;
+    else if (Ls.picks >= 6 * N) o += ` Still ${N - Ls.found.size} missing after ${Ls.picks} picks.`;
+  }
+  if (Ls.miss && !done) o += ` <b style="color:var(--miss)">Missing: ${Ls.all.filter((_, i) => !Ls.found.has(i)).map(lLabel).join(', ')}.</b>`;
+  $('lOut').innerHTML = o;
+}
+$('lStep').onclick = () => { if (!Ls.timer) lStep(); };
+$('lReset').onclick = lReset;
+$('lMiss').onclick = () => { Ls.miss = true; lDraw(); };
+$('lPlay').onclick = () => {
+  if (Ls.timer){ clearInterval(Ls.timer); Ls.timer = null; $('lPlay').textContent = 'Play'; return; }
+  if (Ls.found.size === Ls.all.length) lReset();
+  $('lPlay').textContent = 'Pause';
+  Ls.timer = setInterval(() => { if (!lStep()){ clearInterval(Ls.timer); Ls.timer = null; $('lPlay').textContent = 'Play'; } }, Ls.mode === 1 ? 260 : 200);
+};
+
+/* =====================================================================
+   3. TREE-DIAGRAM BUILDER
+   ===================================================================== */
+const TP = [
+  { name: 'Outfit', sn: ['shirt', 'pants', 'shoes'], st: [['red', 'blue', 'green'], ['jeans', 'shorts'], ['sneakers', 'boots']], desc: 'Pick a shirt, then pants, then shoes. Every shirt has the same pants options, and every outfit so far has the same shoe options.' },
+  { name: 'Meal combo', sn: ['main', 'side', 'drink'], st: [['burger', 'pasta', 'tacos'], ['fries', 'salad'], ['water', 'juice', 'milk']], desc: 'A combo is one main, one side and one drink.' },
+  { name: 'Sandwich or salad', sn: ['kind', 'which one'], kids: p => p.length === 0 ? ['sandwich', 'salad'] : p.length === 1 ? (p[0] === 'sandwich' ? ['ham', 'cheese', 'veggie'] : ['garden', 'caesar']) : [], desc: 'Lunch is one sandwich (3 kinds) or one salad (2 kinds). The two branches have different sizes, so the leaves add instead of multiplying: the addition rule.' },
+  { name: 'Podium (4 runners)', sn: ['gold', 'silver', 'bronze'], st: [['Ava', 'Ben', 'Cy', 'Dee'], ['Ava', 'Ben', 'Cy', 'Dee'], ['Ava', 'Ben', 'Cy', 'Dee']], noRep: true, desc: 'Gold, then silver, then bronze, and nobody wins twice. Each stage has one fewer runner, but every node at a stage has the same number of branches, so the rule still multiplies.' },
+  { name: 'Ice-cream cone', sn: ['cone', 'scoop', 'topping'], st: [['waffle', 'sugar'], ['🍓', '🍫', '🍦', '🌿'], ['sprinkles', 'none']], desc: 'Choose a cone, one scoop and whether to add sprinkles.' }
+];
+const Tr = { c: 0, custom: null, g: 0, anim: null, sel: null };
+const markTP = buttons('tPresets', TP, i => { Tr.c = i; Tr.custom = null; Tr.sel = null; markTP(i); $('tDesc').textContent = TP[i].desc; tInputs(); tGrow(); });
+function tPreset(){                                         // the current tree definition: stage names + a children function
+  if (Tr.custom){ const cs = Tr.custom; return { sn: cs.map((_, i) => 'stage ' + (i + 1)), kids: p => p.length < cs.length ? [...Array(cs[p.length]).keys()].map(j => String(j + 1)) : [] }; }
+  const p = TP[Tr.c];
+  return { sn: p.sn, kids: p.kids || (path => path.length < p.st.length ? p.st[path.length].filter(o => !p.noRep || !path.includes(o)) : []) };
+}
+function tInputs(){                                          // typed stage sizes (the branch counts of the current preset)
+  const box = $('tIn'); box.innerHTML = '';
+  const p = TP[Tr.c], counts = Tr.custom || (p.st ? p.st.map((s, i) => p.noRep ? s.length - i : s.length) : null);
+  for (let i = 0; i < 4; i++){
+    const l = document.createElement('label'); l.className = 'field';
+    l.innerHTML = `<span style="color:${SC[i]}">stage ${i + 1}</span><input type="text" inputmode="numeric" autocomplete="off">`;
+    const inp = l.querySelector('input'); inp.value = counts && counts[i] !== undefined ? counts[i] : '';
+    inp.onfocus = () => inp.select();
+    inp.onchange = tCustom; inp.onkeydown = ev => { if (ev.key === 'Enter') tCustom(); };
+    box.appendChild(l);
+  }
+  if (!counts){ [...box.querySelectorAll('input')].forEach(x => x.placeholder = '—'); }
+}
+function tCustom(){                                         // read typed stage sizes and switch to a custom tree
+  const vals = [...$('tIn').querySelectorAll('input')].map(x => x.value.trim());
+  $('tErr').textContent = '';
+  const last = vals.reduce((a, v, i) => v !== '' ? i : a, -1);
+  if (last < 0){ $('tErr').textContent = 'Type how many options stage 1 has.'; return; }
+  const cs = [];
+  for (let i = 0; i <= last; i++){
+    if (!/^\d+$/.test(vals[i]) || +vals[i] < 1 || +vals[i] > 6){ $('tErr').textContent = `Stage ${i + 1}: type a whole number from 1 to 6 (empty stages must come last).`; return; }
+    cs.push(+vals[i]);
+  }
+  if (cs.reduce((a, b) => a * b, 1) > 48){ $('tErr').textContent = `That’s ${cs.join(' × ')} = ${cs.reduce((a, b) => a * b, 1)} leaves, too many to draw clearly here. Keep the product at 48 or less.`; return; }
+  Tr.custom = cs; Tr.sel = null; markTP(-1); $('tDesc').textContent = 'Your own tree: branches are numbered within each stage.'; tGrow();
+}
+function buildTree(T, path){ const ks = T.kids(path); return { path, kids: ks.map(k => buildTree(T, path.concat([k]))) }; }
+function treeLayout(root, W, top, dy, x0, dx){              // positions: leaves evenly spaced, parents centred on their children
+  const leaves = [];
+  (function go(n, d){ n.d = d; n.x = x0 + d * dx; if (!n.kids.length){ n.y = top + leaves.length * dy; leaves.push(n); } else { n.kids.forEach(c => go(c, d + 1)); n.y = (n.kids[0].y + n.kids[n.kids.length - 1].y) / 2; } })(root, 0);
+  return leaves;
+}
+function drawTreeSvg(svg, T, opts){                         // shared by the explorer and the quiz
+  const root = buildTree(T, []), depth = (function dd(n){ return n.kids.length ? 1 + Math.max(...n.kids.map(dd)) : 0; })(root);
+  let L = 0; (function cnt(n){ if (!n.kids.length) L++; else n.kids.forEach(cnt); })(root);
+  const dy = opts.dy || Math.max(14, Math.min(34, 560 / L)), H = Math.max(opts.minH || 160, L * dy + 56), W = opts.W || 900;
+  const lw = opts.leafW == null ? 230 : opts.leafW, dx = (W - 60 - lw) / Math.max(1, depth);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
+  const leaves = treeLayout(root, W, 40 + (H - 48 - L * dy) / 2 + dy / 2, dy, 30, dx);
+  const g = opts.g === undefined ? depth : opts.g, sel = opts.sel;
+  const onPath = n => sel && sel.length >= n.path.length && n.path.every((v, i) => v === sel[i]);
+  const showLab = d => { let c = 0; (function cc(n){ if (n.d === d) c++; n.kids.forEach(cc); })(root); return c <= 30; };
+  const labOK = [...Array(depth + 1).keys()].map(showLab);
+  (function draw(n){
+    n.kids.forEach(c => {
+      if (c.d > Math.ceil(g)) return;
+      const e = Math.min(1, Math.max(0, g - (c.d - 1)));
+      const hot = onPath(c);
+      mk('line', { x1: n.x, y1: n.y, x2: n.x + (c.x - n.x) * e, y2: n.y + (c.y - n.y) * e, stroke: hot ? 'var(--gold)' : SC[c.d - 1], 'stroke-width': hot ? 4 : 1.8, 'stroke-linecap': 'round' }, svg);
+      if (e >= 1) draw(c);
+    });
+  })(root);
+  (function nodes(n){
+    if (n.d > g) return;
+    const hot = onPath(n) && n.d > 0;
+    mk('circle', { cx: n.x, cy: n.y, r: n.d === 0 ? 6 : 4, fill: n.d === 0 ? 'var(--ink)' : hot ? 'var(--gold)' : SC[n.d - 1] }, svg);
+    if (n.d > 0 && labOK[n.d] && (n.kids.length || lw === 0)) tx(svg, n.x + 7, n.y - 5, n.path[n.path.length - 1], { style: `font-size:${dy < 18 ? 11 : 12.5}px;fill:${SC[n.d - 1]};font-weight:${hot ? 700 : 500}` });
+    n.kids.forEach(nodes);
+  })(root);
+  if (g >= depth && lw > 0) leaves.forEach((lf, i) => {
+    const hot = onPath(lf) && sel && sel.length === lf.path.length;
+    tx(svg, W - lw + 10, lf.y + 4, `${i + 1}. ${lf.path.join(' · ')}`, { style: `font-size:${dy < 18 ? 11 : 12.5}px;${hot ? 'font-weight:700;fill:var(--gold)' : 'fill:var(--muted)'}` });
+  });
+  if (opts.onLeaf && g >= depth) leaves.forEach(lf => { const r = mk('rect', { x: lf.x - 6, y: lf.y - dy / 2, width: W - lf.x, height: dy, fill: 'transparent', style: 'cursor:pointer' }, svg); r.onclick = () => opts.onLeaf(lf.path); });
+  if (opts.heads) opts.heads.forEach((h, i) => { if (i < depth) tx(svg, 30 + (i + 1) * dx, 16, h, { 'text-anchor': 'middle', style: `font-weight:700;font-size:12.5px;fill:${SC[i]}` }); });
+  return { root, leaves, depth };
+}
+function levelCounts(T){                                     // nodes per level and whether branching is uniform
+  const lv = []; (function go(p, d){ const ks = T.kids(p); (lv[d] = lv[d] || []).push(ks.length); ks.forEach(k => go(p.concat([k]), d + 1)); })([], 0);
+  return lv.filter(a => a.some(x => x > 0));
+}
+function drawT(){
+  const T = tPreset(), info = drawTreeSvg($('tSvg'), T, { g: Tr.g, sel: Tr.sel, heads: T.sn, onLeaf: p => { Tr.sel = p; drawT(); } });
+  const lv = levelCounts(T), uniform = lv.every(a => a.every(x => x === a[0])), shown = Math.min(Math.floor(Tr.g + 1e-9), lv.length);
+  const L = info.leaves.length;
+  let eq;
+  if (uniform){ const f = lv.map(a => a[0]); eq = shown === 0 ? 'Press Play to grow the tree.' : `${shown > 1 ? f.slice(0, shown).join(' × ') + ' = ' : ''}${f.slice(0, shown).reduce((a, b) => a * b, 1)}</b> ${shown === lv.length ? 'outcomes' : 'branch ends so far'}`; }
+  else { const parts = info.root.kids.map(k => { let c = 0; (function cnt(n){ if (!n.kids.length) c++; else n.kids.forEach(cnt); })(k); return [k.path[0], c]; });
+    eq = shown < lv.length ? 'Press Play to grow the tree.' : parts.map(([n, c]) => `${n}: ${c}`).join(', ') + ` → ${parts.map(p => p[1]).join(' + ')} = <b>${L}</b> outcomes`; }
+  $('tEq').innerHTML = eq;
+  $('tLeg').innerHTML = T.sn.slice(0, lv.length).map((s, i) => `<span><i class="sw" style="background:${SC[i]}"></i><span>${ord(i)} choice: ${s}</span></span>`).join('') + '<span><i class="sw" style="background:var(--gold)"></i><span>the path you clicked</span></span>';
+  let o = Tr.g < lv.length ? `Stage ${shown} of ${lv.length}.` + (shown ? ` Every branch end at this stage splits into ${uniform ? lv[shown] ? lv[shown][0] : '' : 'its own number of'} new branches next.` : '') : `${L} leaves, so ${L} outcomes. Click any leaf to trace its path.`;
+  if (Tr.sel){ const i = info.leaves.findIndex(l => l.path.join('|') === Tr.sel.join('|')); o = `<b>Outcome ${i + 1} of ${L}:</b> ` + Tr.sel.map((v, j) => `<span class="k${j}">${v}</span>`).join(' → ') + `. One branch at each stage, so one path = one outcome.`; }
+  $('tOut').innerHTML = o;
+}
+function tGrow(){
+  if (Tr.anim) cancelAnimationFrame(Tr.anim);
+  const depth = levelCounts(tPreset()).length, t0 = performance.now(), per = 900;
+  const step = now => { Tr.g = Math.min(depth, (now - t0) / per); drawT(); if (Tr.g < depth) Tr.anim = requestAnimationFrame(step); else Tr.anim = null; };
+  Tr.g = 0; Tr.anim = requestAnimationFrame(step);
+}
+$('tPlay').onclick = () => { Tr.sel = null; tGrow(); };
+$('tReset').onclick = () => { if (Tr.anim) cancelAnimationFrame(Tr.anim); Tr.anim = null; Tr.g = 0; Tr.sel = null; drawT(); };
+
+/* =====================================================================
+   4. LOCK & CODE CRACKER
+   ===================================================================== */
+const AL = { 10: ['0–9', 'd'], 26: ['a–z', 'l'], 52: ['a–z A–Z', 'a'], 62: ['a–z A–Z 0–9', 'a'], 94: ['any key', 'k'] };
+const CPR = [
+  { name: 'Bike lock', s: [10, 10, 10], short: 'bike lock', desc: 'Three dials, each 0–9.' },
+  { name: '4-digit PIN', s: [10, 10, 10, 10], short: '4-digit PIN', desc: 'A phone or card PIN: 4 digits, repeats allowed.' },
+  { name: 'PIN, no repeated digit', s: [10, 9, 8, 7], short: 'no-repeat PIN', desc: 'A 4-digit PIN where all digits differ: each slot has one fewer choice.' },
+  { name: '6-digit PIN', s: [10, 10, 10, 10, 10, 10], short: '6-digit PIN', desc: 'Two more digits: 100 times as many codes.' },
+  { name: 'License plate ABC 1234', s: [26, 26, 26, 10, 10, 10, 10], short: 'plate', desc: 'Three letters then four digits. Different slots can have different alphabets: multiply slot by slot.' },
+  { name: '8 lowercase letters', s: Array(8).fill(26), short: '8 lowercase', desc: 'A password of 8 lowercase letters.' },
+  { name: '8 of any key', s: Array(8).fill(94), short: '8 any key', desc: 'A password of 8 characters from the about 94 printable keyboard characters.' },
+  { name: '12 of any key', s: Array(12).fill(94), short: '12 any key', desc: 'Four more characters: about 78 million times as many as 8.' }
+];
+const Cc = { c: 1, s: CPR[1].s, rep: true };
+const markCP = buttons('cPresets', CPR, i => { Cc.c = i; markCP(i); Cc.s = CPR[i].s; Cc.rep = !(i === 2); $('cDesc').textContent = CPR[i].desc;
+  const uni = Cc.s.every(v => v === Cc.s[0]); $('cK').value = Cc.s.length; $('cN').value = uni || !Cc.rep ? Cc.s[0] : ''; $('cErr').textContent = ''; drawCc(); });
+const markCA = buttons('cAlpha', [10, 26, 52, 62, 94].map(n => ({ name: `${AL[n][0]} (${n})` })), i => { $('cN').value = [10, 26, 52, 62, 94][i]; cCustom(); });
+function cCustom(){
+  $('cErr').textContent = '';
+  const k = $('cK').value.trim(), n = $('cN').value.trim();
+  if (!/^\d+$/.test(k) || +k < 1 || +k > 16){ $('cErr').textContent = 'Length k: type a whole number from 1 to 16.'; return; }
+  if (!/^\d+$/.test(n) || +n < 1 || +n > 200){ $('cErr').textContent = 'Alphabet size n: type a whole number from 1 to 200.'; return; }
+  if (!Cc.rep && +k > +n){ $('cErr').textContent = `Without repeats you can’t fill ${k} slots from only ${n} symbols: you’d run out.`; return; }
+  Cc.s = [...Array(+k).keys()].map(i => Cc.rep ? +n : +n - i); Cc.c = -1; markCP(-1); $('cDesc').textContent = 'Your own code.'; drawCc();
+}
+['cK', 'cN'].forEach(id => { $(id).onfocus = () => $(id).select(); $(id).onchange = cCustom; $(id).onkeydown = ev => { if (ev.key === 'Enter') cCustom(); }; });
+$('cRy').onclick = () => { Cc.rep = true; cCustom(); };
+$('cRn').onclick = () => { Cc.rep = false; cCustom(); };
+const sup = n => String(n).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');
+const big = s => s.reduce((a, v) => a * BigInt(v), 1n);
+const lg = s => s.reduce((a, v) => a + Math.log10(v), 0);
+function words(l){                                          // a rough name for 10^l
+  const names = [[3, 'thousand'], [6, 'million'], [9, 'billion'], [12, 'trillion'], [15, 'quadrillion'], [18, 'quintillion'], [21, 'sextillion'], [24, 'septillion'], [27, 'octillion'], [30, 'nonillion']];
+  if (l < 4) return '';
+  const [p, w] = names.filter(([q]) => q <= l).pop();
+  const v = Math.pow(10, l - p);
+  return `about ${v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)} ${w}`;
+}
+function dur(sec){                                          // a readable length of time
+  const y = sec / 31557600;
+  if (sec < 1) return 'under a second';
+  if (sec < 120) return `${Math.round(sec)} seconds`;
+  if (sec < 7200) return `${Math.round(sec / 60)} minutes`;
+  if (sec < 172800) return `${Math.round(sec / 3600)} hours`;
+  if (y < 2) return `${Math.round(sec / 86400)} days`;
+  if (y < 1e6) return `${fmt(Math.round(y))} years`;
+  if (y < 1.4e10) return `${words(Math.log10(y)).replace('about ', 'about ')} years`;
+  return `${words(Math.log10(y))} years, far longer than the age of the universe (about 14 billion years)`;
+}
+function drawCc(){
+  $('cRy').className = Cc.rep ? 'on' : ''; $('cRn').className = Cc.rep ? '' : 'on';
+  const s = Cc.s, N = big(s), l = lg(s);
+  const cls = v => v === 10 ? 'd' : v === 26 ? 'l' : v < 10 ? 'd' : v > 26 ? 'a' : 'l';
+  $('cSlots').innerHTML = s.map((v, i) => `${i ? '<span class="x">×</span>' : ''}<div class="slot ${cls(v)}"><b>${v}</b><small>slot ${i + 1}</small></div>`).join('');
+  const uni = s.every(v => v === s[0]);
+  $('cBig').innerHTML = `${uni && s.length > 1 ? `${s[0]}<sup>${s.length}</sup> = ` : ''}${fmt(N)} codes`;
+  const n1 = Number(N);
+  let o = (words(l) ? `That’s ${words(l)}. ` : '') + `Trying one code per second takes up to ${dur(n1)}; a computer trying a billion per second, up to ${dur(n1 / 1e9)}.`;
+  if (uni && Cc.rep) o += ` One more slot would multiply the count by ${s[0]}.`;
+  if (!Cc.rep || (!uni && s.every((v, i) => i === 0 || v === s[i - 1] - 1))) o += ` Without repeats the choices shrink: ${s.join(' × ')}.`;
+  $('cOut').innerHTML = o;
+  // the ×10 bar: every preset as a dot, the current code highlighted
+  const svg = $('cSvg'); svg.innerHTML = ''; const x0 = 40, x1 = 870, M = 26, X = v => x0 + (x1 - x0) * Math.min(v, M) / M;
+  mk('line', { x1: x0, y1: 62, x2: x1, y2: 62, stroke: 'var(--line)', 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
+  for (let t = 0; t <= M; t += 2){ mk('line', { x1: X(t), y1: 56, x2: X(t), y2: 68, stroke: 'var(--muted)' }, svg); tx(svg, X(t), 88, t === 0 ? '1' : '10' + sup(t), { 'text-anchor': 'middle', class: 'sm' }); }
+  tx(svg, x0, 112, 'each tick is ×100', { class: 'sm' });
+  const rowEnd = [-1e9, -1e9, -1e9];                       // greedy rows so labels never overlap
+  CPR.map(p => [lg(p.s), p.short]).sort((a, b) => a[0] - b[0]).forEach(([v, name]) => {
+    const w = name.length * 6.2 + 8, x = X(v); let r = rowEnd.findIndex(e => e < x - w / 2); if (r < 0) r = 2;
+    rowEnd[r] = x + w / 2;
+    mk('circle', { cx: x, cy: 62, r: 5, fill: 'var(--muted)' }, svg);
+    if (r > 0) mk('line', { x1: x, y1: 56, x2: x, y2: 46 - r * 14, stroke: 'var(--line)' }, svg);
+    tx(svg, x, 46 - r * 14, name, { 'text-anchor': 'middle', class: 'sm' });
+  });
+  mk('circle', { cx: X(l), cy: 62, r: 9, fill: 'var(--pur)', stroke: 'var(--bg)', 'stroke-width': 2 }, svg);
+  if (l > M) tx(svg, x1, 104, `off the scale: about 10${sup(Math.round(l))}`, { 'text-anchor': 'end', style: 'font-weight:700;fill:var(--pur)' });
+}
+
+/* =====================================================================
+   5. ORDER & REPETITION SWITCH
+   ===================================================================== */
+const OCTX = {
+  run: { items: ['Ava', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana'], short: s => s[0], sep: '', unit: 'runners' },
+  ice: { items: ['🍓', '🍫', '🍦', '🌿', '🥭', '🍋', '🍒', '🥥'], short: s => s, sep: '', unit: 'flavors' },
+  dig: { items: ['1', '2', '3', '4', '5', '6', '7', '8'], short: s => s, sep: '', unit: 'digits' }
+};
+const OP = [
+  { name: 'Podium: top 3 of 5', ctx: 'run', n: 5, k: 3, o: true, r: false, desc: 'Gold, silver, bronze from 5 runners (initials A–E). Order matters, nobody repeats.' },
+  { name: 'Relay squad: 3 of 5', ctx: 'run', n: 5, k: 3, o: false, r: false, desc: 'Three runners for a squad, no positions. Same runners as the podium, but now only who is chosen counts.' },
+  { name: 'Line up all 4', ctx: 'run', n: 4, k: 4, o: true, r: false, desc: 'Arrange 4 runners in a row: 4! arrangements.' },
+  { name: 'Stacked cone: 2 of 4', ctx: 'ice', n: 4, k: 2, o: true, r: true, desc: 'Bottom and top scoop from 4 flavors. The same flavor twice is fine, and the order you stack them is visible.' },
+  { name: 'Cup of 3 scoops from 4', ctx: 'ice', n: 4, k: 3, o: false, r: true, desc: 'Three scoops in a cup: all mixed together, so order doesn’t matter, and flavors may repeat.' },
+  { name: 'Code: 3 digits from 1–4', ctx: 'dig', n: 4, k: 3, o: true, r: true, desc: 'A code of 3 digits using 1–4, repeats allowed.' }
+];
+const Or = { ctx: 'run', n: 5, k: 3, o: true, r: false };
+const markOP = buttons('oPresets', OP, i => { const p = OP[i]; Object.assign(Or, { ctx: p.ctx, n: p.n, k: p.k, o: p.o, r: p.r }); $('oN').value = p.n; $('oK').value = p.k; $('oErr').textContent = ''; markOP(i); $('oDesc').textContent = p.desc; drawO(); });
+function oRead(){
+  const n = $('oN').value.trim(), k = $('oK').value.trim();
+  if (!/^\d+$/.test(n) || +n < 1 || +n > 8) return 'n: type a whole number from 1 to 8.';
+  if (!/^\d+$/.test(k) || +k < 1 || +k > 6) return 'k: type a whole number from 1 to 6.';
+  if (!Or.r && +k > +n) return `Without repeats you can’t choose ${k} different things from only ${n}. Allow repeats or lower k.`;
+  Or.n = +n; Or.k = +k; return '';
+}
+function oChange(){ const e = oRead(); $('oErr').textContent = e; if (e) return; markOP(-1); $('oDesc').textContent = 'Your own choice of n, k and switches.'; drawO(); }
+['oN', 'oK'].forEach(id => { $(id).onfocus = () => $(id).select(); $(id).onchange = oChange; $(id).onkeydown = ev => { if (ev.key === 'Enter') oChange(); }; });
+$('oOy').onclick = () => { Or.o = true; oChange(); };
+$('oOn').onclick = () => { Or.o = false; oChange(); };
+$('oRy').onclick = () => { Or.r = true; oChange(); };
+$('oRn').onclick = () => { Or.r = false; oChange(); };
+const cnt4 = (n, k) => ({ RO: Math.pow(n, k), PO: P(n, k), RU: C(n + k - 1, k), PU: C(n, k) });
+function* gen(n, k, o, r){                                   // outcomes as index lists, in odometer order
+  const a = [];
+  function* go(start){
+    if (a.length === k){ yield a.slice(); return; }
+    for (let i = o ? 0 : start; i < n; i++){
+      if (!r && a.includes(i)) continue;
+      a.push(i); yield* go(r ? i : i + 1); a.pop();
+    }
+  }
+  yield* go(0);
+}
+function drawO(){
+  const { n, k, o, r } = Or, X = OCTX[Or.ctx], c4 = cnt4(n, k), key = (r ? 'R' : 'P') + (o ? 'O' : 'U');
+  $('oOy').className = o ? 'on' : ''; $('oOn').className = o ? '' : 'on'; $('oRy').className = r ? 'on' : ''; $('oRn').className = r ? '' : 'on';
+  const cell = (kk, f) => { const v = c4[kk]; const bad = kk[0] === 'P' && k > n; return `<td data-k="${kk}" class="${kk === key ? 'now' : ''}"><div class="f">${f}</div><div class="v">${bad ? '—' : fmt(v)}</div></td>`; };
+  $('oTab').innerHTML = `<tr><th></th><th>repeats allowed</th><th>no repeats</th></tr>
+    <tr><th>order matters</th>${cell('RO', `n<sup>k</sup> = ${n}<sup>${k}</sup>`)}${cell('PO', `P(${n}, ${k}) = ${n}!/${n - k >= 0 ? (n - k) + '!' : '…'}`)}</tr>
+    <tr><th>order doesn’t matter</th>${cell('RU', `C(${n + k - 1}, ${k})`)}${cell('PU', `C(${n}, ${k}) = P/${k}!`)}</tr>`;
+  [...$('oTab').querySelectorAll('td')].forEach(td => td.onclick = () => { const kk = td.dataset.k; if (kk[0] === 'P' && k > n){ $('oErr').textContent = `Without repeats, k can’t be bigger than n (${k} > ${n}).`; return; } Or.r = kk[0] === 'R'; Or.o = kk[1] === 'O'; markOP(-1); $('oDesc').textContent = 'Your own choice of n, k and switches.'; drawO(); });
+  // Pascal's triangle, highlighting the C value in use
+  const hl = key === 'PU' ? [n, k] : key === 'RU' ? [n + k - 1, k] : null;
+  $('oPas').innerHTML = [...Array(10).keys()].map(row => `<div>${[...Array(row + 1).keys()].map(j => `<span class="${hl && hl[0] === row && hl[1] === j ? 'hl' : ''}">${C(row, j)}</span>`).join('')}</div>`).join('') + (hl && hl[0] > 9 ? `<div style="color:var(--muted)">C(${hl[0]}, ${hl[1]}) is in row ${hl[0]}, below this picture.</div>` : '');
+  // explanation
+  const ch = [...Array(k).keys()].map(i => r ? n : n - i);
+  const names = { RO: 'Order matters, repeats allowed', PO: 'Order matters, no repeats (permutations)', RU: 'Order doesn’t matter, repeats allowed (multisets)', PU: 'Order doesn’t matter, no repeats (combinations)' };
+  let ex = `<b>${names[key]}:</b> `;
+  if (key === 'RO') ex += `every one of the ${k} places has all ${n} options: ${ch.join(' × ')} = ${fmt(c4.RO)}.`;
+  if (key === 'PO') ex += `${ch.join(' × ')} = ${fmt(c4.PO)}: each place has one fewer option than the one before.` + (k === n ? ` With k = n this is ${n}! = ${fmt(c4.PO)}.` : '');
+  if (key === 'PU') ex += `each group of ${k} shows up ${k}! = ${fact(k)} times among the ${fmt(c4.PO)} ordered lists, so ${fmt(c4.PO)} ÷ ${fact(k)} = ${fmt(c4.PU)}.`;
+  if (key === 'RU') ex += `groups now have different numbers of orderings (one with all the same item has only 1), so you can’t just divide ${fmt(c4.RO)} by ${k}!. The count is C(${n} + ${k} − 1, ${k}) = ${fmt(c4.RU)}.`;
+  $('oOut').innerHTML = ex;
+  // the outcomes themselves
+  const lab = ix => ix.map(i => X.short(X.items[i])).join(X.sep), LIM = o ? 150 : 40;
+  let html = '', shown = 0, total = c4[key];
+  if (o){ for (const t of gen(n, k, true, r)){ if (shown++ >= LIM) break; html += `<span class="chip">${lab(t)}</span>`; } }
+  else for (const t of gen(n, k, false, r)){
+    if (shown++ >= LIM) break;
+    const ords = [...new Set([...gen(k, k, true, false)].map(pm => lab(pm.map(j => t[j]))))];
+    html += `<div class="grp"><span class="chip">{${t.map(i => X.short(X.items[i])).join(', ')}}</span> <span class="ords">= ${ords.slice(0, 24).join(', ')}${ords.length > 24 ? ', …' : ''} · ${ords.length} order${ords.length > 1 ? 's' : ''}</span></div>`;
+  }
+  if (total > LIM) html += `<div style="color:var(--muted);margin-top:6px">… and ${fmt(total - LIM)} more.</div>`;
+  $('oList').innerHTML = `<div style="font:600 13px var(--sans);color:var(--muted);margin-bottom:4px">${fmt(total)} outcome${total === 1 ? '' : 's'}${o ? '' : ', each shown with the ordered lists it stands for'}:</div>` + html;
+}
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { count: 'Count the outcomes', order: 'Order or not?', tree: 'Read the tree', comp: 'Compute n!, P, C' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qCount(){
+  const t = pick(['outfit', 'either', 'mixed', 'pin', 'pinNo', 'podium', 'team', 'plate']);
+  if (t === 'outfit'){ const a = rint(2, 5), b = rint(2, 4), c = rint(2, 4);
+    qMC(`You have ${a} shirts, ${b} pairs of pants and ${c} hats. An outfit is one of each. How many outfits?`, fmt(a * b * c),
+      [[fmt(a + b + c), 'You added: that counts single items, but an outfit makes three choices in a row, so multiply.'], [fmt(a * b), 'You left out the hats.'], [fmt(a * b + c), 'The hat is a third stage, not an alternative: multiply by it.']], `${a} × ${b} × ${c} = ${a * b * c}.`); }
+  if (t === 'either'){ const a = rint(3, 6), b = rint(2, 5);
+    qMC(`A café has ${a} soups and ${b} salads. You order one dish: a soup or a salad. How many choices?`, fmt(a + b),
+      [[fmt(a * b), 'Multiplying counts meals with a soup <i>and</i> a salad. Here you pick one dish.'], [fmt(a + b - 1), 'No dish is both a soup and a salad, so nothing is counted twice.'], [fmt(Math.max(a, b)), 'Both groups are on the menu.']], `Either/or from two separate groups adds: ${a} + ${b} = ${a + b}.`); }
+  if (t === 'mixed'){ const s = rint(2, 4), f = rint(2, 4), p = rint(2, 4);
+    qMC(`Lunch is either a sandwich (${s} kinds of bread, ${f} fillings, one of each) or a soup (${p} kinds). How many lunches?`, fmt(s * f + p),
+      [[fmt(s * f * p), 'You multiplied by the soups too, as if lunch were a sandwich <i>and</i> a soup.'], [fmt(s + f + p), 'A sandwich needs bread <i>and</i> a filling: those multiply.'], [fmt((s + f) * p), 'That mixes up which choices are “and” and which are “or”.']], `Sandwiches: ${s} × ${f} = ${s * f}. Soups: ${p}. Either/or adds: ${s * f} + ${p} = ${s * f + p}.`); }
+  if (t === 'pin'){ const k = rint(3, 5);
+    qMC(`How many ${k}-digit codes can you make from the digits 0–9 if digits may repeat?`, fmt(Math.pow(10, k)),
+      [[fmt(10 * k), `That adds 10 for each slot; each slot multiplies the count by 10.`], [fmt(P(10, k)), 'That’s the count without repeats; here repeats are allowed.'], [fmt(Math.pow(k, 10)), 'Base and exponent are swapped: 10 choices, k times.']], `10 choices in each of ${k} slots: 10<sup>${k}</sup> = ${fmt(Math.pow(10, k))}.`); }
+  if (t === 'pinNo'){ const k = rint(3, 4);
+    qMC(`How many ${k}-digit codes use digits 0–9 with no digit repeated?`, fmt(P(10, k)),
+      [[fmt(Math.pow(10, k)), 'That allows repeats. Once a digit is used it’s gone: 10, then 9, then 8 …'], [fmt(C(10, k)), 'That ignores order, but 1 2 3 and 3 2 1 are different codes.'], [fmt(10 * 9), 'You stopped after two slots.']], `${[...Array(k).keys()].map(i => 10 - i).join(' × ')} = ${fmt(P(10, k))}.`); }
+  if (t === 'podium'){ const n = rint(5, 9);
+    qMC(`${n} runners race. How many ways can gold, silver and bronze be awarded?`, fmt(P(n, 3)),
+      [[fmt(C(n, 3)), 'That counts groups of 3 medal winners, but who gets gold matters.'], [fmt(Math.pow(n, 3)), 'That lets one runner win more than one medal.'], [fmt(3 * n), 'Medals are stages in a row: multiply n × (n − 1) × (n − 2).']], `${n} × ${n - 1} × ${n - 2} = ${P(n, 3)} = P(${n}, 3).`); }
+  if (t === 'team'){ const n = rint(5, 9), k = rint(2, 3);
+    qMC(`How many ways can a coach pick ${k} of ${n} players for a team (no positions)?`, fmt(C(n, k)),
+      [[fmt(P(n, k)), `That counts each team ${k}! = ${fact(k)} times, once per ordering. Divide by ${k}!.`], [fmt(Math.pow(n, k)), 'That allows the same player twice and counts orders.'], [fmt(n * k), 'Choosing isn’t n times k.']], `C(${n}, ${k}) = ${P(n, k)} ÷ ${fact(k)} = ${C(n, k)}.`); }
+  if (t === 'plate'){ const L = rint(2, 3), D = rint(2, 3), v = Math.pow(26, L) * Math.pow(10, D);
+    qMC(`A license plate has ${L} letters (A–Z) followed by ${D} digits (0–9), repeats allowed. How many plates?`, fmt(v),
+      [[fmt(26 * L + 10 * D), 'You added the slots; each slot multiplies.'], [fmt(Math.pow(36, L + D)), 'That lets any slot be a letter or a digit.'], [fmt(Math.pow(26, L) + Math.pow(10, D)), 'The letters and the digits are both on the plate: multiply, don’t add.']], `26<sup>${L}</sup> × 10<sup>${D}</sup> = ${fmt(v)}.`); }
+}
+const OS = [                                               // [situation, order matters?, repeats?, why order, why repeats]
+  ['Gold, silver and bronze among 8 runners', true, false, 'Gold and silver are different prizes.', 'One runner can’t win two medals.'],
+  ['A relay squad of 4 chosen from 9 runners (no positions yet)', false, false, 'A squad is just who is in it.', 'A runner can’t be picked twice.'],
+  ['A 4-digit phone PIN', true, true, '1 2 3 4 and 4 3 2 1 are different PINs.', 'Digits can repeat, as in 7 7 0 1.'],
+  ['A cup of 3 scoops from 6 flavors (scoops all mixed)', false, true, 'Mixed in a cup, there’s no first or last scoop.', 'You can have two scoops of the same flavor.'],
+  ['Arranging 5 different books on a shelf', true, false, 'Left-to-right order is the whole point.', 'Each book is used once.'],
+  ['Choosing 2 different toppings from 8 for a pizza', false, false, 'Olive + pepper is the same pizza as pepper + olive.', 'The toppings must be different.'],
+  ['A captain and a vice-captain from 11 players', true, false, 'Captain and vice-captain are different jobs.', 'One person can’t hold both.'],
+  ['A committee of 3 from 12 club members', false, false, 'A committee has no order.', 'Nobody sits twice.'],
+  ['Buying 6 doughnuts from 4 kinds', false, true, 'A box of doughnuts has no order.', 'You can buy several of the same kind.'],
+  ['A 3-letter code like QXQ', true, true, 'QXZ and ZXQ are different codes.', 'Letters can repeat.'],
+  ['Seating 4 friends in a row at the cinema', true, false, 'Who sits where makes different seatings.', 'Each friend gets one seat.'],
+  ['Picking 2 people to share a room', false, false, 'Room-mates aren’t ordered.', 'They must be two different people.'],
+  ['The play order of 3 different songs at a concert', true, false, 'First, second and third song are different slots.', 'No song is played twice.'],
+  ['A stacked cone with 2 scoops from 5 flavors', true, true, 'You can see which scoop is on top.', 'Two scoops of the same flavor is allowed.']
+];
+function qOrder(){
+  const [s, o, r, wo, wr] = pick(OS);
+  const opts = [[true, false, 'Order matters, no repeats (permutation)'], [false, false, 'Order doesn’t matter, no repeats (combination)'], [true, true, 'Order matters, repeats allowed (like a code)'], [false, true, 'Order doesn’t matter, repeats allowed (multiset)']];
+  $('qText').innerHTML = `Which kind of counting fits?<br><b>${s}</b>`;
+  const ci = opts.findIndex(x => x[0] === o && x[1] === r);
+  qChoices(opts.map(x => x[2]), ci, j => {
+    const [po, pr] = opts[j], tips = [];
+    if (po !== o) tips.push(o ? `Order does matter. ${wo}` : `Order doesn’t matter. ${wo}`);
+    if (pr !== r) tips.push(r ? `Repeats are allowed. ${wr}` : `No repeats. ${wr}`);
+    return (tips.length ? tips.join(' ') : `${wo} ${wr}`);
+  });
+}
+const QT = [                                               // small trees for reading
+  { sn: ['shirt', 'pants'], st: [['red', 'blue', 'green'], ['jeans', 'shorts']] },
+  { sn: ['main', 'drink'], st: [['burger', 'pasta'], ['water', 'juice', 'milk']] },
+  { sn: ['cone', 'scoop'], st: [['waffle', 'sugar'], ['🍓', '🍫', '🍦']] },
+  { sn: ['shirt', 'pants', 'shoes'], st: [['red', 'blue'], ['jeans', 'shorts'], ['sneakers', 'boots']] },
+  { sn: ['gold', 'silver'], st: [['Ava', 'Ben', 'Cy'], ['Ava', 'Ben', 'Cy']], noRep: true },
+  { sn: ['kind', 'which one'], kids: p => p.length === 0 ? ['sandwich', 'salad'] : p.length === 1 ? (p[0] === 'sandwich' ? ['ham', 'cheese', 'veggie'] : ['garden', 'caesar']) : [] }
+];
+function qTree(){
+  const D = pick(QT), T = { kids: D.kids || (p => p.length < D.st.length ? D.st[p.length].filter(o => !D.noRep || !p.includes(o)) : []) };
+  const leaves = odometerT(T), L = leaves.length, nodes = countNodes(T);
+  $('qText').innerHTML = '';
+  const kind = D.kids ? pick(['total', 'first']) : pick(['total', 'with', 'notFirst']);
+  let s, ok, bad, why;
+  if (kind === 'total'){ s = 'How many outcomes does this tree show?'; ok = String(L);
+    bad = [[String(nodes), 'That counts every dot, including the branch points; only the leaves at the right end are outcomes.'], [String(D.st ? D.st.reduce((a, x) => a + x.length, 0) : 3 + 2), 'You added the options at each stage; a path picks one at every stage, so they multiply (or, for either/or, add the leaves).'], [String(L + 1), 'Count only the leaves.']];
+    why = D.st ? `${levelCounts(T).map(a => a[0]).join(' × ')} = ${L} leaves.` : `3 sandwiches + 2 salads = ${L} leaves.`; }
+  if (kind === 'first'){ const f = pick(['sandwich', 'salad']); const c = leaves.filter(l => l[0] === f).length;
+    s = `How many outcomes are a ${f}?`; ok = String(c); bad = [[String(L), 'That’s every outcome.'], [String(L - c), `That counts the other kind.`], ['1', `Follow the ${f} branch to all of its leaves.`]]; why = `The ${f} branch ends in ${c} leaves.`; }
+  if (kind === 'with'){ const st = D.st.length - 1, opt = pick(D.st[st]); const c = leaves.filter(l => l[st] === opt).length;
+    s = `How many outcomes include <b>${opt}</b>?`; ok = String(c); bad = [[String(L), 'That counts every outcome, with or without it.'], ['1', `${opt} appears at the end of several paths, one for each choice before it.`], [String(D.st[st].length), 'That’s how many options that stage has.']];
+    why = D.noRep ? `Follow every path whose last branch is ${opt}: there are ${c}, one for each earlier choice that leaves ${opt} free.` : `${opt} sits at the end of one branch from every earlier path: ${L} ÷ ${D.st[st].length} = ${c}.`; }
+  if (kind === 'notFirst'){ const opt = D.st[0][0]; const c = leaves.filter(l => l[0] !== opt).length;
+    s = `How many outcomes do <b>not</b> start with <b>${opt}</b>?`; ok = String(c); bad = [[String(L - c), `That’s the number that <i>do</i> start with ${opt}.`], [String(D.st[0].length - 1), 'That counts first-stage branches, not outcomes.'], [String(L), 'That includes the ones starting with ' + opt + '.']];
+    why = `Total ${L}, minus the ${L - c} under ${opt}: ${c} (complement counting).`; }
+  qMC(s, ok, bad, why);
+  $('qText').insertAdjacentHTML('beforeend', '<br><svg class="box" id="qSvg"></svg>');
+  drawTreeSvg($('qSvg'), T, { W: 620, leafW: 190, heads: D.sn, minH: 120, dy: 26 });
+}
+function odometerT(T){ const out = []; (function go(p){ const ks = T.kids(p); if (!ks.length){ out.push(p); return; } ks.forEach(k => go(p.concat([k]))); })([]); return out; }
+function countNodes(T){ let c = 0; (function go(p){ c++; T.kids(p).forEach(k => go(p.concat([k]))); })([]); return c; }
+function qComp(){
+  const t = pick(['fact', 'perm', 'comb', 'comb', 'zero']);
+  if (t === 'fact'){ const n = rint(3, 7);
+    qMC(`What is ${n}! ?`, fmt(fact(n)), [[fmt(n * (n - 1)), 'Keep multiplying all the way down to 1.'], [fmt(n * (n + 1) / 2), 'That adds 1 + 2 + … + n; factorial multiplies.'], [fmt(fact(n - 1)), `That’s (${n} − 1)!: start at ${n}.`], [fmt(Math.pow(n, n)), 'That multiplies n by itself; the factors should go down by 1 each time.']],
+      `${n}! = ${[...Array(n).keys()].map(i => n - i).join(' × ')} = ${fmt(fact(n))}.`); }
+  if (t === 'perm'){ const n = rint(5, 8), k = rint(2, 3);
+    qMC(`What is P(${n}, ${k})?`, fmt(P(n, k)), [[fmt(C(n, k)), `That’s C(${n}, ${k}): it divides by ${k}!, but P keeps every order.`], [fmt(Math.pow(n, k)), 'That allows repeats; P has none.'], [fmt(fact(n) / fact(k)), `P(n, k) divides n! by (n − k)!, not by k!.`]],
+      `P(${n}, ${k}) = ${[...Array(k).keys()].map(i => n - i).join(' × ')} = ${P(n, k)}.`); }
+  if (t === 'comb'){ const n = rint(4, 9), k = rint(2, Math.min(4, n - 1));
+    qMC(`What is C(${n}, ${k}), “${n} choose ${k}”?`, fmt(C(n, k)), [[fmt(P(n, k)), `That’s P(${n}, ${k}); you forgot to divide by ${k}! = ${fact(k)}.`], [fmt(n * k), 'C(n, k) isn’t n × k.'], [fmt(C(n, k - 1)), `That’s C(${n}, ${k - 1}).`], [fmt(fact(n) / fact(k)), `Divide n! by both k! and (n − k)!.`]],
+      `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}! = ${P(n, k)} ÷ ${fact(k)} = ${C(n, k)}. It’s in row ${n} of Pascal’s triangle.`); }
+  if (t === 'zero'){
+    qMC('What is 0! ?', '1', [['0', 'An empty product is 1, not 0: there is exactly one way to arrange nothing.'], ['undefined', '0! is defined, and the formulas need it: C(n, n) = n!/(n! 0!) must equal 1.']],
+      '0! = 1: one way to arrange zero things, and it makes C(n, 0) = C(n, n) = 1 work.'); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['count', 'order', 'tree', 'comp']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ count: qCount, order: qOrder, tree: qTree, comp: qComp })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+markLM(0); $('lPresets').children[0].click();
+$('tPresets').children[0].click();
+$('cPresets').children[1].click();
+$('oPresets').children[0].click();
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
