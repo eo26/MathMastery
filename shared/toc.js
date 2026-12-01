@@ -28,7 +28,7 @@ window.MM_TOC = [
   { ch: 2, title: 'Logic, Sets & Proof', pages: [
     { id: '2.B.1', title: 'Statements, And, Or, Not', built: true, url: 'https://claude.ai/artifact/WWe3mUL5oUesGJKjy6zzoY' },
     { id: '2.B.2', title: 'If-Then: Converse and Contrapositive', built: true, url: 'https://claude.ai/artifact/KKvX6QARpYbyVTH3T7i1t3' },
-    { id: '2.B.3', title: 'Sets and Venn Diagrams' },
+    { id: '2.B.3', title: 'Sets and Venn Diagrams', built: true, url: 'https://claude.ai/artifact/4PgSRfTBHehw7SkhJf6u9c' },
     { id: '2.B.4', title: 'Counting with Lists and Trees' },
     { id: '2.B.5', title: 'What Makes a Proof' },
     { id: '2.U.1', title: 'Quantifiers: For All and There Exists' },
