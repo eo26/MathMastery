@@ -63,7 +63,7 @@ window.MM_TOC = [
     { id: '3.M.2', title: 'Galois Theory: Why There Is No Quintic Formula' },
   ]},
   { ch: 4, title: 'Geometry', pages: [
-    { id: '4.B.1', title: 'Points, Lines and Angles' },
+    { id: '4.B.1', title: 'Points, Lines and Angles', built: true, url: 'https://claude.ai/artifact/CcwfTUenb34XBu1ZDt6Kp3' },
     { id: '4.B.2', title: 'Triangles and Congruence' },
     { id: '4.B.3', title: 'Similarity and Scale' },
     { id: '4.B.4', title: 'The Pythagorean Theorem' },
