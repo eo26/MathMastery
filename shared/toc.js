@@ -176,7 +176,7 @@ window.MM_TOC = [
   { ch: 10, title: 'Statistics', pages: [
     { id: '10.B.1', title: 'Data and Graphs', built: true, url: 'https://claude.ai/artifact/PydV8DPoDghMgXaW9at9ya' },
     { id: '10.B.2', title: 'Center: Mean, Median and Mode', built: true, url: 'https://claude.ai/artifact/JZcdzg7uVZG4UneuSXMLee' },
-    { id: '10.B.3', title: 'Spread: Range and Standard Deviation' },
+    { id: '10.B.3', title: 'Spread: Range and Standard Deviation', built: true, url: 'https://claude.ai/artifact/37WXrQwTUbdyyiZJR5yAJR' },
     { id: '10.B.4', title: 'Scatter Plots and Correlation' },
     { id: '10.B.5', title: 'Samples and Surveys' },
     { id: '10.U.1', title: 'Sampling Distributions' },
