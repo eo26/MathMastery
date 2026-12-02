@@ -64,7 +64,7 @@ window.MM_TOC = [
   ]},
   { ch: 4, title: 'Geometry', pages: [
     { id: '4.B.1', title: 'Points, Lines and Angles', built: true, url: 'https://claude.ai/artifact/CcwfTUenb34XBu1ZDt6Kp3' },
-    { id: '4.B.2', title: 'Triangles and Congruence' },
+    { id: '4.B.2', title: 'Triangles and Congruence', built: true, url: 'https://claude.ai/artifact/7Xt3ASHBbVyVEBJ6bb4f3r' },
     { id: '4.B.3', title: 'Similarity and Scale' },
     { id: '4.B.4', title: 'The Pythagorean Theorem' },
     { id: '4.B.5', title: 'Polygons and Area' },
