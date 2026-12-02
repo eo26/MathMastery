@@ -174,7 +174,7 @@ window.MM_TOC = [
     { id: '9.M.5', title: 'Probability on Solid Ground: Measure Theory' },
   ]},
   { ch: 10, title: 'Statistics', pages: [
-    { id: '10.B.1', title: 'Data and Graphs' },
+    { id: '10.B.1', title: 'Data and Graphs', built: true, url: 'https://claude.ai/artifact/PydV8DPoDghMgXaW9at9ya' },
     { id: '10.B.2', title: 'Center: Mean, Median and Mode' },
     { id: '10.B.3', title: 'Spread: Range and Standard Deviation' },
     { id: '10.B.4', title: 'Scatter Plots and Correlation' },
