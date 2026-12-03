@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polygons and Area</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (4.B.5) ===================== */
+/* Base gold, height teal, area fill blue, moved or copied pieces orange, fence brown, grass green.
+   Each exterior angle gets its own color so it can be found again in the 360° fan. Errors red. */
+:root{ --base:#C99A12; --ht:#14907F; --ar:#2F6FDB; --mv:#E0702E; --fence:#8A5A2B; --grass:#7DB46C; --no:#D8443A; --grid:#E4E0D6; --wall:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --base:#E8C15A; --ht:#4CC7B5; --ar:#6EA2F5; --mv:#F29A62; --fence:#C99467; --grass:#5E9A52; --no:#F07B72; --grid:#34322D; --wall:#7A766B; } }
+.kbase{color:var(--base);font-weight:700}.kht{color:var(--ht);font-weight:700}.kar{color:var(--ar);font-weight:700}.kmv{color:var(--mv);font-weight:700}.kno{color:var(--no);font-weight:700}
+svg{user-select:none;-webkit-user-select:none;touch-action:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.sm{fill:var(--muted);font:11px var(--sans)}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+pre.code{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:10px 0 16px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.qtext{font:17px/1.55 var(--serif);margin:4px 0 10px}
+.qtext svg{max-width:560px;margin-top:8px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.hide{display:none!important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 4 · Geometry › Basics</span>
+  <span class="pid">4.B.5</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 4 · Geometry</div>
+  <h1>Polygons and Area</h1>
+  <p class="dek">Area is counting squares. Every area formula for a straight-sided shape is just a clever way to count them: cut a piece off, slide it, double the shape, and it becomes a rectangle.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier on">Basics <small>you are here</small></span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Measure <b>area</b> in <b>square units</b> by counting tiles, and convert between cm² and m².</li>
+      <li>Find the area of a rectangle, <b>parallelogram</b>, triangle, <b>trapezoid</b> and <b>composite shape</b>, and see why each formula works.</li>
+      <li>Name <b>polygons</b>, and find their angle sums, the angles of <b>regular polygons</b>, and <b>exterior angles</b>.</li>
+      <li>Tell <b>perimeter</b> from area, and see that the same fence can hold very different gardens.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Area means counting squares</h2>
+  <p>To carpet a floor you need to know how much flat surface it covers: its <b>area</b>. We measure area by counting how many 1 × 1 squares fit inside. A square 1 cm on each side has area 1 <b>square centimeter</b>, written 1 cm². One that is 1 m on a side is 1 m². These are <b>square units</b>.</p>
+  <p>A rectangle 5 tiles long and 3 tiles high holds 3 rows of 5, so 15 tiles: area = <b>base × height</b>. For shapes with slanted sides, some tiles are cut. The pieces still count: two halves make one tile. The explorer counts the whole tiles first, then adds up the pieces.</p>
+  <p>Careful with units. A 1 m square is 100 cm by 100 cm, so it holds 100 × 100 = <b>10,000</b> cm², not 100. Squaring the units squares the conversion (the same <i>k</i>² you met in 4.B.3).</p>
+</section>
+<section class="wide">
+  <div class="card" id="ct">
+    <div class="card-h"><span class="tag">Explore</span><h3>Count the tiles</h3>
+      <span class="sub">Pick a shape and type its sizes. Press Play to count: whole tiles light up first, then the cut pieces are added. The total always matches the formula.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>base <i>b</i></span><input id="cB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--base)"></label>
+      <label class="field"><span>height <i>h</i></span><input id="cH" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ht)"></label>
+      <label class="field" id="cFS"><span id="cLS"></span><input id="cS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cReset">Reset</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ar)"></i><span>whole tiles</span></span>
+      <span><i class="sw" style="background:var(--mv)"></i><span>cut pieces (the number is how much of a tile)</span></span>
+      <span><i class="sw" style="background:var(--base)"></i><span>base b</span></span>
+      <span><i class="sw" style="background:var(--ht)"></i><span>height h</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Cut, slide, double: the area formulas</h2>
+  <p>Counting pieces is slow. Instead, turn every shape into a rectangle without changing its area.</p>
+  <ul>
+    <li><b>Parallelogram</b> (two pairs of parallel sides): cut off the triangle at one end and slide it to the other. It becomes a rectangle with the same base and height. Area = <i>b</i> × <i>h</i>.</li>
+    <li><b>Triangle</b>: put a copy of it next to itself, turned upside down. The two make a parallelogram with the same base and height, so one triangle is half of it. Area = ½ × <i>b</i> × <i>h</i>.</li>
+    <li><b>Trapezoid</b> (exactly one pair of parallel sides, of lengths <i>a</i> and <i>b</i>): two copies make a parallelogram with base <i>a</i> + <i>b</i>. Area = ½ × (<i>a</i> + <i>b</i>) × <i>h</i>.</li>
+    <li><b>Composite shapes</b>, such as an L-shaped room: split into rectangles and add, or take a big rectangle and subtract the missing corner.</li>
+  </ul>
+  <p>In every formula, the <b>height</b> is measured straight up, at a right angle to the base, not along a slanted side. A door that leans doesn’t get taller by leaning. The height can even fall outside the shape, as in a triangle with an obtuse corner.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Cut and rearrange</h3>
+      <span class="sub">Pick a shape and press Play. Pieces that move are orange; copies are dashed. Nothing is stretched, so the area can’t change.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="rLB"></span><input id="rB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--base)"></label>
+      <label class="field"><span id="rLH"></span><input id="rH" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ht)"></label>
+      <label class="field" id="rFS"><span id="rLS"></span><input id="rS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="rFT"><span id="rLT"></span><input id="rT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button><button id="rReset">Reset</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ar)"></i><span>the shape</span></span>
+      <span><i class="sw" style="background:var(--mv)"></i><span>the piece that moves, or the copy</span></span>
+      <span><i class="sw" style="background:var(--base)"></i><span>base</span></span>
+      <span><i class="sw" style="background:var(--ht)"></i><span>height, at a right angle to the base</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Polygons and their angles</h2>
+  <p>A <b>polygon</b> is a closed shape made of straight sides. Polygons are named by their number of sides: <b>triangle</b> (3), <b>quadrilateral</b> (4), <b>pentagon</b> (5), <b>hexagon</b> (6), <b>heptagon</b> (7), <b>octagon</b> (8), <b>nonagon</b> (9), <b>decagon</b> (10), <b>dodecagon</b> (12), and in general an <b><i>n</i>-gon</b>. A <b>regular polygon</b> has all sides equal and all angles equal, like a stop sign (a regular octagon) or the hexagonal tiles in a bathroom. This page sticks to <b>convex</b> polygons: every corner points outward, with no dents.</p>
+  <p>How big are the corners? Pick one corner and draw a <b>diagonal</b> to every corner that isn’t next to it. That splits an <i>n</i>-gon into <i>n</i> − 2 triangles, and each triangle’s angles add to 180° (4.B.2). Together they make up exactly the polygon’s <b>interior angles</b>, so:</p>
+  <p style="text-align:center;font:600 18px var(--sans)">angle sum = (<i>n</i> − 2) × 180°</p>
+  <p>A pentagon: 3 triangles, 540°. A regular pentagon shares 540° equally among 5 corners: 108° each.</p>
+  <p>Now walk around the outside of the polygon. At each corner you turn by the <b>exterior angle</b>: the angle between the side you were walking along, extended, and the next side. When you are back where you started, facing the same way, you have turned exactly once around. So the exterior angles of any convex polygon add to <b>360°</b>, whatever the number of sides. For a regular <i>n</i>-gon each one is 360° ÷ <i>n</i>, and each interior angle is 180° minus that.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Polygon angle builder</h3>
+      <span class="sub">Type the number of sides. Switch between the interior view (split into triangles) and the exterior view (the turns on a walk around). Press Play to build it step by step.</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="row" id="gViews" style="margin-top:6px"></div>
+    <div class="cin">
+      <label class="field"><span>number of sides <i>n</i></span><input id="gN" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--ar)"></label>
+      <label class="field"><span>regular</span><button id="gReg" style="min-width:74px">yes</button></label>
+      <button class="primary" id="gPlay">Play</button><button id="gReset">Reset</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+    <div class="legend" id="gLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Perimeter is not area</h2>
+  <p>The <b>perimeter</b> is the distance around a shape: add up the side lengths. It is a length, measured in plain units (m), like the fence around a garden or the trim around a floor. Area is the surface inside, in square units (m²), like the grass or the carpet. A shape can have a big perimeter and a small area, or the other way round.</p>
+  <p>With 24 m of fence, a 1 × 11 garden holds 11 m², but a 6 × 6 square holds 36 m², more than three times as much. Of all rectangles with the same perimeter, the square holds the most. Turned around: 24 square tiles can be laid out as 4 × 6 with a perimeter of 20, or as 1 × 24 with a perimeter of 50. Same carpet, very different amounts of trim.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pa">
+    <div class="card-h"><span class="tag">Explore</span><h3>Perimeter vs area</h3>
+      <span class="sub">Fix the fence (or the number of tiles), then type a width. Press Play to sweep through every width and trace the curve on the right.</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="aLT"></span><input id="aT" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--fence)"></label>
+      <label class="field"><span>width <i>w</i> (m)</span><input id="aW" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ht)"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aReset">Reset</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend" id="aLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Using the slanted side as the height</h4><p>The height is at a right angle to the base. A parallelogram with base 8, slanted side 5 and height 4 has area 32, not 40.</p></div>
+    <div class="t"><h4>Forgetting the ½</h4><p>A triangle is half of a parallelogram, and a trapezoid is half of two copies. Both formulas need the ½.</p></div>
+    <div class="t"><h4>Mixing perimeter and area</h4><p>Fence, trim and borders are perimeter (m). Carpet, paint and grass are area (m²). Same shape, different question.</p></div>
+    <div class="t"><h4>100 cm² in a m²?</h4><p>No: 1 m² = 100 cm × 100 cm = 10,000 cm². Convert lengths first, then multiply.</p></div>
+    <div class="t"><h4>n × 180°</h4><p>An n-gon splits into n − 2 triangles, not n. A square is 2 triangles: 360°, not 720°.</p></div>
+    <div class="t"><h4>Double-counting a composite shape</h4><p>When you split an L-shape into two rectangles, measure the second one’s sides from the cut, not from the outside edge.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Now, in symbols</h2>
+  <p>Areas, with base <i>b</i> and height <i>h</i> at right angles (parallel sides <i>a</i> and <i>b</i> for a trapezoid):</p>
+  <div class="math">\[ A_{\text{rectangle}} = A_{\text{parallelogram}} = bh, \qquad A_{\text{triangle}} = \tfrac12 bh, \qquad A_{\text{trapezoid}} = \tfrac12 (a + b)\, h \]</div>
+  <p>Angles of an <i>n</i>-gon (each angle for a regular one), and perimeter:</p>
+  <div class="math">\[ S = (n - 2)\cdot 180^\circ, \qquad \text{interior} = \frac{(n-2)\cdot 180^\circ}{n}, \qquad \text{exterior} = \frac{360^\circ}{n}, \qquad P = s_1 + s_2 + \dots + s_n \]</div>
+  <p>Units: 1 m = 100 cm, so 1 m² = 100² cm² = 10,000 cm².</p>
+  <p>For any polygon whose corners you know as coordinates, the <b>shoelace formula</b> gives the area without cutting anything. It is tedious by hand and easy for a computer:</p>
+<pre class="code">def polygon_area(corners):                    <span style="color:var(--muted)"># corners: a list of (x, y) points, in order around the shape</span>
+    total = 0                                  <span style="color:var(--muted)"># the running sum of cross products</span>
+    n = len(corners)                           <span style="color:var(--muted)"># how many corners</span>
+    for i in range(n):                         <span style="color:var(--muted)"># visit every corner once</span>
+        x1, y1 = corners[i]                    <span style="color:var(--muted)"># this corner</span>
+        x2, y2 = corners[(i + 1) % n]          <span style="color:var(--muted)"># the next corner (wrapping back to the first)</span>
+        total += x1 * y2 - x2 * y1             <span style="color:var(--muted)"># twice the signed area of the triangle (origin, this, next)</span>
+    return abs(total) / 2                      <span style="color:var(--muted)"># halve it; abs() so the direction of travel doesn’t matter</span>
+
+room = [(0, 0), (8, 0), (8, 3), (5, 3), (5, 6), (0, 6)]   <span style="color:var(--muted)"># an L-shaped room, in meters</span>
+print(polygon_area(room))                      <span style="color:var(--muted)"># 39.0, the same as 8 × 3 + 5 × 3</span></pre>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 4.B.6 takes polygons with more and more sides to their limit, the circle, to find its area, πr².</li>
+    <li><b>Later in this book:</b> 4.B.7 stacks areas into volumes; 4.B.8 finds areas from coordinates; integration in calculus (Chapter 8) is area-counting with ever-thinner rectangles; and in linear algebra (Chapter 7) the determinant is the area of a parallelogram.</li>
+    <li><b>In the world:</b> buying flooring, paint, sod and fertilizer; fencing and trim; land surveying and property sizes; and the computer graphics that cut every surface into triangles.</li>
+  </ul>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Area</b>How much flat surface a shape covers, counted in unit squares.</div>
+    <div class="term"><b>Square unit</b>A 1 × 1 square used to measure area: cm², m², ft².</div>
+    <div class="term"><b>Perimeter</b>The distance around a shape: the sum of its sides.</div>
+    <div class="term"><b>Base</b>The side a shape is measured from.</div>
+    <div class="term"><b>Height</b>The distance to the base at a right angle (also called the altitude).</div>
+    <div class="term"><b>Parallelogram</b>A quadrilateral with two pairs of parallel sides.</div>
+    <div class="term"><b>Trapezoid</b>A quadrilateral with exactly one pair of parallel sides (called a trapezium in British English).</div>
+    <div class="term"><b>Composite shape</b>A shape made of simpler shapes joined together.</div>
+    <div class="term"><b>Polygon</b>A closed shape made of straight sides.</div>
+    <div class="term"><b>Triangle, quadrilateral, pentagon, hexagon</b>Polygons with 3, 4, 5 and 6 sides.</div>
+    <div class="term"><b>Heptagon, octagon, nonagon, decagon, dodecagon</b>Polygons with 7, 8, 9, 10 and 12 sides.</div>
+    <div class="term"><b><i>n</i>-gon</b>A polygon with <i>n</i> sides.</div>
+    <div class="term"><b>Regular polygon</b>All sides equal and all angles equal.</div>
+    <div class="term"><b>Convex</b>Every corner points outward; no dents.</div>
+    <div class="term"><b>Diagonal</b>A segment joining two corners that aren’t next to each other.</div>
+    <div class="term"><b>Interior angle</b>The angle inside a polygon at a corner; they add to (<i>n</i> − 2) × 180°.</div>
+    <div class="term"><b>Exterior angle</b>The turn at a corner when walking around; they add to 360°.</div>
+    <div class="term"><b>Shoelace formula</b>A way to find a polygon’s area from the coordinates of its corners.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">9</span>Check yourself</h2>
+  <p>Four kinds of questions: find an area, work out polygon angles, solve a composite or real-world problem, and avoid the perimeter-vs-area traps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">4.B.5 · Prerequisites: 4.B.1 (angles), 4.B.2 (triangles), 4.B.4 (right triangles, for heights) · Leads to: 4.B.6 (circles), 4.B.7 (volume and surface area), 8.B (integration)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const r2 = v => { const x = Math.round(v * 100) / 100; return Object.is(x, -0) ? 0 : x; };  // round to 0.01 for display
+const fmt = v => String(r2(v)).replace('-', '−');                                            // a number for display, with a real minus sign
+const big = v => r2(v).toLocaleString('en-US');                                             // with thousands commas
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const pts = P => P.map(p => p.join(',')).join(' ');
+function polyArea(P){ let s = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(s) / 2; }   // shoelace formula
+function fitter(list, x0, y0, w, h){                       // world points → SVG, one uniform scale, centered in the box
+  const xs = list.map(p => p[0]), ys = list.map(p => p[1]), mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys);
+  const s = Math.min(w / (mxx - mnx || 1), h / (mxy - mny || 1)), cx = x0 + w / 2 - s * (mnx + mxx) / 2, cy = y0 + h / 2 + s * (mny + mxy) / 2;
+  const f = p => [cx + s * p[0], cy - s * p[1]]; f.s = s; return f;
+}
+function rightMark(parent, V, P1, P2, size, col){           // the small square marking a right angle at V (SVG points)
+  const u = (P, L) => { const d = dist(V, P) || 1; return [(P[0] - V[0]) / d * L, (P[1] - V[1]) / d * L]; }, a = u(P1, size), b = u(P2, size);
+  mk('path', { d: `M${V[0] + a[0]},${V[1] + a[1]} L${V[0] + a[0] + b[0]},${V[1] + a[1] + b[1]} L${V[0] + b[0]},${V[1] + b[1]}`, fill: 'none', stroke: col || 'var(--ink)', 'stroke-width': 1.6 }, parent);
+}
+function clipBox(P, x0, y0, x1, y1){                        // Sutherland–Hodgman: the part of polygon P inside the box [x0,x1]×[y0,y1]
+  const edges = [[p => p[0] >= x0, (a, b) => { const t = (x0 - a[0]) / (b[0] - a[0]); return [x0, a[1] + t * (b[1] - a[1])]; }],
+                 [p => p[0] <= x1, (a, b) => { const t = (x1 - a[0]) / (b[0] - a[0]); return [x1, a[1] + t * (b[1] - a[1])]; }],
+                 [p => p[1] >= y0, (a, b) => { const t = (y0 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y0]; }],
+                 [p => p[1] <= y1, (a, b) => { const t = (y1 - a[1]) / (b[1] - a[1]); return [a[0] + t * (b[0] - a[0]), y1]; }]];
+  let out = P;
+  for (const [inside, cut] of edges){ const inp = out; out = []; if (!inp.length) break;
+    inp.forEach((cur, i) => { const prev = inp[(i + inp.length - 1) % inp.length];
+      if (inside(cur)){ if (!inside(prev)) out.push(cut(prev, cur)); out.push(cur); } else if (inside(prev)) out.push(cut(prev, cur)); }); }
+  return out;
+}
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (ms || 2200)); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+
+/* =====================================================================
+   2. COUNT THE TILES
+   ===================================================================== */
+// kind: which shape; s means something different for each (slant, apex position, top length, notch size)
+const CP = [
+  { name: 'Rectangle', kind: 'rect', b: 6, h: 4, s: 0, desc: 'A 6 × 4 floor: 4 rows of 6 tiles, 24 tiles in all. No cut pieces at all.' },
+  { name: 'Parallelogram', kind: 'par', b: 6, h: 4, s: 3, desc: 'Lean the rectangle over by 3. The slanted ends cut tiles in half, but the area is still base × height = 24.' },
+  { name: 'Leaning far', kind: 'par', b: 4, h: 5, s: 8, desc: 'Lean it a long way. Every tile is now a cut piece or nearly, yet the pieces still add up to 4 × 5 = 20.' },
+  { name: 'Triangle', kind: 'tri', b: 8, h: 6, s: 3, desc: 'A triangle with base 8 and height 6: half of 8 × 6, so 24. Lots of cut pieces along the two slanted sides.' },
+  { name: 'Trapezoid', kind: 'trap', b: 10, h: 4, s: 4, desc: 'A garden bed with parallel edges 10 and 4, 4 apart: ½ × (10 + 4) × 4 = 28.' },
+  { name: 'L-shaped room', kind: 'L', b: 9, h: 6, s: 4, desc: 'A 9 × 6 room missing a 4 × 3 corner: 54 − 12 = 42 tiles. All whole tiles, but no single formula.' }
+];
+const SL = { rect: '', par: 'slant <i>s</i>', tri: 'top corner at <i>s</i>', trap: 'top side <i>a</i>', L: 'notch width <i>s</i>' };
+const Ct = { p: 0, kind: 'rect', b: 6, h: 4, s: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CP, i => setC(i));
+function cPoly(){                                          // the shape's corners in grid units, starting 1 unit in from the grid's corner
+  const { kind, b, h, s } = Ct, o = 1;
+  if (kind === 'rect') return [[0, 0], [b, 0], [b, h], [0, h]].map(p => [p[0] + o, p[1] + o]);
+  if (kind === 'par') return [[0, 0], [b, 0], [b + s, h], [s, h]].map(p => [p[0] + o, p[1] + o]);
+  if (kind === 'tri') return [[0, 0], [b, 0], [s, h]].map(p => [p[0] + o, p[1] + o]);
+  if (kind === 'trap'){ const off = (b - s) / 2; return [[0, 0], [b, 0], [off + s, h], [off, h]].map(p => [p[0] + o, p[1] + o]); }
+  const nh = Math.round(h / 2);                            // L: notch of width s and height h/2 cut from the top-right
+  return [[0, 0], [b, 0], [b, h - nh], [b - s, h - nh], [b - s, h], [0, h]].map(p => [p[0] + o, p[1] + o]);
+}
+function cFormula(){
+  const { kind, b, h, s } = Ct;
+  if (kind === 'rect') return [b * h, `b × h = ${fmt(b)} × ${fmt(h)} = ${fmt(b * h)}`];
+  if (kind === 'par') return [b * h, `b × h = ${fmt(b)} × ${fmt(h)} = ${fmt(b * h)} (the slant ${fmt(s)} doesn’t matter)`];
+  if (kind === 'tri') return [b * h / 2, `½ × b × h = ½ × ${fmt(b)} × ${fmt(h)} = ${fmt(b * h / 2)}`];
+  if (kind === 'trap') return [(b + s) * h / 2, `½ × (a + b) × h = ½ × (${fmt(s)} + ${fmt(b)}) × ${fmt(h)} = ${fmt((b + s) * h / 2)}`];
+  const nh = Math.round(h / 2); return [b * h - s * nh, `big rectangle − notch = ${fmt(b)} × ${fmt(h)} − ${fmt(s)} × ${nh} = ${fmt(b * h - s * nh)}`];
+}
+function setC(i){ const p = CP[i]; Object.assign(Ct, { p: i, kind: p.kind, b: p.b, h: p.h, s: p.s }); markC(i); $('cDesc').textContent = p.desc;
+  $('cB').value = p.b; $('cH').value = p.h; $('cS').value = p.s; $('cLS').innerHTML = SL[p.kind]; $('cFS').classList.toggle('hide', p.kind === 'rect'); $('cErr').textContent = ''; aC.play(); }
+const GU = 32, GX = 30, GY = 380;                          // grid: pixels per unit and where (0, 0) sits
+const Wc = p => [GX + GU * p[0], GY - GU * p[1]];
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const P = cPoly();
+  for (let x = 0; x <= 21; x++) mk('line', { x1: Wc([x, 0])[0], y1: Wc([0, 11])[1], x2: Wc([x, 0])[0], y2: GY, stroke: 'var(--grid)' }, svg);
+  for (let y = 0; y <= 11; y++) mk('line', { x1: GX, y1: Wc([0, y])[1], x2: Wc([21, 0])[0], y2: Wc([0, y])[1], stroke: 'var(--grid)' }, svg);
+  // every grid cell the shape touches, with how much of it is covered
+  const cells = [], xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y < Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x < Math.ceil(Math.max(...xs)); x++){
+    const c = clipBox(P, x, y, x + 1, y + 1), f = c.length >= 3 ? polyArea(c) : 0; if (f > 1e-6) cells.push({ x, y, f, c }); }
+  const whole = cells.filter(c => c.f > 1 - 1e-6), parts = cells.filter(c => c.f <= 1 - 1e-6), order = whole.concat(parts);
+  const shown = Math.floor(ease(Ct.e) * order.length + 1e-9);
+  let total = 0, nWhole = 0, partSum = 0; const placed = [];   // where piece labels already sit, so none overlap
+  order.slice(0, shown).forEach(c => { total += c.f; if (c.f > 1 - 1e-6) nWhole++; else partSum += c.f;
+    mk('polygon', { points: pts(c.c.map(Wc)), fill: c.f > 1 - 1e-6 ? 'var(--ar)' : 'var(--mv)', 'fill-opacity': c.f > 1 - 1e-6 ? .35 : .4, stroke: 'var(--bg)', 'stroke-width': 1 }, svg);
+    if (c.f <= 1 - 1e-6 && c.f >= .15 && order.length <= 90){          // label only pieces big enough to hold a number
+      const g = [c.c.reduce((s, p) => s + p[0], 0) / c.c.length, c.c.reduce((s, p) => s + p[1], 0) / c.c.length], q = Wc(g);
+      if (placed.some(o => Math.abs(o[0] - q[0]) < 22 && Math.abs(o[1] - q[1]) < 12)) return; placed.push(q);
+      mk('text', { x: q[0], y: q[1] + 3.5, 'text-anchor': 'middle', style: 'font:9.5px var(--sans);fill:var(--ink)' }, svg).textContent = String(Math.round(c.f * 100) / 100).replace(/^0\./, '.'); } });
+  mk('polygon', { points: pts(P.map(Wc)), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+  // base and height marks
+  const b0 = Wc(P[0]), b1 = Wc(P[1]); mk('line', { x1: b0[0], y1: b0[1] + 10, x2: b1[0], y2: b1[1] + 10, stroke: 'var(--base)', 'stroke-width': 3 }, svg);
+  tx(svg, (b0[0] + b1[0]) / 2, b0[1] + 2 + 24 > 398 ? b0[1] - 6 : b0[1] + 26, `b = ${fmt(Ct.b)}`, { 'text-anchor': 'middle', style: 'fill:var(--base);font-weight:700' });
+  const top = Math.max(...ys), hx = Math.max(...xs) + .6, h0 = Wc([hx, 1]), h1 = Wc([hx, top]);
+  mk('line', { x1: h0[0], y1: h0[1], x2: h1[0], y2: h1[1], stroke: 'var(--ht)', 'stroke-width': 3, 'stroke-dasharray': '6 4' }, svg);
+  tx(svg, h0[0] + 8, (h0[1] + h1[1]) / 2 + 5, `h = ${fmt(Ct.h)}`, { style: 'fill:var(--ht);font-weight:700' });
+  // the running count on the right
+  const [A, how] = cFormula(), X = 712;
+  tx(svg, X, 40, 'Counting', { style: 'font-weight:700' });
+  tx(svg, X, 70, `whole tiles: ${nWhole}`, { style: 'fill:var(--ar);font-weight:700' });
+  tx(svg, X, 96, `cut pieces: ${fmt(partSum)}`, { style: 'fill:var(--mv);font-weight:700' });
+  tx(svg, X, 126, `total: ${fmt(total)}`, { style: 'font-weight:700;font-size:16px' });
+  if (Ct.e >= 1) tx(svg, X, 156, `formula: ${fmt(A)}  ✓`, { style: 'font-weight:700' });
+  $('cOut').innerHTML = `<div class="ro-line">${nWhole} whole tiles + cut pieces adding to ${fmt(partSum)} = <b>${fmt(total)}</b> square units${Ct.e >= 1 ? '' : ' so far'}.</div><div class="ro-line">Formula: ${how}.</div>`;
+}
+const aC = anim(Ct, 'cPlay', drawC, 2600);
+function readCIn(){ const b = parseNum($('cB').value), h = parseNum($('cH').value), s = Ct.kind === 'rect' ? 0 : parseNum($('cS').value);
+  if ([b, h, s].some(isNaN)){ $('cErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (b <= 0 || h <= 0){ $('cErr').textContent = 'The base and height must be more than 0.'; return false; }
+  if (h > 9){ $('cErr').textContent = 'Keep the height at most 9 so it fits on the grid.'; return false; }
+  const k = Ct.kind, wid = k === 'par' ? b + Math.abs(s) : k === 'tri' ? Math.max(b, s) - Math.min(0, s) : b;
+  if (k === 'par' && s < 0 || k === 'tri' && s < 0){ $('cErr').textContent = 'Keep the slant at 0 or more (lean to the right).'; return false; }
+  if (wid > 19){ $('cErr').textContent = 'That shape is too wide for the grid: keep it within 19 units.'; return false; }
+  if (k === 'trap' && (s <= 0 || s >= b)){ $('cErr').textContent = 'Keep the top side more than 0 and shorter than the base.'; return false; }
+  if (k === 'L' && (s <= 0 || s >= b)){ $('cErr').textContent = 'Keep the notch narrower than the room.'; return false; }
+  if (k === 'L' && h < 2){ $('cErr').textContent = 'Make the room at least 2 high so the notch fits.'; return false; }
+  $('cErr').textContent = ''; Object.assign(Ct, { b, h, s }); return true; }
+hookInputs(['cB', 'cH', 'cS'], () => { markC(-1); $('cDesc').textContent = 'Custom: your own sizes.'; aC.stop(); if (readCIn()){ Ct.e = 1; drawC(); } });
+$('cPlay').onclick = () => { if (Ct.anim){ aC.stop(); return; } if (readCIn()) aC.play(); };
+$('cReset').onclick = () => { aC.stop(); Ct.e = 0; drawC(); };
+
+/* =====================================================================
+   3. CUT AND REARRANGE
+   ===================================================================== */
+const RP = [
+  { name: 'Parallelogram', kind: 'par', b: 8, h: 4, s: 3, t: 0, desc: 'Cut the triangle off the left end along the height, slide it 8 to the right: a rectangle 8 × 4.' },
+  { name: 'Leaning more', kind: 'par', b: 8, h: 3, s: 6, t: 0, desc: 'A bigger lean means a bigger cut piece, but it still fills the gap exactly: 8 × 3 = 24.' },
+  { name: 'Triangle', kind: 'tri', b: 8, h: 5, s: 3, t: 0, desc: 'Copy the triangle, turn the copy upside down and attach it: a parallelogram 8 × 5 = 40. One triangle is half: 20.' },
+  { name: 'Obtuse triangle', kind: 'tri', b: 5, h: 4, s: -3, t: 0, desc: 'The top corner sits past the base, so the height falls outside the triangle. Doubling still works: ½ × 5 × 4 = 10.' },
+  { name: 'Trapezoid', kind: 'trap', b: 9, h: 4, s: 2, t: 4, desc: 'Two copies of a trapezoid with parallel sides 9 and 4 make a parallelogram with base 9 + 4 = 13: ½ × 13 × 4 = 26.' },
+  { name: 'L-shaped room', kind: 'L', b: 8, h: 6, s: 3, t: 3, desc: 'Split the room into two rectangles: 8 × 3 at the bottom, 5 × 3 on top. 24 + 15 = 39 m² of carpet.' }
+];
+const RL = { par: ['base <i>b</i>', 'height <i>h</i>', 'slant <i>s</i>', ''], tri: ['base <i>b</i>', 'height <i>h</i>', 'top corner at <i>s</i>', ''], trap: ['bottom side <i>b</i>', 'height <i>h</i>', 'top starts at <i>s</i>', 'top side <i>a</i>'], L: ['room length <i>b</i>', 'room depth <i>h</i>', 'notch width', 'notch depth'] };
+const Rr = { p: 0, kind: 'par', b: 8, h: 4, s: 3, t: 0, e: 0, anim: null };
+const markR = buttons('rPresets', RP, i => setR(i));
+function setR(i){ const p = RP[i]; Object.assign(Rr, { p: i, kind: p.kind, b: p.b, h: p.h, s: p.s, t: p.t }); markR(i); $('rDesc').textContent = p.desc;
+  const L = RL[p.kind]; $('rLB').innerHTML = L[0]; $('rLH').innerHTML = L[1]; $('rLS').innerHTML = L[2]; $('rLT').innerHTML = L[3]; $('rFT').classList.toggle('hide', !L[3]);
+  $('rB').value = p.b; $('rH').value = p.h; $('rS').value = p.s; $('rT').value = p.t; $('rErr').textContent = ''; aR.play(); }
+const rot = (p, M, a) => { const c = Math.cos(a), s = Math.sin(a), x = p[0] - M[0], y = p[1] - M[1]; return [M[0] + c * x - s * y, M[1] + s * x + c * y]; };
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const { kind, b, h, s, t } = Rr, e = ease(Rr.e);
+  let stay = [], move = [], extent = [], ghost = null, area = 0, lines = [], baseSeg = null, htX = 0;
+  if (kind === 'par'){ const piece = [[0, 0], [s, 0], [s, h]]; stay = [[s, 0], [b, 0], [b + s, h], [s, h]]; move = piece.map(p => [p[0] + b * e, p[1]]); ghost = piece; extent = [[0, 0], [b + s, h]];
+    area = b * h; baseSeg = [[0, 0], [b, 0]]; htX = s;
+    lines = [`Cut along the height at the left end, then slide the triangle ${fmt(b)} to the right.`, `It fills the gap exactly: a rectangle ${fmt(b)} × ${fmt(h)}, so the parallelogram’s area is <b>${fmt(b)} × ${fmt(h)} = ${fmt(area)}</b>.`]; }
+  if (kind === 'tri'){ const T = [[0, 0], [b, 0], [s, h]], M = [(b + s) / 2, h / 2]; stay = T; move = T.map(p => rot(p, M, Math.PI * e)); extent = [[Math.min(0, s), 0], [Math.max(b, b + s), h], [Math.min(s, 0), h]];
+    area = b * h / 2; baseSeg = [[0, 0], [b, 0]]; htX = s; ghost = null;
+    lines = ['Copy the triangle and turn the copy halfway around the middle of its right side.', `Together they make a parallelogram ${fmt(b)} × ${fmt(h)} = ${fmt(b * h)}. One triangle is half: <b>½ × ${fmt(b)} × ${fmt(h)} = ${fmt(area)}</b>.`]; }
+  if (kind === 'trap'){ const T = [[0, 0], [b, 0], [s + t, h], [s, h]], M = [(b + s + t) / 2, h / 2]; stay = T; move = T.map(p => rot(p, M, Math.PI * e)); extent = [[0, 0], [b + t, 0], [b + s + t, h], [Math.min(0, s), h]];
+    area = (b + t) * h / 2; baseSeg = [[0, 0], [b, 0]]; htX = Math.max(0, Math.min(b, s));
+    lines = ['Copy the trapezoid and turn the copy halfway around the middle of its right side.', `Together: a parallelogram with base ${fmt(b)} + ${fmt(t)} = ${fmt(b + t)} and height ${fmt(h)}. One trapezoid is half: <b>½ × (${fmt(t)} + ${fmt(b)}) × ${fmt(h)} = ${fmt(area)}</b>.`]; }
+  if (kind === 'L'){ const lower = [[0, 0], [b, 0], [b, h - t], [0, h - t]], upper = [[0, h - t], [b - s, h - t], [b - s, h], [0, h]]; stay = lower; move = upper.map(p => [p[0], p[1] + 1.2 * e]); extent = [[0, 0], [b, h + 1.2]];
+    area = b * (h - t) + (b - s) * t; baseSeg = [[0, 0], [b, 0]]; htX = -1;
+    lines = [`Split along the dashed line into two rectangles: ${fmt(b)} × ${fmt(h - t)} and ${fmt(b - s)} × ${fmt(t)}.`, `<b>${fmt(b * (h - t))} + ${fmt((b - s) * t)} = ${fmt(area)}</b>. Or the big rectangle minus the notch: ${fmt(b * h)} − ${fmt(s * t)} = ${fmt(b * h - s * t)}.`]; }
+  const W = fitter(extent.concat([[0, -0.6], [0, h + .3]]), 60, 25, 780, 320);
+  if (ghost) mk('polygon', { points: pts(ghost.map(W)), fill: 'none', stroke: 'var(--mv)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+  mk('polygon', { points: pts(stay.map(W)), fill: 'var(--ar)', 'fill-opacity': .25, stroke: 'var(--ar)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+  mk('polygon', { points: pts(move.map(W)), fill: 'var(--mv)', 'fill-opacity': .3, stroke: 'var(--mv)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-dasharray': kind === 'tri' || kind === 'trap' ? '8 4' : 'none' }, svg);
+  if (kind === 'L'){ const a = W([0, h - t]), c = W([b, h - t]); mk('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1], stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, svg);
+    const m1 = W([b / 2, (h - t) / 2]), m2 = W([(b - s) / 2, h - t / 2 + 1.2 * e]);
+    tx(svg, m1[0], m1[1] + 5, `${fmt(b)} × ${fmt(h - t)} = ${fmt(b * (h - t))}`, { 'text-anchor': 'middle', style: 'fill:var(--ar);font-weight:700' });
+    tx(svg, m2[0], m2[1] + 5, `${fmt(b - s)} × ${fmt(t)} = ${fmt((b - s) * t)}`, { 'text-anchor': 'middle', style: 'fill:var(--mv);font-weight:700' }); }
+  // base and height
+  const B0 = W(baseSeg[0]), B1 = W(baseSeg[1]); mk('line', { x1: B0[0], y1: B0[1] + 8, x2: B1[0], y2: B1[1] + 8, stroke: 'var(--base)', 'stroke-width': 3.5 }, svg);
+  tx(svg, (B0[0] + B1[0]) / 2, B0[1] + 28, `${kind === 'trap' ? 'b' : 'b'} = ${fmt(b)}`, { 'text-anchor': 'middle', style: 'fill:var(--base);font-weight:700' });
+  if (kind === 'trap'){ const T0 = W([s, h]), T1 = W([s + t, h]); tx(svg, (T0[0] + T1[0]) / 2, T0[1] - 10, `a = ${fmt(t)}`, { 'text-anchor': 'middle', style: 'fill:var(--base);font-weight:700' }); }
+  if (htX >= -0.5 || kind === 'tri'){ const H0 = W([htX, 0]), H1 = W([htX, h]);
+    mk('line', { x1: H0[0], y1: H0[1], x2: H1[0], y2: H1[1], stroke: 'var(--ht)', 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, svg);
+    if (kind === 'tri' && (s < 0 || s > b)){ const E = W([s < 0 ? 0 : b, 0]); mk('line', { x1: H0[0], y1: H0[1], x2: E[0], y2: E[1], stroke: 'var(--ht)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, svg); }
+    rightMark(svg, H0, [H0[0] + 10, H0[1]], H1, 10, 'var(--ht)'); tx(svg, H0[0] + 8, (H0[1] + H1[1]) / 2 + 5, `h = ${fmt(h)}`, { style: 'fill:var(--ht);font-weight:700' }); }
+  const done = Rr.e >= 1;
+  $('rOut').innerHTML = `<div class="ro-line">${lines[0]}</div>` + (done ? `<div class="ro-line">${lines[1]}</div>` : '<div class="ro-line">Moving… the pieces keep their size and shape.</div>');
+}
+const aR = anim(Rr, 'rPlay', drawR);
+function readRIn(){ const b = parseNum($('rB').value), h = parseNum($('rH').value), s = parseNum($('rS').value), t = Rr.kind === 'par' || Rr.kind === 'tri' ? 0 : parseNum($('rT').value), k = Rr.kind;
+  if ([b, h, s, t].some(isNaN)){ $('rErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (b <= 0 || h <= 0 || b > 100 || h > 100){ $('rErr').textContent = 'Keep the sizes more than 0 and at most 100.'; return false; }
+  if (k === 'par' && (s < 0 || s > b)){ $('rErr').textContent = 'Keep the slant between 0 and the base, so a single cut along the height works.'; return false; }
+  if (k === 'tri' && (s < -b || s > 2 * b)){ $('rErr').textContent = 'Keep the top corner within one base-length of the base.'; return false; }
+  if (k === 'trap' && (t <= 0 || t >= b || s < 0 || s + t > b + b)){ $('rErr').textContent = 'Keep the top side more than 0 and shorter than the bottom, and its start at 0 or more.'; return false; }
+  if (k === 'L' && (s <= 0 || s >= b || t <= 0 || t >= h)){ $('rErr').textContent = 'Keep the notch smaller than the room in both directions.'; return false; }
+  if (Math.max(b, h) / Math.min(b, h) > 12){ $('rErr').textContent = 'Keep the base and height within 12 times of each other so the picture shows them.'; return false; }
+  $('rErr').textContent = ''; Object.assign(Rr, { b, h, s, t }); return true; }
+hookInputs(['rB', 'rH', 'rS', 'rT'], () => { markR(-1); $('rDesc').textContent = 'Custom: your own sizes.'; aR.stop(); if (readRIn()){ Rr.e = 1; drawR(); } });
+$('rPlay').onclick = () => { if (Rr.anim){ aR.stop(); return; } if (readRIn()) aR.play(); };
+$('rReset').onclick = () => { aR.stop(); Rr.e = 0; drawR(); };
+
+/* =====================================================================
+   4. POLYGON ANGLE BUILDER
+   ===================================================================== */
+const GP = [
+  { name: 'Triangle', n: 3, reg: true, desc: 'One triangle, no diagonals: 180°. Regular means equilateral, 60° each.' },
+  { name: 'Square', n: 4, reg: true, desc: 'One diagonal makes 2 triangles: 360°, so 90° in each corner, like a floor tile.' },
+  { name: 'Pentagon', n: 5, reg: true, desc: '3 triangles: 540°. A regular pentagon has 108° corners.' },
+  { name: 'Hexagon', n: 6, reg: true, desc: '4 triangles: 720°, so 120° each. Three 120° corners meet at a point to fill 360°, which is why hexagon tiles cover a floor with no gaps.' },
+  { name: 'Octagon', n: 8, reg: true, desc: 'The stop sign: 6 triangles, 1080°, so 135° at each corner. Each turn on a walk around is 45°.' },
+  { name: 'Lopsided hexagon', n: 6, reg: false, desc: 'An irregular hexagon: the corners differ, but there are still 4 triangles and 720° in all, and the turns still add to 360°.' },
+  { name: '20 sides', n: 20, reg: true, desc: 'With many sides the polygon looks like a circle. Each corner is 162°; each turn only 18°.' }
+];
+const GV = [{ name: 'Interior: split into triangles' }, { name: 'Exterior: walk around' }];
+const Gp = { n: 3, reg: true, view: 0, e: 1, anim: null };
+const markG = buttons('gPresets', GP, i => setG(i));
+const markGV = buttons('gViews', GV, i => { Gp.view = i; markGV(i); legG(); aG.play(); });
+const PAL = ['#2F6FDB', '#E0702E', '#1D9E75', '#C2415B', '#C99A12', '#7F77DD', '#14907F', '#D85A30'];
+function legG(){ $('gLeg').innerHTML = Gp.view === 0
+  ? '<span><i class="sw" style="background:var(--ar)"></i><span>the triangles from corner A (alternating shades)</span></span><span><i class="sw" style="background:var(--mv)"></i><span>the interior angles</span></span>'
+  : '<span><i class="sw" style="background:var(--muted)"></i><span>each side extended (dashed): the direction you were walking</span></span><span><i class="sw" style="background:#2F6FDB"></i><span>each turn has its own color, here and in the 360° fan</span></span>'; }
+function setG(i){ const p = GP[i]; Gp.n = p.n; Gp.reg = p.reg; markG(i); $('gDesc').textContent = p.desc; $('gN').value = p.n; $('gReg').textContent = p.reg ? 'yes' : 'no'; $('gErr').textContent = ''; aG.play(); }
+function gVerts(){                                         // corners counterclockwise (math coords); irregular ones sit on a circle at uneven spacing, so the shape stays convex
+  const n = Gp.n; return Array.from({ length: n }, (_, k) => { const a = 2 * Math.PI * k / n + (Gp.reg ? 0 : .38 * (2 * Math.PI / n) * Math.sin(2.3 * k + 1)) - Math.PI / 2 - Math.PI / n; return [Math.cos(a), Math.sin(a)]; });
+}
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; const n = Gp.n, e = Gp.e, Vw = gVerts(), C = [250, 215], R = 175;
+  const V = Vw.map(p => [C[0] + R * p[0], C[1] - R * p[1]]);
+  const dirS = (p, q) => deg(Math.atan2(p[1] - q[1], q[0] - p[0]));    // direction p→q as a math angle (SVG y is down)
+  const wedge = (Pt, r, a1, sz, col, op) => { const [x1, y1] = [Pt[0] + r * Math.cos(rad(a1)), Pt[1] - r * Math.sin(rad(a1))], [x2, y2] = [Pt[0] + r * Math.cos(rad(a1 + sz)), Pt[1] - r * Math.sin(rad(a1 + sz))];
+    return mk('path', { d: `M${Pt[0]},${Pt[1]} L${x1},${y1} A${r},${r} 0 ${sz > 180 ? 1 : 0} 0 ${x2},${y2} Z`, fill: col, 'fill-opacity': op }, svg); };
+  const norm = d => ((d % 360) + 360) % 360;
+  const interior = V.map((p, i) => { const prev = V[(i + n - 1) % n], next = V[(i + 1) % n]; const a1 = dirS(p, next), sz = norm(dirS(p, prev) - a1); return [a1, sz]; });
+  const exterior = V.map((p, i) => { const prev = V[(i + n - 1) % n], next = V[(i + 1) % n]; const a1 = dirS(prev, p), sz = norm(dirS(p, next) - a1); return [a1, sz]; });
+  const S = (n - 2) * 180;
+  if (Gp.view === 0){
+    const k = Math.floor(ease(e) * (n - 2) + 1e-9) + (e >= 1 ? 0 : 1);         // how many triangles are showing
+    for (let j = 0; j < Math.min(k, n - 2); j++){ mk('polygon', { points: pts([V[0], V[j + 1], V[j + 2]]), fill: 'var(--ar)', 'fill-opacity': j % 2 ? .12 : .26, stroke: 'var(--ar)', 'stroke-width': 1.2 }, svg);
+      if (n <= 12){ const g = [(V[0][0] + V[j + 1][0] + V[j + 2][0]) / 3, (V[0][1] + V[j + 1][1] + V[j + 2][1]) / 3]; tx(svg, g[0], g[1] + 4, '180°', { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--ar);font-weight:700' }); } }
+    if (e >= 1 && n <= 12) interior.forEach(([a1, sz], i) => { wedge(V[i], 22, a1, sz, 'var(--mv)', .45);
+      const q = [V[i][0] + 40 * Math.cos(rad(a1 + sz / 2)), V[i][1] - 40 * Math.sin(rad(a1 + sz / 2))]; if (n <= 6) tx(svg, q[0], q[1] + 4, Math.round(sz) + '°', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--mv);font-weight:700' }); });
+  } else {
+    const k = e >= 1 ? n : Math.floor(ease(e) * n);
+    V.forEach((p, i) => { const prev = V[(i + n - 1) % n], L = dist(prev, p), u = [(p[0] - prev[0]) / L, (p[1] - prev[1]) / L];
+      mk('line', { x1: p[0], y1: p[1], x2: p[0] + u[0] * 60, y2: p[1] + u[1] * 60, stroke: 'var(--muted)', 'stroke-width': 1.3, 'stroke-dasharray': '5 4' }, svg); });
+    exterior.slice(0, k).forEach(([a1, sz], i) => { wedge(V[i], 34, a1, sz, PAL[i % PAL.length], .6); });
+    // the fan: every turn placed side by side around one point
+    const F = [700, 215]; let a = 90; mk('circle', { cx: F[0], cy: F[1], r: 130, fill: 'none', stroke: 'var(--line)', 'stroke-dasharray': '4 4' }, svg);
+    exterior.slice(0, k).forEach(([, sz], i) => { wedge(F, 130, a, sz, PAL[i % PAL.length], .6); a += sz; });
+    const turned = exterior.slice(0, k).reduce((s, x) => s + x[1], 0);
+    tx(svg, F[0], F[1] + 162, `turned so far: ${Math.round(turned)}°${k === n ? ' = one full turn' : ''}`, { 'text-anchor': 'middle', style: 'font-weight:700' });
+  }
+  mk('polygon', { points: pts(V), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+  if (n <= 12) V.forEach((p, i) => { const L = dist(C, p), q = [p[0] + (p[0] - C[0]) / L * 16, p[1] + (p[1] - C[1]) / L * 16]; tx(svg, q[0], q[1] + 5, String.fromCharCode(65 + i), { 'text-anchor': 'middle', style: 'font-weight:700' }); });
+  if (Gp.view === 0){ const X = 520; tx(svg, X, 80, `${n} sides`, { style: 'font-weight:700;font-size:16px' });
+    tx(svg, X, 116, `${n} − 2 = ${n - 2} triangle${n - 2 === 1 ? '' : 's'} from corner A`, { style: 'fill:var(--ar);font-weight:700' });
+    tx(svg, X, 146, `${n - 2} × 180° = ${S}°`, { style: 'font-weight:700' });
+    if (Gp.reg) tx(svg, X, 176, `each corner: ${S}° ÷ ${n} = ${fmt(S / n)}°`, { style: 'fill:var(--mv);font-weight:700' });
+    else tx(svg, X, 176, 'corners differ, the total doesn’t', { style: 'fill:var(--mv);font-weight:700' }); }
+  const name = { 3: 'triangle', 4: Gp.reg ? 'square' : 'quadrilateral', 5: 'pentagon', 6: 'hexagon', 7: 'heptagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' }[n] || `${n}-gon`;
+  let h = `<div class="ro-line"><b>${n} sides: ${Gp.reg && n !== 4 ? 'regular ' : ''}${name}.</b> Interior angles add to (${n} − 2) × 180° = <b>${S}°</b>.</div>`;
+  if (Gp.reg) h += `<div class="ro-line">Each interior angle ${fmt(S / n)}°; each exterior angle (turn) 360° ÷ ${n} = ${fmt(360 / n)}°, and ${fmt(S / n)}° + ${fmt(360 / n)}° = 180°.</div>`;
+  else h += `<div class="ro-line">Interior angles here: ${interior.map(x => Math.round(x[1]) + '°').join(', ')} (add to ${S}° up to rounding). Turns: ${exterior.map(x => Math.round(x[1]) + '°').join(', ')} (add to 360°).</div>`;
+  $('gOut').innerHTML = h;
+}
+const aG = anim(Gp, 'gPlay', drawG, 2600);
+function readGIn(){ const n = parseNum($('gN').value);
+  if (isNaN(n)){ $('gErr').textContent = 'Type a whole number of sides.'; return false; }
+  if (n !== Math.round(n) || n < 3 || n > 30){ $('gErr').textContent = 'Use a whole number of sides from 3 to 30.'; return false; }
+  $('gErr').textContent = ''; Gp.n = n; return true; }
+hookInputs(['gN'], () => { markG(-1); $('gDesc').textContent = 'Custom: your own number of sides.'; aG.stop(); if (readGIn()){ Gp.e = 1; drawG(); } });
+$('gReg').onclick = () => { Gp.reg = !Gp.reg; $('gReg').textContent = Gp.reg ? 'yes' : 'no'; markG(-1); $('gDesc').textContent = Gp.reg ? 'Regular: equal sides and equal angles.' : 'Irregular: same number of sides, uneven corners.'; if (readGIn()) aG.play(); };
+$('gPlay').onclick = () => { if (Gp.anim){ aG.stop(); return; } if (readGIn()) aG.play(); };
+$('gReset').onclick = () => { aG.stop(); Gp.e = 0; drawG(); };
+
+/* =====================================================================
+   5. PERIMETER VS AREA
+   ===================================================================== */
+// mode fence: T meters of fence on all 4 sides; wall: fence on 3 sides, a wall on the 4th; tiles: T square tiles, perimeter varies
+const AP = [
+  { name: '24 m of fence', mode: 'fence', T: 24, w: 2, desc: 'A 2 m wide garden with 24 m of fence: 2 + 10 + 2 + 10. Long and thin, only 20 m² of grass.' },
+  { name: 'Square wins', mode: 'fence', T: 24, w: 6, desc: 'The same 24 m of fence as a 6 × 6 square: 36 m², the most any rectangle can hold.' },
+  { name: 'Skinny', mode: 'fence', T: 24, w: 0.5, desc: 'Half a meter wide: lots of fence, almost no garden (5.75 m²).' },
+  { name: 'Against a wall', mode: 'wall', T: 24, w: 6, desc: 'Use the house wall as one side and fence the other three. Now the best shape is twice as long as it is wide: 6 × 12 = 72 m².' },
+  { name: '24 tiles, long', mode: 'tiles', T: 24, w: 1, desc: '24 square meters of carpet laid as a 1 × 24 strip needs 50 m of edging.' },
+  { name: '24 tiles, compact', mode: 'tiles', T: 24, w: 4, desc: 'The same 24 m² as 4 × 6 needs only 20 m of edging.' }
+];
+const Ap = { mode: 'fence', T: 24, w: 2, e: 1, anim: null };
+const markA = buttons('aPresets', AP, i => setA(i));
+function setA(i){ const p = AP[i]; Object.assign(Ap, { mode: p.mode, T: p.T, w: p.w }); markA(i); $('aDesc').textContent = p.desc; $('aT').value = p.T; $('aW').value = p.w; labA(); $('aErr').textContent = ''; aA.play(); }
+function labA(){ $('aLT').innerHTML = Ap.mode === 'tiles' ? 'area (m², tiles)' : 'fence length (m)';
+  $('aLeg').innerHTML = Ap.mode === 'tiles' ? '<span><i class="sw" style="background:var(--grass)"></i><span>the 24 m² (fixed)</span></span><span><i class="sw" style="background:var(--fence)"></i><span>the edging around it (changes)</span></span><span><i class="sw" style="background:var(--no)"></i><span>this width on the curve</span></span>'
+    : '<span><i class="sw" style="background:var(--fence)"></i><span>the fence (fixed length)</span></span><span><i class="sw" style="background:var(--grass)"></i><span>the garden inside (changes)</span></span>' + (Ap.mode === 'wall' ? '<span><i class="sw" style="background:var(--wall)"></i><span>the wall: no fence needed</span></span>' : '') + '<span><i class="sw" style="background:var(--no)"></i><span>this width on the curve</span></span>'; }
+const wMax = () => Ap.mode === 'tiles' ? Ap.T : Ap.T / 2;  // widths that make sense
+function lenOf(w){ return Ap.mode === 'fence' ? Ap.T / 2 - w : Ap.mode === 'wall' ? Ap.T - 2 * w : Ap.T / w; }
+function yOf(w){ const L = lenOf(w); return Ap.mode === 'tiles' ? 2 * (w + L) : w * L; }          // the curve: area (fence) or perimeter (tiles)
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = '';
+  const lo = Ap.mode === 'tiles' ? Math.min(1, Ap.w) : Math.min(.25, Ap.w), w = lo + (Ap.w - lo) * ease(Ap.e), L = lenOf(w), A = w * L, P = Ap.mode === 'wall' ? 2 * w + L : 2 * (w + L);
+  // the garden: width up the page, length across
+  const s = Math.min(380 / Math.max(L, 1e-9), 300 / Math.max(w, 1e-9), 380 / (wMax() * (Ap.mode === 'wall' ? 2 : 1)) * 1.6), x0 = 40, y0 = 340;
+  const gw = L * s, gh = w * s;
+  mk('rect', { x: x0, y: y0 - gh, width: gw, height: gh, fill: 'var(--grass)', 'fill-opacity': .5 }, svg);
+  if (Ap.mode === 'tiles'){ for (let i = 1; i < L - 1e-9; i++) mk('line', { x1: x0 + i * s, y1: y0, x2: x0 + i * s, y2: y0 - gh, stroke: 'var(--bg)', 'stroke-width': 1 }, svg);
+    for (let j = 1; j < w - 1e-9; j++) mk('line', { x1: x0, y1: y0 - j * s, x2: x0 + gw, y2: y0 - j * s, stroke: 'var(--bg)', 'stroke-width': 1 }, svg); }
+  if (Ap.mode === 'wall'){ mk('rect', { x: x0 - 6, y: y0 - gh - 16, width: gw + 12, height: 16, fill: 'var(--wall)' }, svg);
+    mk('path', { d: `M${x0},${y0 - gh} L${x0},${y0} L${x0 + gw},${y0} L${x0 + gw},${y0 - gh}`, fill: 'none', stroke: 'var(--fence)', 'stroke-width': 4, 'stroke-dasharray': '10 4' }, svg); }
+  else mk('rect', { x: x0, y: y0 - gh, width: gw, height: gh, fill: 'none', stroke: 'var(--fence)', 'stroke-width': 4, 'stroke-dasharray': '10 4' }, svg);
+  tx(svg, x0 + gw / 2, y0 + 24, `${fmt(L)} m`, { 'text-anchor': 'middle', style: 'font-weight:700' });
+  tx(svg, x0 + gw + 10, y0 - gh / 2 + 5, `w = ${fmt(w)} m`, { style: 'fill:var(--ht);font-weight:700' });
+  if (gh > 30 && gw > 90) tx(svg, x0 + gw / 2, y0 - gh / 2 + 5, `${fmt(A)} m²`, { 'text-anchor': 'middle', style: 'font-weight:700' });
+  // the curve
+  const GX0 = 520, GX1 = 870, GY0 = 340, GY1 = 40, mx = wMax(), ys = []; for (let i = 0; i <= 200; i++){ const x = (Ap.mode === 'tiles' ? 1 : 0) + (mx - (Ap.mode === 'tiles' ? 1 : 0)) * i / 200; ys.push([x, yOf(x)]); }
+  const ymax = Math.max(...ys.map(p => p[1])) * 1.08, gx = x => GX0 + (x / mx) * (GX1 - GX0), gy = y => GY0 - (y / ymax) * (GY0 - GY1);
+  mk('line', { x1: GX0, y1: GY0, x2: GX1, y2: GY0, stroke: 'var(--ink)' }, svg); mk('line', { x1: GX0, y1: GY0, x2: GX0, y2: GY1, stroke: 'var(--ink)' }, svg);
+  tx(svg, GX1, GY0 + 30, 'width w (m) →', { 'text-anchor': 'end', class: 'sm' });
+  tx(svg, GX0, GY1 - 12, Ap.mode === 'tiles' ? 'edging needed (perimeter, m)' : 'garden area (m²)', { class: 'sm' });
+  [0, .25, .5, .75, 1].forEach(f => { const x = mx * f; mk('text', { x: gx(x), y: GY0 + 15, class: 'sm', 'text-anchor': 'middle' }, svg).textContent = fmt(x); });
+  mk('polyline', { points: pts(ys.map(p => [gx(p[0]), gy(Math.min(p[1], ymax))])), fill: 'none', stroke: Ap.mode === 'tiles' ? 'var(--fence)' : 'var(--grass)', 'stroke-width': 3 }, svg);
+  const best = Ap.mode === 'fence' ? Ap.T / 4 : Ap.mode === 'wall' ? Ap.T / 4 : Math.sqrt(Ap.T);
+  mk('line', { x1: gx(best), y1: GY0, x2: gx(best), y2: gy(yOf(best)), stroke: 'var(--muted)', 'stroke-dasharray': '4 4' }, svg);
+  tx(svg, gx(best), gy(yOf(best)) + (Ap.mode === 'tiles' ? 20 : -10), Ap.mode === 'tiles' ? 'least edging' : 'most area', { 'text-anchor': 'middle', class: 'sm' });
+  const m = [gx(w), gy(yOf(w))]; mk('circle', { cx: m[0], cy: m[1], r: 7, fill: 'var(--no)' }, svg);
+  const near = Math.abs(w - best) < mx * .1; tx(svg, m[0] + 10, m[1] + (near && Ap.mode !== 'tiles' ? 24 : -10), Ap.mode === 'tiles' ? `${fmt(P)} m` : `${fmt(A)} m²`, { style: 'fill:var(--no);font-weight:700' });
+  const done = Ap.e >= 1;
+  let h = Ap.mode === 'tiles' ? `<div class="ro-line">Area fixed at <b>${fmt(Ap.T)} m²</b>: ${fmt(w)} × ${fmt(L)}. Edging (perimeter) = 2 × (${fmt(w)} + ${fmt(L)}) = <b>${fmt(P)} m</b>.</div>`
+    : `<div class="ro-line">Fence fixed at <b>${fmt(Ap.T)} m</b>: ${Ap.mode === 'wall' ? `${fmt(w)} + ${fmt(L)} + ${fmt(w)}` : `2 × (${fmt(w)} + ${fmt(L)})`} = ${fmt(P)} m. Garden area = ${fmt(w)} × ${fmt(L)} = <b>${fmt(A)} m²</b>.</div>`;
+  if (done) h += `<div class="ro-line">${Ap.mode === 'tiles' ? `The least edging comes from the most square shape, about ${fmt(best)} × ${fmt(best)}: ${fmt(4 * best)} m.` : Ap.mode === 'wall' ? `The most area comes at w = ${fmt(best)} m, a ${fmt(best)} × ${fmt(Ap.T - 2 * best)} garden: ${fmt(best * (Ap.T - 2 * best))} m².` : `The most area comes from the square, ${fmt(best)} × ${fmt(best)}: ${fmt(best * best)} m².`}</div>`;
+  $('aOut').innerHTML = h;
+}
+const aA = anim(Ap, 'aPlay', drawA, 2400);
+function readAIn(){ const T = parseNum($('aT').value), w = parseNum($('aW').value);
+  if ([T, w].some(isNaN)){ $('aErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (T <= 0 || T > 400){ $('aErr').textContent = 'Keep the total more than 0 and at most 400.'; return false; }
+  Ap.T = T; const mx = wMax();
+  if (w <= 0 || w >= mx && Ap.mode !== 'tiles' || w > mx){ $('aErr').textContent = Ap.mode === 'tiles' ? `Keep the width more than 0 and at most ${fmt(mx)}.` : `Keep the width more than 0 and less than ${fmt(mx)}, or there’s no fence left for the length.`; return false; }
+  if (lenOf(w) / w > 60 || w / lenOf(w) > 60){ $('aErr').textContent = 'That garden is too thin to draw; pick a width closer to the middle.'; return false; }
+  $('aErr').textContent = ''; Ap.w = w; return true; }
+hookInputs(['aT', 'aW'], () => { markA(-1); $('aDesc').textContent = 'Custom: your own numbers.'; aA.stop(); if (readAIn()){ Ap.e = 1; drawA(); } });
+$('aPlay').onclick = () => { if (Ap.anim){ aA.stop(); return; } if (readAIn()) aA.play(); };
+$('aReset').onclick = () => { aA.stop(); Ap.e = 0; drawA(); };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { area: 'Find the area', ang: 'Polygon angles', word: 'Composite shapes and real problems', trap: 'Perimeter or area?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const qSvg = h => { $('qText').insertAdjacentHTML('beforeend', `<br><svg class="box" id="qFig" viewBox="0 0 560 ${h || 240}"></svg>`); return $('qFig'); };
+function qShape(P, labs, opt){                              // draw a polygon (world coords) with side labels [[i, j, text, color]], plus optional dashed height
+  const svg = qSvg(240), all = P.concat(opt && opt.extra || []), W = fitter(all, 90, 30, 380, 175), V = P.map(W);
+  mk('polygon', { points: pts(V), fill: 'var(--ar)', 'fill-opacity': .15, stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+  const G = [V.reduce((s, p) => s + p[0], 0) / V.length, V.reduce((s, p) => s + p[1], 0) / V.length];
+  if (opt && opt.ht){ const [a, b] = opt.ht.map(W); mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'var(--ht)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }, svg); rightMark(svg, a, [a[0] + 10, a[1]], b, 9, 'var(--ht)'); tx(svg, a[0] + 8, (a[1] + b[1]) / 2 + 5, opt.htLab, { style: 'fill:var(--ht);font-weight:700' }); }
+  labs.forEach(([p, q, s, col, dir]) => { const A = W(p), B = W(q), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = dist(A, B) || 1; let n = [-(B[1] - A[1]) / L, (B[0] - A[0]) / L];
+    if ((G[0] - m[0]) * n[0] + (G[1] - m[1]) * n[1] > 0) n = [-n[0], -n[1]];
+    if (dir) n = dir;                                       // an explicit direction (SVG), for edges where "away from the middle" points inside
+    tx(svg, m[0] + n[0] * 16, m[1] + n[1] * 16 + 5, s, { 'text-anchor': 'middle', style: `fill:${col || 'var(--ink)'};font-weight:700` }); });
+}
+function qArea(){
+  const kind = pick(['rect', 'par', 'tri', 'trap', 'tri2']);
+  if (kind === 'rect'){ const b = rint(3, 12), h = rint(2, 9);
+    qMC(`A rectangular floor is ${b} m by ${h} m. What is its area?`, `${b * h} m²`, [[`${2 * (b + h)} m²`, `${2 * (b + h)} is the perimeter, the distance around. Area counts the squares inside: base × height.`], [`${b + h} m²`, 'Adding the sides doesn’t count squares: multiply.'], [`${b * h} m`, 'Right number, wrong unit: area is in square meters, m².']], `${h} rows of ${b} squares: ${b} × ${h} = ${b * h} m².`);
+    qShape([[0, 0], [b, 0], [b, h], [0, h]], [[[0, 0], [b, 0], `${b} m`, 'var(--base)'], [[b, 0], [b, h], `${h} m`, 'var(--ht)']]); }
+  if (kind === 'par'){ const b = rint(5, 12), h = rint(3, 6), sh = pick([2, 3]), sideLen = r2(Math.hypot(sh, h));   // sh: how far the top is shifted
+    qMC('Find the area of the parallelogram.', `${b * h}`, [[fmt(b * sideLen), `You used the slanted side (${fmt(sideLen)}) as the height. The height is the dashed line, at a right angle to the base.`], [fmt(b * h / 2), 'A parallelogram isn’t half of anything: cut and slide the end piece, and it’s a full rectangle.'], [fmt(2 * (b + sideLen)), 'That adds up the sides: the perimeter, not the area.']], `Area = base × height = ${b} × ${h} = ${b * h}. The slanted side doesn’t enter.`);
+    qShape([[0, 0], [b, 0], [b + sh, h], [sh, h]], [[[0, 0], [b, 0], String(b), 'var(--base)'], [[0, 0], [sh, h], fmt(sideLen)]], { ht: [[sh, 0], [sh, h]], htLab: String(h) }); }
+  if (kind === 'tri' || kind === 'tri2'){ const b = 2 * rint(2, 7), h = rint(3, 9), s = kind === 'tri' ? rint(1, b - 1) : -rint(2, 4), side = r2(Math.hypot(s, h));
+    qMC('Find the area of the triangle.', fmt(b * h / 2), [[String(b * h), 'That’s the whole parallelogram two copies would make. One triangle is half: ½ × base × height.'], [fmt(b * side / 2), `You used the slanted side (${fmt(side)}) instead of the height at a right angle.`], [fmt(b + h), 'Adding base and height doesn’t give an area.']], `½ × base × height = ½ × ${b} × ${h} = ${fmt(b * h / 2)}.${s < 0 ? ' The height falls outside the triangle, but it still counts.' : ''}`);
+    const ht = [[s, 0], [s, h]], extra = s < 0 ? [[s, 0]] : [];
+    qShape([[0, 0], [b, 0], [s, h]], [[[0, 0], [b, 0], String(b), 'var(--base)'], [[0, 0], [s, h], fmt(side)]], { ht, htLab: String(h), extra });}
+  if (kind === 'trap'){ const b = rint(8, 14), a = rint(3, b - 2), h = rint(3, 8), off = (b - a) / 2;
+    qMC('Find the area of the trapezoid.', fmt((a + b) * h / 2), [[fmt((a + b) * h), 'Two copies make a parallelogram of that size; one trapezoid is half: ½ × (a + b) × h.'], [fmt(a * b * h / 2), 'Add the parallel sides, don’t multiply them.'], [fmt(b * h), 'That treats it as a rectangle with the longer side; the shorter top side makes it smaller.']], `½ × (${a} + ${b}) × ${h} = ½ × ${a + b} × ${h} = ${fmt((a + b) * h / 2)}.`);
+    qShape([[0, 0], [b, 0], [off + a, h], [off, h]], [[[0, 0], [b, 0], String(b), 'var(--base)'], [[off, h], [off + a, h], String(a), 'var(--base)']], { ht: [[off, 0], [off, h]], htLab: String(h) }); }
+}
+function qAng(){
+  const kind = pick(['sum', 'each', 'sides', 'ext']), n = pick([5, 6, 8, 9, 10, 12]), S = (n - 2) * 180, nm = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' }[n];
+  if (kind === 'sum') qMC(`What do the interior angles of a ${nm} (${n} sides) add up to?`, `${S}°`, [[`${n * 180}°`, `An ${n}-sided polygon splits into ${n} − 2 triangles, not ${n}.`], [`${(n - 1) * 180}°`, `From one corner you can draw diagonals to ${n} − 3 corners, making ${n} − 2 triangles, not ${n} − 1.`], ['360°', '360° is the sum of the exterior angles (the turns), not the interior ones.']], `${n} − 2 = ${n - 2} triangles, each 180°: ${n - 2} × 180° = ${S}°.`);
+  if (kind === 'each') qMC(`What is each interior angle of a regular ${nm}?`, `${fmt(S / n)}°`, [[`${fmt(360 / n)}°`, 'That’s the exterior angle (the turn). The interior angle is 180° minus it.'], [`${S}°`, `That’s all ${n} angles together; share it equally among the corners.`], ['180°', `Each triangle holds 180°, but a corner isn’t a triangle: share the total ${S}° among the ${n} corners.`]], `Total ${S}° shared by ${n} equal corners: ${S}° ÷ ${n} = ${fmt(S / n)}°.`);
+  if (kind === 'sides'){ const m = pick([5, 6, 8, 9, 10, 12, 18, 20]), ang = (m - 2) * 180 / m;
+    qMC(`Each interior angle of a regular polygon is ${fmt(ang)}°. How many sides does it have?`, String(m), [[String(m + 2), `Each turn is 180° − ${fmt(ang)}° = ${fmt(180 - ang)}°, and the turns add to 360°: 360 ÷ ${fmt(180 - ang)} = ${m}.`], [fmt(360 / ang), 'Divide 360° by the exterior angle (the turn), not by the interior angle.'], [String(Math.max(3, m - 1)), `Check: a regular ${Math.max(3, m - 1)}-gon has angles of ${fmt((Math.max(3, m - 1) - 2) * 180 / Math.max(3, m - 1))}°.`]], `Each turn = 180° − ${fmt(ang)}° = ${fmt(180 - ang)}°. The turns add to 360°, so 360° ÷ ${fmt(180 - ang)}° = ${m} sides.`); }
+  if (kind === 'ext') qMC(`What does each exterior angle of a regular ${nm} measure?`, `${fmt(360 / n)}°`, [[`${fmt(S / n)}°`, 'That’s the interior angle. The exterior angle is the turn: 180° minus it.'], [`${fmt(180 / n)}°`, 'The turns add to 360° (one full turn), not 180°.'], ['360°', 'All the turns together make 360°; each one is a share of it.']], `Walking around turns you once, 360°, in ${n} equal turns: 360° ÷ ${n} = ${fmt(360 / n)}°.`);
+}
+function qWord(){
+  const kind = pick(['L', 'paint', 'tiles', 'carpet', 'yard']);
+  if (kind === 'L'){ const b = rint(7, 12), h = rint(5, 9), s = rint(2, b - 3), t = rint(2, h - 2), A = b * h - s * t;
+    qMC('An L-shaped room has the measurements shown. How much carpet covers it?', `${A} m²`, [[`${b * h} m²`, `That’s the full ${b} × ${h} rectangle; subtract the missing ${s} × ${t} corner.`], [`${b * (h - t) + (b - s) * h} m²`, `After cutting off the bottom ${b} × ${h - t} strip, the top part is only ${t} m deep, not ${h} m: measure it from the cut.`], [`${2 * (b + h)} m²`, 'That’s the perimeter: the distance around, not the floor.']], `Big rectangle ${b} × ${h} = ${b * h}, minus the notch ${s} × ${t} = ${s * t}: ${A} m². (Or ${b} × ${h - t} + ${b - s} × ${t} = ${b * (h - t)} + ${(b - s) * t}.)`);
+    const P = [[0, 0], [b, 0], [b, h - t], [b - s, h - t], [b - s, h], [0, h]];
+    qShape(P, [[[0, 0], [b, 0], `${b} m`, 'var(--base)'], [[0, 0], [0, h], `${h} m`, 'var(--ht)'], [[b, h - t], [b - s, h - t], `${s} m`, null, [0, -1]], [[b - s, h - t], [b - s, h], `${t} m`, null, [1.6, 0]]]); }
+  if (kind === 'paint'){ const L = rint(4, 8), H = pick([2.5, 3]), ww = pick([1, 1.5, 2]), wh = pick([1, 1.2, 1.5]), A = r2(L * H - ww * wh);
+    qMC(`A wall is ${L} m long and ${H} m high, with a window ${ww} m by ${wh} m. How much wall needs paint?`, `${fmt(A)} m²`, [[`${fmt(L * H)} m²`, 'Paint doesn’t go on the window: subtract its area.'], [`${fmt(L * H + ww * wh)} m²`, 'The window is taken away, not added.'], [`${fmt(L * H - (ww + wh))} m²`, `Subtract the window’s area, ${ww} × ${wh}, not its two sides added.`]], `${L} × ${H} = ${fmt(L * H)} m², minus the window ${ww} × ${wh} = ${fmt(ww * wh)} m²: ${fmt(A)} m².`); }
+  if (kind === 'tiles'){ const L = rint(2, 5), W2 = rint(2, 4), t = pick([50, 25]), n = (L * 100 / t) * (W2 * 100 / t);
+    qMC(`A floor is ${L} m by ${W2} m. How many square tiles ${t} cm on a side does it take to cover it?`, String(n), [[String(L * W2), `That’s the area in m². Each tile is much smaller than 1 m²: ${100 / t} × ${100 / t} = ${(100 / t) ** 2} tiles fit in each square meter.`], [String(L * W2 * 100 / t), `A square meter holds ${100 / t} tiles in a row, but ${100 / t} rows of them: ${(100 / t) ** 2}, not ${100 / t}.`], [String(2 * (L + W2) * 100 / t), 'That counts tiles around the edge (the perimeter), not across the floor.']], `${L} m = ${L * 100 / t} tiles along, ${W2} m = ${W2 * 100 / t} tiles across: ${L * 100 / t} × ${W2 * 100 / t} = ${n} tiles.`); }
+  if (kind === 'carpet'){ const L = rint(3, 6), W2 = rint(2, 5), A = L * W2;
+    qMC(`A rug is ${L} m by ${W2} m. What is its area in square centimeters?`, `${big(A * 10000)} cm²`, [[`${big(A * 100)} cm²`, `1 m² is 100 cm × 100 cm = 10,000 cm², not 100.`], [`${big(A * 1000)} cm²`, 'There are 10,000 cm² in a square meter, not 1000.'], [`${big(A)} cm²`, 'Square centimeters are much smaller than square meters, so the number must be much bigger.']], `${L} m × ${W2} m = ${L * 100} cm × ${W2 * 100} cm = ${big(A * 10000)} cm².`); }
+  if (kind === 'yard'){ const L = rint(8, 15), W2 = rint(5, 10), gate = pick([1, 2]);
+    qMC(`A yard is ${L} m by ${W2} m. How much fence goes around it, leaving a ${gate} m gap for a gate?`, `${2 * (L + W2) - gate} m`, [[`${L * W2} m`, 'That’s the area of the yard, in m². Fence goes around the edge: the perimeter.'], [`${L + W2 - gate} m`, 'There are four sides: two of each length.'], [`${2 * (L + W2)} m`, `Leave out the ${gate} m gate.`]], `Perimeter 2 × (${L} + ${W2}) = ${2 * (L + W2)} m, minus the ${gate} m gate: ${2 * (L + W2) - gate} m.`); }
+}
+function qTrap(){
+  const kind = pick(['same', 'double', 'which', 'sameA']);
+  if (kind === 'same'){ const P = pick([20, 24, 28, 32]), h = P / 2, a = [h / 2, h / 2], b = [1, h - 1];
+    qMC(`Two gardens each have ${P} m of fence: one is ${a[0]} × ${a[1]}, the other ${b[0]} × ${b[1]}. Which has more grass?`, `The ${a[0]} × ${a[1]} square`, [[`The ${b[0]} × ${b[1]} strip`, `It is longer, but only ${b[0] * b[1]} m² against ${a[0] * a[1]} m².`], ['They have the same', 'Same fence (perimeter) doesn’t mean same area.']], `Same perimeter, ${P} m. Areas: ${a[0]} × ${a[1]} = ${a[0] * a[1]} m², ${b[0]} × ${b[1]} = ${b[0] * b[1]} m². The square holds the most.`); }
+  if (kind === 'double'){ const s = rint(2, 6);
+    qMC(`A square garden is ${s} m on a side. You make each side twice as long. What happens to the fence and the grass?`, 'Fence ×2, grass ×4', [['Fence ×2, grass ×2', `The grass is ${s} × ${s} = ${s * s} m² before and ${2 * s} × ${2 * s} = ${4 * s * s} m² after: ×4, since both directions doubled.`], ['Fence ×4, grass ×4', `The fence is a length: ${4 * s} m becomes ${8 * s} m, only ×2.`], ['Fence ×4, grass ×2', 'It’s the other way round: lengths ×2, areas ×4.']], `Perimeter is a length: ×2 (${4 * s} → ${8 * s} m). Area has two lengths: ×2 × 2 = ×4 (${s * s} → ${4 * s * s} m²).`); }
+  if (kind === 'which'){ const items = shuffle([['fencing a field', 'perimeter'], ['carpeting a room', 'area'], ['putting trim around a window', 'perimeter'], ['painting a wall', 'area'], ['laying sod on a lawn', 'area'], ['edging a flower bed', 'perimeter']]), [job, ans] = items[0];
+    qMC(`Is ${job} a perimeter job or an area job?`, ans === 'area' ? 'Area (m²)' : 'Perimeter (m)', [[ans === 'area' ? 'Perimeter (m)' : 'Area (m²)', ans === 'area' ? 'It covers the whole surface, not just the edge.' : 'It only goes along the edge, not across the inside.'], ['Both, they’re the same thing', 'They measure different things: the edge (m) and the surface inside (m²).']], ans === 'area' ? `${job[0].toUpperCase() + job.slice(1)} covers the inside surface: area, in m².` : `${job[0].toUpperCase() + job.slice(1)} runs along the edge: perimeter, in m.`); }
+  if (kind === 'sameA'){ const A = pick([24, 36, 16]), r = A === 24 ? [[4, 6], [2, 12]] : A === 36 ? [[6, 6], [3, 12]] : [[4, 4], [2, 8]], [p1, p2] = r.map(([x, y]) => 2 * (x + y));
+    qMC(`Two patios both use ${A} square tiles: one is ${r[0][0]} × ${r[0][1]}, the other ${r[1][0]} × ${r[1][1]}. Which needs more edging around it?`, `The ${r[1][0]} × ${r[1][1]} one`, [[`The ${r[0][0]} × ${r[0][1]} one`, `Its perimeter is ${p1}; the other’s is ${p2}.`], ['The same', 'Same area doesn’t mean same perimeter.']], `Same area, ${A}. Perimeters: 2 × (${r[0][0]} + ${r[0][1]}) = ${p1} and 2 × (${r[1][0]} + ${r[1][1]}) = ${p2}. Longer, thinner shapes have more edge.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['area', 'ang', 'word', 'trap']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ area: qArea, ang: qAng, word: qWord, trap: qTrap })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+markGV(0); legG();
+setC(0); setR(0); setG(2); setA(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
