@@ -68,7 +68,7 @@ window.MM_TOC = [
     { id: '4.B.3', title: 'Similarity and Scale', built: true, url: 'https://claude.ai/artifact/6crjWHu2iWizYwZ6SW6GFB' },
     { id: '4.B.4', title: 'The Pythagorean Theorem', built: true, url: 'https://claude.ai/artifact/Qr6wFiVQdEt6qWioAFB62b' },
     { id: '4.B.5', title: 'Polygons and Area', built: true, url: 'https://claude.ai/artifact/1MZEPexrZjvgzVG4cKDBuJ' },
-    { id: '4.B.6', title: 'Circles' },
+    { id: '4.B.6', title: 'Circles', built: true, url: 'https://claude.ai/artifact/AYy66J361PHRR3Xf9iQW3L' },
     { id: '4.B.7', title: 'Volume and Surface Area' },
     { id: '4.B.8', title: 'Coordinate Geometry' },
     { id: '4.B.9', title: 'Slides, Turns and Flips' },

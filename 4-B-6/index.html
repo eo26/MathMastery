@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circles</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (4.B.6) ===================== */
+/* Radius teal, diameter gold, circumference (the rim) pink, area blue. Sectors and the outer polygon orange,
+   the inner polygon blue. Pizza slices use two crust shades. Errors red. */
+:root{ --rad:#14907F; --dia:#C99A12; --cir:#C2415B; --ar:#2F6FDB; --sec:#E0702E; --crustA:#E0A040; --crustB:#C9612C; --no:#D8443A; --grid:#E4E0D6; --grass:#7DB46C; }
+@media (prefers-color-scheme:dark){ :root{ --rad:#4CC7B5; --dia:#E8C15A; --cir:#F2809A; --ar:#6EA2F5; --sec:#F29A62; --crustA:#E8B860; --crustB:#D9774A; --no:#F07B72; --grid:#34322D; --grass:#5E9A52; } }
+.krad{color:var(--rad);font-weight:700}.kdia{color:var(--dia);font-weight:700}.kcir{color:var(--cir);font-weight:700}.kar{color:var(--ar);font-weight:700}.ksec{color:var(--sec);font-weight:700}.kno{color:var(--no);font-weight:700}
+svg{user-select:none;-webkit-user-select:none;touch-action:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.sm{fill:var(--muted);font:11px var(--sans)}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+pre.code{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto;font:13.5px/1.6 var(--mono);margin:10px 0 16px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.qtext{font:17px/1.55 var(--serif);margin:4px 0 10px}
+.qtext svg{max-width:560px;margin-top:8px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 4 · Geometry › Basics</span>
+  <span class="pid">4.B.6</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 4 · Geometry</div>
+  <h1>Circles</h1>
+  <p class="dek">Roll any wheel once and it travels a little more than three of its own widths. That “little more than three” is π, and it decides the distance around every circle, the space inside it, and every slice of it.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier on">Basics <small>you are here</small></span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Name the parts of a circle and see where <b>π</b> comes from: <i>C</i> = π<i>d</i>.</li>
+      <li>See why the area is π<i>r</i>², by cutting a circle into slices and lining them up.</li>
+      <li>Trap π between polygons, the way Archimedes did.</li>
+      <li>Find <b>arc lengths</b> and <b>sector</b> areas, meet the <b>radian</b>, and learn three angle facts about circles.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Parts of a circle, and π</h2>
+  <p>A <b>circle</b> is every point at the same distance from one point, its <b>center</b>. That distance is the <b>radius</b>, <i>r</i>. A segment through the center from side to side is a <b>diameter</b>, <i>d</i> = 2<i>r</i>. Any segment joining two points on the circle is a <b>chord</b>; the diameter is the longest chord. The distance around is the <b>circumference</b>, <i>C</i>.</p>
+  <p>Paint the rim of a bicycle wheel and roll it one full turn: it leaves a stripe on the ground exactly as long as its circumference. Measure that stripe with the wheel’s diameter and you can lay down 3 diameters, plus a bit more: about 0.14 of another. Do it with a coin, a pizza or a Ferris wheel and you get the same 3.14… every time. That number is <b>π</b> (“pi”):</p>
+  <p style="text-align:center;font:600 19px var(--sans)">π = <span class="kcir">C</span> ÷ <span class="kdia">d</span> ≈ 3.14159…, &nbsp; so &nbsp; <span class="kcir">C</span> = π<span class="kdia">d</span> = 2π<span class="krad">r</span></p>
+  <p>π is <b>irrational</b>: its decimals never end and never repeat, so 3.14 and 22/7 are only approximations. A bike wheel 0.7 m across moves the bike π × 0.7 ≈ 2.2 m every turn.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ur">
+    <div class="card-h"><span class="tag">Explore</span><h3>Unroll the circle</h3>
+      <span class="sub">Type a diameter and press Play. The wheel rolls one full turn, painting its rim onto the ruler, which is marked off in diameters. The dot on the rim traces the curve a reflector on a bike wheel makes.</span></div>
+    <div class="row" id="uPresets"></div>
+    <div class="desc" id="uDesc"></div>
+    <div class="cin">
+      <label class="field"><span>diameter <i>d</i> (<span id="uUnit">m</span>)</span><input id="uD" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--dia)"></label>
+      <button class="primary" id="uPlay">Play</button><button id="uReset">Reset</button>
+    </div>
+    <div class="err" id="uErr"></div>
+    <svg class="box" id="uSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="uOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cir)"></i><span>the rim, and the stripe it paints (the circumference)</span></span>
+      <span><i class="sw" style="background:var(--dia)"></i><span>diameter, and the ruler marked in diameters</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>the path of one point on the rim</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The area: pizza slices into a rectangle</h2>
+  <p>Cut a pizza into 8 slices and lay them in a row, points up and down, fitting together like teeth. The shape is lumpy, but almost a parallelogram. Cut 64 slices and it is almost a perfect rectangle. How big is that rectangle?</p>
+  <ul>
+    <li>Its height is a slice’s length: the radius, <i>r</i>.</li>
+    <li>Its length is the crust along the top (or the bottom). Half the slices put their crust on top, so that is half the circumference: ½ × 2π<i>r</i> = π<i>r</i>.</li>
+  </ul>
+  <p>So the area of the circle is <b>π<i>r</i> × <i>r</i> = π<i>r</i>²</b>. A 12-inch pizza (radius 6) has π × 36 ≈ 113 square inches; a 16-inch one, π × 64 ≈ 201: nearly twice as much pizza for a size that sounds only a third bigger (4.B.3’s <i>k</i>² at work).</p>
+</section>
+<section class="wide">
+  <div class="card" id="pz">
+    <div class="card-h"><span class="tag">Explore</span><h3>Pizza slices → rectangle</h3>
+      <span class="sub">Type the number of slices (an even number) and the radius. Press Play to lift the slices out and line them up. More slices means straighter edges and a truer rectangle.</span></div>
+    <div class="row" id="zPresets"></div>
+    <div class="desc" id="zDesc"></div>
+    <div class="cin">
+      <label class="field"><span>slices <i>n</i></span><input id="zN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>radius <i>r</i> (in)</span><input id="zR" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--rad)"></label>
+      <button class="primary" id="zPlay">Play</button><button id="zReset">Reset</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <svg class="box" id="zSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="zOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--crustB)"></i><span>slices that end up with the crust on top</span></span>
+      <span><i class="sw" style="background:var(--crustA)"></i><span>slices that end up with the crust on the bottom</span></span>
+      <span><i class="sw" style="background:var(--rad)"></i><span>height: the radius r</span></span>
+      <span><i class="sw" style="background:var(--cir)"></i><span>length: half the crust, πr</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Trapping π between polygons</h2>
+  <p>How do we know π ≈ 3.14159 without a perfect wheel? Around 250 BC, Archimedes drew a regular hexagon inside a circle of diameter 1 (an <b>inscribed polygon</b>, its corners on the circle) and another just outside it (a <b>circumscribed polygon</b>, its sides touching the circle). The circle’s circumference must lie between the two perimeters, so π does too: between 3 and 3.46. Then he doubled the sides, to 12, 24, 48 and 96, squeezing π between 3.1408 and 3.1429. Watch the two polygons close in on the circle.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sqz">
+    <div class="card-h"><span class="tag">Explore</span><h3>Polygons squeeze π</h3>
+      <span class="sub">Type the number of sides. Press Play to grow the polygons from a triangle up to your number. The graph shows the two perimeters closing in on π.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sides <i>n</i></span><input id="sN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button><button id="sReset">Reset</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ar)"></i><span>inside polygon: its perimeter is less than π</span></span>
+      <span><i class="sw" style="background:var(--sec)"></i><span>outside polygon: its perimeter is more than π</span></span>
+      <span><i class="sw" style="background:var(--cir)"></i><span>the circle, diameter 1: circumference exactly π</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Arcs, sectors and radians</h2>
+  <p>An <b>arc</b> is a piece of the circumference. A <b>sector</b> is the slice between two radii and their arc, like one slice of pie. The angle between the two radii, at the center, is the <b>central angle</b>, <i>θ</i> (“theta”). Both are simply a fraction of the whole circle: a 90° sector is 90/360 = ¼ of the pie, so its arc is ¼ of the circumference and its area ¼ of πr².</p>
+  <p style="text-align:center;font:600 17px var(--sans)">arc = (θ ÷ 360°) × 2π<i>r</i> &nbsp;&nbsp;&nbsp; sector = (θ ÷ 360°) × π<i>r</i>²</p>
+  <p>Mathematicians often measure angles a different way. Bend a piece of string as long as the radius around the circle: the angle it covers is one <b>radian</b>, about 57.3°. The whole circumference is 2π radii long, so a full turn is 2π radians, a half turn π radians. In radians the formulas lose their fractions: arc = <i>rθ</i> and sector = ½<i>r</i>²<i>θ</i>. That simplicity is why calculus and physics always use radians (Chapter 5 uses them throughout).</p>
+</section>
+<section class="wide">
+  <div class="card" id="as">
+    <div class="card-h"><span class="tag">Explore</span><h3>Arcs and sectors</h3>
+      <span class="sub">Type an angle and a radius, or drag around the circle. Press Play to sweep the angle open. Tick marks around the rim are one radius apart: one radian each.</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>central angle <i>θ</i> (°)</span><input id="aT" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--sec)"></label>
+      <label class="field"><span>radius <i>r</i> (<span id="aUnit">m</span>)</span><input id="aR" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--rad)"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aReset">Reset</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 380" style="margin-top:8px;cursor:pointer"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sec)"></i><span>the sector and its central angle θ</span></span>
+      <span><i class="sw" style="background:var(--cir)"></i><span>the arc</span></span>
+      <span><i class="sw" style="background:var(--rad)"></i><span>radius; rim ticks every one radius (1 radian)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Three angle facts</h2>
+  <p>An <b>inscribed angle</b> has its corner on the circle and its sides cutting off an arc. A <b>tangent</b> is a line that touches the circle at exactly one point. Three facts show up again and again:</p>
+  <ul>
+    <li><b>An inscribed angle is half the central angle</b> on the same arc. A central angle of 100° means every inscribed angle on that arc is 50°, wherever its corner sits on the far side of the circle.</li>
+    <li><b>An angle in a semicircle is a right angle.</b> If the arc is half the circle (the sides run to the ends of a diameter), the central “angle” is 180°, so the inscribed angle is 90°. This is how a carpenter checks a semicircular cut.</li>
+    <li><b>A tangent is perpendicular to the radius</b> at the point where it touches. A ball whirled on a string and let go flies off along the tangent, at a right angle to the string.</li>
+  </ul>
+  <svg class="box" id="factFig" viewBox="0 0 900 270"></svg>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Radius or diameter?</h4><p>C = πd = 2πr, but A = πr². Using the diameter in the area formula makes it 4 times too big.</p></div>
+    <div class="t"><h4>2πr vs πr²</h4><p>Circumference is a length (m); area is square units (m²). If the answer should be a fence or a crust, it’s 2πr.</p></div>
+    <div class="t"><h4>πr² isn’t (πr)²</h4><p>Square the radius first, then multiply by π: r = 3 gives π × 9 ≈ 28.3, not 9.42² ≈ 88.8.</p></div>
+    <div class="t"><h4>Forgetting the fraction</h4><p>A sector is part of a circle: multiply by θ ÷ 360° (or use radians), or you get the whole circle.</p></div>
+    <div class="t"><h4>Inscribed vs central</h4><p>The inscribed angle is half the central one, not equal to it and not double.</p></div>
+    <div class="t"><h4>3.14 is not π</h4><p>It’s close enough for a garden, not for a satellite. Leave answers as “25π” when an exact value is wanted.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ \pi = \frac{C}{d}, \qquad C = \pi d = 2\pi r, \qquad A = \pi r^2 \]</div>
+  <p>Arcs and sectors with central angle <i>θ</i>, in degrees and in radians, where <i>θ</i><sub>rad</sub> = <i>θ</i>° × π ÷ 180:</p>
+  <div class="math">\[ s = \frac{\theta}{360^\circ}\, 2\pi r = r\,\theta_{\text{rad}}, \qquad A_{\text{sector}} = \frac{\theta}{360^\circ}\, \pi r^2 = \tfrac12 r^2 \theta_{\text{rad}} \]</div>
+  <p>Archimedes’ squeeze, for a circle of diameter 1 between regular <i>n</i>-gons:</p>
+  <div class="math">\[ n \sin\frac{180^\circ}{n} \;<\; \pi \;<\; n \tan\frac{180^\circ}{n} \]</div>
+  <p>Angle facts: inscribed angle = ½ × central angle on the same arc; an angle in a semicircle is 90°; tangent ⟂ radius.</p>
+  <p>A computer can also find π by throwing random darts at a square with a circle inside it. The fraction that land in the circle is about π/4:</p>
+<pre class="code">import random                                  <span style="color:var(--muted)"># random numbers for the darts</span>
+
+throws = 1_000_000                             <span style="color:var(--muted)"># how many darts to throw</span>
+inside = 0                                     <span style="color:var(--muted)"># how many land inside the circle</span>
+for _ in range(throws):                        <span style="color:var(--muted)"># throw them one at a time</span>
+    x = random.uniform(-1, 1)                  <span style="color:var(--muted)"># a random spot in the 2 × 2 square ...</span>
+    y = random.uniform(-1, 1)                  <span style="color:var(--muted)"># ... centered on the origin</span>
+    if x * x + y * y &lt;= 1:                     <span style="color:var(--muted)"># within distance 1 of the center (Pythagoras, 4.B.4)</span>
+        inside += 1                            <span style="color:var(--muted)"># count it</span>
+
+print(4 * inside / throws)                     <span style="color:var(--muted)"># circle area π over square area 4, times 4: about 3.14</span></pre>
+  <p>It is a slow way to get π (each extra correct digit takes about 100 times as many darts), but the same idea, called Monte Carlo, is used to estimate things that have no formula at all.</p>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 4.B.7 stacks circles into cylinders, cones and spheres to find their volumes and surface areas.</li>
+    <li><b>Later in this book:</b> the unit circle and radians are the heart of trigonometry (Chapter 5); calculus finds π<i>r</i>² by adding thin rings (Chapter 8); and π turns up in the normal distribution of statistics (Chapter 10), far from any circle.</li>
+    <li><b>In the world:</b> wheels and gears, bike computers and car odometers, running-track lane staggers, clocks, sprinkler coverage, pizza pricing, and every orbit and radar sweep.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Circle</b>All points at the same distance from a center.</div>
+    <div class="term"><b>Center</b>The point every point of the circle is equally far from.</div>
+    <div class="term"><b>Radius (<i>r</i>)</b>The distance from the center to the circle.</div>
+    <div class="term"><b>Diameter (<i>d</i>)</b>A chord through the center; <i>d</i> = 2<i>r</i>.</div>
+    <div class="term"><b>Chord</b>A segment joining two points on the circle.</div>
+    <div class="term"><b>Circumference (<i>C</i>)</b>The distance around a circle: π<i>d</i>.</div>
+    <div class="term"><b>π (pi)</b>Circumference ÷ diameter, the same for every circle: 3.14159…</div>
+    <div class="term"><b>Irrational number</b>A number whose decimals never end or repeat, like π and √2.</div>
+    <div class="term"><b>Arc</b>A piece of the circumference.</div>
+    <div class="term"><b>Sector</b>A slice between two radii and an arc.</div>
+    <div class="term"><b>Central angle</b>An angle with its corner at the center.</div>
+    <div class="term"><b>Radian</b>The angle whose arc is one radius long, about 57.3°; a full turn is 2π.</div>
+    <div class="term"><b>Inscribed polygon</b>A polygon inside a circle with every corner on it.</div>
+    <div class="term"><b>Circumscribed polygon</b>A polygon around a circle with every side touching it.</div>
+    <div class="term"><b>Inscribed angle</b>An angle with its corner on the circle; half the central angle on the same arc.</div>
+    <div class="term"><b>Semicircle</b>Half a circle, cut off by a diameter.</div>
+    <div class="term"><b>Tangent</b>A line touching the circle at one point, perpendicular to the radius there.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Four kinds of questions: circumference and area, arcs and sectors, real-world problems, and circle angle facts. Answers use π ≈ 3.14159 and are rounded to 2 decimals.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">4.B.6 · Prerequisites: 4.B.1 (angles), 4.B.5 (area, regular polygons) · Leads to: 4.B.7 (volume), 5.B (trigonometry and radians), 8.B (calculus)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const r2 = v => { const x = Math.round(v * 100) / 100; return Object.is(x, -0) ? 0 : x; };  // round to 0.01 for display
+const fmt = v => String(r2(v)).replace('-', '−');                                            // a number for display, with a real minus sign
+const f5 = v => v.toFixed(5);                                                                // five decimals, for comparing with π
+const PI = Math.PI, rad = d => d * PI / 180, deg = r => r * 180 / PI;
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const pts = P => P.map(p => p.join(',')).join(' ');
+function svgPt(svg, ev){ const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const pol = (c, r, a) => [c[0] + r * Math.cos(a), c[1] - r * Math.sin(a)];                 // a point at math angle a (radians) on a circle in SVG
+function sectorPath(c, r, a0, a1){                          // a filled sector from angle a0 to a1 (radians, counterclockwise)
+  const p0 = pol(c, r, a0), p1 = pol(c, r, a1), big = a1 - a0 > PI ? 1 : 0;
+  return a1 - a0 >= 2 * PI - 1e-9 ? `M${c[0] - r},${c[1]} A${r},${r} 0 1 0 ${c[0] + r},${c[1]} A${r},${r} 0 1 0 ${c[0] - r},${c[1]} Z` : `M${c[0]},${c[1]} L${p0[0]},${p0[1]} A${r},${r} 0 ${big} 0 ${p1[0]},${p1[1]} Z`;
+}
+function arcPath(c, r, a0, a1){ const p0 = pol(c, r, a0), p1 = pol(c, r, a1); return `M${p0[0]},${p0[1]} A${r},${r} 0 ${a1 - a0 > PI ? 1 : 0} 0 ${p1[0]},${p1[1]}`; }
+function rightMark(parent, V, P1, P2, size, col){           // the small square marking a right angle at V (SVG points)
+  const u = (P, L) => { const d = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1; return [(P[0] - V[0]) / d * L, (P[1] - V[1]) / d * L]; }, a = u(P1, size), b = u(P2, size);
+  mk('path', { d: `M${V[0] + a[0]},${V[1] + a[1]} L${V[0] + a[0] + b[0]},${V[1] + a[1] + b[1]} L${V[0] + b[0]},${V[1] + b[1]}`, fill: 'none', stroke: col || 'var(--ink)', 'stroke-width': 1.6 }, parent);
+}
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (ms || 2200)); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+
+/* =====================================================================
+   2. UNROLL THE CIRCLE
+   ===================================================================== */
+const UP = [
+  { name: 'Bike wheel', d: 0.7, u: 'm', desc: 'A 0.7 m bike wheel. One turn moves the bike π × 0.7 ≈ 2.2 m.' },
+  { name: 'Coin', d: 2.4, u: 'cm', desc: 'A 2.4 cm coin rolled once: about 7.54 cm. Tiny circle, same 3.14 diameters.' },
+  { name: 'Clock face', d: 30, u: 'cm', desc: 'A wall clock 30 cm across: its rim is about 94 cm around.' },
+  { name: 'Ferris wheel', d: 120, u: 'm', desc: 'A 120 m Ferris wheel: one ride around the rim is about 377 m. Still 3.14 diameters.' },
+  { name: 'Diameter 1', d: 1, u: 'units', desc: 'Diameter 1: the stripe is exactly π long, 3.14159… units.' }
+];
+const Ur = { d: 0.7, u: 'm', e: 1, anim: null };
+const markU = buttons('uPresets', UP, i => setU(i));
+function setU(i){ const p = UP[i]; Ur.d = p.d; Ur.u = p.u; markU(i); $('uDesc').textContent = p.desc; $('uD').value = p.d; $('uUnit').textContent = p.u; $('uErr').textContent = ''; aU.play(); }
+function drawU(){
+  const svg = $('uSvg'); svg.innerHTML = ''; const th = 2 * PI * ease(Ur.e);
+  const D = 190, R = D / 2, X0 = 60, gy = 250;               // every wheel is drawn the same size: the ratio is what matters
+  // the ruler marked in diameters
+  mk('line', { x1: 20, y1: gy, x2: 880, y2: gy, stroke: 'var(--ink)', 'stroke-width': 1.5 }, svg);
+  for (let k = 0; k < 4; k++){ const xa = X0 + k * D, xb = X0 + Math.min((k + 1) * D, PI * D);
+    mk('rect', { x: xa, y: gy + 18, width: xb - xa, height: 12, fill: 'var(--dia)', 'fill-opacity': k % 2 ? .45 : .85 }, svg);
+    tx(svg, (xa + xb) / 2, gy + 50, k < 3 ? `${k + 1} d` : '0.14 d', { 'text-anchor': 'middle', style: 'fill:var(--dia);font-weight:700;font-size:12px' }); }
+  // the painted stripe so far
+  mk('line', { x1: X0, y1: gy, x2: X0 + R * th, y2: gy, stroke: 'var(--cir)', 'stroke-width': 7, 'stroke-linecap': 'butt' }, svg);
+  // the path of the rim point (a cycloid)
+  const path = []; for (let i = 0; i <= 120; i++){ const t = th * i / 120; path.push([X0 + R * (t - Math.sin(t)), gy - R * (1 - Math.cos(t))]); }
+  mk('polyline', { points: pts(path), fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, svg);
+  // the wheel: rim still unpainted in pink, painted part faded
+  const C = [X0 + R * th, gy - R];
+  mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 2 }, svg);
+  const a0 = -PI / 2 - th;                                  // where the starting contact point is now (math angle)
+  if (th < 2 * PI - 1e-6) mk('path', { d: arcPath(C, R, -PI / 2, -PI / 2 + (2 * PI - th)), fill: 'none', stroke: 'var(--cir)', 'stroke-width': 7 }, svg);
+  const dA = pol(C, R, a0 + PI / 2 + PI), dB = pol(C, R, a0 + PI / 2);
+  mk('line', { x1: dA[0], y1: dA[1], x2: dB[0], y2: dB[1], stroke: 'var(--dia)', 'stroke-width': 3 }, svg);  // a diameter that turns with the wheel
+  [0, 1, 2].forEach(k => { const s = pol(C, R, a0 + PI / 2 + k * PI / 3 + PI / 6), s2 = pol(C, R, a0 + PI / 2 + k * PI / 3 + PI / 6 + PI); mk('line', { x1: s[0], y1: s[1], x2: s2[0], y2: s2[1], stroke: 'var(--line)', 'stroke-width': 1.5 }, svg); });   // spokes
+  const P = pol(C, R, a0); mk('circle', { cx: P[0], cy: P[1], r: 7, fill: 'var(--ink)' }, svg);
+  mk('circle', { cx: C[0], cy: C[1], r: 4, fill: 'var(--ink)' }, svg);
+  tx(svg, C[0], C[1] - R - 12, `d = ${fmt(Ur.d)} ${Ur.u}`, { 'text-anchor': 'middle', style: 'fill:var(--dia);font-weight:700' });
+  const rolled = Ur.d / 2 * th, done = Ur.e >= 1;
+  if (done) tx(svg, X0 + PI * D / 2, gy - 12, `C = π × ${fmt(Ur.d)} ≈ ${fmt(PI * Ur.d)} ${Ur.u}`, { 'text-anchor': 'middle', style: 'fill:var(--cir);font-weight:700' });
+  $('uOut').innerHTML = `<div class="ro-line">Turned ${Math.round(deg(th))}°; stripe so far <span class="kcir">${fmt(rolled)} ${Ur.u}</span> = ${fmt(rolled / Ur.d)} diameters.</div>`
+    + (done ? `<div class="ro-line">One full turn: <span class="kcir">C</span> ≈ ${fmt(PI * Ur.d)} ${Ur.u}, and C ÷ d = ${fmt(PI * Ur.d)} ÷ ${fmt(Ur.d)} = <b>${f5(PI)}…</b> = π, the same for every wheel.</div>` : '');
+}
+const aU = anim(Ur, 'uPlay', drawU, 3200);
+function readUIn(){ const d = parseNum($('uD').value);
+  if (isNaN(d)){ $('uErr').textContent = 'Type a number for the diameter.'; return false; }
+  if (d <= 0 || d > 100000){ $('uErr').textContent = 'Keep the diameter more than 0.'; return false; }
+  $('uErr').textContent = ''; Ur.d = d; return true; }
+hookInputs(['uD'], () => { markU(-1); $('uDesc').textContent = 'Custom: your own wheel. It is drawn the same size; only the numbers change, and C ÷ d never does.'; aU.stop(); if (readUIn()){ Ur.e = 1; drawU(); } });
+$('uPlay').onclick = () => { if (Ur.anim){ aU.stop(); return; } if (readUIn()) aU.play(); };
+$('uReset').onclick = () => { aU.stop(); Ur.e = 0; drawU(); };
+
+/* =====================================================================
+   3. PIZZA SLICES → RECTANGLE
+   ===================================================================== */
+const ZP = [
+  { name: '4 slices', n: 4, r: 6, desc: 'Four quarters in a row: very bumpy, more like a wave than a rectangle.' },
+  { name: '8 slices', n: 8, r: 6, desc: 'A normal pizza. Already close to a parallelogram, height 6 and length about π × 6 ≈ 18.8.' },
+  { name: '16 slices', n: 16, r: 6, desc: 'Thinner slices, smaller bumps. The top and bottom edges are nearly straight.' },
+  { name: '64 slices', n: 64, r: 6, desc: 'Almost a perfect rectangle: 6 tall and 18.85 long, area π × 6² ≈ 113.1 square inches.' },
+  { name: '16-inch pizza', n: 12, r: 8, desc: 'A 16-inch pizza has radius 8: π × 64 ≈ 201 square inches, almost twice a 12-inch.' }
+];
+const Zp = { n: 4, r: 6, e: 1, anim: null };
+const markZ = buttons('zPresets', ZP, i => setZ(i));
+function setZ(i){ const p = ZP[i]; Zp.n = p.n; Zp.r = p.r; markZ(i); $('zDesc').textContent = p.desc; $('zN').value = p.n; $('zR').value = p.r; $('zErr').textContent = ''; aZ.play(); }
+function drawZ(){
+  const svg = $('zSvg'); svg.innerHTML = ''; const n = Zp.n, al = 2 * PI / n, e = ease(Zp.e);
+  const R = 125, C0 = [160, 190], w = R * Math.sin(al / 2), h = R * Math.cos(al / 2), X0 = 330, yB = 190 + h / 2;
+  const norm = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
+  for (let k = 0; k < n; k++){
+    const dir0 = (k + .5) * al, start = C0;                   // in the circle: the slice points out from the center
+    const up = k % 2 === 0, i = Math.floor(k / 2);
+    const apex1 = up ? [X0 + w + 2 * w * i, yB] : [X0 + 2 * w + 2 * w * i, yB - h], dir1 = up ? PI / 2 : -PI / 2;   // in the row: alternate point-down and point-up
+    const d0 = dir0, d1 = d0 + norm(dir1 - d0);
+    const A = [start[0] + (apex1[0] - start[0]) * e, start[1] + (apex1[1] - start[1]) * e], dir = d0 + (d1 - d0) * e;
+    const p0 = pol(A, R, dir - al / 2), p1 = pol(A, R, dir + al / 2);
+    mk('path', { d: `M${A[0]},${A[1]} L${p0[0]},${p0[1]} A${R},${R} 0 0 0 ${p1[0]},${p1[1]} Z`, fill: up ? 'var(--crustB)' : 'var(--crustA)', 'fill-opacity': .8, stroke: 'var(--bg)', 'stroke-width': n > 40 ? .6 : 1.5 }, svg);
+  }
+  if (Zp.e >= 1){
+    const L = n * w;                                          // the row's length: n half-chords... equals half the crust as n grows
+    mk('line', { x1: X0 - 14, y1: yB - h, x2: X0 - 14, y2: yB, stroke: 'var(--rad)', 'stroke-width': 3 }, svg);
+    tx(svg, X0 - 20, yB - h / 2 + 5, `r = ${fmt(Zp.r)}`, { 'text-anchor': 'end', style: 'fill:var(--rad);font-weight:700' });
+    mk('line', { x1: X0 + w, y1: yB + 22, x2: X0 + w + L, y2: yB + 22, stroke: 'var(--cir)', 'stroke-width': 3 }, svg);
+    tx(svg, X0 + w + L / 2, yB + 44, `≈ πr = ${fmt(PI * Zp.r)}`, { 'text-anchor': 'middle', style: 'fill:var(--cir);font-weight:700' });
+  } else tx(svg, C0[0], C0[1] + R + 30, `${n} slices`, { 'text-anchor': 'middle', style: 'font-weight:700' });
+  const r = Zp.r, rowLen = n * r * Math.sin(al / 2), bump = r * (1 - Math.cos(al / 2));
+  $('zOut').innerHTML = `<div class="ro-line">Height ≈ <span class="krad">r = ${fmt(r)}</span>; length ≈ half the crust, <span class="kcir">πr = ${fmt(PI * r)}</span> (straight edges here: ${fmt(rowLen)}).</div>`
+    + `<div class="ro-line">Area = πr × r = <b>πr² = π × ${fmt(r * r)} ≈ ${fmt(PI * r * r)}</b>. The bumps along each edge are ${fmt(bump)} deep with ${n} slices; doubling the slices cuts them to about a quarter.</div>`;
+}
+const aZ = anim(Zp, 'zPlay', drawZ, 2600);
+function readZIn(){ const n = parseNum($('zN').value), r = parseNum($('zR').value);
+  if ([n, r].some(isNaN)){ $('zErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (n !== Math.round(n) || n % 2 || n < 4 || n > 120){ $('zErr').textContent = 'Use an even whole number of slices from 4 to 120.'; return false; }
+  if (r <= 0 || r > 1000){ $('zErr').textContent = 'Keep the radius more than 0.'; return false; }
+  $('zErr').textContent = ''; Zp.n = n; Zp.r = r; return true; }
+hookInputs(['zN', 'zR'], () => { markZ(-1); $('zDesc').textContent = 'Custom: your own pizza.'; aZ.stop(); if (readZIn()){ Zp.e = 1; drawZ(); } });
+$('zPlay').onclick = () => { if (Zp.anim){ aZ.stop(); return; } if (readZIn()) aZ.play(); };
+$('zReset').onclick = () => { aZ.stop(); Zp.e = 0; drawZ(); };
+
+/* =====================================================================
+   4. POLYGONS SQUEEZE π
+   ===================================================================== */
+const SP = [
+  { name: 'Square', n: 4, desc: 'Squares inside and out: π is between 2.83 and 4. A rough start.' },
+  { name: 'Hexagon', n: 6, desc: 'Archimedes’ start. The inside hexagon’s perimeter is exactly 3 (six radii), so π > 3.' },
+  { name: '12 sides', n: 12, desc: 'One doubling: π between 3.106 and 3.215.' },
+  { name: '96 sides', n: 96, desc: 'Archimedes stopped here: 3.1410 < π < 3.1427 (he wrote it as 3 10/71 < π < 3 1/7).' },
+  { name: '360 sides', n: 360, desc: 'The polygons are now indistinguishable from the circle; π is pinned to four decimals.' }
+];
+const Sq = { n: 6, e: 1, anim: null };
+const markS = buttons('sPresets', SP, i => setS(i));
+function setS(i){ Sq.n = SP[i].n; markS(i); $('sDesc').textContent = SP[i].desc; $('sN').value = SP[i].n; $('sErr').textContent = ''; aS.play(); }
+const lowP = n => n * Math.sin(PI / n), highP = n => n * Math.tan(PI / n);    // perimeters for diameter 1
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const n = Math.max(3, Math.round(3 * Math.pow(Sq.n / 3, ease(Sq.e))));
+  const C = [190, 190], R = 150, off = PI / 2;
+  const inner = Array.from({ length: n }, (_, k) => pol(C, R, off + 2 * PI * k / n));
+  const Ro = R / Math.cos(PI / n), outer = Array.from({ length: n }, (_, k) => pol(C, Ro, off + 2 * PI * k / n));
+  mk('polygon', { points: pts(outer), fill: 'var(--sec)', 'fill-opacity': .1, stroke: 'var(--sec)', 'stroke-width': 2 }, svg);
+  mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: 'var(--cir)', 'stroke-width': 2.5 }, svg);
+  mk('polygon', { points: pts(inner), fill: 'var(--ar)', 'fill-opacity': .12, stroke: 'var(--ar)', 'stroke-width': 2 }, svg);
+  tx(svg, C[0], 375, `n = ${n}`, { 'text-anchor': 'middle', style: 'font-weight:700' });
+  // the graph: both perimeters against n (log scale), with π between
+  const GX0 = 420, GX1 = 870, GY0 = 330, GY1 = 40, x = m => GX0 + (Math.log(m / 3) / Math.log(360 / 3)) * (GX1 - GX0), y = v => GY0 - (v - 2.5) / (4.2 - 2.5) * (GY0 - GY1);
+  mk('line', { x1: GX0, y1: GY0, x2: GX1, y2: GY0, stroke: 'var(--ink)' }, svg); mk('line', { x1: GX0, y1: GY0, x2: GX0, y2: GY1, stroke: 'var(--ink)' }, svg);
+  [3, 6, 12, 24, 48, 96, 192, 360].forEach(m => mk('text', { x: x(m), y: GY0 + 15, class: 'sm', 'text-anchor': 'middle' }, svg).textContent = m);
+  [2.5, 3, 3.5, 4].forEach(v => mk('text', { x: GX0 - 6, y: y(v) + 4, class: 'sm', 'text-anchor': 'end' }, svg).textContent = v);
+  tx(svg, GX1, GY0 + 32, 'number of sides n (each step doubles) →', { 'text-anchor': 'end', class: 'sm' });
+  mk('line', { x1: GX0, y1: y(PI), x2: GX1, y2: y(PI), stroke: 'var(--cir)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, svg);
+  tx(svg, GX1, y(PI) - 6, 'π', { 'text-anchor': 'end', style: 'fill:var(--cir);font-weight:700' });
+  const lo = [], hi = []; for (let m = 3; m <= 360; m++){ lo.push([x(m), y(lowP(m))]); hi.push([x(m), y(Math.min(4.2, highP(m)))]); }
+  mk('polyline', { points: pts(lo), fill: 'none', stroke: 'var(--ar)', 'stroke-width': 2.5 }, svg);
+  mk('polyline', { points: pts(hi), fill: 'none', stroke: 'var(--sec)', 'stroke-width': 2.5 }, svg);
+  const L = lowP(n), H = highP(n);
+  mk('line', { x1: x(n), y1: y(L), x2: x(n), y2: y(Math.min(H, 4.2)), stroke: 'var(--ink)', 'stroke-width': 1.5 }, svg);
+  mk('circle', { cx: x(n), cy: y(L), r: 6, fill: 'var(--ar)' }, svg); mk('circle', { cx: x(n), cy: y(Math.min(H, 4.2)), r: 6, fill: 'var(--sec)' }, svg);
+  $('sOut').innerHTML = `<div class="ro-line"><b>${n} sides</b>, circle diameter 1:</div><div class="ro-line"><span class="kar">inside perimeter ${f5(L)}</span> &lt; π = ${f5(PI)} &lt; <span class="ksec">outside perimeter ${f5(H)}</span></div><div class="ro-line">Gap between them: ${f5(H - L)}. Doubling the sides cuts the gap to about a quarter.</div>`;
+}
+const aS = anim(Sq, 'sPlay', drawS, 2600);
+function readSIn(){ const n = parseNum($('sN').value);
+  if (isNaN(n) || n !== Math.round(n) || n < 3 || n > 360){ $('sErr').textContent = 'Use a whole number of sides from 3 to 360.'; return false; }
+  $('sErr').textContent = ''; Sq.n = n; return true; }
+hookInputs(['sN'], () => { markS(-1); $('sDesc').textContent = 'Custom: your own number of sides.'; aS.stop(); if (readSIn()){ Sq.e = 1; drawS(); } });
+$('sPlay').onclick = () => { if (Sq.anim){ aS.stop(); return; } if (readSIn()) aS.play(); };
+$('sReset').onclick = () => { aS.stop(); Sq.e = 0; drawS(); };
+
+/* =====================================================================
+   5. ARCS AND SECTORS
+   ===================================================================== */
+const AP = [
+  { name: 'Pizza slice', t: 45, r: 6, u: 'in', deco: 'pizza', desc: 'One of 8 slices: 45° is 1/8 of the pizza. Crust ≈ 4.71 in, area ≈ 14.14 sq in.' },
+  { name: 'Clock: 20 minutes', t: 120, r: 15, u: 'cm', deco: 'clock', desc: 'In 20 minutes the minute hand sweeps 120°, a third of the clock. Its 15 cm tip travels about 31.4 cm.' },
+  { name: 'Sprinkler', t: 90, r: 6, u: 'm', deco: 'grass', desc: 'A corner sprinkler throws water 6 m across a 90° quarter-circle: about 28.3 m² of lawn.' },
+  { name: '1 radian', t: 57.2958, r: 5, u: 'm', deco: '', desc: 'The angle whose arc is exactly one radius long: about 57.3°.' },
+  { name: 'Track bend', t: 180, r: 36.5, u: 'm', deco: 'track', desc: 'Each bend of a standard running track is a half circle of radius about 36.5 m: about 114.7 m of the 400 m lap.' },
+  { name: 'Almost all', t: 300, r: 4, u: 'm', deco: '', desc: 'A big sector: 300° is 5/6 of the circle. The fraction works the same way.' }
+];
+const As = { t: 45, r: 6, u: 'in', deco: 'pizza', e: 1, anim: null, drag: false };
+const markA = buttons('aPresets', AP, i => setA(i));
+function setA(i){ const p = AP[i]; Object.assign(As, { t: p.t, r: p.r, u: p.u, deco: p.deco }); markA(i); $('aDesc').textContent = p.desc; $('aT').value = fmt(p.t); $('aR').value = p.r; $('aUnit').textContent = p.u; $('aErr').textContent = ''; aA.play(); }
+const AC = [200, 190], AR = 150;
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const t = As.t * ease(As.e), a1 = rad(t), r = As.r;
+  const full = mk('circle', { cx: AC[0], cy: AC[1], r: AR, fill: As.deco === 'pizza' ? 'var(--crustA)' : As.deco === 'grass' ? 'var(--grass)' : 'none', 'fill-opacity': .18, stroke: 'var(--muted)', 'stroke-width': 1.5 }, svg);
+  if (As.deco === 'clock') for (let k = 0; k < 12; k++){ const p = pol(AC, AR - 10, PI / 2 - k * PI / 6), q = pol(AC, AR - 26, PI / 2 - k * PI / 6); mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--ink)', 'stroke-width': k % 3 ? 1.5 : 3 }, svg); }
+  if (As.deco === 'track') mk('circle', { cx: AC[0], cy: AC[1], r: AR - 14, fill: 'none', stroke: 'var(--muted)', 'stroke-dasharray': '3 5' }, svg);
+  // the clock sweeps clockwise from 12; the others counterclockwise from 3 o'clock
+  const start = As.deco === 'clock' ? PI / 2 - a1 : 0, end = As.deco === 'clock' ? PI / 2 : a1;
+  if (t > 0){ mk('path', { d: sectorPath(AC, AR, start, end), fill: 'var(--sec)', 'fill-opacity': .4, stroke: 'var(--sec)', 'stroke-width': 1.5 }, svg);
+    if (t < 359.99) mk('path', { d: arcPath(AC, AR, start, end), fill: 'none', stroke: 'var(--cir)', 'stroke-width': 6 }, svg);
+    else mk('circle', { cx: AC[0], cy: AC[1], r: AR, fill: 'none', stroke: 'var(--cir)', 'stroke-width': 6 }, svg); }
+  // radian ticks: one radius of arc apart
+  for (let k = 0; k <= 6; k++){ const a = As.deco === 'clock' ? PI / 2 - k : k, p =    pol(AC, AR + 4, a), q = pol(AC, AR + 16, a); mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--rad)', 'stroke-width': 2 }, svg);
+    const l = pol(AC, AR + 28, a); tx(svg, l[0], l[1] + 4, k === 0 ? '0' : k + ' rad', { 'text-anchor': 'middle', style: 'fill:var(--rad);font-size:11px' }); }
+  const pS = pol(AC, AR, start), pE = pol(AC, AR, end);
+  mk('line', { x1: AC[0], y1: AC[1], x2: pS[0], y2: pS[1], stroke: 'var(--rad)', 'stroke-width': 3 }, svg);
+  mk('line', { x1: AC[0], y1: AC[1], x2: pE[0], y2: pE[1], stroke: 'var(--rad)', 'stroke-width': 3 }, svg);
+  const mid = (start + end) / 2, lr = pol(AC, 38, mid); if (t > 8) tx(svg, lr[0], lr[1] + 5, `${fmt(t)}°`, { 'text-anchor': 'middle', style: 'fill:var(--sec);font-weight:700' });
+  const rl = pol(AC, AR / 2, start - .12); tx(svg, rl[0], rl[1] + 5, `r = ${fmt(r)}`, { 'text-anchor': 'middle', style: 'fill:var(--rad);font-weight:700' });
+  mk('circle', { cx: pE[0], cy: pE[1], r: 8, fill: 'var(--sec)', stroke: 'var(--bg)', 'stroke-width': 2 }, svg);
+  mk('circle', { cx: AC[0], cy: AC[1], r: 4, fill: 'var(--ink)' }, svg);
+  // the fraction bar and the numbers on the right
+  const X = 430, fr = t / 360, th = rad(t), arc = fr * 2 * PI * r, sec = fr * PI * r * r;
+  tx(svg, X, 60, 'Fraction of the circle', { style: 'font-weight:700' });
+  mk('rect', { x: X, y: 72, width: 420, height: 22, fill: 'none', stroke: 'var(--muted)' }, svg);
+  mk('rect', { x: X, y: 72, width: 420 * fr, height: 22, fill: 'var(--sec)', 'fill-opacity': .6 }, svg);
+  tx(svg, X, 118, `θ ÷ 360° = ${fmt(t)} ÷ 360 = ${fr.toFixed(4)}`, {});
+  tx(svg, X, 160, `θ in radians = ${fmt(t)} × π ÷ 180 = ${fmt(th)} rad`, { style: 'fill:var(--rad)' });
+  tx(svg, X, 202, `arc = ${fr.toFixed(4)} × 2π × ${fmt(r)} = ${fmt(arc)} ${As.u}`, { style: 'fill:var(--cir);font-weight:700' });
+  tx(svg, X, 228, `    = r × θ = ${fmt(r)} × ${fmt(th)}`, { style: 'fill:var(--cir)' });
+  tx(svg, X, 270, `sector = ${fr.toFixed(4)} × π × ${fmt(r)}² = ${fmt(sec)} ${As.u}²`, { style: 'fill:var(--sec);font-weight:700' });
+  tx(svg, X, 296, `    = ½ r² θ = ½ × ${fmt(r * r)} × ${fmt(th)}`, { style: 'fill:var(--sec)' });
+  $('aOut').innerHTML = `<div class="ro-line">θ = <span class="ksec">${fmt(t)}°</span> = ${fmt(th)} radian${fmt(th) === '1' ? '' : 's'} = ${fmt(fr * 100)}% of a full turn.</div><div class="ro-line">Arc <span class="kcir">${fmt(arc)} ${As.u}</span> (the whole circumference is ${fmt(2 * PI * r)}); sector <span class="ksec">${fmt(sec)} ${As.u}²</span> (the whole circle is ${fmt(PI * r * r)}).</div>`;
+}
+const aA = anim(As, 'aPlay', drawA, 2200);
+function readAIn(){ const t = parseNum($('aT').value), r = parseNum($('aR').value);
+  if ([t, r].some(isNaN)){ $('aErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (t <= 0 || t > 360){ $('aErr').textContent = 'Keep the angle more than 0° and at most 360°.'; return false; }
+  if (r <= 0 || r > 100000){ $('aErr').textContent = 'Keep the radius more than 0.'; return false; }
+  $('aErr').textContent = ''; As.t = t; As.r = r; return true; }
+hookInputs(['aT', 'aR'], () => { markA(-1); $('aDesc').textContent = 'Custom: your own angle and radius.'; aA.stop(); if (readAIn()){ As.e = 1; drawA(); } });
+$('aPlay').onclick = () => { if (As.anim){ aA.stop(); return; } if (readAIn()) aA.play(); };
+$('aReset').onclick = () => { aA.stop(); As.e = 0; drawA(); };
+const dragA = ev => { const q = svgPt($('aSvg'), ev), dx = q.x - AC[0], dy = AC[1] - q.y; if (Math.hypot(dx, dy) < 20 || q.x > 400) return;
+  let a = deg(Math.atan2(dy, dx)); if (As.deco === 'clock') a = 90 - a; a = ((a % 360) + 360) % 360; a = Math.max(1, Math.round(a));
+  As.t = a; $('aT').value = a; markA(-1); $('aDesc').textContent = 'Custom: you dragged the angle.'; $('aErr').textContent = ''; aA.stop(); As.e = 1; drawA(); };
+$('aSvg').addEventListener('pointerdown', ev => { As.drag = true; $('aSvg').setPointerCapture(ev.pointerId); dragA(ev); });
+$('aSvg').addEventListener('pointermove', ev => { if (As.drag) dragA(ev); });
+$('aSvg').addEventListener('pointerup', () => { As.drag = false; });
+
+/* =====================================================================
+   6. ANGLE FACTS FIGURE (static)
+   ===================================================================== */
+function angMark(svg, V, a0, a1, r, col, lab, lr){          // an angle wedge at V from math angle a0 to a1, with a label
+  mk('path', { d: sectorPath(V, r, a0, a1), fill: col, 'fill-opacity': .35, stroke: col }, svg);
+  if (lab){ const p = pol(V, lr || r + 14, (a0 + a1) / 2); tx(svg, p[0], p[1] + 5, lab, { 'text-anchor': 'middle', style: `fill:${col};font-weight:700;font-size:12px` }); }
+}
+const ang = (P, Q) => Math.atan2(P[1] - Q[1], Q[0] - P[0]);   // math angle of the direction P → Q (SVG points)
+const nrm = a => (a + 4 * PI) % (2 * PI);
+(function facts(){
+  const svg = $('factFig'), R = 90;
+  // 1: inscribed angle = half the central angle
+  let C = [150, 140]; mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5 }, svg);
+  let A = pol(C, R, rad(-40)), B = pol(C, R, rad(-140)), P = pol(C, R, rad(100));
+  mk('path', { d: arcPath(C, R, rad(-140), rad(-40)), fill: 'none', stroke: 'var(--cir)', 'stroke-width': 4 }, svg);
+  [[C, A], [C, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--sec)', 'stroke-width': 2.2 }, svg));
+  [[P, A], [P, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--ar)', 'stroke-width': 2.2 }, svg));
+  angMark(svg, C, rad(-140), rad(-40), 22, 'var(--sec)', '100°', 36);
+  let a0 = nrm(ang(P, B)), a1 = nrm(ang(P, A)); if (a1 < a0) [a0, a1] = [a1, a0]; angMark(svg, P, a0, a1, 26, 'var(--ar)', '50°', 40);
+  tx(svg, 150, 26, 'Inscribed = ½ × central', { 'text-anchor': 'middle', style: 'font-weight:700' });
+  // 2: angle in a semicircle
+  C = [450, 140]; mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5 }, svg);
+  A = [C[0] - R, C[1]]; B = [C[0] + R, C[1]]; P = pol(C, R, rad(60));
+  mk('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: 'var(--dia)', 'stroke-width': 2.5 }, svg);
+  [[P, A], [P, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--ar)', 'stroke-width': 2.2 }, svg));
+  rightMark(svg, P, A, B, 13, 'var(--ar)'); tx(svg, C[0], C[1] + 22, 'diameter', { 'text-anchor': 'middle', style: 'fill:var(--dia);font-size:12px' });
+  tx(svg, 450, 26, 'Angle in a semicircle = 90°', { 'text-anchor': 'middle', style: 'font-weight:700' });
+  // 3: tangent ⟂ radius
+  C = [740, 150]; mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5 }, svg);
+  const T = pol(C, R, rad(50)), u = [Math.cos(rad(50)), -Math.sin(rad(50))], tdir = [-u[1], u[0]];
+  mk('line', { x1: C[0], y1: C[1], x2: T[0], y2: T[1], stroke: 'var(--rad)', 'stroke-width': 2.5 }, svg);
+  mk('line', { x1: T[0] - tdir[0] * 110, y1: T[1] - tdir[1] * 110, x2: T[0] + tdir[0] * 110, y2: T[1] + tdir[1] * 110, stroke: 'var(--sec)', 'stroke-width': 2.5 }, svg);
+  rightMark(svg, T, C, [T[0] + tdir[0] * 20, T[1] + tdir[1] * 20], 12); mk('circle', { cx: C[0], cy: C[1], r: 4, fill: 'var(--ink)' }, svg);
+  tx(svg, (C[0] + T[0]) / 2 - 10, (C[1] + T[1]) / 2 + 14, 'radius', { 'text-anchor': 'middle', style: 'fill:var(--rad);font-size:12px' });
+  tx(svg, T[0] + tdir[0] * 100, T[1] + tdir[1] * 100 - 8, 'tangent', { 'text-anchor': 'middle', style: 'fill:var(--sec);font-size:12px' });
+  tx(svg, 740, 26, 'Tangent ⟂ radius', { 'text-anchor': 'middle', style: 'font-weight:700' });
+  [300, 600].forEach(x => mk('line', { x1: x, y1: 40, x2: x, y2: 260, stroke: 'var(--line)' }, svg));
+})();
+
+/* =====================================================================
+   7. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { ca: 'Circumference and area', arc: 'Arcs and sectors', word: 'Wheels, pizza and sprinklers', ang: 'Circle angle facts' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const qSvg = h => { $('qText').insertAdjacentHTML('beforeend', `<br><svg class="box" id="qFig" viewBox="0 0 560 ${h || 240}"></svg>`); return $('qFig'); };
+const P2 = v => fmt(v);                                     // a value rounded to 2 decimals
+function qCA(){
+  const kind = pick(['C_r', 'C_d', 'A_r', 'A_d', 'back']), r = rint(2, 12), d = 2 * r;
+  if (kind === 'C_r') qMC(`A circle has radius ${r} cm. What is its circumference?`, `${P2(2 * PI * r)} cm`, [[`${P2(PI * r)} cm`, 'That’s π × r. Circumference is π × diameter, and the diameter is 2r.'], [`${P2(PI * r * r)} cm`, 'πr² is the area (square units), not the distance around.'], [`${P2(2 * 3 * r)} cm`, 'π is about 3.14, not 3.']], `C = 2πr = 2 × π × ${r} = ${2 * r}π ≈ ${P2(2 * PI * r)} cm.`);
+  if (kind === 'C_d') qMC(`A circle has diameter ${d} m. What is its circumference?`, `${P2(PI * d)} m`, [[`${P2(2 * PI * d)} m`, 'That doubles the diameter: C = πd, or 2πr with r = d ÷ 2.'], [`${P2(PI * r * r)} m`, 'That’s the area, in m².'], [`${P2(d * d)} m`, 'Squaring the diameter isn’t part of the circumference.']], `C = πd = π × ${d} ≈ ${P2(PI * d)} m.`);
+  if (kind === 'A_r') qMC(`A circle has radius ${r} m. What is its area?`, `${P2(PI * r * r)} m²`, [[`${P2(2 * PI * r)} m²`, '2πr is the circumference, a length.'], [`${P2((PI * r) ** 2)} m²`, `Square the radius first, then multiply by π: π × ${r * r}, not (π × ${r})².`], [`${P2(PI * d * d)} m²`, 'That uses the diameter. Area uses the radius: πr².']], `A = πr² = π × ${r}² = ${r * r}π ≈ ${P2(PI * r * r)} m².`);
+  if (kind === 'A_d') qMC(`A round table has diameter ${d} ft. What is its area?`, `${P2(PI * r * r)} ft²`, [[`${P2(PI * d * d)} ft²`, `You used the diameter in πr². The radius is ${d} ÷ 2 = ${r}, so the answer is 4 times smaller.`], [`${P2(PI * d)} ft²`, 'πd is the circumference.'], [`${P2(PI * d * d / 2)} ft²`, `Halve the diameter before squaring, not after: (${d} ÷ 2)² = ${r * r}.`]], `r = ${d} ÷ 2 = ${r}, so A = π × ${r * r} ≈ ${P2(PI * r * r)} ft².`);
+  if (kind === 'back'){ const C = r * 2; qMC(`A circle’s circumference is ${C}π cm. What is its radius?`, `${r} cm`, [[`${C} cm`, `${C} is the diameter: C = πd, so d = ${C}. The radius is half.`], [`${C * 2} cm`, 'C = 2πr: divide by 2π, don’t multiply.'], [`${P2(Math.sqrt(C))} cm`, 'There’s no square in the circumference formula.']], `C = 2πr, so ${C}π = 2πr and r = ${r} cm.`); }
+}
+function qArc(){
+  const kind = pick(['arc', 'sec', 'rad', 'arcRad']), r = rint(3, 12), t = pick([30, 45, 60, 72, 90, 120, 135, 150, 240, 270]);
+  const fr = t / 360, arc = fr * 2 * PI * r, sec = fr * PI * r * r;
+  if (kind === 'arc') qMC(`A sector has radius ${r} cm and central angle ${t}°. How long is its arc?`, `${P2(arc)} cm`, [[`${P2(2 * PI * r)} cm`, `That’s the whole circumference. The arc is only ${t}/360 of it.`], [`${P2(sec)} cm`, 'That’s the sector’s area, using πr².'], [`${P2(r * t)} cm`, `r × θ only works with θ in radians, not degrees (${t}° = ${P2(rad(t))} rad).`]], `arc = (${t} ÷ 360) × 2π × ${r} ≈ ${P2(arc)} cm.`);
+  if (kind === 'sec') qMC(`A sector has radius ${r} m and central angle ${t}°. What is its area?`, `${P2(sec)} m²`, [[`${P2(PI * r * r)} m²`, `That’s the whole circle. A ${t}° sector is ${t}/360 of it.`], [`${P2(arc)} m²`, 'That’s the arc length, using 2πr.'], [`${P2(fr * PI * 4 * r * r)} m²`, 'That squares the diameter instead of the radius.']], `sector = (${t} ÷ 360) × π × ${r}² ≈ ${P2(sec)} m².`);
+  if (kind === 'rad'){ const d = pick([30, 45, 60, 90, 120, 180, 270, 360]), fr2 = { 30: 'π/6', 45: 'π/4', 60: 'π/3', 90: 'π/2', 120: '2π/3', 180: 'π', 270: '3π/2', 360: '2π' };
+    qMC(`How many radians is ${d}°?`, `${fr2[d]} ≈ ${P2(rad(d))}`, [[`${P2(d * 180 / PI)}`, 'You multiplied by 180/π; to go from degrees to radians, multiply by π/180.'], [`${P2(d / 360)}`, `That’s the fraction of a full turn; a full turn is 2π radians, so multiply that by 2π.`], [`${P2(rad(d) / 2)}`, 'A full turn is 2π radians, not π.']], `${d}° × π/180 = ${fr2[d]} ≈ ${P2(rad(d))} rad. A full turn, 360°, is 2π.`); }
+  if (kind === 'arcRad'){ const th = pick([0.5, 1, 1.5, 2, 2.5, 3]);
+    qMC(`A central angle of ${th} radians in a circle of radius ${r} cm cuts off an arc how long?`, `${P2(r * th)} cm`, [[`${P2(th / 360 * 2 * PI * r)} cm`, `${th} is in radians, not degrees; in radians the arc is simply r × θ.`], [`${P2(r * r * th / 2)} cm`, '½r²θ is the sector’s area.'], [`${P2(r / th)} cm`, 'Multiply the radius by the angle, don’t divide.']], `In radians, arc = rθ = ${r} × ${th} = ${P2(r * th)} cm. That’s what a radian means: ${th} radii of arc.`); }
+}
+function qWord(){
+  const kind = pick(['wheel', 'turns', 'pizza', 'sprinkler', 'clock', 'track']);
+  if (kind === 'wheel'){ const d = pick([0.6, 0.65, 0.7, 0.75]), n = pick([10, 50, 100]); qMC(`A bike wheel is ${d} m across. How far does the bike go in ${n} turns of the wheel?`, `${P2(PI * d * n)} m`, [[`${P2(d * n)} m`, 'One turn moves the bike the circumference, πd, not the diameter.'], [`${P2(2 * PI * d * n)} m`, 'That uses 2π with the diameter; use πd (or 2π with the radius).'], [`${P2(PI * (d / 2) ** 2 * n)} m`, 'That’s area. Distance rolled is the circumference.']], `One turn = πd = π × ${d} ≈ ${P2(PI * d)} m. ${n} turns ≈ ${P2(PI * d * n)} m.`); }
+  if (kind === 'turns'){ const d = pick([0.5, 0.7, 0.8]), D = pick([100, 500, 1000]), n = D / (PI * d); qMC(`A wheel ${d} m across rolls ${D} m. About how many turns does it make?`, `${Math.round(n)}`, [[`${Math.round(D / d)}`, 'Each turn covers the circumference, πd, not the diameter.'], [`${Math.round(D / (2 * PI * d))}`, 'The circumference is πd (2π times the radius, not the diameter).'], [`${Math.round(D * PI * d)}`, 'Divide the distance by the distance per turn, don’t multiply.']], `Per turn: π × ${d} ≈ ${P2(PI * d)} m. ${D} ÷ ${P2(PI * d)} ≈ ${Math.round(n)} turns.`); }
+  if (kind === 'pizza'){ const [a, b] = pick([[10, 14], [12, 16], [8, 12], [10, 15]]); const big = PI * (b / 2) ** 2, two = 2 * PI * (a / 2) ** 2;
+    qMC(`Which is more pizza: one ${b}-inch pizza or two ${a}-inch pizzas?`, big > two ? `One ${b}-inch` : `Two ${a}-inch`, [[big > two ? `Two ${a}-inch` : `One ${b}-inch`, `Compare areas: ${P2(big)} vs ${P2(two)} square inches.`], ['They’re equal', `${2 * a} inches of diameter isn’t the same as area: compare π × r² for each.`]], `One ${b}-inch: π × ${b / 2}² ≈ ${P2(big)} sq in. Two ${a}-inch: 2 × π × ${a / 2}² ≈ ${P2(two)} sq in.`); }
+  if (kind === 'sprinkler'){ const r = rint(4, 10), t = pick([90, 180, 270, 360]); const A = t / 360 * PI * r * r;
+    qMC(`A sprinkler throws water ${r} m and sweeps ${t}°. How much lawn does it water?`, `${P2(A)} m²`, [[`${P2(t / 360 * 2 * PI * r)} m²`, 'That’s the arc length, the edge of the wet patch, not its area.'], [`${P2(PI * r * r)} m²`, t === 360 ? 'Use the fraction θ/360.' : `That’s a full circle; it only sweeps ${t}°, ${t}/360 of it.`], [`${P2(t / 360 * PI * (2 * r) ** 2)} m²`, `${r} m is the radius (how far it throws), not the diameter.`]], `(${t} ÷ 360) × π × ${r}² ≈ ${P2(A)} m².`); }
+  if (kind === 'clock'){ const L = pick([10, 12, 15]), m = pick([15, 20, 30, 45]); const s = m / 60 * 2 * PI * L;
+    qMC(`The minute hand of a clock is ${L} cm long. How far does its tip travel in ${m} minutes?`, `${P2(s)} cm`, [[`${P2(2 * PI * L)} cm`, `That’s a full hour. ${m} minutes is ${m}/60 of a turn.`], [`${P2(m / 60 * PI * L * L)} cm²`, 'That’s the area swept, not the distance the tip moves.'], [`${P2(m / 60 * PI * L)} cm`, 'The tip goes around a circle of radius ' + L + ': circumference 2π × ' + L + '.']], `${m} minutes = ${m}/60 of a turn: (${m} ÷ 60) × 2π × ${L} ≈ ${P2(s)} cm.`); }
+  if (kind === 'track'){ const r = pick([30, 36.5, 40]), w = pick([1, 1.22]);
+    qMC(`Two runners go once around circles: one of radius ${r} m, the other ${w} m farther out. How much farther does the outer runner go?`, `${P2(2 * PI * w)} m`, [[`${P2(w)} m`, `Every bit of the circle is ${w} m farther out, so the whole circumference grows by 2π × ${w}.`], [`${P2(2 * PI * (r + w))} m`, 'That’s the outer runner’s whole lap. The question asks for the difference.'], [`${P2(PI * w * w)} m`, 'That’s an area formula.']], `2π(${r} + ${w}) − 2π × ${r} = 2π × ${w} ≈ ${P2(2 * PI * w)} m, whatever the radius. That’s why track lanes have staggered starts.`); }
+}
+function qAng(){
+  const kind = pick(['half', 'double', 'semi', 'tan']), svg = () => qSvg(230), R = 90, C = [280, 120];
+  const base = s => { mk('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.5 }, s); mk('circle', { cx: C[0], cy: C[1], r: 3.5, fill: 'var(--ink)' }, s); tx(s, C[0] + 8, C[1] - 6, 'O', {}); };
+  if (kind === 'half' || kind === 'double'){ const cen = 2 * rint(25, 75), ins = cen / 2;
+    if (kind === 'half') qMC(`The central angle ∠AOB is ${cen}°. What is the inscribed angle ∠APB on the same arc?`, `${ins}°`, [[`${cen}°`, 'An inscribed angle is half the central angle, not equal to it.'], [`${2 * cen}°`, 'It’s half, not double.'], [`${180 - cen}°`, 'Not a supplement: the inscribed angle is ½ × central.']], `Inscribed = ½ × central = ½ × ${cen}° = ${ins}°.`);
+    else qMC(`The inscribed angle ∠APB is ${ins}°. What is the central angle ∠AOB on the same arc?`, `${cen}°`, [[`${ins / 2}°`, 'The central angle is the bigger one: double the inscribed angle.'], [`${ins}°`, 'They’re not equal: the central angle is twice the inscribed.'], [`${180 - ins}°`, 'Not a supplement: double it.']], `Central = 2 × inscribed = 2 × ${ins}° = ${cen}°.`);
+    const s = svg(); base(s); const a = -90 + cen / 2, b = -90 - cen / 2, A = pol(C, R, rad(a)), B = pol(C, R, rad(b)), P = pol(C, R, rad(105));
+    [[C, A], [C, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--sec)', 'stroke-width': 2 }, s));
+    [[P, A], [P, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--ar)', 'stroke-width': 2 }, s));
+    [[A, 'A'], [B, 'B'], [P, 'P']].forEach(([p, n]) => { const L = Math.hypot(p[0] - C[0], p[1] - C[1]); tx(s, p[0] + (p[0] - C[0]) / L * 14, p[1] + (p[1] - C[1]) / L * 14 + 5, n, { 'text-anchor': 'middle', style: 'font-weight:700' }); }); }
+  if (kind === 'semi'){ const x = 5 * rint(5, 13);
+    qMC(`AB is a diameter and P is on the circle. If ∠PAB = ${x}°, what is ∠PBA?`, `${90 - x}°`, [[`${180 - x}°`, '∠APB is 90° (angle in a semicircle), so the other two angles add to 90°, not 180°.'], [`${x}°`, 'The two angles at A and B need not be equal; they add to 90°.'], [`${2 * x}°`, 'Doubling is for central angles. Here use the 90° at P.']], `∠APB = 90° (angle in a semicircle), so ∠PBA = 180° − 90° − ${x}° = ${90 - x}°.`);
+    const s = svg(); base(s); const A = [C[0] - R, C[1]], B = [C[0] + R, C[1]], P = pol(C, R, PI - 2 * rad(x));
+    mk('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: 'var(--dia)', 'stroke-width': 2.2 }, s);
+    [[P, A], [P, B]].forEach(([p, q]) => mk('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: 'var(--ar)', 'stroke-width': 2 }, s));
+    tx(s, A[0] - 14, A[1] + 5, 'A', { 'text-anchor': 'middle', style: 'font-weight:700' }); tx(s, B[0] + 14, B[1] + 5, 'B', { 'text-anchor': 'middle', style: 'font-weight:700' }); tx(s, P[0], P[1] - 12, 'P', { 'text-anchor': 'middle', style: 'font-weight:700' }); }
+  if (kind === 'tan'){ const x = 5 * rint(5, 13);
+    qMC(`A tangent touches the circle at T. A line from the center O meets the tangent at Q, with ∠TOQ = ${x}°. What is ∠OQT?`, `${90 - x}°`, [[`${180 - x}°`, '∠OTQ is 90° (tangent ⟂ radius), so the other two angles add to 90°.'], [`${x}°`, 'Only if the triangle were isosceles; use the right angle at T.'], ['90°', 'The right angle is at T, where the tangent meets the radius, not at Q.']], `The radius OT is perpendicular to the tangent, so ∠OTQ = 90° and ∠OQT = 180° − 90° − ${x}° = ${90 - x}°.`);
+    const s = svg(); base(s); const T = pol(C, R, PI / 2), Qp = [C[0] + R * Math.tan(rad(x)), T[1]];
+    mk('line', { x1: C[0] - 140, y1: T[1], x2: C[0] + 230, y2: T[1], stroke: 'var(--sec)', 'stroke-width': 2 }, s);
+    mk('line', { x1: C[0], y1: C[1], x2: T[0], y2: T[1], stroke: 'var(--rad)', 'stroke-width': 2 }, s); mk('line', { x1: C[0], y1: C[1], x2: Qp[0], y2: Qp[1], stroke: 'var(--ar)', 'stroke-width': 2 }, s);
+    rightMark(s, T, C, Qp, 10); tx(s, T[0] - 6, T[1] - 8, 'T', { 'text-anchor': 'end', style: 'font-weight:700' }); tx(s, Qp[0] + 4, Qp[1] - 8, 'Q', { style: 'font-weight:700' }); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['ca', 'arc', 'word', 'ang']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ ca: qCA, arc: qArc, word: qWord, ang: qAng })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   8. START
+   ===================================================================== */
+setU(0); setZ(1); setS(1); setA(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
