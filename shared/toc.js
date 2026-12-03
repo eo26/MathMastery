@@ -70,7 +70,7 @@ window.MM_TOC = [
     { id: '4.B.5', title: 'Polygons and Area', built: true, url: 'https://claude.ai/artifact/1MZEPexrZjvgzVG4cKDBuJ' },
     { id: '4.B.6', title: 'Circles', built: true, url: 'https://claude.ai/artifact/AYy66J361PHRR3Xf9iQW3L' },
     { id: '4.B.7', title: 'Volume and Surface Area', built: true, url: 'https://claude.ai/artifact/GQJy5P9KuMrxX9TJR4iYN5' },
-    { id: '4.B.8', title: 'Coordinate Geometry' },
+    { id: '4.B.8', title: 'Coordinate Geometry', built: true, url: 'https://claude.ai/artifact/1uRvzVsdRqQQYxPVtxqkyy' },
     { id: '4.B.9', title: 'Slides, Turns and Flips' },
     { id: '4.U.1', title: 'Conic Sections' },
     { id: '4.U.2', title: 'Parametric Curves and Polar Coordinates' },
