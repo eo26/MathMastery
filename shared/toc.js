@@ -92,7 +92,7 @@ window.MM_TOC = [
   ]},
   { ch: 6, title: 'Sequences, Series & Limits', pages: [
     { id: '6.B.1', title: 'Patterns and Sequences', built: true, url: 'https://claude.ai/artifact/AgW2QM7o6Qfnx7Y1is6Bhn' },
-    { id: '6.B.2', title: 'Arithmetic Sequences' },
+    { id: '6.B.2', title: 'Arithmetic Sequences', built: true, url: 'https://claude.ai/artifact/MoWtRwpDwMRApiSdgmuChP' },
     { id: '6.B.3', title: 'Geometric Sequences and Series' },
     { id: '6.B.4', title: 'Sigma Notation' },
     { id: '6.B.5', title: 'Where a Sequence Is Heading: Limits' },
