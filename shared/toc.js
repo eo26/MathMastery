@@ -91,7 +91,7 @@ window.MM_TOC = [
     { id: '5.M.1', title: 'The Fourier Transform and Signal Processing' },
   ]},
   { ch: 6, title: 'Sequences, Series & Limits', pages: [
-    { id: '6.B.1', title: 'Patterns and Sequences' },
+    { id: '6.B.1', title: 'Patterns and Sequences', built: true, url: 'https://claude.ai/artifact/AgW2QM7o6Qfnx7Y1is6Bhn' },
     { id: '6.B.2', title: 'Arithmetic Sequences' },
     { id: '6.B.3', title: 'Geometric Sequences and Series' },
     { id: '6.B.4', title: 'Sigma Notation' },
