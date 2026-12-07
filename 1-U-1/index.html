@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Divisibility and the Euclidean Algorithm</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (1.U.1) ===================== */
+/* a blue, b orange, common divisors and the gcd green, the lcm pink, quotients q purple, remainders r gold.
+   The squares in Euclid's rectangle cycle through a soft palette, one color per division step. */
+:root{ --a:#3B7DD8; --b:#E0702E; --g:#1D9E75; --l:#C2415B; --q:#7F77DD; --r:#B8890E; --ok2:#1D9E75; --no:#D8443A; --axis:#8A8577; --water:#3B9AD8;
+  --s0:#7FB0F0; --s1:#F2B27F; --s2:#8FD3B8; --s3:#C9B8F2; --s4:#F2D27F; --s5:#F2A0B4; }
+@media (prefers-color-scheme:dark){ :root{ --a:#7FB0F0; --b:#F29A62; --g:#5DCAA5; --l:#F2809A; --q:#AFA9EC; --r:#E8C15A; --ok2:#5DCAA5; --no:#F07B72; --axis:#9A968A; --water:#5AB0E8;
+  --s0:#2F5E9E; --s1:#9E5A2A; --s2:#2A7E62; --s3:#5A4E9E; --s4:#8E7420; --s5:#9E3E58; } }
+.ka{color:var(--a);font-weight:700}.kb{color:var(--b);font-weight:700}.kg{color:var(--g);font-weight:700}.kl{color:var(--l);font-weight:700}.kq{color:var(--q);font-weight:700}.kr{color:var(--r);font-weight:700}.kno{color:var(--no);font-weight:700}.kok{color:var(--ok2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg text.sm{fill:var(--muted);font:12px var(--sans)}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+table.rules td.mono{font-family:var(--mono);font-size:14px}
+.box2{border-left:4px solid var(--g);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 1 · Numbers &amp; Arithmetic › Undergraduate</span>
+  <span class="pid">1.U.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 1 · Numbers &amp; Arithmetic</div>
+  <h1>Divisibility and the Euclidean Algorithm</h1>
+  <p class="dek">The oldest algorithm still in daily use finds the greatest common divisor of two numbers by nothing more than repeated division, and run backward it solves equations, tiles floors, measures water with odd jugs, and unlocks modern cryptography.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>State divisibility and the <b>division algorithm</b> precisely, and see why the quotient and remainder are unique.</li>
+      <li>Run the <b>Euclidean algorithm</b>, prove it works, and see how fast it is (and its worst case).</li>
+      <li>Use <b>Bézout’s identity</b> and the extended algorithm to solve <i>ax</i> + <i>by</i> = <i>c</i> in whole numbers.</li>
+      <li>Prove Euclid’s lemma and unique prime factorization, and read gcd and lcm off the factorizations.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Divisibility and division with remainder</h2>
+  <p>This page works with the <b>integers</b> ℤ = {…, −2, −1, 0, 1, 2, …}. For integers <i>a</i> and <i>b</i>, we say <i>a</i> <b>divides</b> <i>b</i>, written <i>a</i> | <i>b</i>, if <i>b</i> = <i>ak</i> for some integer <i>k</i>. Then <i>a</i> is a <b>divisor</b> of <i>b</i> and <i>b</i> is a <b>multiple</b> of <i>a</i>. So 6 | 42 (42 = 6 · 7), 6 ∤ 40, −3 | 12, and every integer divides 0 (0 = <i>a</i> · 0). Note the bar is a statement, true or false, not a number: 6 | 42 is not “6 divided by 42”.</p>
+  <p>Two facts get used constantly. Divisibility passes along: if <i>a</i> | <i>b</i> and <i>b</i> | <i>c</i>, then <i>a</i> | <i>c</i>. And it survives combinations: if <i>d</i> | <i>a</i> and <i>d</i> | <i>b</i>, then <i>d</i> divides every <b>integer linear combination</b> <i>ax</i> + <i>by</i>, because <i>a</i> = <i>dm</i> and <i>b</i> = <i>dn</i> give <i>ax</i> + <i>by</i> = <i>d</i>(<i>mx</i> + <i>ny</i>).</p>
+  <p>When <i>b</i> does not divide <i>a</i>, there is a remainder:</p>
+  <div class="box2"><b>Division algorithm.</b> For integers <i>a</i> and <i>b</i> with <i>b</i> &gt; 0, there are unique integers <span class="kq"><i>q</i></span> (the <b>quotient</b>) and <span class="kr"><i>r</i></span> (the <b>remainder</b>) with <i>a</i> = <i>qb</i> + <i>r</i> and 0 ≤ <i>r</i> &lt; <i>b</i>.</div>
+  <p><i>Why it holds.</i> Look at the numbers <i>a</i> − <i>qb</i> for all integers <i>q</i>. Some are ≥ 0, and among those there is a smallest; call it <i>r</i>. If <i>r</i> were ≥ <i>b</i>, then <i>r</i> − <i>b</i> = <i>a</i> − (<i>q</i> + 1)<i>b</i> would be a smaller one that is still ≥ 0, a contradiction. So 0 ≤ <i>r</i> &lt; <i>b</i>. (This uses the <b>well-ordering principle</b>: every nonempty set of nonnegative integers has a least element.) <i>Why only one.</i> If <i>qb</i> + <i>r</i> = <i>q</i>′<i>b</i> + <i>r</i>′ with both remainders in [0, <i>b</i>), then <i>b</i> divides <i>r</i> − <i>r</i>′, a number strictly between −<i>b</i> and <i>b</i>; the only such multiple is 0. Watch the sign rule for negative <i>a</i>: −17 = (−4) · 5 + 3, with remainder 3, not −2.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The greatest common divisor, and Euclid’s idea</h2>
+  <p>The <b>greatest common divisor</b> gcd(<i>a</i>, <i>b</i>) is the largest integer that divides both (for <i>a</i>, <i>b</i> not both 0). If it is 1, <i>a</i> and <i>b</i> are <b>coprime</b> (or relatively prime). You need it to reduce a fraction to lowest terms, and to answer questions like: what is the largest square tile that covers a 240 cm × 180 cm floor exactly, with no cutting? The tile’s side must divide both 240 and 180, so the answer is gcd(240, 180) = 60 cm.</p>
+  <p>Listing divisors is slow for big numbers. Euclid’s insight (Elements, Book VII, about 300 BCE) is one line:</p>
+  <div class="box2">If <i>a</i> = <i>qb</i> + <i>r</i>, then gcd(<i>a</i>, <i>b</i>) = gcd(<i>b</i>, <i>r</i>).</div>
+  <p>Proof: any <i>d</i> dividing <i>a</i> and <i>b</i> divides <i>r</i> = <i>a</i> − <i>qb</i>; any <i>d</i> dividing <i>b</i> and <i>r</i> divides <i>a</i> = <i>qb</i> + <i>r</i>. So the two pairs have exactly the same common divisors, hence the same greatest one. Now repeat with the smaller pair (<i>b</i>, <i>r</i>). The remainders strictly decrease and stay ≥ 0, so they must reach 0, and gcd(<i>g</i>, 0) = <i>g</i>: the last nonzero remainder is the gcd. For gcd(1071, 462), Euclid’s own example: 1071 = 2 · 462 + 147, 462 = 3 · 147 + 21, 147 = 7 · 21 + 0. So gcd = 21, and 462/1071 reduces to 22/51.</p>
+  <p>There is a picture. Cut the biggest possible squares off an <i>a</i> × <i>b</i> rectangle; the number of squares is the quotient, and the leftover strip is <i>b</i> × <i>r</i>. Keep going. The last square fits exactly, and its side is the gcd, the biggest tile that tiles the whole rectangle.</p>
+</section>
+<section class="wide">
+  <div class="card" id="er">
+    <div class="card-h"><span class="tag">Explore</span><h3>Euclid’s rectangle</h3>
+      <span class="sub">Type two whole numbers a and b. Press Play to cut off the biggest squares that fit, then the biggest that fit the leftover, and so on. Each color is one division step; the last square’s side is gcd(a, b).</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="eA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <label class="field"><span><i>b</i></span><input id="eB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b)"></label>
+      <button class="primary" id="ePlay">Play</button><button id="eReset">Reset</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--s0)"></i><span>squares from step 1</span></span>
+      <span><i class="sw" style="background:var(--s1)"></i><span>step 2</span></span>
+      <span><i class="sw" style="background:var(--s2)"></i><span>step 3, and so on</span></span>
+      <span><i class="sw" style="background:var(--q)"></i><span>q: how many squares</span></span>
+      <span><i class="sw" style="background:var(--r)"></i><span>r: the leftover side</span></span>
+      <span><i class="sw" style="background:var(--g)"></i><span>the gcd</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>How fast is it?</h2>
+  <p>Very. Every two steps at least halve the remainder: if <i>r</i><sub>1</sub> &gt; <i>r</i><sub>0</sub>/2, the next division takes away all but <i>r</i><sub>0</sub> − <i>r</i><sub>1</sub> &lt; <i>r</i><sub>0</sub>/2. So the number of steps is at most about 2 log₂ <i>b</i>: even for 100-digit numbers, a few hundred divisions. The worst case is known exactly. <b>Lamé’s theorem</b> (1844, often called the first result in computational complexity) says the slowest pairs are consecutive Fibonacci numbers, where every quotient is 1: 89 = 1 · 55 + 34, 55 = 1 · 34 + 21, …, and the remainders walk down the Fibonacci sequence. A consequence: the number of steps is at most five times the number of digits of the smaller number.</p>
+  <p>The same computation, kept track of carefully, gives more than the gcd. Write every remainder as a combination of <i>a</i> and <i>b</i>: <i>r</i> = <i>s</i>·<i>a</i> + <i>t</i>·<i>b</i>. The first two rows are trivial (<i>a</i> = 1·<i>a</i> + 0·<i>b</i>, <i>b</i> = 0·<i>a</i> + 1·<i>b</i>), and each new row is the row two above minus <i>q</i> times the row just above, exactly as the remainders are. When the gcd appears, it appears already written as <i>sa</i> + <i>tb</i>. This is the <b>extended Euclidean algorithm</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ds">
+    <div class="card-h"><span class="tag">Explore</span><h3>Division step-through</h3>
+      <span class="sub">Type two whole numbers. Press Play to run the algorithm one division at a time. Each row also writes its remainder as s·a + t·b, so the last nonzero row is Bézout’s identity.</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="dA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a);width:130px"></label>
+      <label class="field"><span><i>b</i></span><input id="dB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b);width:130px"></label>
+      <button class="primary" id="dPlay">Play</button><button id="dReset">Reset</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--q)"></i><span>quotient q</span></span>
+      <span><i class="sw" style="background:var(--r)"></i><span>remainder r</span></span>
+      <span><i class="sw" style="background:var(--a)"></i><span>s, the multiple of a</span></span>
+      <span><i class="sw" style="background:var(--b)"></i><span>t, the multiple of b</span></span>
+      <span><i class="sw" style="background:var(--g)"></i><span>the gcd</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Bézout’s identity and the equation <i>ax</i> + <i>by</i> = <i>c</i></h2>
+  <div class="box2"><b>Bézout’s identity.</b> For integers <i>a</i>, <i>b</i>, not both 0, there are integers <i>x</i>, <i>y</i> with <i>ax</i> + <i>by</i> = gcd(<i>a</i>, <i>b</i>). In fact gcd(<i>a</i>, <i>b</i>) is the smallest positive number of the form <i>ax</i> + <i>by</i>.</div>
+  <p>The extended algorithm proves the first part by construction. For the second: every <i>ax</i> + <i>by</i> is a multiple of gcd(<i>a</i>, <i>b</i>) (§1), so none is positive and smaller. A <b>linear Diophantine equation</b> asks for whole-number solutions of <i>ax</i> + <i>by</i> = <i>c</i>. It follows at once that</p>
+  <div class="box2"><i>ax</i> + <i>by</i> = <i>c</i> has integer solutions exactly when <i>d</i> = gcd(<i>a</i>, <i>b</i>) divides <i>c</i>. If (<i>x</i>₀, <i>y</i>₀) is one solution, all of them are <i>x</i> = <i>x</i>₀ + (<i>b</i>/<i>d</i>)<i>t</i>, <i>y</i> = <i>y</i>₀ − (<i>a</i>/<i>d</i>)<i>t</i> for integers <i>t</i>.</div>
+  <p>Scale Bézout’s <i>x</i>, <i>y</i> by <i>c</i>/<i>d</i> to get one solution; any two solutions differ by a solution of <i>ax</i> + <i>by</i> = 0, which forces the stated form. For example, 1071<i>x</i> + 462<i>y</i> = 21 has the solution (−3, 7), and 1071<i>x</i> + 462<i>y</i> = 100 has none, because 21 ∤ 100.</p>
+  <p>The classic puzzle: with only a 3-liter and a 5-liter jug and a tap, measure exactly 4 liters. Filling, emptying and pouring only ever adds or removes whole jugfuls, so every amount you can make is 3<i>x</i> + 5<i>y</i> for some integers <i>x</i>, <i>y</i>, and since gcd(3, 5) = 1, every whole number of liters up to 5 can be made. With 4- and 6-liter jugs you can only ever make even amounts. (Coins and stamps are a different question, because there you can’t use a negative number of them: with 3¢ and 5¢ stamps you can pay every amount from 8¢ up, but not 7¢.)</p>
+  <p>This is also the engine of modern cryptography. If gcd(<i>a</i>, <i>m</i>) = 1, Bézout gives <i>ax</i> + <i>my</i> = 1, so <i>ax</i> leaves remainder 1 on division by <i>m</i>: <i>x</i> is the <b>inverse of <i>a</i> modulo <i>m</i></b>. For 7 and 40, 7 · 23 = 161 = 4 · 40 + 1, so 23 is the inverse of 7 mod 40. RSA encryption computes exactly such an inverse to make its secret key (1.U.2).</p>
+</section>
+<section class="wide">
+  <div class="card" id="jg">
+    <div class="card-h"><span class="tag">Explore</span><h3>The jug puzzle</h3>
+      <span class="sub">Two jugs with no markings, sizes a and b liters, and a tap. Type a target amount and press Play: the page finds the shortest list of fills, empties and pours that leaves exactly that amount in one jug, or shows why it can’t be done.</span></div>
+    <div class="row" id="jPresets"></div>
+    <div class="desc" id="jDesc"></div>
+    <div class="cin">
+      <label class="field"><span>jug A holds (liters)</span><input id="jA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <label class="field"><span>jug B holds</span><input id="jB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b)"></label>
+      <label class="field"><span>target</span><input id="jC" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--g)"></label>
+      <button class="primary" id="jPlay">Play</button><button id="jReset">Reset</button>
+    </div>
+    <div class="err" id="jErr"></div>
+    <svg class="box" id="jSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="jOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--a)"></i><span>jug A</span></span>
+      <span><i class="sw" style="background:var(--b)"></i><span>jug B</span></span>
+      <span><i class="sw" style="background:var(--water)"></i><span>water</span></span>
+      <span><i class="sw" style="background:var(--g)"></i><span>amounts you can measure: multiples of gcd(a, b)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Primes, unique factorization, and the lcm</h2>
+  <p>A <b>prime</b> is an integer <i>p</i> &gt; 1 whose only positive divisors are 1 and <i>p</i> (1.B.10). Bézout gives the key property:</p>
+  <div class="box2"><b>Euclid’s lemma.</b> If a prime <i>p</i> divides a product <i>ab</i>, then <i>p</i> | <i>a</i> or <i>p</i> | <i>b</i>. More generally, if <i>n</i> | <i>ab</i> and gcd(<i>n</i>, <i>a</i>) = 1, then <i>n</i> | <i>b</i>.</div>
+  <p>Proof of the general form: write 1 = <i>nx</i> + <i>ay</i>, multiply by <i>b</i>: <i>b</i> = <i>nbx</i> + <i>aby</i>. Both terms are multiples of <i>n</i>, so <i>n</i> | <i>b</i>. For a prime, either <i>p</i> | <i>a</i> or gcd(<i>p</i>, <i>a</i>) = 1, and the general form finishes it. Primes are essential here: 6 | 2 · 3 but 6 divides neither 2 nor 3.</p>
+  <p>Euclid’s lemma is what makes factorization unique. The <b>fundamental theorem of arithmetic</b>: every integer <i>n</i> &gt; 1 is a product of primes, in exactly one way apart from order. Existence: split <i>n</i> until every piece is prime. Uniqueness: if <i>p</i>₁<i>p</i>₂⋯ = <i>q</i>₁<i>q</i>₂⋯, then <i>p</i>₁ divides the right side, so by the lemma it divides (hence equals) some <i>q</i><sub><i>j</i></sub>; cancel and repeat.</p>
+  <p>With factorizations in hand, gcd and lcm can be read off directly. The <b>least common multiple</b> lcm(<i>a</i>, <i>b</i>) is the smallest positive number both divide. For each prime, the gcd takes the <i>smaller</i> exponent and the lcm the <i>larger</i>: 24 = 2³ · 3 and 90 = 2 · 3² · 5 give gcd = 2 · 3 = 6 and lcm = 2³ · 3² · 5 = 360. Since min + max of two exponents is their sum, <b>gcd(<i>a</i>, <i>b</i>) · lcm(<i>a</i>, <i>b</i>) = <i>ab</i></b>: 6 × 360 = 24 × 90 = 2160. That is the practical way to find an lcm: run Euclid, then divide <i>ab</i> by the gcd.</p>
+  <p>The lcm answers “when do they line up again?” Two meshing gears with 36 and 24 teeth bring the same pair of teeth back together after lcm(36, 24) = 72 teeth have passed: 2 turns of the big gear and 3 of the small one. A drummer playing 3 against 4 (one hand in threes, the other in fours) hears the pattern repeat every lcm(3, 4) = 12 beats. All the divisors of a number, arranged by their prime exponents, make a grid called the divisor <b>lattice</b>; the gcd and lcm are the meeting points below and above.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dl">
+    <div class="card-h"><span class="tag">Explore</span><h3>The divisibility lattice</h3>
+      <span class="sub">Type two whole numbers. Every divisor of their lcm is drawn by its prime exponents: one step right or up multiplies by one prime. Press Play to mark the divisors of a, of b, and the ones they share; the shared ones are exactly the divisors of the gcd.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="lA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <label class="field"><span><i>b</i></span><input id="lB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b)"></label>
+      <button class="primary" id="lPlay">Play</button><button id="lReset">Reset</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--a)"></i><span>divides a only</span></span>
+      <span><i class="sw" style="background:var(--b)"></i><span>divides b only</span></span>
+      <span><i class="sw" style="background:var(--g)"></i><span>divides both (the divisors of the gcd)</span></span>
+      <span><i class="sw" style="background:var(--l)"></i><span>the lcm, at the top</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>divides the lcm, but neither a nor b</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>The algorithm as code</h2>
+  <p>The extended algorithm is short enough to write recursively. It is worth having: Python’s integers have no size limit, so it runs on numbers with hundreds of digits, which is exactly what cryptography needs.</p>
+<pre class="py">def ext_gcd(a, b):                     # returns (g, x, y) with a*x + b*y = g = gcd(a, b)
+    if b == 0:                         # base case: gcd(a, 0) = a, and a*1 + 0*0 = a
+        return a, 1, 0
+    g, x, y = ext_gcd(b, a % b)        # solve the smaller problem (b, r), where r = a % b
+    return g, y, x - (a // b) * y      # since r = a - (a//b)*b, rewrite that answer in terms of a and b
+
+print(ext_gcd(1071, 462))              # (21, -3, 7): 1071*(-3) + 462*7 = 21
+print(pow(7, -1, 40))                  # 23: Python's built-in inverse of 7 mod 40 uses the same idea</pre>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Remainders are never negative</h4><p>−17 divided by 5 is −17 = (−4)·5 + 3. Writing (−3)·5 − 2 breaks 0 ≤ <i>r</i> &lt; <i>b</i>.</p></div>
+    <div class="t"><h4><i>ab</i> is a common multiple, not the least</h4><p>lcm(12, 18) = 36, not 216. Only when gcd = 1 is lcm = <i>ab</i>.</p></div>
+    <div class="t"><h4>Euclid’s lemma needs a prime</h4><p>6 | 2·3 but 6 ∤ 2 and 6 ∤ 3. For composite <i>n</i> you need gcd(<i>n</i>, <i>a</i>) = 1.</p></div>
+    <div class="t"><h4>Bézout’s <i>x</i>, <i>y</i> aren’t unique</h4><p>1071·(−3) + 462·7 = 21 and 1071·19 + 462·(−44) = 21 too. Add <i>b</i>/<i>d</i> to <i>x</i>, subtract <i>a</i>/<i>d</i> from <i>y</i>.</p></div>
+    <div class="t"><h4>Integer vs. nonnegative combinations</h4><p>3<i>x</i> + 5<i>y</i> = 7 has integer solutions (<i>x</i> = 4, <i>y</i> = −1), but no way with whole numbers of 3¢ and 5¢ stamps.</p></div>
+    <div class="t"><h4>gcd with 0</h4><p>gcd(<i>a</i>, 0) = |<i>a</i>|, since every number divides 0. That is why the algorithm stops at remainder 0.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ a \mid b \iff \exists k \in \mathbb{Z}:\ b = ak, \qquad a = qb + r,\ \ 0 \le r < b \ \text{(unique)} \]</div>
+  <div class="math">\[ \gcd(a, b) = \gcd(b,\ a \bmod b), \qquad \gcd(a, 0) = |a| \]</div>
+  <div class="math">\[ \gcd(a, b) = \min\{\, ax + by > 0 : x, y \in \mathbb{Z} \,\}, \qquad ax + by = c \ \text{solvable} \iff \gcd(a,b) \mid c \]</div>
+  <div class="math">\[ x = x_0 + \tfrac{b}{d}\,t,\quad y = y_0 - \tfrac{a}{d}\,t \quad (t \in \mathbb{Z}),\qquad d = \gcd(a, b) \]</div>
+  <div class="math">\[ p \text{ prime},\ p \mid ab \Rightarrow p \mid a \text{ or } p \mid b; \qquad a = \prod p^{\alpha_p},\ b = \prod p^{\beta_p} \Rightarrow \gcd = \prod p^{\min(\alpha_p,\beta_p)},\ \operatorname{lcm} = \prod p^{\max(\alpha_p,\beta_p)} \]</div>
+  <div class="math">\[ \gcd(a, b)\cdot\operatorname{lcm}(a, b) = |ab|, \qquad \text{steps of Euclid} \le 5 \times (\text{digits of } \min(a, b)) \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 1.U.2 does arithmetic with remainders (modular arithmetic), where Bézout’s inverses let you divide, and builds RSA.</li>
+    <li><b>Later in this book:</b> the same algorithm works for polynomials (dividing with remainder, gcd of polynomials), and in abstract algebra it is what makes the integers a “Euclidean domain”, the setting for unique factorization in other number systems.</li>
+    <li><b>In the world:</b> public-key cryptography and secure websites, reducing fractions in every computer algebra system, gear and timing design, rhythm and scheduling (when do cycles line up?), and tiling problems.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Integers (ℤ)</b>…, −2, −1, 0, 1, 2, …</div>
+    <div class="term"><b>Divides (<i>a</i> | <i>b</i>)</b><i>b</i> = <i>ak</i> for some integer <i>k</i>.</div>
+    <div class="term"><b>Divisor, multiple</b>In <i>a</i> | <i>b</i>: <i>a</i> is a divisor of <i>b</i>, <i>b</i> a multiple of <i>a</i>.</div>
+    <div class="term"><b>Integer linear combination</b>A number <i>ax</i> + <i>by</i> with <i>x</i>, <i>y</i> integers.</div>
+    <div class="term"><b>Division algorithm</b><i>a</i> = <i>qb</i> + <i>r</i> with 0 ≤ <i>r</i> &lt; <i>b</i>, unique.</div>
+    <div class="term"><b>Quotient, remainder</b>The <i>q</i> and <i>r</i> in the division algorithm.</div>
+    <div class="term"><b>Well-ordering principle</b>Every nonempty set of nonnegative integers has a smallest element.</div>
+    <div class="term"><b>gcd(<i>a</i>, <i>b</i>)</b>The greatest common divisor.</div>
+    <div class="term"><b>Coprime</b>gcd = 1 (relatively prime).</div>
+    <div class="term"><b>Euclidean algorithm</b>Repeat gcd(<i>a</i>, <i>b</i>) = gcd(<i>b</i>, <i>r</i>) until the remainder is 0.</div>
+    <div class="term"><b>Lamé’s theorem</b>Euclid’s worst case is consecutive Fibonacci numbers; at most 5 steps per digit.</div>
+    <div class="term"><b>Extended Euclidean algorithm</b>Tracks each remainder as <i>sa</i> + <i>tb</i>, producing Bézout’s <i>x</i>, <i>y</i>.</div>
+    <div class="term"><b>Bézout’s identity</b><i>ax</i> + <i>by</i> = gcd(<i>a</i>, <i>b</i>) has integer solutions.</div>
+    <div class="term"><b>Linear Diophantine equation</b><i>ax</i> + <i>by</i> = <i>c</i>, solved in integers.</div>
+    <div class="term"><b>Inverse modulo <i>m</i></b><i>x</i> with <i>ax</i> leaving remainder 1 on division by <i>m</i>.</div>
+    <div class="term"><b>Prime</b>An integer &gt; 1 with only 1 and itself as positive divisors.</div>
+    <div class="term"><b>Euclid’s lemma</b><i>p</i> | <i>ab</i> ⇒ <i>p</i> | <i>a</i> or <i>p</i> | <i>b</i>, for prime <i>p</i>.</div>
+    <div class="term"><b>Fundamental theorem of arithmetic</b>Every integer &gt; 1 factors into primes in exactly one way.</div>
+    <div class="term"><b>lcm(<i>a</i>, <i>b</i>)</b>The least common (positive) multiple.</div>
+    <div class="term"><b>Divisor lattice</b>The divisors of a number arranged by prime exponents.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: compute a gcd or lcm; Euclid and Bézout steps; whether <i>ax</i> + <i>by</i> = <i>c</i> can be solved; and proof ideas and traps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">1.U.1 · Prerequisites: 1.B.10 (primes, factors and multiples), 6.B.1 (sequences: Fibonacci) · Leads to: 1.U.2 (modular arithmetic), polynomial division, abstract algebra</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const lcm = (a, b) => a / gcd(a, b) * b;
+function steps(a, b){ const L = []; while (b){ const q = Math.floor(a / b), r = a - q * b; L.push({ a, b, q, r }); a = b; b = r; } return L; }   // the division lines
+function factor(n){ const f = []; for (let p = 2; p * p <= n; p++){ let e = 0; while (n % p === 0){ n /= p; e++; } if (e) f.push([p, e]); } if (n > 1) f.push([n, 1]); return f; }   // [[prime, exponent], ...]
+const fstr = f => f.length ? f.map(([p, e]) => e > 1 ? `${p}${sup(e)}` : String(p)).join(' · ') : '1';
+const grp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');                       // 1000000 → 1,000,000
+const gn = n => (n < 0 ? '−' : '') + grp(Math.abs(n));                                   // with a real minus sign
+const pn = n => n < 0 ? `(${gn(n)})` : gn(n);                                            // bracketed if negative
+function readInts(ids, lo, hi, errId, what){             // read whole numbers from boxes, each in [lo, hi]
+  const v = ids.map(id => parseNum($(id).value));
+  if (v.some(isNaN)) { $(errId).textContent = 'Fill in every box with a whole number.'; return null; }
+  if (v.some(x => !isInt(x) || x < lo || x > hi)){ $(errId).textContent = `${what || 'Use'} whole numbers from ${gn(lo)} to ${gn(hi)}.`; return null; }
+  $(errId).textContent = ''; return v;
+}
+
+/* =====================================================================
+   2. EUCLID'S RECTANGLE
+   ===================================================================== */
+const ERP = [
+  { name: '21 × 6', v: [21, 6], desc: '21 = 3 × 6 + 3: three 6-squares, leaving a 6 × 3 strip; 6 = 2 × 3 + 0: two 3-squares fill it. gcd = 3.' },
+  { name: '48 × 18', v: [48, 18], desc: '48 = 2 × 18 + 12, 18 = 1 × 12 + 6, 12 = 2 × 6. The last square is 6 × 6.' },
+  { name: 'Floor 240 × 180', v: [240, 180], desc: 'The largest square tile for a 240 cm × 180 cm floor: one 180-square, then three 60-squares fill the 180 × 60 strip. 60 cm tiles.' },
+  { name: '1071 × 462', v: [1071, 462], desc: 'Euclid’s own example. Three steps: gcd = 21.' },
+  { name: 'Fibonacci 34 × 21', v: [34, 21], desc: 'Every quotient is 1: one square per step, the most steps for numbers this size. The squares form the Fibonacci spiral.' },
+  { name: 'Coprime 17 × 5', v: [17, 5], desc: '17 and 5 share no factor, so it ends with 1 × 1 squares: gcd = 1.' },
+  { name: 'Gears 36 × 24', v: [36, 24], desc: 'Gears with 36 and 24 teeth: gcd 12, so lcm = 36 × 24 ÷ 12 = 72 teeth before the same teeth meet again.' }
+];
+const E = { i: 0, a: 21, b: 6, e: 1, anim: null };
+const markE = buttons('ePresets', ERP, i => setE(i));
+function setE(i){ const p = ERP[i]; E.i = i; markE(i); $('eA').value = p.v[0]; $('eB').value = p.v[1]; $('eDesc').textContent = p.desc; if (readE()) aE.play(); }
+function readE(){
+  const v = readInts(['eA', 'eB'], 1, 5000, 'eErr'); if (!v) return false;
+  const [a, b] = v, L = steps(Math.max(a, b), Math.min(a, b)), cnt = L.reduce((s, x) => s + x.q, 0);
+  if (cnt > 600){ $('eErr').textContent = `That makes ${cnt} squares, too many to draw. Try numbers closer in size.`; return false; }
+  Object.assign(E, { a, b, L }); return true;
+}
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const { a, b, L } = E, W = Math.max(a, b), H = Math.min(a, b);
+  const u = Math.min(540 / W, 340 / H), ox = 30 + (540 - W * u) / 2, oy = 30 + (340 - H * u) / 2;
+  const nS = L.length, shownSteps = E.e >= 1 ? nS : Math.floor(ease(E.e) * nS + 1e-9) + 1, part = E.e >= 1 ? 1 : clamp01(ease(E.e) * nS - (shownSteps - 1));
+  mk('rect', { x: ox, y: oy, width: W * u, height: H * u, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+  // walk the rectangle: each step cuts q squares off the longer side
+  let x = 0, y = 0, w = W, h = H, last = null;
+  L.forEach((st, k) => { if (k >= shownSteps) return;
+    const s = Math.min(w, h), horiz = w >= h, nShow = k < shownSteps - 1 ? st.q : Math.ceil(part * st.q - 1e-9), col = `var(--s${k % 6})`;
+    for (let j = 0; j < nShow; j++){ const sx = horiz ? x + j * s : x, sy = horiz ? y : y + j * s;
+      mk('rect', { x: ox + sx * u, y: oy + sy * u, width: s * u, height: s * u, fill: col, stroke: 'var(--ink)', 'stroke-width': s * u > 6 ? 1.2 : .5 }, svg);
+      if (s * u >= 22) tx(svg, ox + (sx + s / 2) * u, oy + (sy + s / 2) * u + 5, gn(s), { 'text-anchor': 'middle', style: `font-weight:700;font-size:${Math.min(20, s * u / 2.4)}px` }); last = [sx, sy, s]; }
+    if (horiz){ x += st.q * s; w -= st.q * s; } else { y += st.q * s; h -= st.q * s; } });
+  if (E.e >= 1 && last) mk('rect', { x: ox + last[0] * u, y: oy + last[1] * u, width: last[2] * u, height: last[2] * u, fill: 'none', stroke: 'var(--g)', 'stroke-width': 4 }, svg);
+  tx(svg, ox + W * u / 2, oy - 8, gn(W), { 'text-anchor': 'middle', style: 'fill:var(--a);font-weight:700' });
+  tx(svg, ox - 8, oy + H * u / 2 + 4, gn(H), { 'text-anchor': 'end', style: 'fill:var(--b);font-weight:700' });
+  // the division lines, on the right
+  mk('line', { x1: 600, y1: 16, x2: 600, y2: 384, stroke: 'var(--line)' }, svg);
+  tx(svg, 618, 40, 'Each step:  a = q × b + r', { style: 'font-weight:700' });
+  const rowH = Math.min(30, 280 / nS);
+  L.forEach((st, k) => { if (k >= shownSteps) return; const yy = 72 + k * rowH;
+    mk('rect', { x: 612, y: yy - rowH * .7, width: 12, height: 12, fill: `var(--s${k % 6})`, stroke: 'var(--ink)', 'stroke-width': .6 }, svg);
+    const t = tx(svg, 632, yy, '', { style: `font:${rowH < 22 ? 12 : 14}px var(--mono)` });
+    [[gn(st.a) + ' = ', 'var(--ink)'], [gn(st.q), 'var(--q)'], [' × ' + gn(st.b) + ' + ', 'var(--ink)'], [gn(st.r), 'var(--r)']].forEach(([s, c]) => { const sp = mk('tspan', { style: `fill:${c};font-weight:${c === 'var(--ink)' ? 400 : 700}` }, t); sp.textContent = s; }); });
+  const g = L[nS - 1].b;
+  if (E.e >= 1) tx(svg, 618, Math.min(370, 72 + nS * rowH + 22), `gcd(${gn(a)}, ${gn(b)}) = ${gn(g)}`, { style: 'font:700 17px var(--sans);fill:var(--g)' });
+  $('eOut').innerHTML = `<div class="ro-line">${L.map(st => `${gn(st.a)} = <span class="kq">${gn(st.q)}</span> × ${gn(st.b)} + <span class="kr">${gn(st.r)}</span>`).join(';&nbsp; ')}.</div>`
+    + `<div class="ro-line">The last nonzero remainder is <span class="kg">${gn(g)}</span>, so gcd(${gn(a)}, ${gn(b)}) = ${gn(g)}: ${gn(g)} × ${gn(g)} squares tile the whole ${gn(W)} × ${gn(H)} rectangle (${gn(W / g)} by ${gn(H / g)} of them). ${L.length} division step${L.length > 1 ? 's' : ''}, ${L.reduce((s, x) => s + x.q, 0)} squares cut.</div>`
+    + `<div class="ro-line">lcm = ${gn(a)} × ${gn(b)} ÷ ${gn(g)} = <span class="kl">${gn(a * b / g)}</span>.${g === 1 ? ' They are coprime.' : ''}</div>`;
+}
+const aE = anim(E, 'ePlay', drawE, () => 900 * E.L.length + 500);
+hookInputs(['eA', 'eB'], () => { markE(-1); $('eDesc').textContent = 'Custom: your own rectangle.'; aE.stop(); if (readE()){ E.e = 1; drawE(); } });
+$('ePlay').onclick = () => { if (E.anim){ aE.stop(); return; } if (readE()) aE.play(); };
+$('eReset').onclick = () => { aE.stop(); if (readE()){ E.e = 0; drawE(); } };
+
+/* =====================================================================
+   3. DIVISION STEP-THROUGH (with the extended algorithm)
+   ===================================================================== */
+const DSP = [
+  { name: '1071, 462', v: [1071, 462], desc: 'Euclid’s example: gcd 21 = 1071 × (−3) + 462 × 7.' },
+  { name: '252, 198', v: [252, 198], desc: 'gcd 18, found in four divisions.' },
+  { name: 'Fibonacci 89, 55', v: [89, 55], desc: 'Lamé’s worst case: every quotient is 1, and the remainders walk down the Fibonacci numbers.' },
+  { name: '240, 46', v: [240, 46], desc: 'A classic textbook pair: gcd 2.' },
+  { name: 'Inverse of 7 mod 40', v: [40, 7], desc: 'gcd(40, 7) = 1 = 40 × (−4) + 7 × 23, so 7 × 23 leaves remainder 1 on division by 40: 23 is the inverse of 7 mod 40.' },
+  { name: 'Big: 1,000,000,007 and 998,244,353', v: [1000000007, 998244353], desc: 'Two large primes used in programming contests. Huge numbers, yet only a handful of steps.' }
+];
+const D = { i: 0, e: 1, anim: null };
+const markD = buttons('dPresets', DSP, i => setD(i));
+function setD(i){ const p = DSP[i]; D.i = i; markD(i); $('dA').value = p.v[0]; $('dB').value = p.v[1]; $('dDesc').textContent = p.desc; if (readD()) aD.play(); }
+function readD(){
+  const v = readInts(['dA', 'dB'], 1, 1e12, 'dErr'); if (!v) return false;
+  const [a, b] = v, rows = [{ r: a, s: 1, t: 0 }, { r: b, s: 0, t: 1 }];   // r = s·a + t·b, row by row
+  while (rows[rows.length - 1].r !== 0){ const p = rows[rows.length - 2], c = rows[rows.length - 1], q = Math.floor(p.r / c.r);
+    rows.push({ r: p.r - q * c.r, s: p.s - q * c.s, t: p.t - q * c.t, q }); }
+  Object.assign(D, { a, b, rows }); return true;
+}
+function drawD(){
+  const svg = $('dSvg'); const { a, b, rows } = D, n = rows.length, H = 110 + (n + 1) * 30;
+  svg.setAttribute('viewBox', `0 0 900 ${H}`); svg.innerHTML = '';
+  const shown = D.e >= 1 ? n : 2 + Math.floor(ease(D.e) * (n - 2) + 1e-9);
+  const cols = [30, 0, 470], big = String(a).length > 6;   // two columns: the division line, and the remainder as s·a + t·b
+  [['division (row above = q × this row + remainder)', 0], ['the remainder written as s·a + t·b', 2]].forEach(([h, j]) => tx(svg, cols[j], 30, h, { style: 'font-weight:700;fill:var(--muted);font-size:12.5px' }));
+  mk('line', { x1: 20, y1: 40, x2: 880, y2: 40, stroke: 'var(--line)' }, svg);
+  rows.forEach((row, k) => { if (k >= shown) return; const y = 66 + k * 30, now = k === shown - 1 && D.e < 1, isG = row.r !== 0 && k === n - 2;
+    if (now || (isG && D.e >= 1)) mk('rect', { x: 20, y: y - 20, width: 860, height: 28, rx: 6, fill: isG && D.e >= 1 ? 'var(--g)' : 'var(--q)', 'fill-opacity': .13 }, svg);
+    const T = (x, parts, sz) => { const t = tx(svg, x, y, '', { style: `font:${sz || 14}px var(--mono)` }); parts.forEach(([s, c, w]) => { const sp = mk('tspan', { style: `fill:${c || 'var(--ink)'};font-weight:${w || 400}` }, t); sp.textContent = s; }); };
+    if (k >= 2) T(cols[0], [[gn(rows[k - 2].r) + ' = ', ''], [gn(row.q), 'var(--q)', 700], [' × ' + gn(rows[k - 1].r) + ' + ', ''], [gn(row.r), isG ? 'var(--g)' : 'var(--r)', 700]], big ? 12 : 14);
+    else T(cols[0], [[k === 0 ? 'start: a = ' : 'start: b = ', 'var(--muted)'], [gn(row.r), 'var(--r)', 700]], big ? 12 : 14);
+    if (row.r !== 0) T(cols[2], [[pn(row.s), 'var(--a)', 700], [' × ' + gn(a) + ' + ', ''], [pn(row.t), 'var(--b)', 700], [' × ' + gn(b), '']], big ? 11.5 : 14);
+    else T(cols[2], [['remainder 0: stop', 'var(--muted)']]); });
+  const G = rows[n - 2];
+  if (D.e >= 1){ const y = 66 + n * 30 + 10;
+    tx(svg, 30, y, `gcd(${gn(a)}, ${gn(b)}) = ${gn(G.r)} = ${pn(G.s)} × ${gn(a)} + ${pn(G.t)} × ${gn(b)}`, { style: 'font:700 16px var(--sans);fill:var(--g)' }); }
+  const divs = n - 2, digits = String(Math.min(a, b)).length;
+  $('dOut').innerHTML = `<div class="ro-line">${divs} division${divs > 1 ? 's' : ''}. gcd = <span class="kg">${gn(G.r)}</span>, and Bézout: ${gn(a)} × <span class="ka">${pn(G.s)}</span> + ${gn(b)} × <span class="kb">${pn(G.t)}</span> = ${gn(a * G.s + b * G.t)}.</div>`
+    + `<div class="ro-line">Lamé’s bound: at most 5 × ${digits} digit${digits > 1 ? 's' : ''} = ${5 * digits} divisions for a smaller number with ${digits} digit${digits > 1 ? 's' : ''}; this pair took ${divs}.${rows.slice(2).every(r => r.q === 1 || r.r === 0) && divs > 3 ? ' Every quotient (but the last) is 1: the Fibonacci worst case.' : ''}</div>`
+    + (G.r === 1 ? `<div class="ro-line">Coprime, so ${gn(b)} has an inverse mod ${gn(a)}: ${gn(b)} × ${gn(((G.t % a) + a) % a)} leaves remainder 1 when divided by ${gn(a)}.</div>` : '');
+}
+const aD = anim(D, 'dPlay', drawD, () => 700 * D.rows.length + 400);
+hookInputs(['dA', 'dB'], () => { markD(-1); $('dDesc').textContent = 'Custom: your own pair.'; aD.stop(); if (readD()){ D.e = 1; drawD(); } });
+$('dPlay').onclick = () => { if (D.anim){ aD.stop(); return; } if (readD()) aD.play(); };
+$('dReset').onclick = () => { aD.stop(); if (readD()){ D.e = 0; drawD(); } };
+
+/* =====================================================================
+   4. THE JUG PUZZLE
+   ===================================================================== */
+const JGP = [
+  { name: '3 and 5 → 4', v: [3, 5, 4], desc: 'The classic. gcd(3, 5) = 1, so every amount up to 5 can be measured. 4 takes six moves.' },
+  { name: '4 and 6 → 3', v: [4, 6, 3], desc: 'gcd(4, 6) = 2: every fill, empty and pour keeps both amounts even. 3 is impossible.' },
+  { name: '7 and 11 → 6', v: [7, 11, 6], desc: 'Coprime jugs: 6 can be done. 6 = 7 × 4 − 11 × 2 (fill 7 four times, empty 11 twice).' },
+  { name: '6 and 9 → 3', v: [6, 9, 3], desc: 'gcd 3: only 0, 3, 6 and 9 are possible, and 3 is one of them.' },
+  { name: '5 and 8 → 1', v: [5, 8, 1], desc: 'Coprime: even 1 liter can be measured.' },
+  { name: '4 and 10 → 7', v: [4, 10, 7], desc: 'gcd 2, so only even amounts: 7 is impossible.' }
+];
+const J = { i: 0, e: 1, anim: null };
+const markJ = buttons('jPresets', JGP, i => setJ(i));
+function setJ(i){ const p = JGP[i]; J.i = i; markJ(i); [$('jA').value, $('jB').value, $('jC').value] = p.v; $('jDesc').textContent = p.desc; if (readJ()) aJ.play(); }
+function readJ(){
+  const v = readInts(['jA', 'jB', 'jC'], 0, 30, 'jErr'); if (!v) return false;
+  const [a, b, c] = v;
+  if (a < 1 || b < 1){ $('jErr').textContent = 'Both jugs must hold at least 1 liter.'; return false; }
+  if (c > Math.max(a, b)){ $('jErr').textContent = `The target has to fit in a jug: at most ${Math.max(a, b)}.`; return false; }
+  // breadth-first search over (amount in A, amount in B): the first time we see the target is the shortest way
+  const key = (x, y) => x * 100 + y, prev = new Map([[key(0, 0), null]]), Q = [[0, 0]]; let end = null;
+  while (Q.length){ const [x, y] = Q.shift(); if (x === c || y === c){ end = [x, y]; break; }
+    const pAB = Math.min(x, b - y), pBA = Math.min(y, a - x);
+    [[a, y, 'Fill A'], [x, b, 'Fill B'], [0, y, 'Empty A'], [x, 0, 'Empty B'], [x - pAB, y + pAB, 'Pour A into B'], [x + pBA, y - pBA, 'Pour B into A']].forEach(([nx, ny, m]) => {
+      if (!prev.has(key(nx, ny))){ prev.set(key(nx, ny), [x, y, m]); Q.push([nx, ny]); } }); }
+  const path = []; if (end){ let k = key(...end), s = end; while (prev.get(k)){ const [px, py, m] = prev.get(k); path.unshift({ x: s[0], y: s[1], m }); s = [px, py]; k = key(px, py); } }
+  Object.assign(J, { a, b, c, path, ok: !!end, g: gcd(a, b) }); return true;
+}
+function drawJ(){
+  const svg = $('jSvg'); svg.innerHTML = ''; const { a, b, c, path, ok, g } = J, M = Math.max(a, b);
+  // clamp J.e: the first animation frame can arrive a hair early, making it slightly negative
+  const nSt = path.length, k = J.e >= 1 ? nSt : Math.min(nSt, Math.floor(clamp01(J.e) * (nSt + 1))), st = k ? path[k - 1] : { x: 0, y: 0, m: 'Start: both empty' };
+  const u = 250 / M, base = 300;
+  const jug = (x0, cap, amt, col, name) => { const w = 110, h = cap * u;
+    mk('rect', { x: x0, y: base - amt * u, width: w, height: amt * u, fill: 'var(--water)', 'fill-opacity': .55 }, svg);
+    mk('path', { d: `M${x0},${base - h} L${x0},${base} L${x0 + w},${base} L${x0 + w},${base - h}`, fill: 'none', stroke: col, 'stroke-width': 3 }, svg);
+    for (let t = 1; t < cap; t++) if (cap <= 20) mk('line', { x1: x0 + w - 8, y1: base - t * u, x2: x0 + w, y2: base - t * u, stroke: col, 'stroke-width': 1, opacity: .5 }, svg);
+    tx(svg, x0 + w / 2, base + 24, `${name}: ${amt} of ${cap} L`, { 'text-anchor': 'middle', style: `fill:${col};font-weight:700` });
+    if (amt === c && ok && k === nSt) tx(svg, x0 + w / 2, base - amt * u - 10, '✓ target', { 'text-anchor': 'middle', style: 'fill:var(--g);font-weight:700' }); };
+  jug(80, a, st.x, 'var(--a)', 'A'); jug(260, b, st.y, 'var(--b)', 'B');
+  tx(svg, 230, 30, st.m, { 'text-anchor': 'middle', style: 'font:700 16px var(--sans)' });
+  // the strip of measurable amounts: multiples of the gcd
+  tx(svg, 40, 360, 'can measure:', { style: 'font-size:12px;fill:var(--muted)' });
+  const cw = Math.min(30, 360 / (M + 1));
+  for (let v = 0; v <= M; v++){ const x = 130 + v * cw, can = v % g === 0;
+    mk('rect', { x, y: 344, width: cw - 2, height: 22, rx: 3, fill: can ? 'var(--g)' : 'none', 'fill-opacity': .35, stroke: v === c ? 'var(--ink)' : 'var(--line)', 'stroke-width': v === c ? 2.5 : 1 }, svg);
+    if (cw >= 14) tx(svg, x + cw / 2 - 1, 360, String(v), { 'text-anchor': 'middle', style: 'font-size:11px' }); }
+  // the move list, on the right
+  mk('line', { x1: 520, y1: 16, x2: 520, y2: 384, stroke: 'var(--line)' }, svg);
+  tx(svg, 540, 40, ok ? `Shortest solution: ${nSt} move${nSt === 1 ? '' : 's'}` : 'No solution', { style: `font-weight:700;fill:${ok ? 'var(--g)' : 'var(--no)'}` });
+  if (ok){ const rh = Math.min(26, 320 / Math.max(1, nSt));
+    path.forEach((p, j) => { if (j >= k) return; tx(svg, 540, 70 + j * rh, `${j + 1}. ${p.m}`, { style: `font-size:${rh < 20 ? 12 : 13.5}px` }); tx(svg, 870, 70 + j * rh, `(${p.x}, ${p.y})`, { 'text-anchor': 'end', style: `font:${rh < 20 ? 11.5 : 13}px var(--mono);fill:var(--muted)` }); }); }
+  else { tx(svg, 540, 74, `gcd(${a}, ${b}) = ${g}, and ${g} ∤ ${c}.`, { style: 'font-weight:700' }); tx(svg, 540, 100, 'Every move adds or removes whole jugfuls,', { style: 'font-size:13px' }); tx(svg, 540, 122, `so every amount is a multiple of ${g}.`, { style: 'font-size:13px' }); }
+  const bz = (() => { for (let t = 0; t <= 40; t++) for (const x of [t, -t]){ const r = c - a * x; if (r % b === 0) return [x, r / b]; } return null; })();   // the Bézout-style pair with the smallest x
+  $('jOut').innerHTML = `<div class="ro-line">gcd(${a}, ${b}) = <span class="kg">${g}</span>, so the measurable amounts are the multiples of ${g} up to ${M}: ${Array.from({ length: Math.floor(M / g) + 1 }, (_, j) => j * g).join(', ')}.</div>`
+    + `<div class="ro-line">${ok ? `${c} = ${a} × ${pn(bz[0])} + ${b} × ${pn(bz[1])}: the solution is that Bézout combination carried out with real water (a negative count means emptying that jug that many times).` : `${c} is not a multiple of ${g}, so ${a}x + ${b}y = ${c} has no integer solution, and no sequence of moves can work.`}</div>`;
+}
+const aJ = anim(J, 'jPlay', drawJ, () => 800 * (J.path.length + 1) + 300);
+hookInputs(['jA', 'jB', 'jC'], () => { markJ(-1); $('jDesc').textContent = 'Custom: your own jugs.'; aJ.stop(); if (readJ()){ J.e = 1; drawJ(); } });
+$('jPlay').onclick = () => { if (J.anim){ aJ.stop(); return; } if (readJ()) aJ.play(); };
+$('jReset').onclick = () => { aJ.stop(); if (readJ()){ J.e = 0; drawJ(); } };
+
+/* =====================================================================
+   5. THE DIVISIBILITY LATTICE
+   ===================================================================== */
+const DLP = [
+  { name: '12 and 18', v: [12, 18], desc: 'lcm 36 = 2² · 3². gcd 6 = 2 · 3: the bottom-left block both share.' },
+  { name: '24 and 90', v: [24, 90], desc: '24 = 2³ · 3, 90 = 2 · 3² · 5. Three primes, so the lattice has depth: each layer back is one more factor of 5.' },
+  { name: 'Gears 36 and 24', v: [36, 24], desc: 'lcm 72: the same pair of teeth meet again after 72 teeth pass.' },
+  { name: '3 against 4', v: [3, 4], desc: 'A 3-against-4 rhythm. Coprime: they share only 1, and repeat every 12 beats.' },
+  { name: '45 and 75', v: [45, 75], desc: '3² · 5 and 3 · 5²: gcd 15 = 3 · 5 (smaller exponents), lcm 225 = 3² · 5² (larger exponents).' },
+  { name: '8 and 12', v: [8, 12], desc: 'One of them doesn’t divide the other, but they share 4.' }
+];
+const Lt = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', DLP, i => setL(i));
+function setL(i){ const p = DLP[i]; Lt.i = i; markL(i); $('lA').value = p.v[0]; $('lB').value = p.v[1]; $('lDesc').textContent = p.desc; if (readL()) aL.play(); }
+function readL(){
+  const v = readInts(['lA', 'lB'], 1, 100000, 'lErr'); if (!v) return false;
+  const [a, b] = v, L = lcm(a, b), F = factor(L);
+  if (L === 1){ $('lErr').textContent = 'Both are 1: the lattice is a single dot. Try bigger numbers.'; return false; }
+  if (F.length > 3){ $('lErr').textContent = `lcm(a, b) = ${gn(L)} has ${F.length} different primes; the drawing handles at most 3.`; return false; }
+  const nd = F.reduce((s, [, e]) => s * (e + 1), 1); if (nd > 80){ $('lErr').textContent = `That lattice has ${nd} divisors, too many to draw clearly (80 at most).`; return false; }
+  Object.assign(Lt, { a, b, L, F }); return true;
+}
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const { a, b, L, F } = Lt, g = gcd(a, b);
+  const E = [0, 1, 2].map(j => F[j] ? F[j][1] : 0), P = [0, 1, 2].map(j => F[j] ? F[j][0] : 1);
+  const dx = Math.min(130, 440 / (E[0] + E[2] * .55 || 1)), dy = Math.min(110, 290 / (E[1] + E[2] * .45 || 1)), ox = .55 * dx, oy = .45 * dy;
+  const span = E[0] * dx + E[2] * ox, x0 = 60 + (500 - span) / 2;
+  const pos = (i, j, k) => [x0 + i * dx + k * ox, 370 - j * dy - k * oy];
+  const nodes = []; for (let k = 0; k <= E[2]; k++) for (let j = 0; j <= E[1]; j++) for (let i = 0; i <= E[0]; i++) nodes.push([i, j, k, P[0] ** i * P[1] ** j * P[2] ** k]);
+  // edges: multiply by one prime
+  nodes.forEach(([i, j, k]) => { const [x, y] = pos(i, j, k); [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(([di, dj, dk]) => { if (i + di <= E[0] && j + dj <= E[1] && k + dk <= E[2]){ const [x2, y2] = pos(i + di, j + dj, k + dk); mk('line', { x1: x, y1: y, x2, y2, stroke: 'var(--axis)', 'stroke-width': 1.2, opacity: dk ? .45 : .8 }, svg); } }); });
+  const ph = Lt.e >= 1 ? 3 : Math.floor(Lt.e * 3.999);   // 0: plain, 1: divisors of a, 2: of b too, 3: gcd and lcm marked
+  nodes.forEach(([i, j, k, v]) => { const [x, y] = pos(i, j, k), da = a % v === 0, db = b % v === 0;
+    const col = ph >= 2 && da && db ? 'var(--g)' : ph >= 1 && da ? 'var(--a)' : ph >= 2 && db ? 'var(--b)' : 'var(--axis)';
+    const r = Math.max(13, String(v).length * 4.6);
+    mk('circle', { cx: x, cy: y, r, fill: 'var(--bg)', stroke: col, 'stroke-width': col === 'var(--axis)' ? 1.4 : 3 }, svg);
+    mk('circle', { cx: x, cy: y, r, fill: col, 'fill-opacity': col === 'var(--axis)' ? .06 : .25 }, svg);
+    tx(svg, x, y + 4, gn(v), { 'text-anchor': 'middle', style: `font-weight:700;font-size:${v > 9999 ? 10 : 12}px` });
+    if (ph >= 3 && v === g) tx(svg, x, y + r + 14, 'gcd', { 'text-anchor': 'middle', style: 'fill:var(--g);font-weight:700;font-size:12px' });
+    if (ph >= 3 && v === L){ mk('circle', { cx: x, cy: y, r: r + 5, fill: 'none', stroke: 'var(--l)', 'stroke-width': 2.5 }, svg); tx(svg, x, y - r - 9, 'lcm', { 'text-anchor': 'middle', style: 'fill:var(--l);font-weight:700;font-size:12px' }); } });
+  // axis hints
+  if (F[0]) tx(svg, x0 + E[0] * dx / 2, 405, `→ × ${P[0]}`, { 'text-anchor': 'middle', style: 'fill:var(--muted);font-size:12px' });
+  if (F[1]) tx(svg, x0 - 34, 370 - E[1] * dy / 2, `↑ × ${P[1]}`, { 'text-anchor': 'end', style: 'fill:var(--muted);font-size:12px' });
+  if (F[2]){ const [qx, qy] = pos(0, 0, 1); tx(svg, qx + 20, qy + 22, `↗ × ${P[2]}`, { style: 'fill:var(--muted);font-size:12px' }); }
+  // right panel: exponents
+  mk('line', { x1: 600, y1: 16, x2: 600, y2: 404, stroke: 'var(--line)' }, svg);
+  const fa = factor(a), fb = factor(b), ex = (f, p) => (f.find(q => q[0] === p) || [0, 0])[1];
+  const rows = [['', ...F.map(([p]) => String(p))], [`a = ${gn(a)}`, ...F.map(([p]) => ex(fa, p))], [`b = ${gn(b)}`, ...F.map(([p]) => ex(fb, p))], [`gcd = ${gn(g)}`, ...F.map(([p]) => Math.min(ex(fa, p), ex(fb, p)))], [`lcm = ${gn(L)}`, ...F.map(([p]) => Math.max(ex(fa, p), ex(fb, p)))]];
+  tx(svg, 615, 40, 'Exponent of each prime', { style: 'font-weight:700' });
+  rows.forEach((r, j) => { const y = 72 + j * 30, col = ['var(--muted)', 'var(--a)', 'var(--b)', 'var(--g)', 'var(--l)'][j];
+    if (j >= 3 && ph < 3) return;
+    r.forEach((c, m) => tx(svg, m === 0 ? 615 : 770 + (m - 1) * 40, y, String(c), { 'text-anchor': m === 0 ? 'start' : 'middle', style: `fill:${col};font-weight:700;font-family:${m ? 'var(--mono)' : 'var(--sans)'}` })); });
+  if (ph >= 3){ tx(svg, 615, 250, 'gcd: the smaller exponent', { style: 'fill:var(--g);font-size:12.5px' }); tx(svg, 615, 272, 'lcm: the larger exponent', { style: 'fill:var(--l);font-size:12.5px' });
+    tx(svg, 615, 310, `gcd × lcm = ${gn(g)} × ${gn(L)}`, { style: 'font-size:13px' }); tx(svg, 615, 332, `= ${gn(g * L)} = a × b ✓`, { style: 'font-size:13px;font-weight:700' }); }
+  $('lOut').innerHTML = `<div class="ro-line">a = ${gn(a)} = ${fstr(factor(a))}; b = ${gn(b)} = ${fstr(factor(b))}.</div>`
+    + `<div class="ro-line">The green dots divide both: they are exactly the divisors of <span class="kg">gcd = ${gn(g)}</span>${g > 1 ? ` = ${fstr(factor(g))}` : ''}, the top of the shared block. The <span class="kl">lcm = ${gn(L)}</span> is the lowest point above both a and b.</div>`;
+}
+const aL = anim(Lt, 'lPlay', drawL, 3600);
+hookInputs(['lA', 'lB'], () => { markL(-1); $('lDesc').textContent = 'Custom: your own pair.'; aL.stop(); if (readL()){ Lt.e = 1; drawL(); } });
+$('lPlay').onclick = () => { if (Lt.anim){ aL.stop(); return; } if (readL()) aL.play(); };
+$('lReset').onclick = () => { aL.stop(); if (readL()){ Lt.e = 0; drawL(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { gl: 'gcd and lcm', eb: 'Euclid and Bézout steps', solv: 'Solvable?', trap: 'Proof ideas and traps' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function pairWithGcd(){ let g, m, n; do { g = pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 15]); m = rint(2, 9); n = rint(2, 9); } while (m === n || gcd(m, n) !== 1); return [g * m, g * n, g]; }
+function qGL(){
+  const kind = pick(['gcd', 'lcm', 'fromprod']);
+  const [a, b, g] = pairWithGcd(), L = a * b / g;
+  if (kind === 'gcd'){ const sub_ = [2, 3, 5].find(p => g % p === 0 && g / p > 1);
+    qMC(`What is gcd(${a}, ${b})?`, String(g), [[String(Math.min(a, b)), `${Math.min(a, b)} doesn’t divide ${Math.max(a, b)}: ${Math.max(a, b)} = ${Math.floor(Math.max(a, b) / Math.min(a, b))} × ${Math.min(a, b)} + ${Math.max(a, b) % Math.min(a, b)}.`], [String(L), `${L} is the lcm, the smallest common multiple, not a divisor.`], [String(sub_ ? g / sub_ : Math.abs(a - b)), sub_ ? `${g / sub_} divides both, but it is not the greatest common divisor.` : `${Math.abs(a - b)} is a multiple of the gcd, not the gcd itself (it doesn’t divide both).`]],
+      `Euclid: ${steps(Math.max(a, b), Math.min(a, b)).map(s => `${s.a} = ${s.q}·${s.b} + ${s.r}`).join(', ')}. The last nonzero remainder is ${g}.`); }
+  if (kind === 'lcm') qMC(`What is lcm(${a}, ${b})?`, String(L), [[String(a * b), `${a * b} = ${a} × ${b} is a common multiple, but not the least: divide by gcd = ${g}.`], [String(g), `${g} is the gcd.`], [String(L * 2), `${L * 2} is a common multiple, but ${L} is smaller.`]],
+    `gcd(${a}, ${b}) = ${g}, so lcm = ${a} × ${b} ÷ ${g} = ${L}.`);
+  if (kind === 'fromprod') qMC(`gcd(${a}, ${b}) = ${g}. Using gcd × lcm = ab, what is lcm(${a}, ${b})?`, String(L), [[String(a * b * g), 'That multiplies by the gcd; divide instead.'], [String(a + b), 'The lcm isn’t a sum.'], [String(a * b), `That forgets to divide by ${g}.`]],
+    `lcm = ab ÷ gcd = ${a * b} ÷ ${g} = ${L}.`);
+}
+function qEB(){
+  const kind = pick(['next', 'next', 'bez', 'inv']);
+  if (kind === 'next'){ let a, b, L; do { a = rint(60, 400); b = rint(20, a - 10); L = steps(a, b); } while (L.length < 3 || L[0].r === 0);
+    const s = L[1], ok = `${s.a} = ${s.q} × ${s.b} + ${s.r}`;
+    qMC(`Euclid’s algorithm on (${a}, ${b}) starts ${a} = ${L[0].q} × ${b} + ${L[0].r}. What is the next line?`, ok, [[`${a} = ${Math.floor(a / L[0].r)} × ${L[0].r} + ${a % L[0].r}`, `The next step divides the old divisor ${b} by the remainder ${L[0].r}, not ${a}.`], [`${L[0].r} = ${Math.floor(L[0].r / b)} × ${b} + ${L[0].r % b}`, `That divides the smaller by the larger. Divide ${b} by ${L[0].r}.`], [`${s.a} = ${s.q + 1} × ${s.b} − ${s.b - s.r}`, 'Remainders must be ≥ 0: use the quotient that leaves a nonnegative remainder.']],
+      `gcd(${a}, ${b}) = gcd(${b}, ${L[0].r}), so divide ${b} by ${L[0].r}: ${ok}.`); }
+  if (kind === 'bez'){ const [a, b] = pick([[1071, 462], [252, 198], [240, 46], [35, 15], [56, 21], [99, 78], [84, 30]]);
+    let r0 = a, r1 = b, s0 = 1, s1 = 0, t0 = 0, t1 = 1; while (r1){ const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; [t0, t1] = [t1, t0 - q * t1]; }
+    const g = r0, x = s0, y = t0, f = (u, v) => `x = ${gn(u)}, y = ${gn(v)}`;
+    qMC(`Which pair gives ${a}x + ${b}y = gcd(${a}, ${b}) = ${g}?`, f(x, y), [[f(y, x), `Swapped: ${a} × ${pn(y)} + ${b} × ${pn(x)} = ${gn(a * y + b * x)}.`], [f(-x, y), `Sign slip: ${a} × ${pn(-x)} + ${b} × ${pn(y)} = ${gn(-a * x + b * y)}.`], [f(x, -y), `Sign slip: ${a} × ${pn(x)} + ${b} × ${pn(-y)} = ${gn(a * x - b * y)}.`]],
+      `${a} × ${pn(x)} + ${b} × ${pn(y)} = ${gn(a * x)} + ${pn(b * y)} = ${g}. (Others exist too: add ${b / g} to x and subtract ${a / g} from y.)`); }
+  if (kind === 'inv'){ const [a, m] = pick([[3, 7], [5, 12], [7, 40], [4, 9], [3, 10], [5, 17], [9, 20]]); let inv = 1; while ((a * inv) % m !== 1) inv++;
+    qMC(`Bézout gives ${a}x + ${m}y = 1. Which x makes ${a}x leave remainder 1 on division by ${m} (the inverse of ${a} mod ${m})?`, String(inv), [[String(m - inv), `${a} × ${m - inv} = ${a * (m - inv)} leaves ${(a * (m - inv)) % m}, the negative of what you want.`], [String((inv + 1) % m || m), `${a} × ${(inv + 1) % m || m} leaves remainder ${(a * ((inv + 1) % m || m)) % m}.`], [String(m - a > 0 ? m - a : 1), `${a} × ${m - a > 0 ? m - a : 1} leaves remainder ${(a * (m - a > 0 ? m - a : 1)) % m}.`]],
+      `${a} × ${inv} = ${a * inv} = ${Math.floor(a * inv / m)} × ${m} + 1.`); }
+}
+function qSolv(){
+  const [a, b, d] = pairWithGcd(), yes = Math.random() < .5, c = yes ? d * rint(2, 15) : d * rint(2, 15) + rint(1, d - 1);
+  const A = `Yes: gcd(${a}, ${b}) = ${d} divides ${c}`, B = `No: gcd(${a}, ${b}) = ${d} doesn’t divide ${c}`, C = `No: ${c} is not a multiple of ${a} or of ${b}`, D_ = 'Yes: every integer c can be written this way';
+  const ans = yes ? A : B, opts = shuffle([A, B, C, D_].filter(o => !(yes && o === C && (c % a === 0 || c % b === 0))));
+  const msg = { [A]: `${c} = ${d} × ${c / d}? Check: ${c} ÷ ${d} leaves remainder ${c % d}.`, [B]: `${d} does divide ${c} (${c} = ${d} × ${c / d}).`, [C]: 'x and y can be any integers, negative too, so you are not limited to multiples of a or b alone. Only the gcd matters.', [D_]: `Every combination ${a}x + ${b}y is a multiple of ${d}, so only multiples of ${d} work.` };
+  $('qText').innerHTML = `Does <b>${a}x + ${b}y = ${c}</b> have a solution in integers x, y?`;
+  const why = yes ? `gcd = ${d} and ${c} = ${d} × ${c / d}, so scale Bézout’s solution by ${c / d}.` : `Every ${a}x + ${b}y is a multiple of ${d}, and ${c} isn’t.`;
+  qChoices(opts, opts.indexOf(ans), j => (opts[j] !== ans ? msg[opts[j]] + ' ' : '') + why);
+}
+function qTrap(){
+  const kind = pick(['six', 'neg', 'proof', 'coprime', 'zero']);
+  if (kind === 'six') qMC('If 6 | ab, must 6 | a or 6 | b?', 'No: 6 | 2 × 3, but 6 divides neither 2 nor 3', [['Yes, by Euclid’s lemma', 'Euclid’s lemma is for primes; 6 = 2 × 3 is not prime.'], ['Yes, because 6 | ab means a or b is a multiple of 6', 'The factors 2 and 3 can come from different numbers.'], ['Only if a = b', 'a = 2, b = 3 is a counterexample, and a ≠ b has nothing to do with it.']],
+    'For a prime p, p | ab forces p | a or p | b. For composite n it can fail; you need gcd(n, a) = 1 to conclude n | b.');
+  if (kind === 'neg'){ const b = pick([3, 4, 5, 6, 7]), q = -rint(2, 6), r = rint(1, b - 1), a = q * b + r;
+    qMC(`Division algorithm: ${gn(a)} = q × ${b} + r with 0 ≤ r &lt; ${b}. What are q and r?`, `q = ${gn(q)}, r = ${r}`, [[`q = ${gn(q + 1)}, r = ${gn(r - b)}`, 'The remainder must be ≥ 0; a negative remainder breaks the rule.'], [`q = ${gn(-q)}, r = ${r}`, `${gn(-q)} × ${b} + ${r} = ${gn(-q * b + r)}, not ${gn(a)}.`], [`q = ${gn(q + 1)}, r = ${b - r}`, `${gn(q + 1)} × ${b} + ${b - r} = ${gn((q + 1) * b + b - r)}, not ${gn(a)}.`]],
+      `${gn(q)} × ${b} = ${gn(q * b)}, and ${gn(a)} − (${gn(q * b)}) = ${r}, which is between 0 and ${b - 1}.`); }
+  if (kind === 'proof') qMC('Proof that gcd(a, b) = gcd(b, r) when a = qb + r. Which step is the key fact?', 'A common divisor of a and b divides r = a − qb, and vice versa', [['r is smaller than b, so gcd(b, r) is smaller', 'Smaller numbers can still have the same gcd; the point is the common divisors are identical.'], ['q divides a and b', 'q only counts how many times b fits into a: in 21 = 2 × 8 + 5, q = 2 doesn’t divide 21.'], ['a and b are coprime', 'The fact holds for any a and b.']],
+    'd | a and d | b ⇒ d | a − qb = r; d | b and d | r ⇒ d | qb + r = a. Same common divisors, same greatest one.');
+  if (kind === 'coprime'){ const [m, n] = pick([[8, 15], [9, 14], [4, 25], [7, 12], [10, 21]]);
+    qMC(`gcd(${m}, ${n}) = 1. What is lcm(${m}, ${n})?`, String(m * n), [['1', '1 is the gcd. The lcm of coprime numbers is their product.'], [String(m + n), 'The lcm isn’t a sum.'], [String(Math.max(m, n)), `${Math.max(m, n)} is not a multiple of ${Math.min(m, n)}.`]],
+      `gcd × lcm = ab, so lcm = ${m} × ${n} ÷ 1 = ${m * n}.`); }
+  if (kind === 'zero'){ const n = rint(5, 40);
+    qMC(`What is gcd(${n}, 0)?`, String(n), [['0', 'Every integer divides 0, so the common divisors of n and 0 are just the divisors of n.'], ['1', `${n} itself divides both ${n} and 0, and it is the largest divisor of ${n}.`], ['It is undefined', 'Only gcd(0, 0) is left undefined. gcd(n, 0) = |n|.']],
+      `Every number divides 0, so the common divisors are the divisors of ${n}; the greatest is ${n}. This is why Euclid stops when the remainder hits 0.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['gl', 'eb', 'solv', 'trap']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ gl: qGL, eb: qEB, solv: qSolv, trap: qTrap })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setE(0); setD(0); setJ(0); setL(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
