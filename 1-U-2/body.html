@@ -1,0 +1,715 @@
+<style>
+/* ===================== Page-specific styles (1.U.2) ===================== */
+/* Each residue class gets its own hue around the color wheel (computed in the script).
+   The modulus m ink, the start a blue, the moving step orange, the result green, inverses/1s green, zero divisors red. */
+:root{ --a:#3B7DD8; --b:#E0702E; --res:#1D9E75; --one:#1D9E75; --zero:#D8443A; --key:#7F77DD; --ok2:#1D9E75; --no:#D8443A; --axis:#8A8577; --cl:62%; }
+@media (prefers-color-scheme:dark){ :root{ --a:#7FB0F0; --b:#F29A62; --res:#5DCAA5; --one:#5DCAA5; --zero:#F07B72; --key:#AFA9EC; --ok2:#5DCAA5; --no:#F07B72; --axis:#9A968A; --cl:45%; } }
+.ka{color:var(--a);font-weight:700}.kb{color:var(--b);font-weight:700}.kres{color:var(--res);font-weight:700}.kkey{color:var(--key);font-weight:700}.kno{color:var(--no);font-weight:700}.kok{color:var(--ok2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.cin input.wide{width:200px}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+table.rules td.mono{font-family:var(--mono);font-size:14px}
+.box2{border-left:4px solid var(--res);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 1 · Numbers &amp; Arithmetic › Undergraduate</span>
+  <span class="pid">1.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 1 · Numbers &amp; Arithmetic</div>
+  <h1>Modular Arithmetic</h1>
+  <p class="dek">Arithmetic that wraps around, like hours on a clock: only the remainder matters. It runs calendars and musical scales, catches typos in ID numbers, and keeps your messages secret.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Work with <b>congruences</b> <i>a</i> ≡ <i>b</i> (mod <i>m</i>) and the <b>residue classes</b> ℤ/<i>m</i>ℤ: add, subtract, multiply, take powers.</li>
+      <li>Know when you can divide: <b>inverses</b>, <b>zero divisors</b>, and solving <i>ax</i> ≡ <i>b</i>.</li>
+      <li>Use <b>Fermat’s little theorem</b>, <b>Euler’s theorem</b> and the <b>Chinese remainder theorem</b>.</li>
+      <li>See it at work: check digits, casting out nines, and RSA encryption.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Clock arithmetic and congruence</h2>
+  <p>Nine o’clock plus five hours is two o’clock: on a 12-hour clock, 9 + 5 = 14 lands where 2 is. 100 days after a Wednesday is a Friday, because 100 = 14 weeks + 2 days. Seven half-steps up from C on a piano is G; seven more is D, and twelve jumps of seven bring you back to C, through all twelve notes: the circle of fifths. Each time, we only care about the <i>remainder</i> after dividing by a fixed number: 12 hours, 7 days, 12 notes.</p>
+  <div class="box2">For an integer <i>m</i> ≥ 2 (the <b>modulus</b>), <i>a</i> is <b>congruent</b> to <i>b</i> modulo <i>m</i>, written <i>a</i> ≡ <i>b</i> (mod <i>m</i>), if <i>m</i> | (<i>a</i> − <i>b</i>). Equivalently, <i>a</i> and <i>b</i> leave the same remainder on division by <i>m</i>.</div>
+  <p>So 14 ≡ 2 (mod 12), 100 ≡ 2 (mod 7), and −1 ≡ 11 (mod 12). Congruence mod <i>m</i> splits the integers into exactly <i>m</i> <b>residue classes</b>, one for each remainder 0, 1, …, <i>m</i> − 1: the class of 2 mod 12 is {…, −10, 2, 14, 26, …}. The set of classes is written ℤ/<i>m</i>ℤ. The remainder in 0, …, <i>m</i> − 1 is written <i>a</i> mod <i>m</i>; it is always ≥ 0, so −17 mod 5 = 3 (as in 1.U.1).</p>
+  <p>The key fact: congruence respects arithmetic. If <i>a</i> ≡ <i>a</i>′ and <i>b</i> ≡ <i>b</i>′ (mod <i>m</i>), then <i>a</i> + <i>b</i> ≡ <i>a</i>′ + <i>b</i>′, <i>a</i> − <i>b</i> ≡ <i>a</i>′ − <i>b</i>′, and <i>ab</i> ≡ <i>a</i>′<i>b</i>′. (For products: <i>ab</i> − <i>a</i>′<i>b</i>′ = <i>a</i>(<i>b</i> − <i>b</i>′) + <i>b</i>′(<i>a</i> − <i>a</i>′), a sum of multiples of <i>m</i>.) That means you can <b>reduce at every step</b>. The last digit of 7²⁰²⁶ is 7²⁰²⁶ mod 10; the powers of 7 end in 7, 9, 3, 1, 7, 9, … repeating every 4, and 2026 = 4 · 506 + 2, so the last digit is 9, without ever writing down the 1,700-digit number.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Clock arithmetic</h3>
+      <span class="sub">Choose a modulus m (the number of positions on the clock), two numbers and an operation, then press Play. Adding walks forward, subtracting walks backward, multiplying makes jumps. The strip below shows the ordinary integers, colored by residue class.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="row" id="cOps" style="margin-top:8px"></div>
+    <div class="cin">
+      <label class="field"><span>modulus <i>m</i></span><input id="cM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>a</i></span><input id="cA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <label class="field"><span><i>b</i></span><input id="cB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b)"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cReset">Reset</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--a)"></i><span>start: a</span></span>
+      <span><i class="sw" style="background:var(--b)"></i><span>the walk (b steps, or b jumps of a)</span></span>
+      <span><i class="sw" style="background:var(--res)"></i><span>where it lands: the answer mod m</span></span>
+      <span><i class="sw" style="background:linear-gradient(90deg,hsl(0,60%,62%),hsl(120,60%,62%),hsl(240,60%,62%))"></i><span>one color per residue class</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Division, inverses and zero divisors</h2>
+  <p>Addition, subtraction and multiplication all work mod <i>m</i>. Division is different. To “divide by <i>a</i>” mod <i>m</i> we need an <b>inverse</b>: a number <i>a</i>⁻¹ with <i>a</i> · <i>a</i>⁻¹ ≡ 1 (mod <i>m</i>). Mod 10, 3 · 7 = 21 ≡ 1, so 7 is the inverse of 3. But 2 has no inverse mod 10: 2<i>x</i> is always even, never ≡ 1. Bézout (1.U.1) settles it exactly:</p>
+  <div class="box2"><i>a</i> has an inverse mod <i>m</i> if and only if gcd(<i>a</i>, <i>m</i>) = 1. The extended Euclidean algorithm finds it: from <i>ax</i> + <i>my</i> = 1, <i>x</i> is the inverse.</div>
+  <p>When gcd(<i>a</i>, <i>m</i>) = <i>g</i> &gt; 1, something stranger happens: <i>a</i> · (<i>m</i>/<i>g</i>) is a multiple of <i>m</i>, so it is ≡ 0, though neither factor is. Mod 6, 2 · 3 ≡ 0. Such an <i>a</i> is a <b>zero divisor</b>, and it breaks cancelling: 2 · 1 ≡ 2 · 4 (mod 6), yet 1 ≢ 4. You may cancel <i>a</i> from both sides of a congruence only when gcd(<i>a</i>, <i>m</i>) = 1. If <i>m</i> = <i>p</i> is prime, every nonzero class is invertible; ℤ/<i>p</i>ℤ is then a <b>field</b>, a number system where you can add, subtract, multiply and divide (by nonzero numbers), just like the fractions.</p>
+  <p>A <b>linear congruence</b> <i>ax</i> ≡ <i>b</i> (mod <i>m</i>) is the modular version of <i>ax</i> = <i>b</i>. With <i>g</i> = gcd(<i>a</i>, <i>m</i>): it has solutions exactly when <i>g</i> | <i>b</i>, and then it has <i>g</i> of them mod <i>m</i>. If <i>g</i> = 1 there is just one: <i>x</i> ≡ <i>a</i>⁻¹<i>b</i>. For 3<i>x</i> ≡ 4 (mod 10): <i>x</i> ≡ 7 · 4 = 28 ≡ 8, and indeed 3 · 8 = 24 ≡ 4.</p>
+  <p>Picture “multiply by <i>a</i>” as arrows on a clock, from each <i>k</i> to <i>ak</i> mod <i>m</i>. When <i>a</i> is invertible the arrows just shuffle the positions, hitting each one exactly once (a <b>permutation</b>). When it isn’t, several arrows pile onto the same positions and others are never reached.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mc">
+    <div class="card-h"><span class="tag">Explore</span><h3>The multiplication circle</h3>
+      <span class="sub">m points on a circle. Press Play to draw an arrow from each k to a·k mod m. Invertible a shuffles the points; a zero divisor leaves points unreached. With large m the chords trace famous curves.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field"><span>modulus <i>m</i></span><input id="mM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>multiply by <i>a</i></span><input id="mA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mReset">Reset</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--res)"></i><span>a position some k lands on</span></span>
+      <span><i class="sw" style="background:var(--zero)"></i><span>never reached (only when gcd(a, m) &gt; 1)</span></span>
+      <span><i class="sw" style="background:linear-gradient(90deg,hsl(0,60%,62%),hsl(240,60%,62%))"></i><span>arrows, colored by their start k</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Powers: Fermat and Euler</h2>
+  <p>Take powers mod a prime, say 3, 3², 3³, … mod 7: 3, 2, 6, 4, 5, 1, 3, 2, … After 6 = 7 − 1 steps it returns to 1 and then repeats. That is no accident:</p>
+  <div class="box2"><b>Fermat’s little theorem.</b> If <i>p</i> is prime and <i>p</i> ∤ <i>a</i>, then <i>a</i><sup><i>p</i>−1</sup> ≡ 1 (mod <i>p</i>).</div>
+  <p><i>Why.</i> Multiplying by <i>a</i> shuffles the nonzero classes 1, 2, …, <i>p</i> − 1 (the multiplication circle above). So the product of <i>a</i>·1, <i>a</i>·2, …, <i>a</i>(<i>p</i> − 1) is the same as the product of 1, 2, …, <i>p</i> − 1, just in another order: <i>a</i><sup><i>p</i>−1</sup> · (<i>p</i> − 1)! ≡ (<i>p</i> − 1)!. That factorial is invertible mod <i>p</i>, so cancel it.</p>
+  <p>For any modulus, the same argument works with only the classes coprime to <i>m</i>. Their number is <b>Euler’s totient</b> φ(<i>m</i>): φ(10) = 4 (1, 3, 7, 9), φ(<i>p</i>) = <i>p</i> − 1, and φ(<i>pq</i>) = (<i>p</i> − 1)(<i>q</i> − 1) for distinct primes. <b>Euler’s theorem</b>: if gcd(<i>a</i>, <i>m</i>) = 1, then <i>a</i><sup>φ(<i>m</i>)</sup> ≡ 1 (mod <i>m</i>). That is why powers of 7 mod 10 repeat every 4. The smallest <i>k</i> with <i>a</i><sup><i>k</i></sup> ≡ 1 is the <b>order</b> of <i>a</i>; it always divides φ(<i>m</i>).</p>
+  <p>Computing <i>a</i><sup><i>e</i></sup> mod <i>m</i> for a huge <i>e</i> is fast with <b>repeated squaring</b>: square to get <i>a</i>, <i>a</i>², <i>a</i>⁴, <i>a</i>⁸, …, reducing each time, then multiply together the ones matching the 1-bits of <i>e</i> in binary. That takes about log₂ <i>e</i> steps instead of <i>e</i>. A caution: Fermat can prove a number composite (if <i>a</i><sup><i>n</i>−1</sup> ≢ 1, then <i>n</i> isn’t prime), but passing the test doesn’t prove primality. 561 = 3 · 11 · 17 satisfies <i>a</i><sup>560</sup> ≡ 1 (mod 561) for every <i>a</i> coprime to it: a <b>Carmichael number</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Powers and Fermat</h3>
+      <span class="sub">The grid shows a^k mod m for every a (rows) and k (columns), for m up to 30. Cells equal to 1 are green. On the right, a^e mod m for a big e by repeated squaring. Press Play to fill it in.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <label class="field"><span>modulus <i>m</i></span><input id="pM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>base <i>a</i></span><input id="pA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--a)"></label>
+      <label class="field"><span>exponent <i>e</i></span><input id="pE" class="wide" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--b)"></label>
+      <button class="primary" id="pPlay">Play</button><button id="pReset">Reset</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 440" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--one)"></i><span>a^k ≡ 1</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>a^k ≡ 0</span></span>
+      <span><i class="sw" style="background:var(--a)"></i><span>your base a’s row</span></span>
+      <span><i class="sw" style="background:var(--key)"></i><span>column k = φ(m)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Several moduli at once: the Chinese remainder theorem</h2>
+  <p>A puzzle from Sunzi’s <i>Mathematical Manual</i> (China, around the 4th century): there are some things; counted in threes, 2 are left over; in fives, 3; in sevens, 2. How many? Answer: 23. A medieval version: a woman’s basket of eggs, counted out 2, 3, 4, 5 or 6 at a time, always leaves 1; counted out 7 at a time, leaves none. The smallest possibility is 301.</p>
+  <div class="box2"><b>Chinese remainder theorem.</b> If <i>m</i>₁, …, <i>m</i><sub><i>k</i></sub> are pairwise coprime, then the system <i>x</i> ≡ <i>r</i>₁ (mod <i>m</i>₁), …, <i>x</i> ≡ <i>r</i><sub><i>k</i></sub> (mod <i>m</i><sub><i>k</i></sub>) has a solution, and it is unique mod <i>M</i> = <i>m</i>₁⋯<i>m</i><sub><i>k</i></sub>.</div>
+  <p>Construction: for each <i>i</i>, let <i>M</i><sub><i>i</i></sub> = <i>M</i>/<i>m</i><sub><i>i</i></sub> and find its inverse <i>y</i><sub><i>i</i></sub> mod <i>m</i><sub><i>i</i></sub> (they are coprime). Then <i>x</i> = Σ <i>r</i><sub><i>i</i></sub><i>M</i><sub><i>i</i></sub><i>y</i><sub><i>i</i></sub> works, because each term is ≡ 0 mod every other modulus and ≡ <i>r</i><sub><i>i</i></sub> mod its own. For Sunzi: <i>M</i> = 105, and 2·35·2 + 3·21·1 + 2·15·1 = 233 ≡ 23 (mod 105). The theorem says that knowing a number mod 3, 5 and 7 is the same as knowing it mod 105: ℤ/105ℤ behaves like the three small clocks running side by side. Computers use this to split big calculations into small independent ones.</p>
+<pre class="py">print(pow(7, 2026, 10))                       # 9: the last digit of 7^2026, by fast modular powering
+print(pow(3, -1, 10))                         # 7: the inverse of 3 mod 10 (3 * 7 = 21 ≡ 1)
+x = next(n for n in range(1, 106)             # search 1..105 for the number that...
+         if n % 3 == 2 and n % 5 == 3 and n % 7 == 2)   # ...leaves 2, 3, 2 on division by 3, 5, 7
+print(x)                                      # 23: Sunzi's answer, unique mod 3*5*7 = 105</pre>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Codes, checks and secrets</h2>
+  <p><b>Casting out nines.</b> Since 10 ≡ 1 (mod 9), every number is congruent to the sum of its digits mod 9: 4,725 ≡ 4 + 7 + 2 + 5 = 18 ≡ 0, so 9 | 4,725. The same idea checks a long multiplication: if the digit sums don’t match up mod 9, there is a mistake.</p>
+  <p><b>Check digits.</b> An ISBN-10 <i>d</i>₁<i>d</i>₂…<i>d</i>₁₀ is chosen so that 1·<i>d</i>₁ + 2·<i>d</i>₂ + … + 10·<i>d</i>₁₀ ≡ 0 (mod 11). Because 11 is prime, changing any one digit, or swapping two neighbors, always breaks the congruence, so a scanner or a typist’s single slip is caught. Many ID numbers use a similar mod-10 check (the Luhn formula).</p>
+  <p><b>RSA.</b> Public-key cryptography lets anyone lock a message that only you can unlock. Pick two primes <i>p</i>, <i>q</i>, let <i>n</i> = <i>pq</i> and φ = (<i>p</i> − 1)(<i>q</i> − 1). Choose <i>e</i> coprime to φ, and find <i>d</i> = <i>e</i>⁻¹ mod φ with the extended Euclidean algorithm. Publish (<i>n</i>, <i>e</i>); keep <i>d</i>. To send a number <i>M</i>, compute <i>C</i> = <i>M</i><sup><i>e</i></sup> mod <i>n</i>; to read it, compute <i>C</i><sup><i>d</i></sup> mod <i>n</i>. Euler’s theorem guarantees you get <i>M</i> back: <i>ed</i> = 1 + <i>k</i>φ, so <i>M</i><sup><i>ed</i></sup> = <i>M</i> · (<i>M</i><sup>φ</sup>)<sup><i>k</i></sup> ≡ <i>M</i> (mod <i>n</i>). The security rests on factoring: knowing <i>n</i> but not <i>p</i> and <i>q</i>, nobody knows how to find φ or <i>d</i> in reasonable time when <i>n</i> has hundreds of digits.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Toy RSA</h3>
+      <span class="sub">Pick two small primes, a public exponent e, and a short word (letters A–Z become 1–26). Press Play to build the keys, lock each letter, and unlock it again.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span>prime <i>p</i></span><input id="rP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>prime <i>q</i></span><input id="rQ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>public exponent <i>e</i></span><input id="rE" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--key)"></label>
+      <label class="field"><span>message (A–Z)</span><input id="rW" class="wide" type="text" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button><button id="rReset">Reset</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--key)"></i><span>public key (n, e)</span></span>
+      <span><i class="sw" style="background:var(--b)"></i><span>private key d</span></span>
+      <span><i class="sw" style="background:var(--a)"></i><span>message numbers M</span></span>
+      <span><i class="sw" style="background:var(--zero)"></i><span>locked numbers C</span></span>
+      <span><i class="sw" style="background:var(--res)"></i><span>unlocked: M again</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Don’t cancel without gcd 1</h4><p>2<i>x</i> ≡ 2<i>y</i> (mod 6) does not give <i>x</i> ≡ <i>y</i>: 2 · 0 ≡ 2 · 3. Divide the modulus too: <i>x</i> ≡ <i>y</i> (mod 3).</p></div>
+    <div class="t"><h4>Remainders are 0 to <i>m</i> − 1</h4><p>−7 mod 3 is 2, not −1 (−7 = −3 · 3 + 2). Both are in the same class, but the remainder is the nonnegative one.</p></div>
+    <div class="t"><h4>“Fractions” mod <i>m</i> mean inverses</h4><p>“4/3 mod 10” means 4 · 3⁻¹ = 4 · 7 ≡ 8, not 1.33… And “1/2 mod 10” doesn’t exist.</p></div>
+    <div class="t"><h4>Fermat needs a prime</h4><p>2³ = 8 ≡ 0 (mod 4), not 1. For composite <i>m</i> use φ(<i>m</i>), and only for <i>a</i> coprime to <i>m</i>.</p></div>
+    <div class="t"><h4>Reduce exponents mod φ, not mod <i>m</i></h4><p>3¹⁰⁰ mod 7: reduce 100 mod 6 (= φ(7)) to 4, giving 3⁴ = 81 ≡ 4. Reducing 100 mod 7 is wrong.</p></div>
+    <div class="t"><h4>Passing Fermat isn’t proof</h4><p>561 passes <i>a</i>⁵⁶⁰ ≡ 1 for every coprime <i>a</i>, yet 561 = 3 · 11 · 17.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ a \equiv b \pmod m \iff m \mid a - b, \qquad \mathbb{Z}/m\mathbb{Z} = \{\,[0], [1], \dots, [m-1]\,\} \]</div>
+  <div class="math">\[ a \equiv a',\ b \equiv b' \ \Rightarrow\ a \pm b \equiv a' \pm b',\quad ab \equiv a'b',\quad a^k \equiv a'^k \pmod m \]</div>
+  <div class="math">\[ \exists\, a^{-1} \bmod m \iff \gcd(a, m) = 1; \qquad ax \equiv b \pmod m \text{ solvable} \iff \gcd(a,m) \mid b \ (\gcd(a,m) \text{ solutions}) \]</div>
+  <div class="math">\[ a^{p-1} \equiv 1 \pmod p \ (p \nmid a), \qquad a^{\varphi(m)} \equiv 1 \pmod m \ (\gcd(a,m) = 1), \qquad \varphi(pq) = (p-1)(q-1) \]</div>
+  <div class="math">\[ x \equiv r_i \pmod{m_i}\ (i = 1..k,\ m_i \text{ pairwise coprime}) \ \Rightarrow\ x \equiv \sum_i r_i M_i y_i \pmod M,\quad M_i = \tfrac{M}{m_i},\ M_i y_i \equiv 1 \pmod{m_i} \]</div>
+  <div class="math">\[ \text{RSA: } ed \equiv 1 \pmod{\varphi(n)},\quad C = M^e \bmod n,\quad M = C^d \bmod n \]</div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 1.U.3 turns to the real numbers and what makes them “complete”; modular arithmetic returns whenever we need finite number systems.</li>
+    <li><b>Later in this book:</b> ℤ/<i>m</i>ℤ is the first example of a ring, and ℤ/<i>p</i>ℤ of a finite field, in abstract algebra; finite fields underlie error-correcting codes, and the order of an element becomes the order of a group element.</li>
+    <li><b>In the world:</b> secure websites and digital signatures (RSA and its cousins), check digits on books and ID numbers, hash tables and random-number generators in software, calendars and timekeeping, and musical tuning.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Modulus</b>The number <i>m</i> we wrap around at.</div>
+    <div class="term"><b>Congruent (≡)</b><i>a</i> ≡ <i>b</i> (mod <i>m</i>): <i>m</i> divides <i>a</i> − <i>b</i>.</div>
+    <div class="term"><b><i>a</i> mod <i>m</i></b>The remainder of <i>a</i> on division by <i>m</i>, from 0 to <i>m</i> − 1.</div>
+    <div class="term"><b>Residue class</b>All the integers congruent to a given one.</div>
+    <div class="term"><b>ℤ/<i>m</i>ℤ</b>The <i>m</i> residue classes mod <i>m</i>, with + and ×.</div>
+    <div class="term"><b>Inverse mod <i>m</i></b><i>a</i>⁻¹ with <i>a</i><i>a</i>⁻¹ ≡ 1; exists iff gcd(<i>a</i>, <i>m</i>) = 1.</div>
+    <div class="term"><b>Zero divisor</b>Nonzero <i>a</i> with <i>ab</i> ≡ 0 for some nonzero <i>b</i>.</div>
+    <div class="term"><b>Permutation</b>A shuffle: every position hit exactly once.</div>
+    <div class="term"><b>Field</b>A number system where every nonzero element has an inverse; ℤ/<i>p</i>ℤ for prime <i>p</i>.</div>
+    <div class="term"><b>Linear congruence</b><i>ax</i> ≡ <i>b</i> (mod <i>m</i>).</div>
+    <div class="term"><b>Fermat’s little theorem</b><i>a</i><sup><i>p</i>−1</sup> ≡ 1 (mod <i>p</i>) when <i>p</i> ∤ <i>a</i>.</div>
+    <div class="term"><b>Euler’s totient φ(<i>m</i>)</b>How many of 1, …, <i>m</i> are coprime to <i>m</i>.</div>
+    <div class="term"><b>Euler’s theorem</b><i>a</i><sup>φ(<i>m</i>)</sup> ≡ 1 (mod <i>m</i>) when gcd(<i>a</i>, <i>m</i>) = 1.</div>
+    <div class="term"><b>Order of <i>a</i></b>The smallest <i>k</i> ≥ 1 with <i>a</i><sup><i>k</i></sup> ≡ 1.</div>
+    <div class="term"><b>Repeated squaring</b>Fast powering: square, reduce, combine by the bits of <i>e</i>.</div>
+    <div class="term"><b>Carmichael number</b>A composite that passes Fermat’s test for every coprime base (561 is the smallest).</div>
+    <div class="term"><b>Chinese remainder theorem</b>Coprime moduli: one solution mod their product.</div>
+    <div class="term"><b>Casting out nines</b>A number ≡ its digit sum (mod 9).</div>
+    <div class="term"><b>Check digit</b>An extra digit chosen so a congruence holds, to catch typos.</div>
+    <div class="term"><b>RSA</b>Public-key encryption: <i>C</i> = <i>M</i><sup><i>e</i></sup> mod <i>n</i>, <i>M</i> = <i>C</i><sup><i>d</i></sup> mod <i>n</i>.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Four kinds of questions: compute mod <i>m</i>; inverses and solving; Fermat, CRT and RSA steps; and proof ideas and traps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">1.U.2 · Prerequisites: 1.U.1 (divisibility, Euclid, Bézout) · Leads to: 1.U.3 (the real numbers), rings and finite fields, cryptography</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const md = (a, m) => ((a % m) + m) % m;                                       // remainder in 0..m−1, even for negative a
+function inv(a, m){ let [r0, r1, s0, s1] = [md(a, m), m, 1, 0]; while (r1){ const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return r0 === 1 ? md(s0, m) : null; }   // extended Euclid
+function mpow(a, e, m){ let r = 1 % m, b = md(a, m); while (e > 0){ if (e % 2 === 1) r = mulm(r, b, m); b = mulm(b, b, m); e = Math.floor(e / 2); } return r; }   // repeated squaring
+const mulm = (x, y, m) => x * y < 9e15 ? (x * y) % m : Number(BigInt(x) * BigInt(y) % BigInt(m));   // exact even when the product is big
+const phi = m => { let r = 0; for (let k = 1; k <= m; k++) if (gcd(k, m) === 1) r++; return r; };
+const isPrime = n => { if (n < 2) return false; for (let p = 2; p * p <= n; p++) if (n % p === 0) return false; return true; };
+const hue = (r, m, op) => `hsl(${Math.round(360 * r / m)}, 60%, var(--cl))`;       // one color per residue class
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const pn = n => n < 0 ? `(${gn(n)})` : gn(n);
+function readInts(ids, lo, hi, errId, msg){ const v = ids.map(id => parseNum($(id).value));
+  if (v.some(isNaN)){ $(errId).textContent = 'Fill in every box with a whole number.'; return null; }
+  if (v.some((x, j) => !isInt(x) || x < lo[j] || x > hi[j])){ $(errId).textContent = msg; return null; }
+  $(errId).textContent = ''; return v; }
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+/* =====================================================================
+   2. CLOCK ARITHMETIC
+   ===================================================================== */
+const OPS = [{ name: 'a + b', k: '+' }, { name: 'a − b', k: '-' }, { name: 'a × b', k: '*' }];
+const CLP = [
+  { name: '9 + 5 on a clock', m: 12, a: 9, b: 5, op: '+', lab: 'num', desc: '9 o’clock plus 5 hours: 14 wraps around to 2.' },
+  { name: 'Wednesday + 100 days', m: 7, a: 3, b: 100, op: '+', lab: 'day', desc: '100 ≡ 2 (mod 7): 14 full weeks change nothing, so only 2 days matter. Wednesday + 2 = Friday.' },
+  { name: '3 − 8 on a clock', m: 12, a: 3, b: 8, op: '-', lab: 'num', desc: 'Eight hours before 3 o’clock: 3 − 8 = −5 ≡ 7 (mod 12).' },
+  { name: 'Circle of fifths', m: 12, a: 7, b: 12, op: '*', lab: 'note', desc: 'Twelve jumps of 7 half-steps from C: C, G, D, A, E, B, F♯, … every note once, then back to C, because gcd(7, 12) = 1.' },
+  { name: 'Jumps of 4 (mod 12)', m: 12, a: 4, b: 6, op: '*', lab: 'note', desc: 'Jumps of 4 half-steps only reach C, E, A♭: gcd(4, 12) = 4, so just 12 ÷ 4 = 3 notes.' },
+  { name: '4 × 5 mod 6', m: 6, a: 4, b: 5, op: '*', lab: 'num', desc: '4 × 5 = 20 = 3 × 6 + 2, so 4 × 5 ≡ 2 (mod 6).' },
+  { name: 'Odd + odd (mod 2)', m: 2, a: 7, b: 9, op: '+', lab: 'num', desc: 'Mod 2 there are just two classes: even (0) and odd (1). Odd + odd = even.' }
+];
+const C = { i: 0, op: '+', lab: 'num', e: 1, anim: null };
+const markC = buttons('cPresets', CLP, i => setC(i));
+const markO = buttons('cOps', OPS, i => { C.op = OPS[i].k; markO(i); markC(-1); $('cDesc').textContent = 'Custom: your own sum or product.'; aC.stop(); if (readC()){ C.e = 1; drawC(); } });
+function setC(i){ const p = CLP[i]; C.i = i; markC(i); C.op = p.op; C.lab = p.lab; markO(OPS.findIndex(o => o.k === p.op)); $('cM').value = p.m; $('cA').value = p.a; $('cB').value = p.b; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){
+  const v = readInts(['cM', 'cA', 'cB'], [2, -999, 0], [24, 999, 999], 'cErr', 'Use m from 2 to 24, a from −999 to 999, and b from 0 to 999.'); if (!v) return false;
+  const [m, a, b] = v; if (C.lab === 'day' && m !== 7) C.lab = 'num'; if (C.lab === 'note' && m !== 12) C.lab = 'num';
+  // the walk on the clock: positions visited, one per step (b is reduced mod m first if it would go round more than twice)
+  const big = b > 2 * m, bb = big ? md(b, m) : b, path = [md(C.op === '*' ? 0 : a, m)];
+  for (let s = 0; s < bb; s++){ const p = path[path.length - 1]; path.push(C.op === '+' ? md(p + 1, m) : C.op === '-' ? md(p - 1, m) : md(p + a, m)); }
+  const raw = C.op === '+' ? a + b : C.op === '-' ? a - b : a * b;
+  Object.assign(C, { m, a, b, big, bb, path, raw }); return true;
+}
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const { m, a, b, path, raw, op, lab, big, bb } = C;
+  const name = k => lab === 'day' ? DAYS[k] : lab === 'note' ? NOTES[k] : String(k);
+  const cx = 220, cy = 190, R = 150, P = k => { const t = -Math.PI / 2 + 2 * Math.PI * k / m; return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; };
+  mk('circle', { cx, cy, r: R, fill: 'none', stroke: 'var(--line)', 'stroke-width': 2 }, svg);
+  const steps = path.length - 1, t = C.e >= 1 ? steps : ease(C.e) * steps, done = Math.floor(t);
+  // the trail: arcs for single steps, chords for jumps
+  for (let s = 0; s < Math.min(done, steps); s++){ const [x1, y1] = P(path[s]), [x2, y2] = P(path[s + 1]);
+    if (op === '*') mk('line', { x1, y1, x2, y2, stroke: 'var(--b)', 'stroke-width': 2, opacity: .75 }, svg);
+    else mk('path', { d: `M${x1},${y1} A${R},${R} 0 0 ${op === '+' ? 1 : 0} ${x2},${y2}`, fill: 'none', stroke: 'var(--b)', 'stroke-width': 4, opacity: .55 }, svg); }
+  for (let k = 0; k < m; k++){ const [x, y] = P(k), r = m > 16 ? 13 : 17;
+    mk('circle', { cx: x, cy: y, r, fill: hue(k, m), 'fill-opacity': .45, stroke: 'var(--ink)', 'stroke-width': 1 }, svg);
+    tx(svg, x, y + 4.5, name(k), { 'text-anchor': 'middle', style: `font-weight:700;font-size:${name(k).length > 2 ? 10.5 : 12.5}px` }); }
+  const start = path[0], end = path[path.length - 1];
+  const ring = (k, col, w, rr) => { const [x, y] = P(k); mk('circle', { cx: x, cy: y, r: rr, fill: 'none', stroke: col, 'stroke-width': w }, svg); };
+  ring(start, 'var(--a)', 3, m > 16 ? 17 : 21);
+  // the moving marker
+  const sNow = Math.min(steps, done), frac = t - done; let [mx, my] = P(path[sNow]);
+  if (sNow < steps){ const [x2, y2] = P(path[sNow + 1]); if (op === '*'){ mx += (x2 - mx) * frac; my += (y2 - my) * frac; } else { const dk = op === '+' ? 1 : -1, ang = -Math.PI / 2 + 2 * Math.PI * (path[sNow] + dk * frac) / m; mx = cx + R * Math.cos(ang); my = cy + R * Math.sin(ang); } }
+  mk('circle', { cx: mx, cy: my, r: 7, fill: 'var(--b)' }, svg);
+  if (C.e >= 1) ring(end, 'var(--res)', 4, m > 16 ? 19 : 24);
+  tx(svg, cx, cy - 6, `mod ${m}`, { 'text-anchor': 'middle', style: 'font:700 18px var(--sans);fill:var(--muted)' });
+  tx(svg, cx, cy + 18, op === '*' ? `${Math.min(done, steps)} jump${done === 1 ? '' : 's'} of ${md(a, m)}` : `${Math.min(done, steps)} step${done === 1 ? '' : 's'}`, { 'text-anchor': 'middle', style: 'fill:var(--b);font-weight:700' });
+  // the integers, colored by class
+  mk('line', { x1: 450, y1: 20, x2: 450, y2: 360, stroke: 'var(--line)' }, svg);
+  tx(svg, 470, 44, op === '*' ? `${gn(a)} × ${gn(b)} = ${gn(raw)}` : `${gn(a)} ${op === '+' ? '+' : '−'} ${gn(b)} = ${gn(raw)}`, { style: 'font:700 20px var(--sans)' });
+  tx(svg, 470, 76, `${gn(raw)} = ${gn(Math.floor(raw / m))} × ${m} + ${md(raw, m)}`, { style: 'font:15px var(--mono)' });
+  tx(svg, 470, 108, `so ${gn(raw)} ≡ ${md(raw, m)} (mod ${m})${lab !== 'num' ? `: ${name(md(raw, m))}` : ''}`, { style: 'font:700 16px var(--sans);fill:var(--res)' });
+  if (big) tx(svg, 470, 138, `${gn(b)} ≡ ${bb} (mod ${m}): only ${bb} ${op === '*' ? 'jumps' : 'steps'} matter`, { style: 'fill:var(--b);font-weight:700;font-size:13px' });
+  const lo = Math.max(Math.min(0, raw, a) , raw - 30), hi = lo + 39, cw = 410 / 10, X = n => 470 + ((n - lo) % 10) * cw, Y = n => 170 + Math.floor((n - lo) / 10) * 42;
+  for (let n = lo; n <= hi; n++){ const r = md(n, m);
+    mk('rect', { x: X(n), y: Y(n), width: cw - 3, height: 36, rx: 5, fill: hue(r, m), 'fill-opacity': .4, stroke: n === raw ? 'var(--res)' : 'var(--line)', 'stroke-width': n === raw ? 3 : 1 }, svg);
+    tx(svg, X(n) + cw / 2 - 1.5, Y(n) + 16, gn(n), { 'text-anchor': 'middle', style: 'font-size:11.5px;font-weight:700' });
+    tx(svg, X(n) + cw / 2 - 1.5, Y(n) + 30, `≡${r}`, { 'text-anchor': 'middle', style: 'font-size:10px;fill:var(--muted)' }); }
+  tx(svg, 470, 352, 'Same color = same residue class: they differ by a multiple of m.', { style: 'font-size:12px;fill:var(--muted)' });
+  tx(svg, 20, 400, `Positions: ${lab === 'day' ? '0 = Sunday … 6 = Saturday' : lab === 'note' ? '0 = C … 11 = B (half-steps)' : `0 … ${m - 1}`}`, { style: 'font-size:12px;fill:var(--muted)' });
+  const ord = op === '*' ? m / gcd(a, m) : null;
+  $('cOut').innerHTML = `<div class="ro-line">${op === '*' ? `${gn(a)} × ${gn(b)}` : `${gn(a)} ${op === '+' ? '+' : '−'} ${gn(b)}`} = ${gn(raw)} ≡ <span class="kres">${md(raw, m)}</span> (mod ${m})${lab !== 'num' ? ` = ${name(md(raw, m))}` : ''}.</div>`
+    + (op === '*' ? `<div class="ro-line">Jumps of ${md(a, m)} visit ${ord} of the ${m} positions before repeating (${m} ÷ gcd(${md(a, m)}, ${m}) = ${m} ÷ ${gcd(a, m)}).${gcd(a, m) === 1 ? ' Since gcd = 1, they reach every position.' : ''}</div>` : '');
+}
+const aC = anim(C, 'cPlay', drawC, () => Math.min(6000, 320 * Math.max(1, C.path.length - 1) + 500));
+hookInputs(['cM', 'cA', 'cB'], () => { markC(-1); $('cDesc').textContent = 'Custom: your own sum or product.'; aC.stop(); if (readC()){ C.e = 1; drawC(); } });
+$('cPlay').onclick = () => { if (C.anim){ aC.stop(); return; } if (readC()) aC.play(); };
+$('cReset').onclick = () => { aC.stop(); if (readC()){ C.e = 0; drawC(); } };
+
+/* =====================================================================
+   3. THE MULTIPLICATION CIRCLE
+   ===================================================================== */
+const MCP = [
+  { name: '× 3 mod 10', m: 10, a: 3, desc: 'gcd(3, 10) = 1: every point is hit exactly once. The inverse is 7, since 3 × 7 = 21 ≡ 1.' },
+  { name: '× 2 mod 10', m: 10, a: 2, desc: 'gcd(2, 10) = 2: only the even positions are reached, each twice. 2 × 5 ≡ 0: a zero divisor.' },
+  { name: '× 5 mod 12', m: 12, a: 5, desc: '5 × 5 = 25 ≡ 1: 5 is its own inverse, so the arrows come in swapped pairs.' },
+  { name: '× 4 mod 12', m: 12, a: 4, desc: 'gcd 4: only 0, 4 and 8 are reached.' },
+  { name: '× 3 mod 7 (a field)', m: 7, a: 3, desc: '7 is prime, so every nonzero a is invertible: here the inverse of 3 is 5.' },
+  { name: 'Cardioid: × 2 mod 200', m: 200, a: 2, desc: 'With many points, the chords k → 2k trace a heart-shaped curve, the cardioid.' },
+  { name: 'Nephroid: × 3 mod 200', m: 200, a: 3, desc: 'k → 3k traces a two-lobed nephroid (“kidney”).' },
+  { name: '× 51 mod 200', m: 200, a: 51, desc: 'Larger multipliers make flowers and stars.' }
+];
+const Mc = { i: 0, e: 1, anim: null };
+const markMc = buttons('mPresets', MCP, i => setMc(i));
+function setMc(i){ const p = MCP[i]; Mc.i = i; markMc(i); $('mM').value = p.m; $('mA').value = p.a; $('mDesc').textContent = p.desc; if (readMc()) aMc.play(); }
+function readMc(){ const v = readInts(['mM', 'mA'], [2, 0], [300, 10000], 'mErr', 'Use m from 2 to 300 and a from 0 to 10,000.'); if (!v) return false; [Mc.m, Mc.a] = v; return true; }
+function drawMc(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const { m } = Mc, a = md(Mc.a, m), g = gcd(a, m);
+  const cx = 220, cy = 210, R = 180, P = k => { const t = -Math.PI / 2 + 2 * Math.PI * k / m; return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; };
+  mk('circle', { cx, cy, r: R, fill: 'none', stroke: 'var(--line)' }, svg);
+  const shown = Mc.e >= 1 ? m : Math.floor(ease(Mc.e) * m), hit = new Set(); for (let k = 0; k < m; k++) hit.add(a * k % m);
+  for (let k = 0; k < shown; k++){ const j = a * k % m, [x1, y1] = P(k), [x2, y2] = P(j);
+    if (k === j){ if (m <= 40) mk('circle', { cx: x1, cy: y1, r: 22, fill: 'none', stroke: hue(k, m), 'stroke-width': 1.5, opacity: .7 }, svg); continue; }
+    mk('line', { x1, y1, x2, y2, stroke: hue(k, m), 'stroke-width': m > 60 ? .9 : 1.8, opacity: m > 60 ? .7 : .85 }, svg);
+    if (m <= 40){ const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, hx = x2 - ux * 14, hy = y2 - uy * 14;
+      mk('path', { d: `M${hx},${hy} L${hx - ux * 9 - uy * 5},${hy - uy * 9 + ux * 5} L${hx - ux * 9 + uy * 5},${hy - uy * 9 - ux * 5} Z`, fill: hue(k, m) }, svg); } }
+  if (m <= 60) for (let k = 0; k < m; k++){ const [x, y] = P(k), on = hit.has(k) || Mc.e < 1;
+    mk('circle', { cx: x, cy: y, r: m <= 30 ? 12 : 5, fill: on ? 'var(--bg)' : 'var(--zero)', 'fill-opacity': on ? 1 : .25, stroke: on ? 'var(--res)' : 'var(--zero)', 'stroke-width': 2 }, svg);
+    if (m <= 30) tx(svg, x, y + 4, String(k), { 'text-anchor': 'middle', style: 'font-size:11px;font-weight:700' }); }
+  // right panel
+  mk('line', { x1: 450, y1: 20, x2: 450, y2: 400, stroke: 'var(--line)' }, svg);
+  tx(svg, 470, 44, `k → ${a}·k mod ${m}`, { style: 'font:700 18px var(--sans)' });
+  if (m <= 24){ const cols = m > 12 ? 2 : 1, per = Math.ceil(m / cols);
+    for (let k = 0; k < m; k++){ const c = Math.floor(k / per), r = k % per; tx(svg, 470 + c * 140, 76 + r * 24, `${k} → ${a * k % m}`, { style: `font:13.5px var(--mono);opacity:${k < shown ? 1 : .25}` }); } }
+  const iv = inv(a, m), yy = m <= 24 ? 400 - 70 : 90;
+  if (g === 1){ tx(svg, 470, yy, `gcd(${a}, ${m}) = 1: a shuffle (permutation).`, { style: 'font-weight:700;fill:var(--ok2)' }); tx(svg, 470, yy + 24, `Inverse: ${a}⁻¹ ≡ ${iv}, since ${a} × ${iv} = ${a * iv} ≡ 1.`, { style: 'font-size:13.5px' }); }
+  else { tx(svg, 470, yy, `gcd(${a}, ${m}) = ${g}: not invertible.`, { style: 'font-weight:700;fill:var(--no)' }); tx(svg, 470, yy + 24, `Only ${m / g} positions are reached (multiples of ${g}).`, { style: 'font-size:13.5px' });
+    if (a) tx(svg, 470, yy + 46, `Zero divisor: ${a} × ${m / g} = ${a * m / g} ≡ 0 (mod ${m}).`, { style: 'font-size:13.5px' }); }
+  $('mOut').innerHTML = g === 1 ? `<div class="ro-line"><span class="kok">Invertible.</span> Multiplying by ${a} sends the ${m} positions to all ${m} positions, each once. Undo it by multiplying by ${iv}.</div>`
+    : `<div class="ro-line"><span class="kno">Not invertible.</span> gcd(${a}, ${m}) = ${g}, so ${a}k mod ${m} is always a multiple of ${g}: ${hit.size} position${hit.size > 1 ? 's are' : ' is'} hit, ${m - hit.size} never. Each reached position is hit ${g} times, so “divide by ${a}” has no single answer.</div>`;
+}
+const aMc = anim(Mc, 'mPlay', drawMc, () => Math.min(4500, 60 * Mc.m + 800));
+hookInputs(['mM', 'mA'], () => { markMc(-1); $('mDesc').textContent = 'Custom: your own circle.'; aMc.stop(); if (readMc()){ Mc.e = 1; drawMc(); } });
+$('mPlay').onclick = () => { if (Mc.anim){ aMc.stop(); return; } if (readMc()) aMc.play(); };
+$('mReset').onclick = () => { aMc.stop(); if (readMc()){ Mc.e = 0; drawMc(); } };
+
+/* =====================================================================
+   4. POWERS AND FERMAT
+   ===================================================================== */
+const PFP = [
+  { name: 'mod 7', m: 7, a: 3, e: 100, desc: '7 is prime: column 6 is all 1s (Fermat). 3 has order 6, so it cycles through every nonzero class.' },
+  { name: 'mod 13, 2¹⁰⁰⁰', m: 13, a: 2, e: 1000, desc: '1000 = 12 × 83 + 4, so 2¹⁰⁰⁰ ≡ 2⁴ = 16 ≡ 3 (mod 13).' },
+  { name: 'Last digit of 7²⁰²⁶', m: 10, a: 7, e: 2026, desc: 'Mod 10, the rows for 1, 3, 7, 9 (coprime to 10) return to 1 at column φ(10) = 4.' },
+  { name: 'mod 12', m: 12, a: 5, e: 99, desc: 'φ(12) = 4: column 4 is 1 for 1, 5, 7, 11. But Fermat’s m − 1 = 11 is not 1 for them: 12 isn’t prime.' },
+  { name: 'mod 15', m: 15, a: 2, e: 14, desc: '2¹⁴ ≢ 1 (mod 15), so Fermat’s test proves 15 is not prime.' },
+  { name: 'Carmichael 561', m: 561, a: 2, e: 560, desc: '2⁵⁶⁰ ≡ 1 (mod 561), as if 561 were prime. It isn’t: 561 = 3 × 11 × 17. (Too big for the grid.)' },
+  { name: 'Huge exponent', m: 1000003, a: 2, e: 123456789012, desc: 'An exponent of 12 digits: repeated squaring needs only 37 squarings.' }
+];
+const Pf = { i: 0, e: 1, anim: null };
+const markP = buttons('pPresets', PFP, i => setP(i));
+function setP(i){ const p = PFP[i]; Pf.i = i; markP(i); $('pM').value = p.m; $('pA').value = p.a; $('pE').value = p.e; $('pDesc').textContent = p.desc; if (readP()) aP.play(); }
+function readP(){ const v = readInts(['pM', 'pA', 'pE'], [2, 0, 0], [10000000, 1e9, 1e15], 'pErr', 'Use m from 2 to 10,000,000, a from 0 to 10⁹, and e from 0 to 10¹⁵.'); if (!v) return false; [Pf.m, Pf.a, Pf.ex] = v; return true; }
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const { m, ex } = Pf, a = md(Pf.a, m), grid = m <= 30, ph = m <= 1e5 ? phi(m) : null;
+  const gp = Pf.e >= 1 ? 1 : clamp01(Pf.e / .6), rp = Pf.e >= 1 ? 1 : clamp01((Pf.e - .6) / .4);
+  if (grid){ const n = m - 1, cs = Math.min(40, 470 / (n + 1), 370 / (n + 1)), x0 = 30 + cs, y0 = 40 + cs, colsShown = Math.ceil(gp * n);
+    tx(svg, 30, 28, `a^k mod ${m}: rows a = 1…${n}, columns k = 1…${n}`, { style: 'font-weight:700;font-size:13px' });
+    for (let k = 1; k <= n; k++) if (cs >= 12 || k % 2 === 0 || k === ph) tx(svg, x0 + (k - .5) * cs, y0 - 4, String(k), { 'text-anchor': 'middle', style: `font-size:${cs < 14 ? 9 : 10.5}px;fill:${k === ph ? 'var(--key)' : 'var(--muted)'};font-weight:${k === ph ? 700 : 400}` });
+    for (let r = 1; r <= n; r++){ tx(svg, x0 - 4, y0 + (r - .4) * cs, String(r), { 'text-anchor': 'end', style: `font-size:${cs < 14 ? 9 : 10.5}px;fill:${r === a ? 'var(--a)' : 'var(--muted)'};font-weight:${r === a ? 700 : 400}` });
+      for (let k = 1; k <= colsShown; k++){ const v = mpow(r, k, m);
+        mk('rect', { x: x0 + (k - 1) * cs, y: y0 + (r - 1) * cs, width: cs - 1, height: cs - 1, fill: v === 1 ? 'var(--one)' : v === 0 ? 'var(--axis)' : hue(v, m), 'fill-opacity': v === 1 ? .8 : v === 0 ? .35 : .3 }, svg);
+        if (cs >= 15) tx(svg, x0 + (k - .5) * cs, y0 + (r - .5) * cs + Math.min(14, cs * .45) * .35, String(v), { 'text-anchor': 'middle', style: `font-size:${Math.min(14, cs * .45)}px;font-weight:600` }); } }
+    if (a >= 1) mk('rect', { x: x0 - 1, y: y0 + (a - 1) * cs - 1, width: n * cs + 1, height: cs + 1, fill: 'none', stroke: 'var(--a)', 'stroke-width': 2.2 }, svg);
+    if (ph) mk('rect', { x: x0 + (ph - 1) * cs - 1, y: y0 - 1, width: cs + 1, height: n * cs + 1, fill: 'none', stroke: 'var(--key)', 'stroke-width': 2.2 }, svg);
+  } else { tx(svg, 30, 60, `m = ${gn(m)} is too big for the grid (it shows m up to 30).`, { style: 'fill:var(--muted)' }); }
+  // repeated squaring for a^e mod m
+  const X = 560; mk('line', { x1: X - 20, y1: 16, x2: X - 20, y2: 424, stroke: 'var(--line)' }, svg);
+  const bits = ex.toString(2), sq = []; let b = a; for (let i = 0; i < bits.length; i++){ sq.push(b); b = mulm(b, b, m); }
+  tx(svg, X, 32, `${gn(a)}^${gn(ex)} mod ${gn(m)}`, { style: 'font:700 16px var(--sans)' });
+  tx(svg, X, 56, `e in binary: ${bits.length > 26 ? bits.slice(0, 24) + '…' : bits}`, { style: 'font:12.5px var(--mono)' });
+  const rowsIdx = bits.length <= 11 ? sq.map((_, i) => i) : [0, 1, 2, 3, 4, -1, bits.length - 3, bits.length - 2, bits.length - 1];
+  const nRows = Math.ceil(rp * rowsIdx.length);
+  rowsIdx.slice(0, nRows).forEach((i, j) => { const y = 84 + j * 24;
+    if (i < 0){ tx(svg, X, y, '⋮', { style: 'font-size:14px' }); return; }
+    const on = bits[bits.length - 1 - i] === '1';
+    tx(svg, X, y, `${gn(a)}^${i < 20 ? gn(2 ** i) : '2^' + i} ≡ ${gn(sq[i])}`, { style: `font:12.5px var(--mono);fill:${on ? 'var(--b)' : 'var(--muted)'};font-weight:${on ? 700 : 400}` });
+    if (on) tx(svg, 880, y, 'use', { 'text-anchor': 'end', style: 'fill:var(--b);font-size:11.5px;font-weight:700' }); });
+  const res = mpow(a, ex, m);
+  if (rp >= 1){ const y = 84 + rowsIdx.length * 24 + 16;
+    tx(svg, X, y, `${bits.length} squarings, then multiply the ${[...bits].filter(c => c === '1').length} marked ones:`, { style: 'font-size:12.5px' });
+    tx(svg, X, y + 26, `${gn(a)}^${gn(ex)} ≡ ${gn(res)} (mod ${gn(m)})`, { style: 'font:700 16px var(--sans);fill:var(--res)' }); }
+  const pr = isPrime(m), L = [`${gn(a)}^${gn(ex)} ≡ <span class="kres">${gn(res)}</span> (mod ${gn(m)}), by ${bits.length} squarings instead of ${gn(ex)} multiplications.`];
+  if (ph !== null) L.push(`${pr ? `${gn(m)} is prime, so φ = ${gn(m - 1)} and Fermat says a^${gn(m - 1)} ≡ 1 for every a not divisible by ${gn(m)}.` : `${gn(m)} is not prime; φ(${gn(m)}) = ${gn(ph)}, and Euler says a^${gn(ph)} ≡ 1 for a coprime to ${gn(m)}.`}${gcd(a, m) === 1 && ph ? ` Reducing the exponent: ${gn(ex)} ≡ ${gn(ex % ph)} (mod ${gn(ph)}), and ${gn(a)}^${gn(ex % ph)} ≡ ${gn(mpow(a, ex % ph, m))}.` : ''}`);
+  if (!pr && ex === m - 1) L.push(mpow(a, m - 1, m) === 1 ? `<span class="kno">Fooled:</span> ${gn(a)}^${gn(m - 1)} ≡ 1 even though ${gn(m)} is composite.` : `<span class="kok">Fermat test:</span> ${gn(a)}^${gn(m - 1)} ≢ 1, which proves ${gn(m)} is not prime.`);
+  $('pOut').innerHTML = L.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aP = anim(Pf, 'pPlay', drawP, 4200);
+hookInputs(['pM', 'pA', 'pE'], () => { markP(-1); $('pDesc').textContent = 'Custom: your own powers.'; aP.stop(); if (readP()){ Pf.e = 1; drawP(); } });
+$('pPlay').onclick = () => { if (Pf.anim){ aP.stop(); return; } if (readP()) aP.play(); };
+$('pReset').onclick = () => { aP.stop(); if (readP()){ Pf.e = 0; drawP(); } };
+
+/* =====================================================================
+   5. TOY RSA
+   ===================================================================== */
+const RSP = [
+  { name: 'p = 5, q = 11: HI', v: [5, 11, 3, 'HI'], desc: 'n = 55, φ = 40, e = 3, so d = 27 (3 × 27 = 81 = 2 × 40 + 1).' },
+  { name: 'p = 11, q = 13: MATH', v: [11, 13, 7, 'MATH'], desc: 'n = 143, φ = 120, e = 7, d = 103.' },
+  { name: 'p = 17, q = 19: SECRET', v: [17, 19, 5, 'SECRET'], desc: 'n = 323, φ = 288, e = 5, d = 173.' },
+  { name: 'p = 3, q = 11: CAB', v: [3, 11, 3, 'CAB'], desc: 'The smallest that works for 26 letters: n = 33.' },
+  { name: 'Bad e', v: [7, 13, 3, 'NO'], desc: 'φ = 72 and gcd(3, 72) = 3: e has no inverse mod φ, so there is no private key. Pick another e.' }
+];
+const Rs = { i: 0, e: 1, anim: null };
+const markR = buttons('rPresets', RSP, i => setR(i));
+function setR(i){ const p = RSP[i]; Rs.i = i; markR(i); [$('rP').value, $('rQ').value, $('rE').value, $('rW').value] = p.v; $('rDesc').textContent = p.desc; if (readR()) aR.play(); }
+function readR(){
+  const v = readInts(['rP', 'rQ', 'rE'], [2, 2, 2], [97, 97, 100000], 'rErr', 'Use primes p and q up to 97, and e from 2 up.'); if (!v) return false;
+  const [p, q, e] = v, err = m => { $('rErr').textContent = m; return false; };
+  if (!isPrime(p) || !isPrime(q)) return err('p and q must both be prime.');
+  if (p === q) return err('p and q must be different primes.');
+  if (p * q <= 26) return err(`n = p × q = ${p * q} must be bigger than 26 so every letter fits.`);
+  const f = (p - 1) * (q - 1); if (e >= f) return err(`Choose e smaller than φ = ${f}.`);
+  const W = $('rW').value.toUpperCase().replace(/\s+/g, ''); if (!/^[A-Z]{1,10}$/.test(W)) return err('Message: 1 to 10 letters A–Z.');
+  $('rErr').textContent = ''; Object.assign(Rs, { p, q, ee: e, W, n: p * q, f, d: inv(e, f) }); return true;
+}
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const { p, q, ee, W, n, f, d } = Rs, ok = d !== null;
+  const lines = [[`1. n = p × q = ${p} × ${q} = ${n}`, 'var(--key)'], [`2. φ = (p − 1)(q − 1) = ${p - 1} × ${q - 1} = ${f}`, 'var(--ink)'],
+    [ok ? `3. gcd(e, φ) = gcd(${ee}, ${f}) = 1 ✓` : `3. gcd(e, φ) = gcd(${ee}, ${f}) = ${gcd(ee, f)} ✗ e has no inverse mod φ`, ok ? 'var(--ok2)' : 'var(--no)']];
+  if (ok){ lines.push([`4. d = e⁻¹ mod φ = ${d}   (check: ${ee} × ${d} = ${ee * d} = ${Math.floor(ee * d / f)} × ${f} + 1)`, 'var(--b)']);
+    lines.push([`Public key (n, e) = (${n}, ${ee}). Private key d = ${d}.`, 'var(--key)']); }
+  const steps = lines.length + (ok ? 2 : 0), t = Rs.e >= 1 ? steps : Rs.e * steps;
+  lines.forEach(([s, c], j) => { if (j < t) tx(svg, 30, 36 + j * 28, s, { style: `font:${j === 4 ? 700 : 600} 15px var(--sans);fill:${c}` }); });
+  if (ok){ const L = [...W], M = L.map(ch => ch.charCodeAt(0) - 64), Cc = M.map(x => mpow(x, ee, n)), back = Cc.map(c => mpow(c, d, n));
+    const cw = Math.min(78, 720 / L.length), X = j => 175 + cw / 2 + j * cw, y0 = 190;
+    const rows = [['letter', L, 'var(--ink)'], ['M (A=1 … Z=26)', M, 'var(--a)'], [`C = M^${ee} mod ${n}`, Cc, 'var(--zero)'], [`C^${d} mod ${n}`, back, 'var(--res)'], ['letter again', back.map(x => String.fromCharCode(64 + x)), 'var(--res)']];
+    const phase = t - lines.length;   // 0..2: encrypt row, then decrypt rows
+    rows.forEach(([nm, vals, col], r) => { if ((r === 2 && phase < 1) || (r >= 3 && phase < 2 && Rs.e < 1)) return; const y = y0 + r * 40;
+      tx(svg, 30, y + 5, nm, { style: `font-size:12px;font-weight:700;fill:${col}` });
+      vals.forEach((v, j) => { mk('rect', { x: X(j) - cw / 2 + 3, y: y - 15, width: cw - 6, height: 30, rx: 7, fill: 'var(--bg)', stroke: col, 'stroke-width': 1.5 }, svg);
+        tx(svg, X(j), y + 5, String(v), { 'text-anchor': 'middle', style: `font:700 14px var(--mono);fill:${col}` }); }); });
+    const all = back.every((x, j) => x === M[j]);
+    $('rOut').innerHTML = `<div class="ro-line">Anyone can lock with (n, e) = (${n}, ${ee}): ${W} → ${Cc.join(', ')}. Only the holder of d = ${d} can unlock: back to ${back.join(', ')} = ${back.map(x => String.fromCharCode(64 + x)).join('')} ${all ? '✓' : ''}.</div>`
+      + `<div class="ro-line">Why it works: e × d = ${ee * d} = 1 + ${Math.floor(ee * d / f)} × φ, so M^(ed) = M × (M^φ)^${Math.floor(ee * d / f)} ≡ M (mod ${n}). To find d from the public key, an attacker needs φ, which needs the factors of ${n}: easy here, hopeless when n has 600 digits.</div>`;
+  } else {
+    const good = []; for (let x = 2; x < f && good.length < 6; x++) if (gcd(x, f) === 1) good.push(x);
+    if (t >= lines.length) tx(svg, 30, 150, `Try e = ${good.join(', ')}, …`, { style: 'font:600 15px var(--sans)' });
+    $('rOut').innerHTML = `<div class="ro-line"><span class="kno">No private key:</span> gcd(${ee}, ${f}) = ${gcd(ee, f)}, so ${ee}x ≡ 1 (mod ${f}) has no solution (1.U.1). Values of e that work: ${good.join(', ')}, …</div>`;
+  }
+}
+const aR = anim(Rs, 'rPlay', drawR, 5200);
+hookInputs(['rP', 'rQ', 'rE', 'rW'], () => { markR(-1); $('rDesc').textContent = 'Custom: your own keys and message.'; aR.stop(); if (readR()){ Rs.e = 1; drawR(); } });
+$('rPlay').onclick = () => { if (Rs.anim){ aR.stop(); return; } if (readR()) aR.play(); };
+$('rReset').onclick = () => { aR.stop(); if (readR()){ Rs.e = 0; drawR(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { comp: 'Compute mod m', inv: 'Inverses and solving', fcr: 'Fermat, CRT and RSA', trap: 'Proof ideas and traps' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  for (const dv of [1, 2, 3, -1]){ if (bad.length >= 3 || !/^\d+$/.test(ok)) break; const v = String(+ok + dv); if (+v >= 0 && v !== ok && !bad.some(b => b[0] === v)) bad.push([v, `${v} is close, but not it: redo the last reduction carefully.`]); }   // keep at least 4 choices
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qComp(){
+  const kind = pick(['prod', 'neg', 'last', 'day', 'sum']);
+  if (kind === 'prod'){ const m = pick([7, 9, 11, 12, 13]), a = rint(20, 99), b = rint(20, 99), ok = (a * b) % m;
+    qMC(`What is ${a} × ${b} mod ${m}?`, String(ok), [[String(((a % m) + (b % m)) % m), 'That adds the remainders; multiply them.'], [String((a % m) * (b % m)), `${a % m} × ${b % m} = ${(a % m) * (b % m)} still needs reducing mod ${m}.`], [String((ok + 1) % m), 'Off by one: check the last reduction.']],
+      `${a} ≡ ${a % m}, ${b} ≡ ${b % m}; ${a % m} × ${b % m} = ${(a % m) * (b % m)} ≡ ${ok} (mod ${m}).`); }
+  if (kind === 'neg'){ const m = pick([3, 4, 5, 6, 7, 9]); let a; do { a = -rint(m + 1, 40); } while (a % m === 0); const ok = md(a, m);
+    qMC(`What is ${gn(a)} mod ${m} (as a remainder from 0 to ${m - 1})?`, String(ok), [[gn(-(Math.abs(a) % m)), `${gn(-(Math.abs(a) % m))} is in the right class, but a remainder must be between 0 and ${m - 1}.`], [String(Math.abs(a) % m), `That is ${Math.abs(a)} mod ${m}; the minus sign changes the class.`], [String((ok + 1) % m), `Check: ${gn(a)} − ${(ok + 1) % m} isn’t a multiple of ${m}.`]],
+      `${gn(a)} = ${gn(Math.floor(a / m))} × ${m} + ${ok}.`); }
+  if (kind === 'last'){ const a = pick([2, 3, 7, 8]), e = rint(20, 99), cyc = [1, 2, 3, 4].map(k => mpow(a, k, 10)), ok = mpow(a, e, 10);
+    qMC(`What is the last digit of ${a}<sup>${e}</sup>?`, String(ok), [[String(mpow(a, e % 10 || 10, 10)), 'The last digits repeat every 4, not every 10: reduce the exponent mod 4.'], [String(a), `${a} is only the last digit of ${a}¹.`], [String(mpow(a, (e % 4) + 1, 10)), 'Off by one in the cycle: exponent 1 gives the first digit of the cycle.']],
+      `Last digits of ${a}¹, ${a}², ${a}³, ${a}⁴: ${cyc.join(', ')}, repeating. ${e} ≡ ${e % 4 || 4} (mod 4) in that cycle, so the last digit is ${ok}.`); }
+  if (kind === 'day'){ const s = rint(0, 6), n = rint(30, 400), ok = DAYS[(s + n) % 7], names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], full = k => names[k];
+    qMC(`Today is ${full(s)}. What day is it ${n} days from now?`, full((s + n) % 7), [[full((s + n + 1) % 7), 'One day too far: count from today as 0.'], [full((s + n % 10) % 7), 'Weeks have 7 days; reduce mod 7, not by the last digit.'], [full(n % 7), `That counts from Sunday, not from ${full(s)}.`], [full((s + n + 6) % 7), 'One day short: moving n days on from today lands n days later.'], [full((s + n + 2) % 7), 'Two days too far: reduce n mod 7 carefully.']],
+      `${n} = ${Math.floor(n / 7)} × 7 + ${n % 7}: whole weeks don’t change the day, so move ${n % 7} day${n % 7 === 1 ? '' : 's'} on from ${full(s)}: ${full((s + n) % 7)}.`); }
+  if (kind === 'sum'){ const n = rint(1000, 9999), s = String(n).split('').reduce((t, c) => t + +c, 0), ok = n % 9;
+    qMC(`What is ${n} mod 9?`, String(ok), [[String(s), `${s} is the digit sum; it is congruent to ${n}, but reduce it too.`], [String(n % 10), 'That is mod 10 (the last digit).'], [String((ok + 3) % 9), 'Use the digit sum: 10 ≡ 1 (mod 9).']],
+      `10 ≡ 1 (mod 9), so ${n} ≡ its digit sum ${s} ≡ ${ok}.`); }
+}
+function qInv(){
+  const kind = pick(['inv', 'solve', 'exists']);
+  if (kind === 'inv'){ const [a, m] = pick([[3, 10], [7, 10], [3, 7], [5, 12], [7, 12], [4, 9], [5, 11], [9, 20], [3, 16]]), ok = inv(a, m);
+    qMC(`What is the inverse of ${a} mod ${m}?`, String(ok), [[String(m - ok), `${a} × ${m - ok} = ${a * (m - ok)} ≡ ${(a * (m - ok)) % m} = −1 (mod ${m}), not 1.`], [String(m - a), `${a} × ${m - a} = ${a * (m - a)} ≡ ${(a * (m - a)) % m}.`], [fq_(a, m), `“1/${a}” as a fraction isn’t a residue; the inverse is a whole number x with ${a}x ≡ 1.`]],
+      `${a} × ${ok} = ${a * ok} = ${Math.floor(a * ok / m)} × ${m} + 1.`); }
+  if (kind === 'solve'){ const [a, m] = pick([[3, 10], [7, 10], [5, 12], [4, 9], [5, 11], [3, 13]]), x = rint(1, m - 1), b = a * x % m, iv = inv(a, m);
+    qMC(`Solve ${a}x ≡ ${b} (mod ${m}).`, `x ≡ ${x}`, [[`x ≡ ${md(b - a, m)}`, `Subtracting ${a} isn’t dividing by it. Multiply both sides by ${a}⁻¹ = ${iv}.`], [`x ≡ ${md(b * a, m)}`, `That multiplies by ${a} again; multiply by its inverse ${iv}.`], [b % a === 0 ? `x ≡ ${b / a + 1}` : `x ≡ ${Math.round(b / a)}`, `Ordinary division doesn’t work mod ${m}; use the inverse.`], [`x ≡ ${md(x + 1, m)}`, `Check: ${a} × ${md(x + 1, m)} = ${a * md(x + 1, m)} ≡ ${a * md(x + 1, m) % m}, not ${b}.`]],
+      `${a}⁻¹ ≡ ${iv} (mod ${m}), so x ≡ ${iv} × ${b} = ${iv * b} ≡ ${x}. Check: ${a} × ${x} = ${a * x} ≡ ${b}.`); }
+  if (kind === 'exists'){ const m = pick([12, 15, 18, 20, 21]), a = pick([...Array(m - 2).keys()].map(k => k + 2)), g = gcd(a, m);
+    const okT = g === 1 ? `Yes: gcd(${a}, ${m}) = 1` : `No: gcd(${a}, ${m}) = ${g}`;
+    qMC(`Does ${a} have an inverse mod ${m}?`, okT, [[g === 1 ? `No: gcd(${a}, ${m}) = ${g}` : `Yes: gcd(${a}, ${m}) = 1`, `gcd(${a}, ${m}) is ${g}.`], [isPrime(a) ? `No: ${a} is prime` : `Yes: ${a} is not prime`, 'Whether a is prime doesn’t matter; what matters is gcd(a, m).'], [`${a < m / 2 ? 'Yes' : 'No'}: ${a} is ${a < m / 2 ? 'less' : 'more'} than half of ${m}`, 'Size doesn’t matter; only gcd(a, m).']],
+      g === 1 ? `gcd = 1, so Bézout gives ${a}x + ${m}y = 1, and x = ${inv(a, m)} is the inverse.` : `${a}x is always a multiple of ${g} mod ${m}, never ≡ 1.`); }
+}
+const fq_ = (a, m) => `1/${a}`;
+function qFCR(){
+  const kind = pick(['ferm', 'ferm2', 'crt', 'rsa', 'phi']);
+  if (kind === 'ferm'){ const p = pick([5, 7, 11, 13, 17, 19]), a = rint(2, p - 1);
+    qMC(`What is ${a}<sup>${p - 1}</sup> mod ${p}?`, '1', [['0', `${p} doesn’t divide ${a}, so no power of ${a} is ≡ 0 mod ${p}.`], [String(a), `That would be ${a}<sup>${p}</sup>; this is one less.`], [String(p - 1), `${p - 1} is the exponent, not the answer.`]],
+      `${p} is prime and ${p} ∤ ${a}, so Fermat: ${a}<sup>${p - 1}</sup> ≡ 1.`); }
+  if (kind === 'ferm2'){ const p = pick([7, 11, 13]), a = rint(2, 5), e = rint(50, 300), r = e % (p - 1), ok = mpow(a, e, p);
+    qMC(`What is ${a}<sup>${e}</sup> mod ${p}?`, String(ok), [[String(mpow(a, e % p, p)), `Reduce the exponent mod ${p - 1} (Fermat), not mod ${p}.`], ['1', `Only a multiple of ${p - 1} in the exponent gives 1; ${e} ≡ ${r} (mod ${p - 1}).`], [String(mpow(a, r + 1, p)), 'Off by one in the exponent.']],
+      `${e} = ${Math.floor(e / (p - 1))} × ${p - 1} + ${r}, so ${a}<sup>${e}</sup> ≡ ${a}<sup>${r}</sup> ≡ ${ok} (mod ${p}).`); }
+  if (kind === 'crt'){ const [m1, m2] = pick([[3, 5], [4, 5], [3, 7], [5, 7], [4, 9], [5, 6]]), x = rint(1, m1 * m2 - 1), r1 = x % m1, r2 = x % m2;
+    const near = [x + 1, x + m1, x + m2].map(v => md(v, m1 * m2));
+    qMC(`Find x with x ≡ ${r1} (mod ${m1}) and x ≡ ${r2} (mod ${m2}), 0 ≤ x &lt; ${m1 * m2}.`, String(x), near.map(v => [String(v), `${v} ≡ ${v % m1} (mod ${m1}) and ≡ ${v % m2} (mod ${m2}): ${v % m1 !== r1 ? 'the first fails' : 'the second fails'}.`]),
+      `${x} = ${Math.floor(x / m1)} × ${m1} + ${r1} and ${Math.floor(x / m2)} × ${m2} + ${r2}. By CRT it is the only one below ${m1 * m2}.`); }
+  if (kind === 'rsa'){ const [p, q, e] = pick([[5, 11, 3], [5, 7, 5], [3, 11, 7], [11, 13, 7], [7, 11, 7]]), f = (p - 1) * (q - 1), d = inv(e, f);
+    qMC(`RSA with p = ${p}, q = ${q}, e = ${e}. What is the private key d?`, String(d), [[String(inv(e, p * q) ?? (d + 1)), `That inverts e mod n = ${p * q}; d is the inverse mod φ = ${f}.`], [String(f - d), `${e} × ${f - d} ≡ −1 (mod ${f}), not 1.`], [String(f), `${f} is φ itself.`]],
+      `φ = ${p - 1} × ${q - 1} = ${f}; ${e} × ${d} = ${e * d} = ${Math.floor(e * d / f)} × ${f} + 1, so d = ${d}.`); }
+  if (kind === 'phi'){ const [p, q] = pick([[3, 5], [3, 7], [5, 7], [5, 11], [7, 11]]);
+    qMC(`What is φ(${p * q}), where ${p * q} = ${p} × ${q}?`, String((p - 1) * (q - 1)), [[String(p * q - 1), `That is φ for a prime. ${p * q} is not prime: the multiples of ${p} and ${q} are not coprime to it.`], [String((p - 1) + (q - 1)), 'φ multiplies over coprime factors: (p − 1)(q − 1), not a sum.'], [String(p * q), 'φ counts only the numbers coprime to n.']],
+      `φ(${p}·${q}) = (${p} − 1)(${q} − 1) = ${(p - 1) * (q - 1)}.`); }
+}
+function qTrap(){
+  const kind = pick(['cancel', 'fermcomp', 'carm', 'frac', 'expmod']);
+  if (kind === 'cancel') qMC('From 2x ≡ 2y (mod 6), can you conclude x ≡ y (mod 6)?', 'No: x = 0, y = 3 is a counterexample', [['Yes: divide both sides by 2', 'Dividing needs an inverse of 2 mod 6, and gcd(2, 6) = 2: there isn’t one.'], ['Yes, since 2 ≢ 0 (mod 6)', 'Being nonzero isn’t enough mod 6: 2 is a zero divisor (2 × 3 ≡ 0).'], ['No: there are no solutions', 'There are plenty, e.g. x = y.']],
+    '2 · 0 ≡ 2 · 3 (mod 6) but 0 ≢ 3. What does follow is x ≡ y (mod 3): divide the modulus by gcd(2, 6) too.');
+  if (kind === 'fermcomp'){ const m = pick([4, 6, 8, 9]), ok = mpow(2, m - 1, m);
+    qMC(`Fermat says a<sup>p−1</sup> ≡ 1 (mod p). What is 2<sup>${m - 1}</sup> mod ${m}?`, String(ok), [['1', `${m} isn’t prime, so Fermat doesn’t apply.`], [String(m - 1), `${m - 1} is the exponent, not the answer.`], [ok === 0 ? '2' : '0', `Compute it: 2<sup>${m - 1}</sup> = ${2 ** (m - 1)} = ${Math.floor(2 ** (m - 1) / m)} × ${m} + ${ok}.`]],
+      `2<sup>${m - 1}</sup> = ${2 ** (m - 1)} ≡ ${ok} (mod ${m}). Fermat’s theorem is only for prime moduli.`); }
+  if (kind === 'carm') qMC('2<sup>560</sup> ≡ 1 (mod 561). What can you conclude about 561?', 'Nothing for sure: it could still be composite', [['561 is prime', 'Passing the Fermat test doesn’t prove primality; 561 = 3 × 11 × 17.'], ['561 is composite', 'The test alone doesn’t show that either: primes pass it too.'], ['561 is even', '561 is odd.']],
+    '561 = 3 × 11 × 17 is a Carmichael number: it passes Fermat’s test for every base coprime to it.');
+  if (kind === 'frac') qMC('What is “4/3” mod 10, meaning 4 × 3⁻¹?', '8', [['1.33…', 'Mod 10 there are only the classes 0 … 9. Use the inverse of 3.'], ['1', '3 × 1 = 3, not 4.'], ['It doesn’t exist', '3 is coprime to 10, so 3⁻¹ = 7 exists.']],
+    '3⁻¹ ≡ 7 (mod 10), so 4 × 7 = 28 ≡ 8. Check: 3 × 8 = 24 ≡ 4.');
+  if (kind === 'expmod'){ const e = rint(40, 200), ok = mpow(3, e, 7);
+    qMC(`To find 3<sup>${e}</sup> mod 7, what should you reduce the exponent ${e} by?`, 'mod 6, since 3⁶ ≡ 1 (mod 7)', [['mod 7, the same modulus', 'Exponents repeat with the order of 3 (which divides φ(7) = 6), not with 7.'], ['mod 10', 'That has nothing to do with powers mod 7.'], ['You can’t reduce exponents', 'You can, using Fermat: 3⁶ ≡ 1.']],
+      `${e} ≡ ${e % 6} (mod 6), so 3<sup>${e}</sup> ≡ 3<sup>${e % 6}</sup> ≡ ${ok} (mod 7).`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['comp', 'inv', 'fcr', 'trap']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ comp: qComp, inv: qInv, fcr: qFCR, trap: qTrap })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setC(0); setMc(0); setP(0); setR(0);
+qNew();
+</script>
+</body></html>

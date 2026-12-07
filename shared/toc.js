@@ -19,7 +19,7 @@ window.MM_TOC = [
     { id: '1.B.12', title: 'Powers of Ten and Scientific Notation', built: true, url: 'https://claude.ai/artifact/Ct6TQD23bYwt5MrgoesuuN' },
     { id: '1.B.13', title: 'Estimation and Rounding', built: true, url: 'https://claude.ai/artifact/PHzMVmpNUfyaecVddXES4k' },
     { id: '1.U.1', title: 'Divisibility and the Euclidean Algorithm', built: true, url: 'https://claude.ai/artifact/TKLJCwUSRja8xySCpuke2f' },
-    { id: '1.U.2', title: 'Modular Arithmetic' },
+    { id: '1.U.2', title: 'Modular Arithmetic', built: true, url: 'https://claude.ai/artifact/TXxi2V3M6UqTpPzaQP3g3R' },
     { id: '1.U.3', title: 'The Real Numbers and Completeness' },
     { id: '1.U.4', title: 'Countable and Uncountable Infinity' },
     { id: '1.M.1', title: 'Cryptography: RSA and Elliptic Curves' },
