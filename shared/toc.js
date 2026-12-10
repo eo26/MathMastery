@@ -23,7 +23,7 @@ window.MM_TOC = [
     { id: '1.U.3', title: 'The Real Numbers and Completeness', built: true, url: 'https://claude.ai/artifact/VSC9TKvPwcKSVYCBPg6uoN' },
     { id: '1.U.4', title: 'Countable and Uncountable Infinity', built: true, url: 'https://claude.ai/artifact/Kuo35bENSkVQuAP38WaKCW' },
     { id: '1.M.1', title: 'Cryptography: RSA and Elliptic Curves', built: true, url: 'https://claude.ai/artifact/5dTvr9C7wKcrLWgf9oVFM4' },
-    { id: '1.M.2', title: 'Floating-Point Numbers and Rounding Error' },
+    { id: '1.M.2', title: 'Floating-Point Numbers and Rounding Error', built: true, url: 'https://claude.ai/artifact/BUDcTK1EVRoYgjViWRK2ir' },
   ]},
   { ch: 2, title: 'Logic, Sets & Proof', pages: [
     { id: '2.B.1', title: 'Statements, And, Or, Not', built: true, url: 'https://claude.ai/artifact/WWe3mUL5oUesGJKjy6zzoY' },

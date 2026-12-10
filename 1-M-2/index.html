@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floating-Point Numbers and Rounding Error</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (1.M.2) ===================== */
+/* Bit fields: sign purple, exponent blue, fraction teal. Representable floats ink/blue; the value you typed orange;
+   the float it rounds to magenta. Error curves: the naive formula red, the rewritten one green, Kahan blue. */
+:root{ --sg:#7F77DD; --ex:#3B7DD8; --fr:#1A9A9A; --x:#E0702E; --fl:#C2417F; --sub:#E0702E; --bad2:#D8443A; --good:#1D9E75; --kah:#3B7DD8; --axis:#8A8577; --no:#D8443A; }
+@media (prefers-color-scheme:dark){ :root{ --sg:#AFA9EC; --ex:#7FB0F0; --fr:#5CC8C8; --x:#F29A62; --fl:#F27DB8; --sub:#F29A62; --bad2:#F07B72; --good:#5DCAA5; --kah:#7FB0F0; --axis:#9A968A; --no:#F07B72; } }
+.ksg{color:var(--sg);font-weight:700}.kex{color:var(--ex);font-weight:700}.kfr{color:var(--fr);font-weight:700}.kx{color:var(--x);font-weight:700}.kfl{color:var(--fl);font-weight:700}.kbad{color:var(--bad2);font-weight:700}.kgood{color:var(--good);font-weight:700}.kkah{color:var(--kah);font-weight:700}.kno{color:var(--no);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.cin input.wide{width:200px;font-size:16px}
+.box2{border-left:4px solid var(--ex);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.qtext code{font:15px var(--mono);background:var(--paper);padding:1px 5px;border-radius:4px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0;overflow-wrap:anywhere}
+.mono2{font:14px var(--mono)}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 1 · Numbers &amp; Arithmetic › Masters</span>
+  <span class="pid">1.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 1 · Numbers &amp; Arithmetic</div>
+  <h1>Floating-Point Numbers and Rounding Error</h1>
+  <p class="dek">Computers store real numbers in scientific notation with a fixed number of binary digits, so almost every number is rounded and every calculation adds a tiny error. Knowing exactly how big those errors are, and when they explode, is the difference between a correct answer and a confident wrong one.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read the bits of an <b>IEEE 754</b> number: <b>sign</b>, <b>exponent</b> and <b>significand</b>, and see exactly what is stored for 0.1.</li>
+      <li>See the floats on the number line, the <b>ulp</b> spacing that doubles every power of 2, <b>machine epsilon</b>, and the special values ±∞, NaN, −0 and <b>subnormals</b>.</li>
+      <li>Recognize <b>catastrophic cancellation</b>, tell an <b>ill-conditioned</b> problem from an <b>unstable</b> algorithm, and fix formulas by rewriting them.</li>
+      <li>Sum long lists accurately with <b>compensated summation</b>, and choose between half, bfloat16, single, double, decimal and exact arithmetic.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Scientific notation with a fixed number of digits</h2>
+  <p>A pocket calculator shows Avogadro’s number as 6.022 × 10²³: a few significant digits and a power of ten. It can’t show every digit, so it rounds, and the rounding is relative: the last digit is worth 10²⁰ there but 10⁻⁴ for 6.022 × 10⁻¹. Computers do the same in base 2, and this is a <b>floating-point</b> number: the point “floats” to wherever the exponent puts it.</p>
+  <p>The surprises start because most decimal fractions have no finite binary expansion. 1/10 in binary is 0.000110011001100… repeating forever (1.U.3: a fraction terminates only if its denominator’s prime factors divide the base, and 10 has a factor 5 that 2 lacks). So the computer stores a number a hair away from 0.1, and the classic result follows: 0.1 + 0.2 prints as 0.30000000000000004 and is not equal to 0.3. A spreadsheet that adds a column of prices can show 123.45000000000002, or report that two totals that should match differ by 1.4 × 10⁻¹⁴.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The IEEE 754 format</h2>
+  <p>Since 1985 almost every computer has used the <b>IEEE 754</b> standard. A number is stored as three fields of bits:</p>
+  <div class="box2">value = (−1)<sup><span class="ksg">s</span></sup> × 1.<span class="kfr">f</span>₂ × 2<sup><span class="kex">E</span> − bias</sup></div>
+  <p>The <b>sign</b> bit <i>s</i> is 0 for positive and 1 for negative. The <b>exponent</b> field <i>E</i> is stored with a <b>bias</b> added (1023 for doubles) so it never needs a sign of its own. The <b>significand</b> (or mantissa) is 1.<i>f</i> in binary: since a normalized binary number always starts with 1, that leading 1 isn’t stored (the <b>hidden bit</b>), and the field <i>f</i> holds only the bits after the point. The number of significand bits, hidden bit included, is the <b>precision</b> <i>p</i>.</p>
+  <table class="rules">
+    <tr><th>Format</th><th>Bits (sign · exponent · fraction)</th><th>Precision <i>p</i></th><th>Decimal digits</th><th>Largest value</th><th>Used for</th></tr>
+    <tr><td>half (binary16)</td><td>1 · 5 · 10</td><td>11</td><td>≈ 3.3</td><td>65,504</td><td>graphics, machine learning</td></tr>
+    <tr><td>bfloat16</td><td>1 · 8 · 7</td><td>8</td><td>≈ 2.4</td><td>≈ 3.4 × 10³⁸</td><td>training neural networks</td></tr>
+    <tr><td>single (binary32)</td><td>1 · 8 · 23</td><td>24</td><td>≈ 7.2</td><td>≈ 3.4 × 10³⁸</td><td>graphics, games, sensors</td></tr>
+    <tr><td>double (binary64)</td><td>1 · 11 · 52</td><td>53</td><td>≈ 15.9</td><td>≈ 1.8 × 10³⁰⁸</td><td>the default in most languages</td></tr>
+  </table>
+  <p>The all-zeros and all-ones exponent patterns are reserved for the special values in §3. Every float is a fraction with a power of 2 below it, so its exact value can always be written out as a finite decimal. For 0.1 the double actually stored is 0.1000000000000000055511151231257827021181583404541015625.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bi">
+    <div class="card-h"><span class="tag">Explore</span><h3>The float inspector</h3>
+      <span class="sub">Type a number (decimals, 1e-5, fractions like 1/3, pi, inf, nan, -0) and pick a format. Press Play to fill in the bits, then watch the value round to the nearest float on the zoomed line. Click any bit to flip it.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>number <i>x</i></span><input id="bX" class="wide" type="text" autocomplete="off" style="border-color:var(--x)"></label>
+      <button class="preset" id="bf_double">double</button><button class="preset" id="bf_single">single</button><button class="preset" id="bf_half">half</button><button class="preset" id="bf_bf16">bfloat16</button>
+      <button class="primary" id="bPlay">Play</button><button id="bReset">Reset</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sg)"></i><span>sign bit</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>exponent bits</span></span>
+      <span><i class="sw" style="background:var(--fr)"></i><span>fraction bits</span></span>
+      <span><i class="sw" style="background:var(--x)"></i><span>the number you typed</span></span>
+      <span><i class="sw" style="background:var(--fl)"></i><span>the float actually stored</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>The floats on the number line</h2>
+  <p>Between 1 and 2 a double has 2⁵² evenly spaced values. Between 2 and 4 it has the same number, so they are twice as far apart; between 4 and 8, twice as far again. Each such stretch from 2<sup><i>k</i></sup> to 2<sup><i>k</i>+1</sup> is a <b>binade</b>, and the gap between neighboring floats there is one <b>ulp</b> (“unit in the last place”), 2<sup><i>k</i>−<i>p</i>+1</sup>. The gap just above 1 is <b>machine epsilon</b>, ε = 2<sup>1−<i>p</i></sup> = 2⁻⁵² ≈ 2.2 × 10⁻¹⁶ for doubles. Rounding to the nearest float is off by at most half a gap, so the relative error is at most the <b>unit roundoff</b> <i>u</i> = ε/2 ≈ 1.1 × 10⁻¹⁶. IEEE 754 promises the same for every basic operation:</p>
+  <div class="box2">fl(<i>x</i> ∘ <i>y</i>) = (<i>x</i> ∘ <i>y</i>)(1 + δ), &nbsp;|δ| ≤ <i>u</i>, &nbsp;for ∘ = +, −, ×, ÷, and also for √.</div>
+  <p>The error is small <i>relative</i> to the number, so the absolute error grows with size. Video games feel this: positions are often stored in single precision, whose spacing at 10,000 m from the origin is about 1 mm, and at 100 km about 8 mm. Objects far from the world’s origin visibly jitter, which is why big open-world games quietly move the origin to follow the player. Above 2²⁴ = 16,777,216 a single can’t even store every whole number, and above 2⁵³ a double can’t.</p>
+  <p><b>Special values</b> handle the edges. Too large a result <b>overflows</b> to ±∞ (1e308 × 10 = ∞), and 1/0 = ∞. Undefined results such as 0/0, ∞ − ∞ and √−1 give <b>NaN</b>, “not a number”, which spreads through every later calculation and is not even equal to itself (NaN == NaN is false). There are two zeros, +0 and −0, equal to each other but with 1/(−0) = −∞. Near zero, the smallest exponent would leave a gap between 0 and the smallest normal number; <b>subnormal</b> numbers (with leading digit 0 instead of the hidden 1) fill that gap evenly, giving <b>gradual underflow</b>, so that <i>x</i> − <i>y</i> = 0 only when <i>x</i> = <i>y</i>. Results smaller than half the smallest subnormal <b>underflow</b> to 0.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nl">
+    <div class="card-h"><span class="tag">Explore</span><h3>A toy float number line</h3>
+      <span class="sub">A tiny made-up format with precision <i>p</i> bits and exponents from <i>e</i><sub>min</sub> to <i>e</i><sub>max</sub>, so every float fits on screen (positive ones shown; negatives mirror them). Press Play to build the floats binade by binade, then round your number <i>x</i> to the nearest one.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="cin">
+      <label class="field"><span>precision <i>p</i></span><input id="nP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>e</i><sub>min</sub></span><input id="nE0" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>e</i><sub>max</sub></span><input id="nE1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>round <i>x</i></span><input id="nX" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--x)"></label>
+      <button id="nSub">subnormals: on</button><button id="nLog">scale: linear</button>
+      <button class="primary" id="nPlay">Play</button><button id="nReset">Reset</button>
+    </div>
+    <div class="err" id="nErr"></div>
+    <svg class="box" id="nSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="nOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ex)"></i><span>normal floats (shade changes each binade)</span></span>
+      <span><i class="sw" style="background:var(--sub)"></i><span>subnormal floats</span></span>
+      <span><i class="sw" style="background:var(--x)"></i><span>your x</span></span>
+      <span><i class="sw" style="background:var(--fl)"></i><span>the float it rounds to</span></span>
+      <span><i class="sw" style="background:var(--no)"></i><span>overflow or underflow</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Cancellation, conditioning and stability</h2>
+  <p>Subtraction of two nearly equal numbers is exact in floating point, yet it is the most dangerous operation there is. If <i>a</i> and <i>b</i> agree in their first 12 digits and each carries an error in the 16th, then <i>a</i> − <i>b</i> has only 4 trustworthy digits: the leading digits cancel and the old rounding errors move to the front. This is <b>catastrophic cancellation</b>. For small <i>x</i>, computing 1 − cos <i>x</i> directly loses everything, because cos <i>x</i> rounds to 1. Rewriting it as 2 sin²(<i>x</i>/2) avoids the subtraction and is accurate to the last digit.</p>
+  <p>It helps to separate two questions. Is the <i>problem</i> sensitive? The <b>condition number</b> κ measures how much a relative change in the input is amplified in the output; for a function, κ(<i>x</i>) = |<i>x f</i>′(<i>x</i>)/<i>f</i>(<i>x</i>)|. A problem with huge κ is <b>ill-conditioned</b>, and no algorithm can fix that: even the tiny rounding of the input already moves the answer a lot. Is the <i>algorithm</i> careless? An algorithm is <b>stable</b> if its result is about as accurate as the conditioning allows, roughly κ × <i>u</i>. Computing the small root of <i>x</i>² + 10⁸<i>x</i> + 1 = 0 is a well-conditioned problem, but the textbook formula (−<i>b</i> + √(<i>b</i>² − 4<i>ac</i>))/2<i>a</i> is unstable there, since it subtracts two nearly equal numbers. The equivalent 2<i>c</i>/(−<i>b</i> − √(<i>b</i>² − 4<i>ac</i>)) is stable. Libraries provide functions such as expm1 (for e<sup><i>x</i></sup> − 1) and log1p (for ln(1 + <i>x</i>)) exactly for these cases.</p>
+  <p>Numerical derivatives show both effects at once. The forward difference (<i>f</i>(<i>x</i> + <i>h</i>) − <i>f</i>(<i>x</i>))/<i>h</i> has a math error that shrinks with <i>h</i> (truncation) and a rounding error that grows as <i>h</i> shrinks (cancellation, then division by a tiny <i>h</i>). The best step balances them, near √<i>u</i> ≈ 10⁻⁸, and gives only about 8 correct digits.</p>
+<pre class="py">import math                                       # fsum, isclose, expm1
+from fractions import Fraction                    # exact rational arithmetic
+from decimal import Decimal                       # decimal floating point, as used for money
+print(0.1 + 0.2 == 0.3)                           # False: neither side is exactly 3/10
+print(math.isclose(0.1 + 0.2, 0.3))               # True: compare floats with a tolerance instead
+total = 0.0                                       # a running total
+for _ in range(10):                               # add 0.1 ten times …
+    total += 0.1                                  # … rounding after every addition
+print(total, math.fsum([0.1] * 10))               # 0.9999999999999999 1.0: fsum rounds only once, at the end
+x = 1e-12                                         # a tiny input
+print(math.exp(x) - 1, math.expm1(x))             # 1.000088900582341e-12 1.0000000000005e-12: only 4 digits survive the subtraction
+print(Decimal("0.1") + Decimal("0.2"))            # 0.3: in base 10, 0.1 is exact
+print(Fraction(0.1))                              # 3602879701896397/36028797018963968: the double nearest 0.1, exactly</pre>
+</section>
+<section class="wide">
+  <div class="card" id="cc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Catastrophic cancellation</h3>
+      <span class="sub">Each preset computes the same quantity two ways in double precision, across many inputs. The plot shows the relative error on a log scale: 10⁻¹⁶ is perfect, 1 means no correct digits. Type an input to compare the two results digit by digit.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="cLl">input</span><input id="cX" class="wide" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--x)"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cReset">Reset</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bad2)"></i><span id="cLegA">the direct formula</span></span>
+      <span><i class="sw" style="background:var(--good)"></i><span id="cLegB">the rewritten formula</span></span>
+      <span><i class="sw" style="background:var(--x)"></i><span>your input</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Adding up many numbers</h2>
+  <p>Floating-point addition is not associative: (1e16 + 1) − 1e16 gives 0, because 1e16 + 1 rounds back to 1e16, while (1e16 − 1e16) + 1 gives 1. The order of a sum changes its result. Adding <i>N</i> numbers one by one can lose up to about <i>N u</i> in relative terms (in practice often closer to √<i>N u</i>), and much more when large and small terms are mixed: once the running total is big, small terms fall below half an ulp and vanish entirely.</p>
+  <p>Remedies, from simple to clever: add the small terms first; add in pairs, then pairs of pairs (<b>pairwise summation</b>, used by NumPy, error about log₂<i>N</i> × <i>u</i>); or use William Kahan’s <b>compensated summation</b> (1965), which keeps a second variable holding the low-order bits each addition throws away and feeds them back in. Its error is about 2<i>u</i>, nearly independent of <i>N</i>. Python’s math.fsum goes further and returns the exactly rounded sum, and since Python 3.12 even the built-in sum compensates for floats. For money, don’t use binary floats at all: count whole cents as integers, or use a decimal type.</p>
+</section>
+<section class="wide">
+  <div class="card" id="su">
+    <div class="card-h"><span class="tag">Explore</span><h3>Summing many numbers</h3>
+      <span class="sub">Each preset adds <i>N</i> numbers three ways: left to right, right to left, and with Kahan’s compensation. The plot tracks the relative error of the running total as terms are added, measured against the exact sum (computed with whole-number arithmetic and rounded only once).</span></div>
+    <div class="row" id="uPresets"></div>
+    <div class="desc" id="uDesc"></div>
+    <div class="cin">
+      <label class="field"><span>terms <i>N</i></span><input id="uN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="uPlay">Play</button><button id="uReset">Reset</button>
+    </div>
+    <div class="err" id="uErr"></div>
+    <svg class="box" id="uSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="uOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bad2)"></i><span>left to right (naive)</span></span>
+      <span><i class="sw" style="background:var(--x)"></i><span>right to left</span></span>
+      <span><i class="sw" style="background:var(--kah)"></i><span>Kahan compensated</span></span>
+      <span><i class="sw" style="background:var(--good)"></i><span>the exact sum, rounded once</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Other formats, and when it went wrong</h2>
+  <p>Not every job needs 16 digits. Neural networks tolerate noise, and moving fewer bits through memory is faster, so machine learning trains in <b>half precision</b> or <b>bfloat16</b>, which keeps single precision’s 8-bit exponent (its range) but only 8 bits of precision; even 8-bit floats are now common for running trained models. The opposite need, money, calls for <b>decimal floating point</b> (standardized in IEEE 754-2008, and in Python’s decimal module), where 0.1 is exact and rounding follows the rules accountants expect. When exactness matters most, integers and <b>exact rational arithmetic</b> (1.U.3) avoid rounding altogether, and <b>arbitrary-precision</b> libraries can carry thousands of digits, at a cost in speed.</p>
+  <p>Rounding errors have caused real disasters. In 1991, during the Gulf War, a Patriot missile battery in Dhahran kept time by counting tenths of a second in a 24-bit fixed-point register, where 0.1 is not exact. After about 100 hours of operation the clock had drifted by about a third of a second, enough for the system to look in the wrong place for an incoming Scud missile, which struck a barracks and killed 28 soldiers. In 1996 the first Ariane 5 rocket destroyed itself 37 seconds after launch: software reused from Ariane 4 converted a 64-bit floating-point velocity into a 16-bit integer, the larger value overflowed, and the guidance system shut down. And in 1982 the Vancouver Stock Exchange started a new index at 1000 and, by truncating instead of rounding after each of thousands of daily updates, watched it sink to about 520 in under two years, when its true value was above 1000.</p>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Testing floats with ==</h4><p>0.1 + 0.2 == 0.3 is false. Compare with a tolerance: |<i>a</i> − <i>b</i>| ≤ tol·max(|<i>a</i>|, |<i>b</i>|).</p></div>
+    <div class="t"><h4>Assuming (a + b) + c = a + (b + c)</h4><p>Rounding after each step breaks associativity, so a sum depends on its order, and parallel code can give slightly different answers each run.</p></div>
+    <div class="t"><h4>Trusting printed digits</h4><p>A result printed to 17 digits may have only 4 correct ones after cancellation. Digits shown are not digits earned.</p></div>
+    <div class="t"><h4>Blaming the algorithm for the problem</h4><p>An ill-conditioned problem loses accuracy whatever you do; an unstable algorithm loses it needlessly. Check κ first.</p></div>
+    <div class="t"><h4>NaN in comparisons</h4><p>Every comparison with NaN is false, even NaN == NaN, so “x != x” is the classic NaN test, and a sort can silently misbehave.</p></div>
+    <div class="t"><h4>Money in binary floats</h4><p>Cents don’t have exact binary values. Use integer cents or a decimal type, and round where the rules say to.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ x = (-1)^s \times (1.f)_2 \times 2^{E - \text{bias}},\quad \text{bias} = 2^{k-1} - 1;\qquad \text{subnormal: } (-1)^s \times (0.f)_2 \times 2^{1 - \text{bias}} \]</div>
+  <div class="math">\[ \varepsilon = 2^{1-p},\quad u = \tfrac{\varepsilon}{2} = 2^{-p};\qquad \text{ulp}(x) = 2^{\lfloor \log_2 |x| \rfloor - p + 1};\qquad \text{double: } p = 53,\ u \approx 1.11 \times 10^{-16} \]</div>
+  <div class="math">\[ \text{fl}(x \circ y) = (x \circ y)(1 + \delta),\quad |\delta| \le u \qquad (\circ \in \{+, -, \times, \div\}) \]</div>
+  <div class="math">\[ \kappa(x) = \left| \frac{x f'(x)}{f(x)} \right|;\qquad \text{relative error of a stable algorithm} \lesssim \kappa\, u \]</div>
+  <div class="math">\[ 1 - \cos x = 2 \sin^2\!\tfrac{x}{2};\qquad \frac{-b + \sqrt{b^2 - 4ac}}{2a} = \frac{2c}{-b - \sqrt{b^2 - 4ac}};\qquad \sqrt{x + 1} - \sqrt{x} = \frac{1}{\sqrt{x + 1} + \sqrt{x}} \]</div>
+  <div class="math">\[ \Big| \text{fl}\Big(\sum_{i=1}^N x_i\Big) - \sum x_i \Big| \lesssim (N - 1)\, u \sum |x_i| \ \ (\text{naive}),\qquad \lesssim 2u \sum |x_i| \ \ (\text{Kahan}) \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> Chapter 2 turns to logic, sets and proof; the condition numbers met here return in linear algebra, where κ of a matrix decides how accurately a system of equations can be solved.</li>
+    <li><b>Later in this book:</b> numerical analysis (Chapter 12) builds on everything here: stable algorithms for linear systems, root finding, integration and differential equations; machine learning (Chapter 15) trains in low precision; optimization (Chapter 11) relies on gradients computed in floating point.</li>
+    <li><b>In the world:</b> every spreadsheet, calculator, physics simulation, weather forecast, game engine and graphics card; financial systems that must use decimal or integer cents; and safety-critical software, where rounding and overflow are checked by design.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Floating point</b>Scientific notation in base 2 with a fixed number of digits.</div>
+    <div class="term"><b>IEEE 754</b>The standard for floating-point formats and rounding, since 1985.</div>
+    <div class="term"><b>Sign</b>One bit: 0 positive, 1 negative.</div>
+    <div class="term"><b>Exponent</b>The power of 2, stored with a bias added.</div>
+    <div class="term"><b>Bias</b>The offset added to the exponent (1023 for doubles).</div>
+    <div class="term"><b>Significand (mantissa)</b>The digits 1.<i>f</i>; only <i>f</i> is stored.</div>
+    <div class="term"><b>Hidden bit</b>The leading 1 of a normal significand, not stored.</div>
+    <div class="term"><b>Precision p</b>Significand bits including the hidden bit (53 for doubles).</div>
+    <div class="term"><b>Binade</b>The floats between 2<sup><i>k</i></sup> and 2<sup><i>k</i>+1</sup>, all equally spaced.</div>
+    <div class="term"><b>Ulp</b>Unit in the last place: the gap between neighboring floats.</div>
+    <div class="term"><b>Machine epsilon ε</b>The gap above 1: 2<sup>1−<i>p</i></sup>.</div>
+    <div class="term"><b>Unit roundoff u</b>ε/2, the largest relative rounding error.</div>
+    <div class="term"><b>Overflow</b>A result too big for the format: becomes ±∞.</div>
+    <div class="term"><b>Underflow</b>A result too small: becomes a subnormal or 0.</div>
+    <div class="term"><b>Subnormal</b>A tiny float with leading digit 0, filling the gap near zero.</div>
+    <div class="term"><b>Gradual underflow</b>Losing precision smoothly near 0 instead of jumping to 0.</div>
+    <div class="term"><b>NaN</b>“Not a number”: the result of 0/0 or ∞ − ∞; unequal to everything.</div>
+    <div class="term"><b>Special values</b>±∞, NaN and ±0.</div>
+    <div class="term"><b>Catastrophic cancellation</b>Subtracting nearly equal numbers, exposing earlier errors.</div>
+    <div class="term"><b>Condition number κ</b>How much a problem amplifies relative input changes.</div>
+    <div class="term"><b>Ill-conditioned</b>A problem with a huge condition number.</div>
+    <div class="term"><b>Stable algorithm</b>One about as accurate as the problem’s conditioning allows.</div>
+    <div class="term"><b>Pairwise summation</b>Adding in a balanced tree of pairs.</div>
+    <div class="term"><b>Compensated summation</b>Kahan’s method: carry the lost low-order bits along.</div>
+    <div class="term"><b>Half / bfloat16</b>16-bit formats: more precision, or more range.</div>
+    <div class="term"><b>Decimal floating point</b>Base-10 floats, where 0.1 is exact.</div>
+    <div class="term"><b>Exact rational arithmetic</b>Fractions of integers, never rounded.</div>
+    <div class="term"><b>Arbitrary precision</b>As many digits as you ask for, at a cost in speed.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: decoding and rounding in a small 8-bit format, predicting what a computer prints, fixing a formula, and true-or-false traps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">1.M.2 · Prerequisites: 1.U.3 (real numbers, decimals and floating point), 1.B (scientific notation) · Leads to: Chapter 12 (numerical analysis), Chapter 7 (conditioning of linear systems), Chapter 15 (machine learning)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function ldexp(x, e){ while (e > 500){ x *= 2 ** 500; e -= 500; } while (e < -500){ x *= 2 ** -500; e += 500; } return x * 2 ** e; }   // x · 2^e without overflow in between
+const blen = x => x === 0n ? 0 : x.toString(2).length;
+function ratToNum(n, d){                                   // the double closest to the fraction n/d (BigInt n, d with d > 0)
+  if (n === 0n) return 0; const neg = n < 0n; if (neg) n = -n;
+  const k = blen(d) - blen(n) + 64, q = k >= 0 ? (n << BigInt(k)) / d : n / (d << BigInt(-k));
+  return (neg ? -1 : 1) * ldexp(Number(q), -k);
+}
+const dv = new DataView(new ArrayBuffer(8));
+function dScaled(x){                                       // a double times 2^1074, as an exact BigInt
+  dv.setFloat64(0, x); const hi = dv.getUint32(0), lo = dv.getUint32(4), s = hi >>> 31, E = (hi >>> 20) & 0x7ff;
+  const f = BigInt(hi & 0xfffff) * 4294967296n + BigInt(lo), v = E === 0 ? f : (f + (1n << 52n)) << BigInt(E - 1);
+  return s ? -v : v;
+}
+const SCALE = 1n << 1074n;
+function exactDec(M, e){                                   // the exact decimal value of M · 2^e (M ≥ 0 BigInt)
+  if (e >= 0) return (M << BigInt(e)).toString();
+  const k = -e, D = (M * 5n ** BigInt(k)).toString().padStart(k + 1, '0');
+  return (D.slice(0, -k) + '.' + D.slice(-k)).replace(/0+$/, '').replace(/\.$/, '');
+}
+function shortDec(s, max){                                 // a long exact decimal: as is if short, else in scientific form with its first digits
+  max = max || 64; const m = s.match(/^0\.(0*)/), lead = m ? m[1].length : 0;
+  if (s.length <= max && lead < 8) return s;
+  const digs = s.replace('.', '').replace(/^0+/, ''), pw = m ? -(lead + 1) : s.split('.')[0].length - 1;
+  const body = digs.length > 1 ? digs[0] + '.' + digs.slice(1, 45) + (digs.length > 45 ? '…' : '') : digs;
+  return `${body} × 10${sup(pw)}${digs.length > 45 ? `  (${gn(digs.length)} significant digits in all)` : ''}`;
+}
+const ex = (v, d) => { if (v === 0) return '0'; if (!isFinite(v)) return String(v); const s = Math.abs(v).toExponential(d === undefined ? 2 : d), [m, e] = s.split('e'); return (v < 0 ? '−' : '') + `${m} × 10${sup(+e)}`; };
+const g17 = v => Object.is(v, -0) ? '-0' : String(v);
+function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // a small seeded random generator
+
+/* =====================================================================
+   2. THE FLOAT INSPECTOR
+   ===================================================================== */
+const FMT = { double: { name: 'double', eb: 11, mb: 52 }, single: { name: 'single', eb: 8, mb: 23 }, half: { name: 'half', eb: 5, mb: 10 }, bf16: { name: 'bfloat16', eb: 8, mb: 7 } };
+const rne = q => { const f = Math.floor(q), r = q - f; return r > .5 ? f + 1 : r < .5 ? f : (f % 2 ? f + 1 : f); };   // round half to even
+function enc(x, F){                                        // round a double to the format F: { s, Eb, m }
+  const bias = 2 ** (F.eb - 1) - 1, Emax = 2 ** F.eb - 1, emin = 1 - bias;
+  if (isNaN(x)) return { s: 0, Eb: Emax, m: 2 ** (F.mb - 1) };
+  const s = x < 0 || Object.is(x, -0) ? 1 : 0, a = Math.abs(x);
+  if (a === Infinity) return { s, Eb: Emax, m: 0 };
+  if (a === 0) return { s, Eb: 0, m: 0 };
+  let E = Math.floor(Math.log2(a)); if (ldexp(1, E) > a) E--; if (ldexp(1, E + 1) <= a) E++;
+  if (E < emin){ const q = rne(a / ldexp(1, emin - F.mb)); return q >= 2 ** F.mb ? { s, Eb: 1, m: 0 } : { s, Eb: 0, m: q }; }
+  let q = rne(a / ldexp(1, E - F.mb)); if (q >= 2 ** (F.mb + 1)){ q /= 2; E++; }
+  if (E > bias) return { s, Eb: Emax, m: 0 };
+  return { s, Eb: E + bias, m: q - 2 ** F.mb };
+}
+function decF(B, F){                                        // decode { s, Eb, m } → { kind, value, M, e }
+  const bias = 2 ** (F.eb - 1) - 1, Emax = 2 ** F.eb - 1;
+  if (B.Eb === Emax) return B.m ? { kind: 'nan', value: NaN } : { kind: 'inf', value: B.s ? -Infinity : Infinity };
+  const M = B.Eb === 0 ? BigInt(B.m) : BigInt(B.m) + (1n << BigInt(F.mb)), e = (B.Eb === 0 ? 1 - bias : B.Eb - bias) - F.mb;
+  const value = (B.s ? -1 : 1) * ldexp(Number(M), e);
+  return { kind: B.Eb === 0 ? (B.m ? 'sub' : 'zero') : 'normal', value: B.s && M === 0n ? -0 : value, M, e };
+}
+const patOf = (B, F) => (BigInt(B.s) << BigInt(F.eb + F.mb)) | (BigInt(B.Eb) << BigInt(F.mb)) | BigInt(B.m);
+const fromPat = (P, F) => ({ s: Number(P >> BigInt(F.eb + F.mb)) & 1, Eb: Number((P >> BigInt(F.mb)) & ((1n << BigInt(F.eb)) - 1n)), m: Number(P & ((1n << BigInt(F.mb)) - 1n)) });
+function parseX(str){                                      // the typed number: its double value and, when possible, its exact value as a fraction
+  const s = str.trim().toLowerCase().replace(/−/g, '-').replace(/\s+/g, '');
+  if (/^[+-]?(inf|infinity|∞)$/.test(s)) return { x: s[0] === '-' ? -Infinity : Infinity, rat: null };
+  if (s === 'nan') return { x: NaN, rat: null };
+  if (s === 'pi' || s === 'π') return { x: Math.PI, rat: null, name: 'π' };
+  if (s === 'e') return { x: Math.E, rat: null, name: 'e' };
+  let m = s.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/);
+  if (m && (m[2] || m[3]) && !(m[4] && Math.abs(+m[4]) > 400)){
+    const digits = (m[2] || '') + (m[3] || ''), sh = (m[4] ? +m[4] : 0) - (m[3] || '').length;
+    let n = BigInt(digits || '0'), d = 1n; if (sh >= 0) n *= 10n ** BigInt(sh); else d = 10n ** BigInt(-sh);
+    if (m[1] === '-') n = -n;
+    return { x: Number(s), rat: [n, d] };
+  }
+  m = s.match(/^([+-]?\d{1,15})\/(\d{1,15})$/);
+  if (m && +m[2] !== 0) return { x: +m[1] / +m[2], rat: [BigInt(m[1]), BigInt(m[2])] };
+  return null;
+}
+const BP = [
+  { name: '0.1', x: '0.1', f: 'double', desc: 'No finite binary expansion: the stored double is a hair above 1/10.' },
+  { name: '1/3', x: '1/3', f: 'double', desc: 'The binary digits 0101… repeat forever, so they are cut off and rounded.' },
+  { name: '−2.5', x: '-2.5', f: 'double', desc: '2.5 = 10.1₂ = 1.01₂ × 2¹ is exact: sign 1, exponent 1 + 1023, fraction 0100…' },
+  { name: '16,777,217 in single', x: '16777217', f: 'single', desc: '2²⁴ + 1 needs 25 significant bits; single has 24. It rounds to 16,777,216.' },
+  { name: '0.1 in half', x: '0.1', f: 'half', desc: 'Only 11 bits of precision: the stored value is off in the 4th significant digit.' },
+  { name: 'π in bfloat16', x: 'pi', f: 'bf16', desc: 'bfloat16 keeps the range of single precision with just 8 bits of precision: π becomes 3.140625.' },
+  { name: 'Smallest double', x: '5e-324', f: 'double', desc: 'The smallest subnormal, 2⁻¹⁰⁷⁴: exponent field all zeros, just the last fraction bit set.' },
+  { name: 'Overflow: 1e309', x: '1e309', f: 'double', desc: 'Bigger than the largest double (about 1.8 × 10³⁰⁸), so it becomes +∞: exponent all ones, fraction zero.' },
+  { name: 'NaN', x: 'nan', f: 'double', desc: 'Not a number: exponent all ones and a nonzero fraction.' }
+];
+const Bi = { i: 0, f: 'double', e: 1, anim: null };
+const markB = buttons('bPresets', BP, i => setB(i));
+function setFmt(f){ Bi.f = f; Object.keys(FMT).forEach(k => $('bf_' + k).classList.toggle('on', k === f)); }
+function setB(i){ const p = BP[i]; Bi.i = i; markB(i); $('bX').value = p.x; setFmt(p.f); $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function readB(){
+  const P = parseX($('bX').value); if (!P){ $('bErr').textContent = 'Type a number like 0.1, -2.5, 1e-7, 1/3, pi, inf, nan or -0.'; return false; }
+  $('bErr').textContent = ''; Bi.P = P; Bi.F = FMT[Bi.f]; Bi.B = enc(P.x, Bi.F); return true;
+}
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { F, B, P } = Bi, e = Bi.e, N = 1 + F.eb + F.mb, bw = Math.min(44, 832 / N), X0 = 450 - N * bw / 2;
+  const D = decF(B, F), bias = 2 ** (F.eb - 1) - 1, bitsStr = patOf(B, F).toString(2).padStart(N, '0');
+  const cols = j => j === 0 ? 'var(--sg)' : j <= F.eb ? 'var(--ex)' : 'var(--fr)', shown = e >= 1 ? N : Math.floor(clamp01(e / .5) * N);
+  // field labels
+  tx(svg, X0 + bw / 2, 34, 'sign', { 'text-anchor': 'middle', style: 'fill:var(--sg);font-weight:700;font-size:12px' });
+  tx(svg, X0 + bw * (1 + F.eb / 2), 34, `exponent (${F.eb} bits)`, { 'text-anchor': 'middle', style: 'fill:var(--ex);font-weight:700;font-size:12px' });
+  tx(svg, X0 + bw * (1 + F.eb + F.mb / 2), 34, `fraction f (${F.mb} bits)`, { 'text-anchor': 'middle', style: 'fill:var(--fr);font-weight:700;font-size:12px' });
+  for (let j = 0; j < N; j++){
+    const on = j < shown, c = cols(j), r = mk('rect', { x: X0 + j * bw + 1, y: 44, width: bw - 2, height: 34, rx: 3, fill: on && bitsStr[j] === '1' ? c : 'var(--paper)', 'fill-opacity': on && bitsStr[j] === '1' ? .85 : 1, stroke: c, 'stroke-width': 1.3, style: 'cursor:pointer' }, svg);
+    r.onclick = () => flipBit(j);
+    if (on) { const t = tx(svg, X0 + j * bw + bw / 2, 66, bitsStr[j], { 'text-anchor': 'middle', style: `font:700 ${bw < 16 ? 10 : 14}px var(--mono);fill:${bitsStr[j] === '1' ? 'var(--bg)' : 'var(--ink)'};stroke:none;pointer-events:none` }); }
+  }
+  // what the fields mean
+  if (e >= .5 || e >= 1){
+    const Es = bitsStr.slice(1, 1 + F.eb), fs = bitsStr.slice(1 + F.eb), Emax = 2 ** F.eb - 1;
+    const L = [[`sign ${B.s} → ${B.s ? '−' : '+'}`, 'var(--sg)']];
+    if (B.Eb === Emax) L.push([`exponent ${Es}₂ = ${B.Eb}: all ones → ${B.m ? 'NaN' : '∞'}`, 'var(--ex)']);
+    else if (B.Eb === 0) L.push([`exponent ${Es}₂ = 0: ${B.m ? `subnormal, power 1 − ${bias} = ${1 - bias}, no hidden 1` : 'zero'}`, 'var(--ex)']);
+    else L.push([`exponent ${Es}₂ = ${B.Eb} → power ${B.Eb} − ${bias} = ${B.Eb - bias}`, 'var(--ex)']);
+    if (D.kind === 'normal' || D.kind === 'sub'){
+      const lead = D.kind === 'normal' ? '1' : '0', fShort = fs.length > 24 ? fs.slice(0, 20) + '…' : fs, sigv = ldexp(Number(D.M), -F.mb);
+      L.push([`significand ${lead}.${fShort}₂ = ${sigv.toPrecision(Math.min(17, Math.ceil(F.mb * .30103) + 2)).replace(/0+$/, '').replace(/\.$/, '')}${D.kind === 'normal' ? '  (the 1 is the hidden bit)' : ''}`, 'var(--fr)']);
+      L.push([`value = ${B.s ? '−' : '+'}${sigv.toPrecision(Math.min(17, Math.ceil(F.mb * .30103) + 2)).replace(/0+$/, '').replace(/\.$/, '')} × 2${sup((D.kind === 'normal' ? B.Eb - bias : 1 - bias))}`, 'var(--fl)']);
+    }
+    L.forEach(([s, c], j) => tx(svg, 34, 108 + j * 22, s, { style: `fill:${c};font-weight:600;font-size:13px` }));
+  }
+  // the zoomed rounding picture
+  const R = [];
+  const finite = D.kind === 'normal' || D.kind === 'sub' || D.kind === 'zero';
+  if (finite && P.rat && e >= .5){
+    const [n, d] = P.rat, sM = (B.s ? -1n : 1n) * D.M;
+    const diffN = D.e >= 0 ? sM * (1n << BigInt(D.e)) * d - n : sM * d - n * (1n << BigInt(-D.e)), diffD = D.e >= 0 ? d : d * (1n << BigInt(-D.e));
+    const err = ratToNum(diffN, diffD), ulp = ldexp(1, D.e), rel = n !== 0n ? Math.abs(ratToNum(diffN * d, diffD * (n < 0n ? -n : n))) : 0;
+    // neighbors: the two floats around the typed value
+    const typedMinusStored = -err, lo = typedMinusStored >= 0 ? 0 : -1, Y = 250, XL = 150, XR = 750;
+    const t = clamp01((e - .55) / .4), pos = (typedMinusStored / ulp) - lo;
+    mk('line', { x1: 80, y1: Y, x2: 820, y2: Y, stroke: 'var(--axis)', 'stroke-width': 1.5 }, svg);
+    [[XL, lo], [XR, lo + 1]].forEach(([xx, k]) => { const isS = k === 0; mk('line', { x1: xx, y1: Y - 16, x2: xx, y2: Y + 16, stroke: isS ? 'var(--fl)' : 'var(--ex)', 'stroke-width': isS ? 3 : 2 }, svg);
+      tx(svg, xx, Y + 34, isS ? 'stored float' : (k > 0 ? 'next float up' : 'next float down'), { 'text-anchor': 'middle', style: `fill:${isS ? 'var(--fl)' : 'var(--ex)'};font-weight:700;font-size:12px` }); });
+    tx(svg, 450, Y - 30, `gap between neighbors (1 ulp) = ${ex(ulp, 3)}`, { 'text-anchor': 'middle', style: 'fill:var(--muted);font-size:12px' });
+    const xT = XL + pos * (XR - XL), xSt = lo === 0 ? XL : XR;
+    mk('circle', { cx: xT, cy: Y, r: 6, fill: 'var(--x)' }, svg);
+    tx(svg, xT, Y - 12, `${P.name || 'x'} you typed`, { 'text-anchor': 'middle', style: 'fill:var(--x);font-weight:700;font-size:12px' });
+    if (t > 0){ const xa = xT + (xSt - xT) * ease(t); mk('line', { x1: xT, y1: Y + 8, x2: xa, y2: Y + 8, stroke: 'var(--fl)', 'stroke-width': 2.5 }, svg); if (t >= 1) mk('circle', { cx: xSt, cy: Y, r: 7, fill: 'var(--fl)' }, svg); }
+    R.push(`Stored exactly: <span class="mono2 kfl">${B.s ? '−' : ''}${shortDec(exactDec(D.M, D.e), 70)}</span>`);
+    R.push(diffN === 0n ? `<span class="kgood">Exact:</span> ${$('bX').value.trim()} is a float in this format, so nothing is rounded.` : `Rounding error ${err === 0 ? 'below 10⁻³²³ (too small for a double to show)' : ex(err, 3)}; relative error ${ex(rel, 3)}, ${rel > ldexp(1, -(F.mb + 1)) ? 'above' : 'below'} the unit roundoff u = 2${sup(-(F.mb + 1))} ≈ ${ex(ldexp(1, -(F.mb + 1)), 2)}${rel > ldexp(1, -(F.mb + 1)) ? ', because subnormals have fewer significant bits' : ''}.`);
+  } else if (finite && e >= .5){
+    R.push(`Stored exactly: <span class="mono2 kfl">${B.s ? '−' : ''}${shortDec(exactDec(D.M, D.e), 70)}</span>`);
+    if (P.name) R.push(`${P.name} is irrational, so every format must round it; in ${F.name} the value is ${decF(B, F).value}.`);
+  }
+  if (D.kind === 'inf') R.push(`<span class="kno">Overflow:</span> the number is beyond the largest ${F.name} (${ex(ldexp(2 - ldexp(1, -F.mb), 2 ** (F.eb - 1) - 1), 4)}), so it is stored as ${D.value > 0 ? '+' : '−'}∞. ∞ follows its own rules: ∞ + 1 = ∞, 1/∞ = 0, ∞ − ∞ = NaN.`);
+  if (D.kind === 'nan') R.push('<span class="kno">NaN:</span> the result of undefined operations like 0/0, √−1 or ∞ − ∞. Every comparison with NaN is false, even NaN == NaN.');
+  if (D.kind === 'zero') R.push(`${B.s ? 'Negative zero −0: equal to +0, but 1/(−0) = −∞, so the sign records which side a tiny result came from.' : 'Zero: all bits 0.'}`);
+  if (D.kind === 'sub') R.push('<span class="kx">Subnormal:</span> exponent field 0, no hidden 1. These fill the gap between 0 and the smallest normal number, with fewer significant bits.');
+  if (finite && D.kind !== 'zero'){ const mag = patOf({ ...B, s: 0 }, F), up = decF(fromPat(mag + 1n, F), F).value, dn = mag > 0n ? decF(fromPat(mag - 1n, F), F).value : 0;
+    R.push(`Neighbors in ${F.name}: ${g17(B.s ? -up : dn)} and ${g17(B.s ? -dn : up)}. About ${(F.mb + 1) * 0.30103 < 10 ? ((F.mb + 1) * 0.30103).toFixed(1) : ((F.mb + 1) * 0.30103).toFixed(2)} significant decimal digits.`); }
+  $('bOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+function flipBit(j){
+  aB.stop(); const { F } = Bi, N = 1 + F.eb + F.mb, P = patOf(Bi.B, F) ^ (1n << BigInt(N - 1 - j)), Bn = fromPat(P, F), v = decF(Bn, F).value;
+  $('bX').value = isNaN(v) ? 'nan' : v === Infinity ? 'inf' : v === -Infinity ? '-inf' : g17(v); markB(-1); $('bDesc').textContent = `Bit ${j + 1} flipped.`;
+  if (readB()){ Bi.B = Bn; Bi.e = 1; drawB(); }
+}
+const aB = anim(Bi, 'bPlay', drawB, 3000);
+hookInputs(['bX'], () => { aB.stop(); markB(-1); $('bDesc').textContent = 'Custom: your own number.'; if (readB()){ Bi.e = 1; drawB(); } });
+Object.keys(FMT).forEach(k => $('bf_' + k).onclick = () => { setFmt(k); aB.stop(); if (readB()) aB.play(); });
+$('bPlay').onclick = () => { if (Bi.anim){ aB.stop(); return; } if (readB()) aB.play(); };
+$('bReset').onclick = () => { aB.stop(); if (readB()){ Bi.e = 0; drawB(); } };
+
+/* =====================================================================
+   3. A TOY FLOAT NUMBER LINE
+   ===================================================================== */
+const NP = [
+  { name: 'A 3-bit toy format', v: [3, -2, 2, '2.3'], sub: true, log: false, desc: 'Precision 3: significands 1.00₂, 1.01₂, 1.10₂, 1.11₂. Every float fits on the line; 2.3 rounds to 2.5.' },
+  { name: 'Gaps double each binade', v: [3, -1, 3, '11'], sub: true, log: false, desc: 'Four floats per binade, so the gap is 0.25 from 1 to 2, then 0.5, 1 and 2. 11 rounds to 12 (half-way cases go to the even neighbor).' },
+  { name: 'Subnormals near 0', v: [3, -2, 2, '0.1'], sub: true, log: false, desc: 'Below 2^emin the hidden 1 becomes 0: subnormals fill the gap down to 0 evenly.' },
+  { name: 'No subnormals: a hole', v: [3, -2, 2, '0.1'], sub: false, log: false, desc: 'Flush to zero: the gap between 0 and the smallest normal float is bigger than the gaps just above it.' },
+  { name: 'Overflow', v: [3, -2, 2, '7.6'], sub: true, log: false, desc: 'The largest float is 1.11₂ × 2² = 7; anything from 7.5 up overflows to ∞.' },
+  { name: 'More precision', v: [5, -2, 2, '2.3'], sub: true, log: false, desc: '16 floats per binade instead of 4: the same range, finer gaps, smaller errors.' },
+  { name: 'Log scale', v: [3, -3, 4, '20'], sub: true, log: true, desc: 'On a log scale every binade has the same width and the same number of floats: relative spacing is constant.' }
+];
+const Nl = { i: 0, sub: true, log: false, e: 1, anim: null };
+const markN = buttons('nPresets', NP, i => setN(i));
+const nBtns = () => { $('nSub').textContent = `subnormals: ${Nl.sub ? 'on' : 'off'}`; $('nLog').textContent = `scale: ${Nl.log ? 'log' : 'linear'}`; };
+function setN(i){ const p = NP[i]; Nl.i = i; markN(i); [$('nP').value, $('nE0').value, $('nE1').value, $('nX').value] = p.v; Nl.sub = p.sub; Nl.log = p.log; nBtns(); $('nDesc').textContent = p.desc; if (readN()) aN.play(); }
+function readN(){
+  const [p, e0, e1, x] = ['nP', 'nE0', 'nE1', 'nX'].map(id => parseNum($(id).value)), err = m => { $('nErr').textContent = m; return false; };
+  if ([p, e0, e1, x].some(isNaN)) return err('Fill in all four boxes with numbers.');
+  if (!isInt(p) || p < 1 || p > 6) return err('Precision p: a whole number from 1 to 6.');
+  if (!isInt(e0) || !isInt(e1) || e0 < -6 || e1 > 6 || e0 > e1) return err('Exponents: whole numbers with −6 ≤ emin ≤ emax ≤ 6.');
+  if (x <= 0) return err('Round a positive number x (negatives mirror the positive side).');
+  $('nErr').textContent = ''; Object.assign(Nl, { p, e0, e1, x }); return true;
+}
+function toyFloats(){                                      // every positive float of the toy format, with its kind and binade
+  const { p, e0, e1, sub } = Nl, out = [];
+  if (sub) for (let m = 1; m < 2 ** (p - 1); m++) out.push({ v: m * 2 ** (e0 - p + 1), kind: 'sub', b: -1 });
+  for (let E = e0; E <= e1; E++) for (let m = 2 ** (p - 1); m < 2 ** p; m++) out.push({ v: m * 2 ** (E - p + 1), kind: 'norm', b: E - e0 });
+  return out;
+}
+function drawN(){
+  const svg = $('nSvg'); svg.innerHTML = ''; const { p, e0, e1, x, e, log } = Nl, fl = toyFloats(), max = fl[fl.length - 1].v, minN = 2 ** e0, minS = Nl.sub ? 2 ** (e0 - p + 1) : minN;
+  const Y = 170, top = Math.max(max * 1.12, Math.min(x * 1.08, max * 1.6));
+  const L0 = Math.log2(minS) - 1, L1 = Math.log2(top);
+  const XP = v => log ? 60 + (v <= 0 ? 0 : (Math.log2(v) - L0) / (L1 - L0)) * 800 : 60 + v / top * 800;
+  mk('line', { x1: 50, y1: Y, x2: 870, y2: Y, stroke: 'var(--axis)', 'stroke-width': 1.5 }, svg);
+  mk('line', { x1: XP(0) || 60, y1: Y - 8, x2: XP(0) || 60, y2: Y + 8, stroke: 'var(--ink)', 'stroke-width': 2 }, svg); tx(svg, (log ? 60 : XP(0)), Y + 46, log ? '→ 0 is far left' : '0', { 'text-anchor': 'middle', style: 'font-size:12px' });
+  // binade boundaries
+  let lastLab = log ? 40 : 84;   // binade labels are skipped when they would crowd the previous one
+  const nb = e1 - e0 + 1, shownB = e >= 1 ? nb + 1 : Math.floor(clamp01(e / .6) * (nb + 1));
+  for (let E = e0; E <= e1 + 1; E++){
+    const v = 2 ** E, xx = XP(v); if (xx > 875) continue;
+    mk('line', { x1: xx, y1: Y - 70, x2: xx, y2: Y + 30, stroke: 'var(--line2)', 'stroke-dasharray': '3 3' }, svg);
+    if (xx - lastLab >= 24){ tx(svg, xx, Y + 46, `2${sup(E)}`, { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--muted)' }); lastLab = xx; }
+    if (E <= e1 && E - e0 < shownB){ const mid = log ? (xx + Math.min(875, XP(2 ** (E + 1)))) / 2 : (xx + Math.min(875, XP(2 ** (E + 1)))) / 2, gap = 2 ** (E - p + 1);
+      if (Math.min(875, XP(2 ** (E + 1))) - xx > 50) tx(svg, mid, Y - 78, `gap ${num(gap)}`, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--ex)' }); }
+  }
+  if (Nl.sub && XP(minN) - XP(0) > 50 && shownB > 0) tx(svg, (XP(minS) + XP(minN)) / 2, Y - 78, `gap ${num(2 ** (e0 - p + 1))}`, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--sub)' });
+  // the floats
+  fl.forEach(f => { if ((f.kind === 'sub' ? 0 : f.b + 1) >= shownB) return; const xx = XP(f.v), col = f.kind === 'sub' ? 'var(--sub)' : 'var(--ex)';
+    mk('line', { x1: xx, y1: Y - 22, x2: xx, y2: Y + 22, stroke: col, 'stroke-width': 2, opacity: f.kind === 'sub' ? 1 : (f.b % 2 ? .6 : 1) }, svg);
+    mk('circle', { cx: xx, cy: Y, r: 3.2, fill: col }, svg); });
+  if (shownB > nb){ tx(svg, XP(max), Y - 30, `max ${num(max)}`, { 'text-anchor': 'middle', style: 'fill:var(--no);font-weight:700;font-size:12px' }); if (XP(max) < 860) tx(svg, Math.min(866, XP(max) + (870 - XP(max)) / 2), Y + 72, 'overflow → ∞', { 'text-anchor': 'middle', style: 'fill:var(--no);font-size:12px' }); }
+  if (!Nl.sub && shownB > 0 && XP(minN) - XP(0) > 20){ mk('rect', { x: XP(0) + 2, y: Y - 6, width: XP(minN) - XP(0) - 4, height: 12, fill: 'var(--no)', opacity: .18 }, svg); tx(svg, (XP(0) + XP(minN)) / 2, Y - 30, 'hole: no floats', { 'text-anchor': 'middle', style: 'fill:var(--no);font-size:12px;font-weight:700' }); }
+  // round x
+  const all = [0, ...fl.map(f => f.v)], R = [];
+  let near, kind = 'ok';
+  if (x >= max + 2 ** (e1 - p) ) { near = Infinity; kind = 'over'; }
+  else { near = all.reduce((best, v) => Math.abs(v - x) < Math.abs(best - x) - 1e-12 ? v : best, 0);
+    const ties = all.filter(v => Math.abs(Math.abs(v - x) - Math.abs(near - x)) < 1e-12);
+    if (ties.length > 1){ const ulp = v => { const f = fl.find(f2 => f2.v === v); return f ? Math.round(v / (f.kind === 'sub' ? 2 ** (e0 - p + 1) : 2 ** (Math.floor(Math.log2(v)) - p + 1))) : 0; }; near = ties.find(v => ulp(v) % 2 === 0) ?? ties[0]; kind = 'tie'; }
+    if (near === 0) kind = 'under'; }
+  const t = clamp01((e - .6) / .4);
+  if (t > 0){
+    const xx = Math.min(XP(x), 868); mk('circle', { cx: xx, cy: Y, r: 6, fill: 'var(--x)' }, svg); tx(svg, xx, Y + 92, `x = ${num(x)}`, { 'text-anchor': 'middle', style: 'fill:var(--x);font-weight:700' });
+    mk('line', { x1: xx, y1: Y + 12, x2: xx, y2: Y + 78, stroke: 'var(--x)', 'stroke-dasharray': '3 3' }, svg);
+    const tgt = near === Infinity ? 880 : Math.max(XP(near), log && near === 0 ? 60 : -1e9);
+    if (near !== Infinity) { const xa = xx + (tgt - xx) * ease(t); mk('path', { d: `M ${xx} ${Y - 10} Q ${(xx + xa) / 2} ${Y - 50} ${xa} ${Y - 10}`, fill: 'none', stroke: 'var(--fl)', 'stroke-width': 2.5 }, svg); if (t >= 1) mk('circle', { cx: tgt, cy: Y, r: 7, fill: 'var(--fl)' }, svg); }
+    else if (t >= 1) tx(svg, 866, Y - 40, '→ ∞', { 'text-anchor': 'end', style: 'fill:var(--no);font-weight:700;font-size:16px' });
+  }
+  const nN = fl.filter(f => f.kind === 'norm').length, nS = fl.length - nN;
+  R.push(`This format has ${nN} normal floats${Nl.sub ? ` and ${nS} subnormals` : ''} (plus 0 and their negatives): ${2 ** (p - 1)} per binade, from ${num(Nl.sub ? minS : minN)} up to ${num(max)}. Machine epsilon ε = 2${sup(1 - p)} = ${num(2 ** (1 - p))}, so rounding is within u = ${num(2 ** -p)} = ${num(100 * 2 ** -p)}% relatively (for normal numbers).`);
+  if (kind === 'over') R.push(`<span class="kno">Overflow:</span> x = ${num(x)} is past max + half a gap = ${num(max + 2 ** (e1 - p))}, so it becomes ∞.`);
+  else if (kind === 'under') R.push(`<span class="kno">Underflow:</span> x = ${num(x)} is nearer to 0 than to any ${Nl.sub ? 'subnormal' : 'float'}, so it rounds to 0: all information lost.`);
+  else R.push(`x = ${num(x)} rounds to <span class="kfl">${num(near)}</span>${kind === 'tie' ? ' (exactly half-way: ties go to the neighbor with an even last bit)' : ''}. Error ${num(Math.abs(near - x))}, relative error ${num(Math.abs(near - x) / x * 100)}%${near < minN ? ' (a subnormal: fewer bits, so the relative error can exceed u)' : ''}.`);
+  $('nOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aN = anim(Nl, 'nPlay', drawN, 3400);
+hookInputs(['nP', 'nE0', 'nE1', 'nX'], () => { aN.stop(); markN(-1); $('nDesc').textContent = 'Custom: your own toy format.'; if (readN()){ Nl.e = 1; drawN(); } });
+$('nSub').onclick = () => { Nl.sub = !Nl.sub; nBtns(); aN.stop(); if (readN()){ Nl.e = 1; drawN(); } };
+$('nLog').onclick = () => { Nl.log = !Nl.log; nBtns(); aN.stop(); if (readN()){ Nl.e = 1; drawN(); } };
+$('nPlay').onclick = () => { if (Nl.anim){ aN.stop(); return; } if (readN()) aN.play(); };
+$('nReset').onclick = () => { aN.stop(); if (readN()){ Nl.e = 0; drawN(); } };
+
+/* =====================================================================
+   4. CATASTROPHIC CANCELLATION
+   ===================================================================== */
+function series(x, terms){ let s = 0; terms.forEach((c, k) => s += c(k)); return s; }
+const CP = [
+  { name: '(1 − cos x)/x²', lo: -9, hi: -1, x: '1e-6', in: '<i>x</i>', A: '(1 − cos x)/x²', B: '2 sin²(x/2)/x²',
+    fa: x => (1 - Math.cos(x)) / (x * x), fb: x => 2 * Math.sin(x / 2) ** 2 / (x * x),
+    ref: x => { let s = 0, t = .5, k = 0; while (k < 12){ s += t; k++; t *= -x * x / ((2 * k + 1) * (2 * k + 2)); } return s; },
+    desc: 'The answer is close to 1/2 for small x. Directly, cos x rounds to almost 1 and the subtraction leaves only noise; below x ≈ 10⁻⁸ it gives exactly 0.' },
+  { name: 'Quadratic: small root', lo: 1, hi: 12, x: '1e8', in: '<i>b</i>', A: '(−b + √(b² − 4))/2', B: '−2/(b + √(b² − 4))',
+    fa: b => (-b + Math.sqrt(b * b - 4)) / 2, fb: b => -2 / (b + Math.sqrt(b * b - 4)),
+    ref: b => { let s = 0, C = 1; for (let k = 0; k < 40; k++){ s -= C / b ** (2 * k + 1); C = C * 2 * (2 * k + 1) / (k + 2); } return s; },
+    desc: 'The small root of x² + bx + 1 = 0 is about −1/b. The textbook formula subtracts two numbers both close to b.' },
+  { name: '√(x + 1) − √x', lo: 1, hi: 15, x: '1e12', in: '<i>x</i>', A: '√(x + 1) − √x', B: '1/(√(x + 1) + √x)',
+    fa: x => Math.sqrt(x + 1) - Math.sqrt(x), fb: x => 1 / (Math.sqrt(x + 1) + Math.sqrt(x)),
+    ref: x => { const y = 1 / x; let s = 0, c = 1; for (let k = 1; k <= 30; k++){ c *= (.5 - (k - 1)) / k; s += c * y ** k; } return Math.sqrt(x) * s; },   // √x · (√(1 + 1/x) − 1) by the binomial series
+    desc: 'Two nearly equal square roots. Multiplying by the “conjugate” turns the subtraction into an addition.' },
+  { name: 'eˣ − 1', lo: -15, hi: -1, x: '1e-12', in: '<i>x</i>', A: 'exp(x) − 1', B: 'expm1(x)',
+    fa: x => Math.exp(x) - 1, fb: x => Math.expm1(x),
+    ref: x => { let s = 0, t = x; for (let k = 1; k < 25; k++){ s += t; t *= x / (k + 1); } return s; },
+    desc: 'For small x, eˣ is just above 1 and the subtraction cancels. The library function expm1 is built for exactly this.' },
+  { name: 'ln(1 + x)', lo: -15, hi: -1, x: '1e-12', in: '<i>x</i>', A: 'ln(1 + x)', B: 'log1p(x)',
+    fa: x => Math.log(1 + x), fb: x => Math.log1p(x),
+    ref: x => { let s = 0; for (let k = 1; k < 30; k++) s += (k % 2 ? 1 : -1) * x ** k / k; return s; },
+    desc: 'Here the damage happens before the logarithm: 1 + x rounds away most of x’s digits.' },
+  { name: 'Derivative: step size h', lo: -15, hi: -1, x: '1e-8', in: 'step <i>h</i>', A: 'forward (sin(1 + h) − sin 1)/h', B: 'central (sin(1 + h) − sin(1 − h))/(2h)',
+    fa: h => (Math.sin(1 + h) - Math.sin(1)) / h, fb: h => (Math.sin(1 + h) - Math.sin(1 - h)) / (2 * h), ref: () => Math.cos(1),
+    desc: 'Estimating the derivative of sin at 1 (exactly cos 1). Big h: the formula’s own error. Small h: cancellation. The best h is in between.' }
+];
+const Cc = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CP, i => setC(i));
+function setC(i){ const p = CP[i]; Cc.i = i; markC(i); $('cX').value = p.x; $('cLl').innerHTML = p.in; $('cLegA').textContent = p.A; $('cLegB').textContent = p.B; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){
+  const p = CP[Cc.i], s = $('cX').value.trim(), v = Number(s.replace(/−/g, '-')), err = m => { $('cErr').textContent = m; return false; };
+  if (!s || isNaN(v) || v <= 0) return err('Type a positive number, like 1e-6 or 0.001.');
+  if (v < 10 ** p.lo / 10 || v > 10 ** p.hi * 10) return err(`Keep the input between 10${sup(p.lo - 1)} and 10${sup(p.hi + 1)}.`);
+  $('cErr').textContent = ''; Cc.v = v; return true;
+}
+const relE = (a, r) => Math.max(1e-17, Math.min(10, Math.abs((a - r) / r)));
+const digitsOK = re => re >= 1 ? 0 : Math.min(16, Math.max(0, -Math.log10(re)));
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const p = CP[Cc.i], e = Cc.e, L = 70, Rt = 870, T = 20, Bm = 330;
+  const lo = p.lo, hi = p.hi, PX = l => L + (l - lo) / (hi - lo) * (Rt - L), PY = l => T + (1 - l) / 18 * (Bm - T);   // y: log10 error from 1 (top) to −17 (bottom)
+  for (let l = 1; l >= -17; l -= 2){ mk('line', { x1: L, y1: PY(l), x2: Rt, y2: PY(l), stroke: 'var(--line)' }, svg); tx(svg, L - 6, PY(l) + 4, l === 1 ? '10' : `10${sup(l)}`, { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let l = lo; l <= hi; l++){ mk('line', { x1: PX(l), y1: T, x2: PX(l), y2: Bm, stroke: 'var(--line)' }, svg); if ((l - lo) % (hi - lo > 10 ? 2 : 1) === 0) tx(svg, PX(l), Bm + 18, `10${sup(l)}`, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  tx(svg, L + 4, T + 14, 'relative error (log scale; 1 = no correct digits)', { style: 'font-size:11.5px;fill:var(--muted)' });
+  mk('rect', { x: L, y: PY(-15.3), width: Rt - L, height: PY(-17) - PY(-15.3), fill: 'var(--good)', opacity: .08 }, svg);
+  tx(svg, Rt - 4, PY(-16.6), 'about as good as a double can be', { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--good)' });
+  tx(svg, (L + Rt) / 2, Bm + 38, p.name.startsWith('Derivative') ? 'step h' : p.name.startsWith('Quadratic') ? 'b' : 'x', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--muted)' });
+  const S = 240, upto = e >= 1 ? S : Math.floor(clamp01(e / .8) * S);
+  const ptsA = [], ptsB = [];
+  for (let j = 0; j <= upto; j++){ const l = lo + (hi - lo) * j / S, x = 10 ** l, r = p.ref(x);
+    ptsA.push([PX(l), PY(Math.log10(relE(p.fa(x), r)))]); ptsB.push([PX(l), PY(Math.log10(relE(p.fb(x), r)))]); }
+  [[ptsA, 'var(--bad2)'], [ptsB, 'var(--good)']].forEach(([pts, c]) => { if (pts.length > 1) mk('polyline', { points: pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, svg); });
+  const v = Cc.v, r = p.ref(v), a = p.fa(v), b = p.fb(v), eA = relE(a, r), eB = relE(b, r);
+  if (e >= 1){
+    const xx = PX(Math.log10(v)); mk('line', { x1: xx, y1: T, x2: xx, y2: Bm, stroke: 'var(--x)', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, svg);
+    mk('circle', { cx: xx, cy: PY(Math.log10(eA)), r: 5, fill: 'var(--bad2)' }, svg); mk('circle', { cx: xx, cy: PY(Math.log10(eB)), r: 5, fill: 'var(--good)' }, svg);
+  }
+  const show = (val, re) => { const s = val.toPrecision(17), k = Math.round(digitsOK(re)); return `${s} (${k >= 16 ? 'all ~16' : k} correct digit${k === 1 ? '' : 's'})`; };
+  const R = [`At ${p.in} = ${ex(v, 2)}: reference value ${r.toPrecision(17)}.`, `<span class="kbad">${p.A}</span> = ${show(a, eA)}.`, `<span class="kgood">${p.B}</span> = ${show(b, eB)}.`];
+  if (p.name.startsWith('Derivative')) R.push('The forward difference is most accurate near h ≈ 10⁻⁸ (about 8 digits), the central difference near h ≈ 10⁻⁵ (about 11): its math error shrinks like h² instead of h, so a bigger step suffices.');
+  else R.push('Both formulas are mathematically identical; only the rewritten one avoids subtracting nearly equal numbers. (The reference is a series that is accurate here to about 16 digits.)');
+  $('cOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aC = anim(Cc, 'cPlay', drawC, 2800);
+hookInputs(['cX'], () => { aC.stop(); if (readC()){ Cc.e = 1; drawC(); } });
+$('cPlay').onclick = () => { if (Cc.anim){ aC.stop(); return; } if (readC()) aC.play(); };
+$('cReset').onclick = () => { aC.stop(); if (readC()){ Cc.e = 0; drawC(); } };
+
+/* =====================================================================
+   5. SUMMING MANY NUMBERS
+   ===================================================================== */
+const PRICES = [19.99, 4.95, 0.10, 7.49, 12.30, 0.99, 3.33, 25.00, 1.15, 8.88, 0.20, 2.79];
+const UP = [
+  { name: '0.1 ten times', N: 10, gen: () => 0.1, desc: 'Ten additions of 0.1: left to right gives 0.9999999999999999, not 1.' },
+  { name: '0.1, 100,000 times', N: 100000, gen: () => 0.1, desc: 'Each addition rounds, and the errors pile up in the same direction.' },
+  { name: 'Harmonic series', N: 100000, gen: k => 1 / k, desc: '1 + 1/2 + 1/3 + … + 1/N. Right to left adds the small terms first, while the total is still small.' },
+  { name: '1, then many tiny terms', N: 100000, gen: k => k === 1 ? 1 : 1e-16, desc: '1 followed by 1e-16, again and again. Each tiny term is below half an ulp of 1, so left to right they all vanish.' },
+  { name: 'Spreadsheet prices', N: 12, gen: k => PRICES[(k - 1) % PRICES.length], desc: 'A column of prices in dollars. Dollar amounts like 19.99 aren’t exact in binary, so the total shows stray digits.' },
+  { name: 'Random signs', N: 20000, gen: (k, rnd) => (rnd() * 2 - 1) * 10 ** (rnd() * 6), desc: 'Positive and negative terms of very different sizes, which largely cancel: the hardest case for naive summation.' }
+];
+const Us = { i: 0, e: 1, anim: null };
+const markU = buttons('uPresets', UP, i => setU(i));
+function setU(i){ const p = UP[i]; Us.i = i; markU(i); $('uN').value = p.N; $('uDesc').textContent = p.desc; if (readU()) aU.play(); }
+function readU(){
+  const N = parseNum($('uN').value), err = m => { $('uErr').textContent = m; return false; };
+  if (isNaN(N) || !isInt(N) || N < 2 || N > 200000) return err('Terms N: a whole number from 2 to 200,000.');
+  $('uErr').textContent = ''; Us.N = N; computeU(); return true;
+}
+function computeU(){                                       // run all three sums once and record errors at log-spaced checkpoints
+  const p = UP[Us.i], N = Us.N, rnd = mulberry(26), xs = new Float64Array(N);
+  for (let k = 1; k <= N; k++) xs[k - 1] = p.gen(k, rnd);
+  const marks = new Set(); for (let j = 0; j <= 120; j++) marks.add(Math.max(1, Math.round(N ** (j / 120))));
+  let s = 0, ks = 0, c = 0, ex2 = 0n; const curF = [], curK = [];
+  for (let k = 1; k <= N; k++){
+    const x = xs[k - 1]; s += x; const y = x - c, t = ks + y; c = (t - ks) - y; ks = t; ex2 += dScaled(x);
+    if (marks.has(k)){ const den = ex2 === 0n ? 1n : (ex2 < 0n ? -ex2 : ex2), ef = Math.abs(ratToNum(dScaled(s) - ex2, den)), ek = Math.abs(ratToNum(dScaled(ks) - ex2, den)); curF.push([k, ef]); curK.push([k, ek]); }
+  }
+  let r = 0; for (let k = N - 1; k >= 0; k--) r += xs[k];
+  Object.assign(Us, { xs, fwd: s, kah: ks, rev: r, exact: ratToNum(ex2, SCALE), exBig: ex2, curF, curK });
+}
+function drawU(){
+  const svg = $('uSvg'); svg.innerHTML = ''; const { N, curF, curK, e } = Us, p = UP[Us.i], L = 70, Rt = 870, T = 16, Bm = 230;
+  const PX = k => L + Math.log10(k) / Math.max(1, Math.log10(N)) * (Rt - L);
+  const PYc = l => T + (( -4) - Math.max(-18, Math.min(-4, l))) / 14 * (Bm - T);
+  for (let l = -4; l >= -18; l -= 2){ mk('line', { x1: L, y1: PYc(l), x2: Rt, y2: PYc(l), stroke: 'var(--line)' }, svg); tx(svg, L - 6, PYc(l) + 4, `10${sup(l)}`, { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let d = 0; d <= Math.log10(N); d++){ const k = 10 ** d; mk('line', { x1: PX(k), y1: T, x2: PX(k), y2: Bm, stroke: 'var(--line)' }, svg); tx(svg, PX(k), Bm + 16, gn(k), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  tx(svg, L + 4, T + 12, 'relative error of the running total (log scale)', { style: 'font-size:11.5px;fill:var(--muted)' });
+  tx(svg, Rt, Bm + 34, 'terms added (log scale)', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  const upto = e >= 1 ? N : Math.max(1, N ** clamp01(e / .8));
+  const line = (cur, col) => { const pts = cur.filter(([k]) => k <= upto).map(([k, er]) => [PX(k), PYc(er === 0 ? -18 : Math.log10(er))]); if (pts.length > 1) mk('polyline', { points: pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: col, 'stroke-width': 2 }, svg); };
+  line(curF, 'var(--bad2)'); line(curK, 'var(--kah)');
+  tx(svg, Rt - 4, PYc(-17.4), 'exact (rounded once) sits at the bottom', { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--good)' });
+  // the final totals
+  if (e >= 1){
+    const exS = Us.exact, rows = [['left to right', Us.fwd, 'var(--bad2)'], ['right to left', Us.rev, 'var(--x)'], ['Kahan compensated', Us.kah, 'var(--kah)'], ['exact, rounded once', exS, 'var(--good)']];
+    const ref = exS.toPrecision(17);
+    rows.forEach(([nm, v, c], j) => {
+      const y = 290 + j * 26, s = v.toPrecision(17); tx(svg, L, y, nm, { style: `fill:${c};font-weight:700;font-size:13px` });
+      let k = 0; while (k < s.length && s[k] === ref[k]) k++;
+      const t1 = tx(svg, 260, y, '', { style: 'font:14px var(--mono)' }); const a1 = document.createElementNS(NS, 'tspan'); a1.textContent = s.slice(0, k); t1.appendChild(a1); const a2 = document.createElementNS(NS, 'tspan'); a2.textContent = s.slice(k); a2.setAttribute('style', 'fill:var(--no);font-weight:700'); t1.appendChild(a2);
+      const re = exS === 0 ? Math.abs(v) : Math.abs((v - exS) / exS); tx(svg, 560, y, re === 0 ? 'error 0' : `relative error ${ex(re, 1)}`, { style: 'font-size:12.5px;fill:var(--muted)' });
+    });
+  }
+  const R = [`Sum of ${gn(N)} terms. Exact sum of the stored numbers: ${Us.exact.toPrecision(17)}. Digits in red differ from it.`];
+  if (p.name === 'Spreadsheet prices'){ let tot = 0; for (let k = 1; k <= N; k++) tot += Math.round(PRICES[(k - 1) % PRICES.length] * 100); R.push(`Counting in whole cents instead gives exactly ${gn(tot)} cents = $${(tot / 100).toFixed(2)}, with no rounding at all. (Even the “exact” float sum above includes the tiny errors in storing each price.)`); }
+  else if (p.name === '1, then many tiny terms') R.push(`Left to right, 1 + 10⁻¹⁶ rounds back to 1 every time, so ${gn(N - 1)} terms are lost. Right to left, the tiny terms add up to ${ex((N - 1) * 1e-16, 2)} first and then survive.`);
+  else R.push('Kahan’s method carries the rounding error of each addition in a second variable and puts it back in the next step, so its error stays near u however many terms are added.');
+  $('uOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aU = anim(Us, 'uPlay', drawU, 3000);
+hookInputs(['uN'], () => { aU.stop(); if (readU()){ Us.e = 1; drawU(); } });
+$('uPlay').onclick = () => { if (Us.anim){ aU.stop(); return; } if (readU()) aU.play(); };
+$('uReset').onclick = () => { aU.stop(); if (readU()){ Us.e = 0; drawU(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { mini: 'An 8-bit float', out: 'Predict the output', fix: 'Fix the formula', tf: 'True or false?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+// an 8-bit float: 1 sign bit, 4 exponent bits (bias 7), 3 fraction bits
+const MINI = 'An 8-bit float has 1 sign bit, 4 exponent bits (bias 7) and 3 fraction bits, so a normal value is ±1.fff₂ × 2<sup>E − 7</sup>.';
+function qMini(){
+  const kind = pick(['decode', 'decode', 'round', 'ulp']);
+  if (kind === 'decode'){
+    const s = rint(0, 1), E = rint(4, 10), m = rint(0, 7), bits = `${s} ${E.toString(2).padStart(4, '0')} ${m.toString(2).padStart(3, '0')}`;
+    const v = (s ? -1 : 1) * (1 + m / 8) * 2 ** (E - 7), nm = (s ? -1 : 1) * (m / 8) * 2 ** (E - 7), nb = (s ? -1 : 1) * (1 + m / 8) * 2 ** E, ns = (s ? 1 : -1) * Math.abs(v), nf = (s ? -1 : 1) * (1 + m / 10) * 2 ** (E - 7);
+    qMC(`${MINI} What value do the bits <code>${bits}</code> store?`, num(v), [[num(nm), 'You dropped the hidden 1: normal significands are 1.fff₂, not 0.fff₂.'], [num(nb), `You forgot to subtract the bias: the power is ${E} − 7 = ${E - 7}.`], [num(ns), 'The sign is backwards: sign bit 1 means negative.'], [num(nf), 'The fraction bits are binary: .fff₂ means f₁/2 + f₂/4 + f₃/8, not a decimal.']],
+      `Exponent ${E.toString(2).padStart(4, '0')}₂ = ${E}, power ${E - 7}; significand 1.${m.toString(2).padStart(3, '0')}₂ = ${num(1 + m / 8)}; value ${s ? '−' : '+'}${num(1 + m / 8)} × 2${sup(E - 7)} = ${num(v)}.`); }
+  if (kind === 'round'){
+    const P = rint(0, 3), lo = (8 + rint(0, 6)) / 8 * 2 ** P, gap = 2 ** (P - 3), off = pick([.2, .3, .7, .8]), x = lo + off * gap, near = off < .5 ? lo : lo + gap;
+    qMC(`${MINI} With 3 fraction bits, which float is nearest to x = ${num(x)}?`, num(near), [[num(off < .5 ? lo + gap : lo), off < .5 ? 'That is the farther neighbor.' : 'That rounds down (truncates); x is nearer the upper neighbor.'], [num(Math.round(x * 4) / 4 === near ? near + gap * 2 : Math.round(x * 4) / 4), `Recount the gap: between ${num(2 ** P)} and ${num(2 ** (P + 1))} the floats are ${num(gap)} apart.`], [num(near + (off < .5 ? -gap : gap)), 'That skips past the nearest float.']],
+      `Between ${num(2 ** P)} and ${num(2 ** (P + 1))} the floats are ${num(gap)} apart: x = ${num(x)} lies between ${num(lo)} and ${num(lo + gap)}, nearer ${num(near)}.`); }
+  if (kind === 'ulp'){
+    const P = rint(-2, 4), v = (1 + rint(0, 7) / 8) * 2 ** P, gap = 2 ** (P - 3);
+    qMC(`${MINI} What is the gap (1 ulp) between ${num(v)} and the next larger float?`, num(gap), [[num(1 / 8), 'That is the gap only between 1 and 2; it scales with the binade.'], [num(2 ** (P - 2)), 'With 3 fraction bits there are 8 floats per binade, not 4.'], [num(2 ** P / 10), 'The spacing is a power of 2, not a tenth of the number.']],
+      `${num(v)} is in the binade [${num(2 ** P)}, ${num(2 ** (P + 1))}), which holds 8 evenly spaced floats: gap 2${sup(P)} / 8 = ${num(gap)}.`); }
+}
+const OUTQ = [
+  ['0.1 + 0.2', '0.30000000000000004', [['0.3', 'Neither 0.1 nor 0.2 is exact, and the rounded sum is the double just above the one nearest 0.3.'], ['0.30000000000000001', 'Doubles print with the shortest digits that identify them; this is not one of them.'], ['0.29999999999999999', 'The errors push the sum up, not down.']], 'The sum is 0.3000000000000000444…, which prints as 0.30000000000000004.'],
+  ['0.1 + 0.2 == 0.3', 'false', [['true', 'The two sides are different doubles.'], ['NaN', 'Comparisons give true or false, never NaN.'], ['an error', 'Comparing floats is allowed; it is just unreliable.']], 'Compare with a tolerance instead.'],
+  ['1e16 + 1 − 1e16', '0', [['1', 'Near 10¹⁶ the gap between doubles is 2, so 1e16 + 1 rounds back to 1e16.'], ['2', 'The tie rounds to the even neighbor, 1e16 itself.'], ['1e-16', 'Nothing that small appears here.']], 'Above 2⁵³ ≈ 9 × 10¹⁵ not every whole number is a double.'],
+  ['2**53 + 1', '9007199254740992', [['9007199254740993', 'That odd number needs 54 significant bits.'], ['9007199254740994', 'The tie goes to the even neighbor, 2⁵³ itself.'], ['Infinity', '2⁵³ is far below the largest double.']], 'At 2⁵³ the gap between doubles becomes 2.'],
+  ['1e308 * 10', 'Infinity', [['1e309', 'No double is that big.'], ['NaN', 'Overflow gives ∞, not NaN.'], ['1.7976931348623157e308', 'Results round to ∞ once they pass the largest double by half a gap.']], 'Overflow.'],
+  ['0/0', 'NaN', [['0', '0/0 is undefined, not 0.'], ['Infinity', 'Only a nonzero number over 0 gives ∞.'], ['an error', 'IEEE arithmetic returns NaN and carries on.']], 'Undefined results give NaN.'],
+  ['NaN == NaN', 'false', [['true', 'NaN is unequal to everything, itself included.'], ['NaN', 'Comparisons return true or false.'], ['an error', 'It is allowed, just always false.']], 'That is why x != x is the classic NaN test.'],
+  ['100 * 1.1', '110.00000000000001', [['110', '1.1 is stored slightly above 1.1, and the product rounds just above 110.'], ['110.1', 'That would be adding 0.1, not multiplying.'], ['109.99999999999999', 'The stored 1.1 is above 1.1, so the error goes up.']], 'The stored 1.1 is 1.100000000000000088817…'],
+  ['0.5 + 0.25 == 0.75', 'true', [['false', '0.5, 0.25 and 0.75 are all exact in binary, and so is their sum.'], ['NaN', 'Comparisons return true or false.'], ['0.75', 'A comparison prints true or false.']], 'Fractions with a power of 2 below are exact.'],
+  ['1 / -0', '-Infinity', [['Infinity', 'Zero keeps its sign, and 1/(−0) = −∞.'], ['NaN', 'A nonzero number over zero is infinite, not NaN.'], ['0', 'Dividing by zero doesn’t give zero.']], 'Signed zero remembers which side the result came from.'],
+  ['float32(16777217)', '16777216', [['16777217', '2²⁴ + 1 needs 25 bits; single precision has 24.'], ['16777218', 'The tie rounds to the even neighbor, 2²⁴.'], ['Infinity', 'It is far below the single-precision maximum.']], 'Single precision stores every whole number only up to 2²⁴.']
+];
+function qOut(){ const [e2, ok, bad, why] = pick(OUTQ); qMC(`In IEEE double precision (as in JavaScript or Python), what does <code>${e2}</code> give?`, ok, bad, why); }
+const FIXQ = [
+  ['f(x) = 1 − cos x, for x near 0', '2 sin²(x/2)', [['1 − cos(x) computed in single precision', 'Fewer bits make the cancellation worse.'], ['(1 − cos x) · x / x', 'The subtraction still happens first.'], ['1 − (1 − x²/2)', 'That cancels too, and drops terms.']], 'The identity removes the subtraction entirely.'],
+  ['the small root of x² + bx + c = 0 when b ≫ 0', '2c / (−b − √(b² − 4c))', [['(−b + √(b² − 4c)) / 2', 'That is the formula that cancels.'], ['(−b − √(b² − 4c)) / 2', 'That is the other (large) root.'], ['(−b + √(b² − 4c)) / 2, in higher precision', 'It helps a little but doesn’t remove the cancellation.']], 'Multiply top and bottom by the conjugate: now the denominator adds two numbers of the same sign.'],
+  ['√(x + 1) − √x for large x', '1/(√(x + 1) + √x)', [['√(x + 1 − x)', 'That is √1 = 1, a different quantity.'], ['√x · (√(1 + 1/x) − 1)', 'The bracket still cancels.'], ['(x + 1)^0.5 − x^0.5', 'Same subtraction, different notation.']], 'Multiplying by the conjugate turns the difference into a sum.'],
+  ['eˣ − 1 for tiny x', 'expm1(x)', [['exp(x − 1)', 'That is a different function.'], ['(exp(x) − 1) rounded to fewer digits', 'Rounding can’t restore lost digits.'], ['exp(x) − exp(0)', 'Still subtracts two numbers near 1.']], 'Library functions like expm1 and log1p exist for exactly this.'],
+  ['ln(1 + x) for tiny x', 'log1p(x)', [['ln(x) + 1', 'That isn’t the same function.'], ['ln(1 + x) with x stored in single precision', 'Fewer bits make it worse.'], ['ln((1 + x)²)/2', '1 + x has already lost x’s digits.']], 'log1p takes x itself, so its digits are never thrown away.'],
+  ['√(a² + b²) when a = 10²⁰⁰', '|a|·√(1 + (b/a)²), with |a| ≥ |b|', [['√(a² + b²) in single precision', 'a² overflows even sooner.'], ['a + b', 'That isn’t the length.'], ['(a² + b²)^0.5', 'a² = 10⁴⁰⁰ still overflows to ∞.']], 'Factoring out the larger number keeps intermediate results in range (this is what hypot does).'],
+  ['the average (a + b)/2 of two huge doubles near the maximum', 'a + (b − a)/2', [['(a + b)/2', 'a + b can overflow to ∞.'], ['(a + b) * 0.5', 'Same overflow.'], ['(a/2) * (b/2)', 'That is a product, not an average.']], 'Never form the overflowing intermediate sum.'],
+  ['the variance as mean(x²) − mean(x)² of data near 10⁹', 'the mean of (x − mean(x))², in two passes', [['mean(x²) − mean(x)², in double precision', 'Two nearly equal numbers near 10¹⁸ cancel.'], ['mean(x)² − mean(x²)', 'Same cancellation, with the wrong sign.'], ['mean(x²) − mean(x)² in single precision', 'Even worse.']], 'Subtract the mean first: the deviations are small and no cancellation occurs.']
+];
+function qFix(){ const [prob, ok, bad, why] = pick(FIXQ); qMC(`Which way of computing <b>${prob}</b> avoids losing accuracy?`, ok, bad, why); }
+const TFQ = [
+  ['Floating-point addition is associative: (a + b) + c = a + (b + c).', 'False', 'Rounding after each step breaks it: (1e16 + 1) − 1e16 = 0, but (1e16 − 1e16) + 1 = 1.'],
+  ['0.1 + 0.2 == 0.3 is true in double precision.', 'False', 'The two sides differ in the last bit.'],
+  ['NaN == NaN is true.', 'False', 'NaN is unequal to everything, including itself.'],
+  ['Every integer up to 2⁵³ is exactly representable as a double.', 'True', 'With 53 bits of precision, all integers up to 2⁵³ fit.'],
+  ['Subtracting two nearly equal doubles is itself exact (no new rounding).', 'True', 'Sterbenz’s lemma: if y/2 ≤ x ≤ 2y, then x − y is exact. The danger is the old errors it exposes.'],
+  ['Machine epsilon is the smallest positive double.', 'False', 'ε ≈ 2.2 × 10⁻¹⁶ is the gap above 1; the smallest positive double is about 4.9 × 10⁻³²⁴.'],
+  ['+0 and −0 compare equal.', 'True', 'They are equal, though 1/(+0) = +∞ and 1/(−0) = −∞.'],
+  ['A stable algorithm always gives an accurate answer.', 'False', 'Not for an ill-conditioned problem: the error can still be about κ × u.'],
+  ['Summing numbers in a different order can change the result.', 'True', 'Because addition isn’t associative in floating point.'],
+  ['Doubles have about 16 significant decimal digits.', 'True', '53 bits × log₁₀ 2 ≈ 15.95 digits.'],
+  ['1/10 has a finite binary expansion.', 'False', '10 has the prime factor 5, so 1/10 repeats in binary.'],
+  ['In IEEE arithmetic, 1/0 causes the program to crash.', 'False', 'It gives +∞ and computation continues (some languages, like Python, choose to raise an error instead).']
+];
+function qTF(){ const [s, ok, why] = pick(TFQ); const other = ok === 'True' ? 'False' : 'True'; $('qText').innerHTML = `True or false: <b>${s}</b>`;
+  const opts = ['True', 'False', 'Only in single precision']; qChoices(opts, opts.indexOf(ok), k => (k === opts.indexOf(ok) ? '' : k === 2 ? 'Precision doesn’t change this; the rules are the same for every IEEE format. ' : `It is ${ok.toLowerCase()}. `) + why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['mini', 'out', 'fix', 'tf']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ mini: qMini, out: qOut, fix: qFix, tf: qTF })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setB(0); setN(0); setC(0); setU(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
