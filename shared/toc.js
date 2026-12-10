@@ -21,7 +21,7 @@ window.MM_TOC = [
     { id: '1.U.1', title: 'Divisibility and the Euclidean Algorithm', built: true, url: 'https://claude.ai/artifact/TKLJCwUSRja8xySCpuke2f' },
     { id: '1.U.2', title: 'Modular Arithmetic', built: true, url: 'https://claude.ai/artifact/TXxi2V3M6UqTpPzaQP3g3R' },
     { id: '1.U.3', title: 'The Real Numbers and Completeness', built: true, url: 'https://claude.ai/artifact/VSC9TKvPwcKSVYCBPg6uoN' },
-    { id: '1.U.4', title: 'Countable and Uncountable Infinity' },
+    { id: '1.U.4', title: 'Countable and Uncountable Infinity', built: true, url: 'https://claude.ai/artifact/Kuo35bENSkVQuAP38WaKCW' },
     { id: '1.M.1', title: 'Cryptography: RSA and Elliptic Curves' },
     { id: '1.M.2', title: 'Floating-Point Numbers and Rounding Error' },
   ]},
