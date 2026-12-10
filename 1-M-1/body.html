@@ -1,0 +1,977 @@
+<style>
+/* ===================== Page-specific styles (1.M.1) ===================== */
+/* Public things green, private things red. The curve purple; P blue, Q orange, the result magenta.
+   Doubling steps orange, adding steps blue. The diagonal-free page keeps amber for "Eve" (the eavesdropper). */
+:root{ --pub:#1D9E75; --priv:#D8443A; --cv:#7F77DD; --P:#3B7DD8; --Q:#E0702E; --R:#C2417F; --dbl:#E0702E; --add:#3B7DD8; --eve:#B07D00; --axis:#8A8577; --no:#D8443A; }
+@media (prefers-color-scheme:dark){ :root{ --pub:#5DCAA5; --priv:#F07B72; --cv:#AFA9EC; --P:#7FB0F0; --Q:#F29A62; --R:#F27DB8; --dbl:#F29A62; --add:#7FB0F0; --eve:#F2C94C; --axis:#9A968A; --no:#F07B72; } }
+.kpub{color:var(--pub);font-weight:700}.kpriv{color:var(--priv);font-weight:700}.kP{color:var(--P);font-weight:700}.kQ{color:var(--Q);font-weight:700}.kR{color:var(--R);font-weight:700}.keve{color:var(--eve);font-weight:700}.kno{color:var(--no);font-weight:700}.kok{color:var(--pub);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.cin input.wide{width:220px;font-size:15px}
+.cin input.mid{width:150px;font-size:15px}
+.box2{border-left:4px solid var(--cv);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0;overflow-wrap:anywhere}
+.hide{display:none !important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 1 · Numbers &amp; Arithmetic › Masters</span>
+  <span class="pid">1.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 1 · Numbers &amp; Arithmetic</div>
+  <h1>Cryptography: RSA and Elliptic Curves</h1>
+  <p class="dek">How do two strangers agree on a secret when everyone can hear them? With arithmetic that is easy to do and, as far as anyone knows, impossibly hard to undo. Every secure website, messaging app and software update depends on it.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See the idea of <b>public-key cryptography</b>: a padlock anyone can snap shut but only one person can open.</li>
+      <li>Build real-size <b>RSA</b> keys, encrypt and sign, and see why “textbook RSA” is unsafe without <b>padding</b>.</li>
+      <li>Add points on an <b>elliptic curve</b>, move the rule to a <b>finite field</b>, and meet the <b>discrete logarithm problem</b>.</li>
+      <li>Run <b>ECDH</b> key exchange and <b>ECDSA</b> signatures, break a signature scheme that reuses a <b>nonce</b>, and weigh the <b>quantum</b> threat.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Secrets in the open</h2>
+  <p>Passing a note across a classroom is the internet in miniature: every message passes through many hands, and anyone along the way can read it. Scrambling the note helps only if the reader knows how to unscramble it. A <b>symmetric cipher</b> such as AES uses one shared key for both locking and unlocking. It is fast and, with a 128-bit key, as far as anyone knows unbreakable. But it raises the <b>key distribution problem</b>: how do you get the shared key to your friend in the first place, when every note can be read?</p>
+  <p>In 1976 Whitfield Diffie and Martin Hellman published a way out, and in 1977 Ron Rivest, Adi Shamir and Leonard Adleman published <b>RSA</b>. (At the British agency GCHQ, James Ellis, Clifford Cocks and Malcolm Williamson had found the same ideas a few years earlier; their work stayed classified until 1997.) The idea is <b>public-key cryptography</b>. Think of an open padlock. You hand out copies of it to anyone; anyone can put a note in a box and snap your padlock shut; only you have the key that opens it. The padlock is your <b>public key</b>, and the key is your <b>private key</b>.</p>
+  <p>Mathematically, the padlock is a <b>trapdoor one-way function</b>: easy to compute, practically impossible to invert, unless you know a secret (the trapdoor). Multiplying two big primes is easy; recovering them from the product seems hopeless. Adding a point to itself many times on an elliptic curve is easy; finding how many times was used seems hopeless. Nobody has proved that these problems are hard. The confidence comes from decades of the best mathematicians failing to find fast methods.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>RSA at real size</h2>
+  <p>You met RSA in 1.U.2. To make a key, pick two large random primes <i>p</i> and <i>q</i>, and let the <b>modulus</b> be <i>n</i> = <i>pq</i>. Compute <b>Euler’s φ</b>: φ(<i>n</i>) = (<i>p</i> − 1)(<i>q</i> − 1). Choose the <b>public exponent</b> <i>e</i> with gcd(<i>e</i>, φ) = 1, and compute the <b>private exponent</b> <i>d</i> = <i>e</i>⁻¹ mod φ with the extended Euclidean algorithm (1.U.1). Publish (<i>n</i>, <i>e</i>); keep <i>d</i>, <i>p</i> and <i>q</i> secret. A message is first turned into a number <i>m</i> &lt; <i>n</i> (its bytes, read as one big number). Then</p>
+  <div class="box2">encrypt: <i>c</i> = <i>m</i><sup><i>e</i></sup> mod <i>n</i> &nbsp;&nbsp;·&nbsp;&nbsp; decrypt: <i>m</i> = <i>c</i><sup><i>d</i></sup> mod <i>n</i>, because <i>ed</i> = 1 + <i>k</i>φ and so <i>m</i><sup><i>ed</i></sup> = <i>m</i>·(<i>m</i><sup>φ</sup>)<sup><i>k</i></sup> ≡ <i>m</i> (mod <i>n</i>).</div>
+  <p>Real keys use primes of 1024 bits or more (about 309 digits each), so <i>n</i> has 2048 bits or more. Finding such primes is quick. By the prime number theorem, about 1 in every 710 numbers near 2¹⁰²⁴ is prime (1 in ln 2¹⁰²⁴), and the <b>Miller–Rabin test</b> checks a candidate in milliseconds, so a computer just tries random odd numbers until one passes. The usual public exponent is <i>e</i> = 65537 = 2¹⁶ + 1, which needs only 17 multiplications to apply. Decryption is the slow side, and the owner speeds it up about four times with the <b>Chinese remainder theorem</b> (1.U.2): compute <i>c</i><sup><i>d</i></sup> mod <i>p</i> and mod <i>q</i> separately, with half-size numbers, and glue the answers together.</p>
+  <p>Python’s whole numbers have no size limit, which makes RSA at full size a few lines:</p>
+<pre class="py">from sympy import randprime                    # finds a random prime in a range (pip install sympy)
+p = randprime(2**1023, 2**1024)                # a random 1024-bit prime
+q = randprime(2**1023, 2**1024)                # a second one
+n = p * q                                      # the public modulus, 2048 bits
+phi = (p - 1) * (q - 1)                        # Euler's φ(n): secret, because computing it needs p and q
+e = 65537                                      # the standard public exponent (gcd(e, phi) = 1 almost always)
+d = pow(e, -1, phi)                            # the private exponent: e's inverse mod φ (Python 3.8+)
+m = int.from_bytes(b"Meet at noon", "big")     # the message's 12 bytes, read as one big number
+c = pow(m, e, n)                               # encrypt: modular power, fast even with 600-digit numbers
+print(pow(c, d, n).to_bytes(12, "big"))        # decrypt and turn back into bytes: b'Meet at noon'</pre>
+</section>
+<section class="wide">
+  <div class="card" id="rw">
+    <div class="card-h"><span class="tag">Explore</span><h3>The RSA workbench</h3>
+      <span class="sub">Type two primes, a public exponent and a short message (or pick a preset; the big keys are real 256-bit primes). Press Play to build the keys, cut the message into numbers smaller than n, and lock and unlock each one. Switch to Sign to use the keys the other way round.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>prime <i>p</i></span><input id="wP" class="mid" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--priv)"></label>
+      <label class="field"><span>prime <i>q</i></span><input id="wQ" class="mid" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--priv)"></label>
+      <label class="field"><span>exponent <i>e</i></span><input id="wE" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--pub)"></label>
+      <label class="field"><span>message</span><input id="wM" class="wide" type="text" autocomplete="off"></label>
+    </div>
+    <div class="row"><button class="preset" id="wEnc">Encrypt</button><button class="preset" id="wSig">Sign</button><button class="primary" id="wPlay">Play</button><button id="wReset">Reset</button></div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 470" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pub)"></i><span>public: anyone may know it</span></span>
+      <span><i class="sw" style="background:var(--priv)"></i><span>private: only the key owner</span></span>
+      <span><i class="sw" style="background:var(--Q)"></i><span>a ciphertext block that repeats (a leak)</span></span>
+      <span><i class="sw" style="background:var(--eve)"></i><span>what the eavesdropper Eve can do</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Signatures, and why textbook RSA is unsafe</h2>
+  <p>Run RSA backwards and you get a <b>digital signature</b>. Alice computes <i>s</i> = <i>m</i><sup><i>d</i></sup> mod <i>n</i> with her private key; anyone can check that <i>s</i><sup><i>e</i></sup> mod <i>n</i> = <i>m</i> with her public key. Only the holder of <i>d</i> could have produced <i>s</i>, so the signature proves who sent the message (authenticity), that it wasn’t changed (integrity), and that Alice can’t later deny it. In practice one signs a <b>hash</b> of the message rather than the message itself: a function like SHA-256 that turns any document into a 256-bit fingerprint, in a way that nobody can steer.</p>
+  <p>The bare formulas above are called <b>textbook RSA</b>, and they are dangerous as they stand:</p>
+  <ul>
+    <li><b>Same message, same ciphertext.</b> RSA by itself has no randomness. Encrypt letter by letter and it becomes a substitution cipher, broken by counting letters. Even a whole message can be guessed and checked: Eve encrypts “yes” and “no” herself and compares.</li>
+    <li><b>Small <i>e</i>, short message.</b> With <i>e</i> = 3 and a short <i>m</i>, <i>m</i>³ may be smaller than <i>n</i>, so “mod <i>n</i>” never kicks in and an ordinary cube root recovers <i>m</i>.</li>
+    <li><b>Malleable.</b> Multiply <i>c</i> by 2<sup><i>e</i></sup> and it decrypts to 2<i>m</i>: an attacker can change a message without reading it. Likewise two textbook signatures multiply into a valid signature of <i>m</i>₁<i>m</i>₂, a forgery.</li>
+  </ul>
+  <p>The cure is <b>padding</b>: before encrypting, wrap the message in fresh random bytes in a carefully designed way (OAEP for encryption, PSS for signatures), so every encryption of the same message looks different and the algebraic tricks fail. The workbench above shows the first two problems in its presets.</p>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Elliptic curves</h2>
+  <p>An <b>elliptic curve</b> (no relation to ellipses; the name comes from the arc length of an ellipse) is the set of points with</p>
+  <div class="box2"><i>y</i>² = <i>x</i>³ + <i>ax</i> + <i>b</i>, &nbsp;with 4<i>a</i>³ + 27<i>b</i>² ≠ 0,</div>
+  <p>together with one extra point <b>O</b>, the <b>point at infinity</b>, thought of as sitting infinitely far up (and down) every vertical line. The condition on <i>a</i> and <i>b</i> rules out curves with a sharp cusp or a self-crossing. The curve is symmetric about the <i>x</i>-axis, and it has one piece or two, depending on how many real roots <i>x</i>³ + <i>ax</i> + <i>b</i> has.</p>
+  <p>The remarkable fact is that you can <i>add</i> points. A straight line through two points <i>P</i> and <i>Q</i> of the curve meets it in exactly one more point (a cubic equation with two known roots has a third). Reflect that third point in the <i>x</i>-axis, and the result is <i>P</i> + <i>Q</i>. This is the <b>chord-and-tangent rule</b>. To double <i>P</i>, use the tangent line at <i>P</i>. A vertical line meets the curve at <i>P</i> and its mirror image −<i>P</i>, and its “third point” is <i>O</i>, so <i>P</i> + (−<i>P</i>) = <i>O</i>. With this rule the points form a commutative <b>group</b>: <i>O</i> is the zero, −<i>P</i> = (<i>x</i>, −<i>y</i>) is the negative, and, much less obviously, (<i>P</i> + <i>Q</i>) + <i>R</i> = <i>P</i> + (<i>Q</i> + <i>R</i>). In coordinates, with slope λ:</p>
+  <div class="box2">λ = (<i>y</i><sub>Q</sub> − <i>y</i><sub>P</sub>)/(<i>x</i><sub>Q</sub> − <i>x</i><sub>P</sub>) for a chord, λ = (3<i>x</i><sub>P</sub>² + <i>a</i>)/(2<i>y</i><sub>P</sub>) for a tangent; then <i>x</i><sub>R</sub> = λ² − <i>x</i><sub>P</sub> − <i>x</i><sub>Q</sub>, &nbsp;<i>y</i><sub>R</sub> = λ(<i>x</i><sub>P</sub> − <i>x</i><sub>R</sub>) − <i>y</i><sub>P</sub>.</div>
+</section>
+<section class="wide">
+  <div class="card" id="ec">
+    <div class="card-h"><span class="tag">Explore</span><h3>Adding points on a curve</h3>
+      <span class="sub">Choose the curve (<i>a</i>, <i>b</i>) and the <i>x</i>-coordinates of <span class="kP">P</span> and <span class="kQ">Q</span>, each on the upper or lower half. Press Play: the line through them finds a third point, and its reflection is <span class="kR">P + Q</span>. Use the same <i>x</i> twice to double a point.</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="eA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--cv)"></label>
+      <label class="field"><span><i>b</i></span><input id="eB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--cv)"></label>
+      <label class="field"><span><i>x</i> of P</span><input id="eXP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--P)"></label>
+      <label class="field"><span><i>x</i> of Q</span><input id="eXQ" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--Q)"></label>
+      <button id="eSP">P: upper half</button><button id="eSQ">Q: upper half</button>
+      <button class="primary" id="ePlay">Play</button><button id="eReset">Reset</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 440" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cv)"></i><span>the curve y² = x³ + ax + b</span></span>
+      <span><i class="sw" style="background:var(--P)"></i><span>P</span></span>
+      <span><i class="sw" style="background:var(--Q)"></i><span>Q</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>the line, and the third point −(P + Q)</span></span>
+      <span><i class="sw" style="background:var(--R)"></i><span>P + Q, the reflection</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Curves over a finite field, and the discrete logarithm</h2>
+  <p>Cryptography needs exact arithmetic, so take the same equation and the same formulas, but compute <b>mod a prime <i>p</i></b>, in the <b>finite field</b> 𝔽<sub><i>p</i></sub>; division means multiplying by an inverse (1.U.2). The “curve” becomes a scatter of points in a <i>p</i> × <i>p</i> grid, and the addition rule still makes them a group. Its number of points <i>N</i> is close to <i>p</i>: Hasse’s theorem says |<i>N</i> − (<i>p</i> + 1)| ≤ 2√<i>p</i>. Curves used in practice have <i>N</i> prime (or a small multiple of a prime).</p>
+  <p>Fix a starting point <i>G</i>, the <b>generator</b>. <b>Scalar multiplication</b> <i>k</i>·<i>G</i> = <i>G</i> + <i>G</i> + ⋯ + <i>G</i> (<i>k</i> times) is fast by <b>double-and-add</b>, the same idea as repeated squaring (1.U.2): read <i>k</i> in binary, double for every bit and add <i>G</i> for every 1. A 256-bit <i>k</i> takes about 256 doublings and 128 additions. Going backwards is another matter. Given <i>Q</i> = <i>k</i>·<i>G</i>, finding <i>k</i> is the <b>elliptic curve discrete logarithm problem</b> (ECDLP). The multiples of <i>G</i> hop around the grid with no visible pattern, and the best known general method, Pollard’s rho, takes about √<i>N</i> steps: around 2¹²⁸ for a 256-bit curve.</p>
+  <p>That is why elliptic-curve keys are so much shorter than RSA keys. Factoring has a cleverer, <i>subexponential</i> method, the <b>number field sieve</b>, so RSA must grow much faster to keep up. The <b>security level</b> in bits means “about 2<sup>bits</sup> operations to break”:</p>
+  <table class="rules">
+    <tr><th>Security level</th><th>RSA modulus</th><th>Elliptic curve</th><th>Symmetric key (AES)</th></tr>
+    <tr><td>80 bits (broken in practice soon)</td><td>1024 bits</td><td>160 bits</td><td>80 bits</td></tr>
+    <tr><td>112 bits</td><td>2048 bits</td><td>224 bits</td><td>112 bits</td></tr>
+    <tr><td>128 bits (today’s usual target)</td><td>3072 bits</td><td>256 bits</td><td>128 bits</td></tr>
+    <tr><td>256 bits</td><td>15360 bits</td><td>512 bits</td><td>256 bits</td></tr>
+  </table>
+  <p>The largest RSA challenge number factored so far in public, RSA-250 (829 bits), fell in 2020 after about 2,700 computer-core years.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Repeated adding: k·G</h3>
+      <span class="sub">The grid shows every point of a curve mod <i>p</i>. Press Play to compute <i>k</i>·<i>G</i> by double-and-add (orange = double, blue = add <i>G</i>). The “every multiple” preset shows how randomly the multiples jump; the “backwards” presets hide <i>k</i> and try 1, 2, 3, … until they hit.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="sKl">multiplier <i>k</i></span><input id="sK" class="wide" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--R)"></label>
+      <button class="primary" id="sPlay">Play</button><button id="sReset">Reset</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 460" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--axis)"></i><span>points of the curve mod p</span></span>
+      <span><i class="sw" style="background:var(--pub)"></i><span>the generator G</span></span>
+      <span><i class="sw" style="background:var(--dbl)"></i><span>a doubling step</span></span>
+      <span><i class="sw" style="background:var(--add)"></i><span>an adding step</span></span>
+      <span><i class="sw" style="background:var(--R)"></i><span>the result k·G</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Key exchange and signatures on a curve</h2>
+  <p><b>Diffie–Hellman key exchange</b> is easiest to picture with paint. Alice and Bob agree in public on a common color. Each mixes in a secret color of their own and sends the mixture across. Each then adds their own secret color to what they received. Both end with the same three-color mix, while Eve, who saw only the common color and the two mixtures, can’t un-mix paint to get the secrets. On a curve, the common color is <i>G</i>, mixing is scalar multiplication, and un-mixing is the discrete logarithm. In <b>ECDH</b>, Alice picks a secret <i>a</i> and sends <i>A</i> = <i>a</i>·<i>G</i>; Bob picks <i>b</i> and sends <i>B</i> = <i>b</i>·<i>G</i>; both compute <i>a</i>·<i>B</i> = <i>b</i>·<i>A</i> = <i>ab</i>·<i>G</i>, and hash it into a symmetric key.</p>
+  <p>The <b>ECDSA</b> signature works with a private key <i>d</i>, public key <i>Q</i> = <i>d</i>·<i>G</i>, and a group of prime order <i>n</i>. To sign a message with hash <i>h</i>, pick a fresh secret <b>nonce</b> <i>k</i>, compute <i>R</i> = <i>k</i>·<i>G</i>, <i>r</i> = <i>x</i><sub>R</sub> mod <i>n</i> and <i>s</i> = <i>k</i>⁻¹(<i>h</i> + <i>rd</i>) mod <i>n</i>. To verify (<i>r</i>, <i>s</i>), compute <i>w</i> = <i>s</i>⁻¹, <i>u</i>₁ = <i>hw</i>, <i>u</i>₂ = <i>rw</i> and <i>X</i> = <i>u</i>₁·<i>G</i> + <i>u</i>₂·<i>Q</i>; accept if <i>x</i><sub>X</sub> mod <i>n</i> = <i>r</i>. It works because <i>u</i>₁·<i>G</i> + <i>u</i>₂·<i>Q</i> = (<i>h</i> + <i>rd</i>)<i>s</i>⁻¹·<i>G</i> = <i>k</i>·<i>G</i> = <i>R</i>.</p>
+  <p>The nonce must be secret, unpredictable and never reused. If two messages are signed with the same <i>k</i>, they share the same <i>r</i>, and subtracting the two equations for <i>s</i> gives <i>k</i> = (<i>h</i>₁ − <i>h</i>₂)/(<i>s</i>₁ − <i>s</i>₂) and then <i>d</i> = (<i>s</i>₁<i>k</i> − <i>h</i>₁)/<i>r</i>, all mod <i>n</i>. In 2010 a group of hackers found that Sony signed PlayStation 3 software with a fixed nonce, recovered Sony’s private key this way, and could sign any program as Sony. Modern schemes such as Ed25519 compute the nonce from the private key and the message, so it can’t repeat by accident.</p>
+  <p>Every time a browser shows a padlock, both ideas are at work. The website proves who it is with a <b>certificate</b>, its public key signed by a certificate authority your browser trusts. Browser and site run an elliptic-curve Diffie–Hellman exchange (usually on the curve X25519) to agree on a fresh key, and then switch to fast symmetric encryption. End-to-end encrypted messaging apps do the same between phones, so even the company running the servers can’t read the messages.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kx">
+    <div class="card-h"><span class="tag">Explore</span><h3>Key exchange and signatures</h3>
+      <span class="sub">All on the curve y² = x³ + 3x + 5 mod 1013, with G = (1, 3) and n = 1,033 points. Type the secrets and press Play to watch what each person computes and what travels in the open, where <span class="keve">Eve</span> sees everything. Signatures use a toy hash of the message (real systems use SHA-256).</span></div>
+    <div class="row" id="xPresets"></div>
+    <div class="desc" id="xDesc"></div>
+    <div class="cin">
+      <label class="field" id="xF1"><span id="xL1"></span><input id="x1" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--priv)"></label>
+      <label class="field" id="xF2"><span id="xL2"></span><input id="x2" type="text" inputmode="numeric" autocomplete="off" style="border-color:var(--priv)"></label>
+      <label class="field" id="xF3"><span id="xL3"></span><input id="x3" class="mid" type="text" autocomplete="off"></label>
+      <label class="field" id="xF4"><span id="xL4"></span><input id="x4" class="mid" type="text" autocomplete="off"></label>
+      <button class="primary" id="xPlay">Play</button><button id="xReset">Reset</button>
+    </div>
+    <div class="err" id="xErr"></div>
+    <svg class="box" id="xSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="xOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--priv)"></i><span>private: never sent</span></span>
+      <span><i class="sw" style="background:var(--pub)"></i><span>public: sent in the open</span></span>
+      <span><i class="sw" style="background:var(--eve)"></i><span>Eve, who sees the open channel</span></span>
+      <span><i class="sw" style="background:var(--R)"></i><span>the result: shared secret, or the verdict</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>How hard is “hard”? And the quantum threat</h2>
+  <p>No one has proved that factoring or the elliptic-curve discrete logarithm is hard for ordinary computers; proving it would settle questions bigger than P versus NP (2.M.2). What we have is history: the best known attacks are the number field sieve for factoring (subexponential, roughly exp(1.9 (ln <i>n</i>)<sup>1/3</sup>(ln ln <i>n</i>)<sup>2/3</sup>) steps) and Pollard’s rho for well-chosen curves (about √<i>n</i> steps). Most real breaks come from mistakes rather than mathematics: weak random numbers, reused nonces, missing padding, keys that are too short, or software that leaks timing.</p>
+  <p>Quantum computers change the picture. In 1994 Peter Shor found a quantum algorithm, <b>Shor’s algorithm</b>, that factors and solves discrete logarithms (on curves too) in polynomial time. A large, error-corrected quantum computer would break RSA and elliptic-curve cryptography completely; no machine that large exists yet. Symmetric ciphers are much less affected: Grover’s algorithm only halves their security level, so 256-bit AES keys stay safe. The worry is “<b>harvest now, decrypt later</b>”: traffic recorded today could be decrypted once such a machine exists. So in 2024 the US standards agency NIST published <b>post-quantum</b> standards based on other hard problems, chiefly lattices: ML-KEM (from Kyber) for key exchange, and ML-DSA (from Dilithium) and SLH-DSA (from SPHINCS+, built only on hash functions) for signatures. Browsers and messaging apps have started using hybrids, combining X25519 with ML-KEM, so that an attacker would have to break both.</p>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Encrypting with the private key</h4><p>That is signing, not secrecy: anyone with the public key can undo it. Secrecy uses the <i>receiver’s</i> public key.</p></div>
+    <div class="t"><h4>Textbook RSA in real use</h4><p>No padding means deterministic, malleable and, with small <i>e</i>, sometimes undone by an ordinary root. Use OAEP and PSS.</p></div>
+    <div class="t"><h4>A nonce is not a detail</h4><p>Reuse it once, or let it be guessable, and ECDSA gives away the private key (the PS3 break).</p></div>
+    <div class="t"><h4>Forgetting to reflect</h4><p>The line’s third point is −(<i>P</i> + <i>Q</i>), not <i>P</i> + <i>Q</i>. Flip the sign of <i>y</i>.</p></div>
+    <div class="t"><h4>Any curve will do</h4><p>Curves with a cusp or crossing (4<i>a</i>³ + 27<i>b</i>² = 0) and some special curves have fast discrete-log attacks. Use vetted standard curves.</p></div>
+    <div class="t"><h4>Bigger RSA is not like bigger AES</h4><p>Doubling an AES key squares the work; RSA needs about 3072 bits to match a 128-bit AES key, because factoring has cleverer attacks.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Now, in symbols</h2>
+  <div class="math">\[ n = pq,\quad \varphi(n) = (p-1)(q-1),\quad ed \equiv 1 \pmod{\varphi(n)};\qquad c = m^e \bmod n,\ \ m = c^d \bmod n;\qquad s = m^d \bmod n,\ \ s^e \equiv m \]</div>
+  <div class="math">\[ E:\ y^2 = x^3 + ax + b,\quad 4a^3 + 27b^2 \ne 0;\qquad -P = (x, -y),\quad P + (-P) = \mathcal{O} \]</div>
+  <div class="math">\[ \lambda = \begin{cases} \dfrac{y_Q - y_P}{x_Q - x_P} & P \ne Q \\[2mm] \dfrac{3x_P^2 + a}{2y_P} & P = Q \end{cases},\qquad x_R = \lambda^2 - x_P - x_Q,\quad y_R = \lambda(x_P - x_R) - y_P \]</div>
+  <div class="math">\[ \text{over } \mathbb{F}_p:\ \ |\#E(\mathbb{F}_p) - (p + 1)| \le 2\sqrt{p};\qquad k\cdot G \text{ by double-and-add in } O(\log k) \text{ steps};\qquad \text{ECDLP: } Q = kG \mapsto k \]</div>
+  <div class="math">\[ \text{ECDH: } a(bG) = b(aG);\qquad \text{ECDSA: } r = (kG)_x \bmod n,\ \ s = k^{-1}(h + rd) \bmod n;\qquad \text{verify: } \big(hs^{-1}G + rs^{-1}Q\big)_x \equiv r \]</div>
+  <div class="math">\[ \text{nonce reuse: } k = \frac{h_1 - h_2}{s_1 - s_2},\quad d = \frac{s_1 k - h_1}{r} \pmod n \]</div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 1.M.2 looks at the other side of computer arithmetic: floating-point numbers, where rounding is unavoidable, in contrast to the exact integers cryptography needs.</li>
+    <li><b>Later in this book:</b> groups and finite fields in abstract algebra; hash functions and randomness in information theory (Chapter 14); hardness and P versus NP in algorithms and complexity (2.M.2); lattices, the basis of post-quantum cryptography, in linear algebra (Chapter 7).</li>
+    <li><b>In the world:</b> the padlock in every browser; end-to-end encrypted messaging; signed software updates for phones and cars; bank cards and passports that sign with a chip; cryptocurrencies, where secp256k1 signatures decide who owns what.</li>
+  </ul>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Symmetric cipher</b>One shared key locks and unlocks (AES).</div>
+    <div class="term"><b>Key distribution problem</b>How to share a secret key when every message can be read.</div>
+    <div class="term"><b>Public-key cryptography</b>A public key locks or verifies; a private key unlocks or signs.</div>
+    <div class="term"><b>Public key / private key</b>The padlock you hand out, and the key only you hold.</div>
+    <div class="term"><b>Trapdoor one-way function</b>Easy to compute, hard to invert unless you know a secret.</div>
+    <div class="term"><b>RSA</b>Public-key system built on the difficulty of factoring <i>n</i> = <i>pq</i>.</div>
+    <div class="term"><b>Modulus</b><i>n</i> = <i>pq</i>, part of the RSA public key.</div>
+    <div class="term"><b>Euler’s φ</b>φ(<i>n</i>) = (<i>p</i> − 1)(<i>q</i> − 1) for <i>n</i> = <i>pq</i>.</div>
+    <div class="term"><b>Public / private exponent</b><i>e</i>, and <i>d</i> = <i>e</i>⁻¹ mod φ.</div>
+    <div class="term"><b>Miller–Rabin test</b>A fast probabilistic test for primality.</div>
+    <div class="term"><b>Chinese remainder theorem</b>Work mod <i>p</i> and mod <i>q</i> separately, then combine (4× faster decryption).</div>
+    <div class="term"><b>Digital signature</b>Proof, checkable by anyone, that the private-key holder approved a message.</div>
+    <div class="term"><b>Hash</b>A short, unsteerable fingerprint of any message (SHA-256).</div>
+    <div class="term"><b>Textbook RSA</b>RSA with no padding: deterministic and malleable.</div>
+    <div class="term"><b>Padding</b>Randomized wrapping before encryption or signing (OAEP, PSS).</div>
+    <div class="term"><b>Elliptic curve</b><i>y</i>² = <i>x</i>³ + <i>ax</i> + <i>b</i> with no cusp or crossing, plus <i>O</i>.</div>
+    <div class="term"><b>Point at infinity O</b>The zero of the curve’s group; the third point of every vertical line.</div>
+    <div class="term"><b>Chord-and-tangent rule</b>Line through P and Q, third point, reflect: P + Q.</div>
+    <div class="term"><b>Group</b>A set with an associative operation, a zero and negatives.</div>
+    <div class="term"><b>Finite field 𝔽<sub>p</sub></b>The numbers 0, …, <i>p</i> − 1 with arithmetic mod a prime <i>p</i>.</div>
+    <div class="term"><b>Generator G</b>The agreed starting point whose multiples are used.</div>
+    <div class="term"><b>Scalar multiplication</b><i>k</i>·<i>G</i> = <i>G</i> added to itself <i>k</i> times.</div>
+    <div class="term"><b>Double-and-add</b>Computing <i>k</i>·<i>G</i> from the binary digits of <i>k</i>.</div>
+    <div class="term"><b>Discrete logarithm problem</b>Given <i>G</i> and <i>k</i>·<i>G</i>, find <i>k</i>.</div>
+    <div class="term"><b>Number field sieve</b>The fastest known factoring method.</div>
+    <div class="term"><b>Security level</b>About 2<sup>bits</sup> operations to break.</div>
+    <div class="term"><b>Diffie–Hellman / ECDH</b>Agree on a shared secret over an open channel.</div>
+    <div class="term"><b>ECDSA</b>The elliptic-curve digital signature algorithm.</div>
+    <div class="term"><b>Nonce</b>A number used once: fresh and secret for every signature.</div>
+    <div class="term"><b>Certificate</b>A website’s public key, signed by an authority your browser trusts.</div>
+    <div class="term"><b>Shor’s algorithm</b>A quantum algorithm that factors and solves discrete logs fast.</div>
+    <div class="term"><b>Post-quantum cryptography</b>Systems built on problems believed hard even for quantum computers (ML-KEM, ML-DSA).</div>
+    <div class="term"><b>Harvest now, decrypt later</b>Recording encrypted traffic today to break it with future machines.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">12</span>Check yourself</h2>
+  <p>Four kinds of questions: small RSA computations, adding points on a small curve, which key does what, and spotting the security mistake.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">1.M.1 · Prerequisites: 1.U.1 (Euclidean algorithm), 1.U.2 (modular arithmetic, toy RSA) · Leads to: 1.M.2 (floating point), 2.M.2 (algorithms and complexity), Chapter 14 (information theory)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+// --- big whole numbers (BigInt) ---
+const bmod = (a, m) => ((a % m) + m) % m;
+function bpow(b, e, m){ let r = 1n; b = bmod(b, m); while (e > 0n){ if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }   // b^e mod m by repeated squaring
+function binv(a, m){                                       // inverse of a mod m by the extended Euclidean algorithm (null if none)
+  let r0 = bmod(a, m), r1 = m, s0 = 1n, s1 = 0n;
+  while (r1){ const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+  return r0 === 1n ? bmod(s0, m) : null;
+}
+const bgcd = (a, b) => { while (b){ [a, b] = [b, a % b]; } return a; };
+function isPrimeB(n){                                      // Miller–Rabin with 12 fixed bases (exact below 3·10²⁴, overwhelmingly reliable above)
+  if (n < 2n) return false;
+  for (const p of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n]){ if (n === p) return true; if (n % p === 0n) return false; }
+  let d = n - 1n, s = 0; while (d % 2n === 0n){ d /= 2n; s++; }
+  for (const a of [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n]){
+    let x = bpow(a, d, n); if (x === 1n || x === n - 1n) continue;
+    let ok = false; for (let r = 1; r < s; r++){ x = x * x % n; if (x === n - 1n){ ok = true; break; } }
+    if (!ok) return false;
+  }
+  return true;
+}
+function smallFactor(n){ for (let f = 2n; f <= 1000n && f * f <= n; f++) if (n % f === 0n) return f; return null; }
+function iroot(x, k){                                      // the whole-number k-th root of x, rounded down (Newton's method)
+  if (x < 2n) return x; const K = BigInt(k);
+  let r = 1n << BigInt(Math.ceil(x.toString(2).length / k));
+  while (true){ const nr = ((K - 1n) * r + x / r ** (K - 1n)) / K; if (nr >= r) break; r = nr; }
+  while (r ** K > x) r--; while ((r + 1n) ** K <= x) r++; return r;
+}
+function bs(x, max){                                       // a big number as text: grouped with commas if short, shortened in the middle if long
+  const neg = x < 0n, s = (neg ? -x : x).toString(); max = max || 30;
+  const out = s.length <= 15 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s.length <= max ? s : `${s.slice(0, Math.floor(max / 2) - 2)}…${s.slice(-(Math.floor(max / 2) - 2))}`;
+  return (neg ? '−' : '') + out;
+}
+const digits = x => x.toString().length;
+const bits = x => x.toString(2).length;
+// --- elliptic-curve arithmetic over F_p (points are [x, y] BigInt pairs; null is O) ---
+function ecAdd(P, Q, C){
+  if (!P) return Q; if (!Q) return P;
+  const p = C.p;
+  if (P[0] === Q[0] && bmod(P[1] + Q[1], p) === 0n) return null;            // P + (−P) = O
+  const l = P[0] === Q[0] ? bmod((3n * P[0] * P[0] + C.a) * binv(2n * P[1], p), p)   // tangent slope
+                          : bmod((Q[1] - P[1]) * binv(Q[0] - P[0], p), p);           // chord slope
+  const x = bmod(l * l - P[0] - Q[0], p);
+  return [x, bmod(l * (P[0] - x) - P[1], p)];
+}
+function ecMul(k, P, C, log){                              // double-and-add, reading k's bits from the top; log records each step
+  const b = k.toString(2); let R = P;
+  if (log) log.push({ op: 'S', P: R, m: 1n });
+  let m = 1n;
+  for (let i = 1; i < b.length; i++){
+    R = ecAdd(R, R, C); m *= 2n; if (log) log.push({ op: 'D', P: R, m });
+    if (b[i] === '1'){ R = ecAdd(R, P, C); m += 1n; if (log) log.push({ op: 'A', P: R, m }); }
+  }
+  return R;
+}
+const pstr = (P, max) => P ? `(${bs(P[0], max)}, ${bs(P[1], max)})` : 'O';
+const CURVES = {
+  c17: { tag: 'y² = x³ + 2x + 2 (mod 17)', p: 17n, a: 2n, b: 2n, G: [5n, 1n], n: 19n },
+  c97: { tag: 'y² = x³ + 5 (mod 97)', p: 97n, a: 0n, b: 5n, G: [1n, 43n], n: 79n },
+  c1013: { tag: 'y² = x³ + 3x + 5 (mod 1013)', p: 1013n, a: 3n, b: 5n, G: [1n, 3n], n: 1033n },
+  k1: { tag: 'secp256k1, Bitcoin’s curve: y² = x³ + 7 (mod 2²⁵⁶ − 2³² − 977)', p: 2n ** 256n - 2n ** 32n - 977n, a: 0n, b: 7n,
+        G: [0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n],
+        n: 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n }
+};
+function curvePoints(C){                                   // every point of a small curve (plain numbers)
+  const p = Number(C.p), a = Number(C.a), b = Number(C.b), roots = {}, out = [];
+  for (let y = 0; y < p; y++){ const s = y * y % p; (roots[s] = roots[s] || []).push(y); }
+  for (let x = 0; x < p; x++){ const r = ((x * x % p) * x + a * x + b) % p; (roots[r] || []).forEach(y => out.push([x, y])); }
+  return out;
+}
+
+/* =====================================================================
+   2. THE RSA WORKBENCH
+   ===================================================================== */
+const P256 = ['74079834634154742524054730275312115927026534260802734928795623572694948957223', '90706052724842305003812562335001807097025678004645224400407190507370400943811'];
+const WP = [
+  { name: 'Textbook: 61 × 53', v: ['61', '53', '17', 'HI THERE'], mode: 'enc', desc: 'The classic small example: n = 3,233. Each letter is small enough to be one block, so each is encrypted on its own.' },
+  { name: 'Two 9-digit primes', v: ['839270279', '704265131', '65537', 'Meet at noon'], mode: 'enc', desc: 'n has 18 digits, so 7 bytes of text fit in each block. e = 65537, the standard choice.' },
+  { name: 'A 512-bit key', v: [P256[0], P256[1], '65537', 'Meet at noon'], mode: 'enc', desc: 'Two real 256-bit primes (77 digits each): the whole message is one block. 512 bits is far too small today; real keys use 2048+.' },
+  { name: 'Sign with the 512-bit key', v: [P256[0], P256[1], '65537', 'I owe Bob $5'], mode: 'sig', desc: 'Signing: lock with the private exponent d; anyone unlocks with the public e and compares.' },
+  { name: 'Pitfall: e = 3, no padding', v: [P256[0], P256[1], '3', 'hi'], mode: 'enc', desc: 'The message is so short that m³ is smaller than n: “mod n” never wraps around, so an ordinary cube root undoes it.' },
+  { name: 'Pitfall: letter by letter', v: ['61', '53', '17', 'BANANA'], mode: 'enc', desc: 'No randomness: the same letter always gives the same ciphertext, and the pattern shows straight through.' }
+];
+const Wk = { i: 0, mode: 'enc', e: 1, anim: null };
+const markW = buttons('wPresets', WP, i => setW(i));
+function setMode(m){ Wk.mode = m; $('wEnc').classList.toggle('on', m === 'enc'); $('wSig').classList.toggle('on', m === 'sig'); }
+function setW(i){ const p = WP[i]; Wk.i = i; markW(i); [$('wP').value, $('wQ').value, $('wE').value, $('wM').value] = p.v; setMode(p.mode); $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){
+  const err = m => { $('wErr').textContent = m; return false; };
+  const ps = $('wP').value.trim(), qs = $('wQ').value.trim(), es = $('wE').value.trim(), msg = $('wM').value;
+  if (!/^\d{1,160}$/.test(ps) || !/^\d{1,160}$/.test(qs)) return err('p and q: whole numbers of up to 160 digits.');
+  if (!/^\d{1,20}$/.test(es)) return err('e: a whole number of up to 20 digits.');
+  const p = BigInt(ps), q = BigInt(qs), e = BigInt(es);
+  for (const [nm, v] of [['p', p], ['q', q]]) if (!isPrimeB(v)){ const f = smallFactor(v); return err(`${nm} = ${bs(v)} is not prime${f && f !== v ? ` (it is divisible by ${f})` : ''}.`); }
+  if (p === q) return err('p and q must be different primes (otherwise n is a perfect square, easy to undo).');
+  const n = p * q, phi = (p - 1n) * (q - 1n);
+  if (n <= 255n) return err(`n = ${n} is too small to hold even one byte of text; make p × q bigger than 255.`);
+  if (e < 2n || e >= phi) return err(`e must be between 2 and φ(n) − 1 = ${bs(phi - 1n)}.`);
+  if (bgcd(e, phi) !== 1n) return err(`gcd(e, φ) = ${bgcd(e, phi)}, not 1, so e has no inverse mod φ and there is no private key. Try e = 65537 or another odd number.`);
+  if (!/^[\x20-\x7e]{1,24}$/.test(msg)) return err('Message: 1 to 24 ordinary keyboard characters (no accents or emoji).');
+  $('wErr').textContent = ''; Object.assign(Wk, { p, q, ee: e, n, phi, d: binv(e, phi), msg }); return true;
+}
+function blocksW(){                                        // cut the message into blocks of k bytes, k = the most that stays below n
+  const bytes = [...Wk.msg].map(c => c.charCodeAt(0)); let k = 1; while (256n ** BigInt(k + 1) <= Wk.n - 1n) k++;
+  const out = []; for (let i = 0; i < bytes.length; i += k){ const ch = bytes.slice(i, i + k); out.push({ txt: String.fromCharCode(...ch), len: ch.length, m: ch.reduce((acc, b) => acc * 256n + BigInt(b), 0n) }); }
+  return { k, out };
+}
+const unbytes = (m, len) => { const b = []; for (let j = 0; j < len; j++){ b.unshift(Number(m % 256n)); m /= 256n; } return String.fromCharCode(...b); };
+function timeStr(ops){                                     // how long ops simple steps take at a billion per second
+  const s = ops / 1e9;
+  if (s < 1) return 'well under a second'; if (s < 3600) return `about ${Math.ceil(s)} seconds`; if (s < 86400 * 365) return `about ${Math.ceil(s / 86400)} days`;
+  const y = s / (86400 * 365); return y < 1e6 ? `about ${gn(Math.round(y))} years` : `about 10${sup(Math.round(Math.log10(y)))} years`;
+}
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const { p, q, ee, n, phi, d, mode } = Wk, e = Wk.e, sig = mode === 'sig';
+  const { k, out } = blocksW(), B = out.length;
+  const enc = out.map(o => sig ? bpow(o.m, d, n) : bpow(o.m, ee, n)), back = enc.map(c => sig ? bpow(c, ee, n) : bpow(c, d, n));
+  const L = [[`n = p × q = ${bs(p, 20)} × ${bs(q, 20)} = ${bs(n, 28)}   (${bits(n)} bits)`, 'var(--pub)'],
+    [`φ(n) = (p − 1)(q − 1) = ${bs(phi, 40)}`, 'var(--priv)'],
+    [`e = ${bs(ee)}, and gcd(e, φ) = 1 ✓`, 'var(--pub)'],
+    [`d = e⁻¹ mod φ = ${bs(d, 40)}   (e·d = 1 + ${bs((ee * d - 1n) / phi, 16)}·φ)`, 'var(--priv)']];
+  const kt = e >= 1 ? 4 : Math.min(4, e * 4 / .35);
+  L.forEach(([s, c], j) => { if (j < kt) tx(svg, 24, 30 + j * 26, s, { style: `font:600 14px var(--sans);fill:${c}` }); });
+  if (kt >= 4){
+    mk('rect', { x: 24, y: 128, width: 410, height: 30, rx: 8, fill: 'var(--paper)', stroke: 'var(--pub)', 'stroke-width': 1.8 }, svg);
+    tx(svg, 36, 148, `public key (n, e): the padlock, given to everyone`, { style: 'fill:var(--pub);font-weight:700;font-size:13px' });
+    mk('rect', { x: 450, y: 128, width: 420, height: 30, rx: 8, fill: 'var(--paper)', stroke: 'var(--priv)', 'stroke-width': 1.8 }, svg);
+    tx(svg, 462, 148, `private key d (and p, q, φ): only the owner`, { style: 'fill:var(--priv);font-weight:700;font-size:13px' });
+  }
+  // the block flow
+  const rows = [['message', 'var(--ink)'], ['m (as a number)', 'var(--ink)'], [sig ? 's = mᵈ mod n  (sign)' : 'c = mᵉ mod n  (lock)', sig ? 'var(--priv)' : 'var(--pub)'],
+    [sig ? 'sᵉ mod n  (anyone checks)' : 'cᵈ mod n  (unlock)', sig ? 'var(--pub)' : 'var(--priv)'], ['read back', 'var(--R)']];
+  const X0 = 190, W = (880 - X0) / B, RY = r => 200 + r * 56;
+  const shownRows = e >= 1 ? 5 : Math.max(0, (e - .35) / .65 * 5);
+  const cnt = {}; enc.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+  const fit = (s, w) => { const maxc = Math.max(3, Math.floor((w - 12) / 8.2)); return s.length <= maxc ? s : s.slice(0, Math.ceil(maxc / 2) - 1) + '…' + s.slice(-(Math.floor(maxc / 2) - 1)); };
+  rows.forEach(([nm, col], r) => {
+    if (r >= shownRows) return;
+    const y = RY(r); tx(svg, 24, y + 5, nm, { style: `fill:${col};font-weight:700;font-size:12.5px` });
+    out.forEach((o, j) => {
+      const val = r === 0 ? JSON.stringify(o.txt) : r === 1 ? o.m.toString() : r === 2 ? enc[j].toString() : r === 3 ? back[j].toString() : JSON.stringify(unbytes(back[j], o.len));
+      const rep = r === 2 && cnt[enc[j]] > 1, x = X0 + j * W;
+      mk('rect', { x: x + 2, y: y - 15, width: W - 4, height: 30, rx: 6, fill: 'var(--paper)', stroke: rep ? 'var(--Q)' : col, 'stroke-width': rep ? 2.6 : 1.3 }, svg);
+      tx(svg, x + W / 2, y + 5, fit(val, W), { 'text-anchor': 'middle', style: `font:${B > 12 ? 11 : 12.5}px var(--mono);fill:${col}` });
+    });
+    if (r > 0 && r <= 4) out.forEach((o, j) => { const x = X0 + j * W + W / 2; mk('line', { x1: x, y1: RY(r - 1) + 16, x2: x, y2: y - 16, stroke: 'var(--axis)', 'stroke-width': 1 }, svg); });
+  });
+  // readout
+  const R = [];
+  const ok = back.every((b, j) => b === out[j].m);
+  R.push(`Keys: public (n, e) = (${bs(n)}, ${bs(ee)}); private d = ${bs(d)}. ${B > 1 ? `The message became ${B} blocks of up to ${k} byte${k > 1 ? 's' : ''} each (every block must be smaller than n)` : `The whole message fits in one block, since up to ${k} bytes stay below n`}.`);
+  R.push(sig ? `Signed with d, then checked with e: ${ok ? '<span class="kok">every block comes back exactly, so the signature is valid ✓</span>' : 'mismatch ✗'}. Real signatures sign a hash of the message, with PSS padding.`
+             : `Locked with e, unlocked with d: ${ok ? '<span class="kok">“' + Wk.msg.replace(/</g, '&lt;') + '” comes back exactly ✓</span>' : 'mismatch ✗'}.`);
+  if (!sig && Object.values(cnt).some(c => c > 1)) R.push('<span class="kQ">Repeated blocks give repeated ciphertexts</span>: without random padding, RSA leaks patterns (here it is just a letter-substitution cipher).');
+  if (!sig && ee <= 17n && out.some(o => o.m ** ee < n)){
+    const o = out.find(o => o.m ** ee < n), j = out.indexOf(o), r = iroot(enc[j], Number(ee));
+    R.push(`<span class="keve">Eve’s shortcut:</span> m${sup(Number(ee))} = ${bs(o.m ** ee)} is smaller than n, so c is just m${sup(Number(ee))} with no wrap-around. Its ordinary ${ee === 3n ? 'cube' : Number(ee) + 'th'} root is ${bs(r)} = “${unbytes(r, o.len).replace(/</g, '&lt;')}”, no key needed. Random padding makes m large and prevents this.`);
+  }
+  const sq = Number(iroot(n, 2)), dg = digits(n);
+  R.push(`<span class="keve">Eve’s hard way:</span> factor n. Trial division needs up to √n ≈ ${dg > 15 ? '10' + sup(Math.round(Math.log10(sq))) : gn(sq)} tries, ${timeStr(sq)} at a billion per second.` + (bits(n) >= 400 ? ' Smarter methods (the number field sieve) break 512-bit n in hours on rented servers, which is why real keys have 2048 bits or more.' : ''));
+  $('wOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aW = anim(Wk, 'wPlay', drawW, 3600);
+hookInputs(['wP', 'wQ', 'wE', 'wM'], () => { aW.stop(); markW(-1); $('wDesc').textContent = 'Custom: your own primes, exponent and message.'; if (readW()){ Wk.e = 1; drawW(); } });
+$('wEnc').onclick = () => { setMode('enc'); aW.stop(); if (readW()) aW.play(); };
+$('wSig').onclick = () => { setMode('sig'); aW.stop(); if (readW()) aW.play(); };
+$('wPlay').onclick = () => { if (Wk.anim){ aW.stop(); return; } if (readW()) aW.play(); };
+$('wReset').onclick = () => { aW.stop(); if (readW()){ Wk.e = 0; drawW(); } };
+
+/* =====================================================================
+   3. ADDING POINTS ON A REAL CURVE
+   ===================================================================== */
+const EP = [
+  { name: 'P + Q', v: [-1, 1, -1, 0], s: [1, 1], desc: 'y² = x³ − x + 1. P = (−1, 1) and Q = (0, 1): the line y = 1 meets the curve again at (1, 1), so P + Q = (1, −1).' },
+  { name: 'Doubling: P + P', v: [-1, 1, 1, 1], s: [1, 1], desc: 'With Q = P, use the tangent line at P = (1, 1). It meets the curve again at (−1, −1), so 2P = (−1, 1).' },
+  { name: 'P + (−P) = O', v: [-1, 1, 1, 1], s: [1, -1], desc: 'Q is P’s mirror image. The line through them is vertical, and its third point is O, the point at infinity.' },
+  { name: 'A curve in two pieces', v: [-2, 1, 0, 1.5], s: [1, 1], desc: 'y² = x³ − 2x + 1 has an oval and an open branch. The rule works across the two pieces.' },
+  { name: 'Tangent straight up', v: [-1, 0, 1, 1], s: [1, 1], desc: 'On y² = x³ − x, the point P = (1, 0) has a vertical tangent, so 2P = O: P is its own negative.' },
+  { name: 'Not allowed: a crossing', v: [-3, 2, -1, 2], s: [1, 1], desc: 'y² = x³ − 3x + 2 = (x − 1)²(x + 2) crosses itself at (1, 0): 4a³ + 27b² = 0. Such curves are excluded.' }
+];
+const Ec = { i: 0, sP: 1, sQ: 1, e: 1, anim: null };
+const markE = buttons('ePresets', EP, i => setE(i));
+const XMIN = -3, XMAX = 4, YMAX = 5;
+const EX = x => 40 + (x - XMIN) / (XMAX - XMIN) * 820, EY = y => 220 - y * 40;
+function setSides(){ $('eSP').textContent = `P: ${Ec.sP > 0 ? 'upper' : 'lower'} half`; $('eSQ').textContent = `Q: ${Ec.sQ > 0 ? 'upper' : 'lower'} half`; }
+function setE(i){ const p = EP[i]; Ec.i = i; markE(i); [$('eA').value, $('eB').value, $('eXP').value, $('eXQ').value] = p.v; [Ec.sP, Ec.sQ] = p.s; setSides(); $('eDesc').textContent = p.desc; if (readE()) aE.play(); }
+function readE(){
+  const [a, b, xP, xQ] = ['eA', 'eB', 'eXP', 'eXQ'].map(id => parseNum($(id).value)), err = m => { $('eErr').textContent = m; return false; };
+  if ([a, b, xP, xQ].some(isNaN)) return err('Fill in all four boxes with numbers.');
+  if (Math.abs(a) > 10 || Math.abs(b) > 10) return err('Keep a and b between −10 and 10.');
+  if (xP < XMIN || xP > XMAX || xQ < XMIN || xQ > XMAX) return err('Keep the x-coordinates between −3 and 4, inside the picture.');
+  const f = x => x * x * x + a * x + b;
+  for (const [nm, x] of [['P', xP], ['Q', xQ]]) if (f(x) < -1e-9) return err(`No point of the curve has x = ${num(x)} (x³ + ax + b = ${num(f(x))} is negative there), so ${nm} can’t sit there.`);
+  $('eErr').textContent = ''; Object.assign(Ec, { a, b, xP, xQ, f }); return true;
+}
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const { a, b, f, e } = Ec;
+  const defs = mk('defs', {}, svg), cp = mk('clipPath', { id: 'ecClip' }, defs); mk('rect', { x: 30, y: 10, width: 840, height: 420 }, cp);
+  const g = mk('g', { 'clip-path': 'url(#ecClip)' }, svg);
+  // axes and grid
+  for (let x = XMIN; x <= XMAX; x++){ mk('line', { x1: EX(x), y1: 10, x2: EX(x), y2: 430, stroke: 'var(--line)', 'stroke-width': x === 0 ? 1.6 : .8 }, g); tx(svg, EX(x) + 4, 234, x, { style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let y = -YMAX; y <= YMAX; y++){ mk('line', { x1: 30, y1: EY(y), x2: 870, y2: EY(y), stroke: 'var(--line)', 'stroke-width': y === 0 ? 1.6 : .8 }, g); if (y) tx(svg, EX(0) + 4, EY(y) + 4, y, { style: 'font-size:11px;fill:var(--muted)' }); }
+  // the curve: find the x-intervals where f ≥ 0, then trace lower half back and upper half forward
+  const N = 1400, xs = Array.from({ length: N + 1 }, (_, i) => XMIN - .2 + (XMAX - XMIN + .4) * i / N), root = (lo, hi) => { for (let t = 0; t < 60; t++){ const m = (lo + hi) / 2; (f(m) >= 0) === (f(hi) >= 0) ? hi = m : lo = m; } return (f(lo) >= 0 ? lo : hi); };
+  const iv = []; let st = null;
+  xs.forEach((x, i) => { const pos = f(x) >= 0; if (pos && st === null) st = i === 0 ? x : root(xs[i - 1], x); if (!pos && st !== null){ iv.push([st, root(xs[i - 1], x)]); st = null; } });
+  if (st !== null) iv.push([st, xs[N]]);
+  iv.forEach(([x0, x1]) => {
+    const M = 500, pts = [];
+    for (let j = M; j >= 0; j--){ const x = x0 + (x1 - x0) * j / M; pts.push([x, -Math.sqrt(Math.max(0, f(x)))]); }
+    for (let j = 1; j <= M; j++){ const x = x0 + (x1 - x0) * j / M; pts.push([x, Math.sqrt(Math.max(0, f(x)))]); }
+    mk('polyline', { points: pts.map(([x, y]) => `${EX(x).toFixed(1)},${EY(Math.max(-9, Math.min(9, y))).toFixed(1)}`).join(' '), fill: 'none', stroke: 'var(--cv)', 'stroke-width': 3 }, g);
+  });
+  tx(svg, 44, 30, `y² = x³${a ? ` ${a < 0 ? '−' : '+'} ${Math.abs(a) === 1 ? '' : num(Math.abs(a))}x` : ''}${b ? ` ${b < 0 ? '−' : '+'} ${num(Math.abs(b))}` : ''}`, { style: 'fill:var(--cv);font-weight:700;font-size:14px' });
+  const disc = 4 * a ** 3 + 27 * b ** 2, R = [];
+  if (Math.abs(disc) < 1e-9){
+    tx(svg, 44, 54, '4a³ + 27b² = 0: this curve has a crossing or cusp, so it is not an elliptic curve', { style: 'fill:var(--no);font-weight:700;font-size:13px' });
+    R.push(`<span class="kno">Not an elliptic curve:</span> 4a³ + 27b² = ${num(4 * a ** 3)} + ${num(27 * b * b)} = 0. Where the curve crosses itself (or has a cusp) there is no single tangent line, and the points don’t form a group in the usual way. (The smooth points still do, but then the discrete logarithm becomes easy, which is useless for cryptography.)`);
+    $('eOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join(''); return;
+  }
+  // the two points
+  const yOf = (x, s) => s * Math.sqrt(Math.max(0, f(x)));
+  const P = [Ec.xP, yOf(Ec.xP, Ec.sP)], Q = [Ec.xQ, yOf(Ec.xQ, Ec.sQ)], same = Math.abs(P[0] - Q[0]) < 1e-12 && Math.abs(P[1] - Q[1]) < 1e-12;
+  const vertical = Math.abs(P[0] - Q[0]) < 1e-12 && (!same || Math.abs(P[1]) < 1e-12);
+  const t1 = clamp01(e / .35), t2 = clamp01((e - .35) / .25), t3 = clamp01((e - .6) / .35);
+  let lam = null, Rp = null, S = null;
+  if (!vertical){
+    lam = same ? (3 * P[0] * P[0] + a) / (2 * P[1]) : (Q[1] - P[1]) / (Q[0] - P[0]);
+    const x3 = lam * lam - P[0] - Q[0], y3 = lam * (P[0] - x3) - P[1]; S = [x3, y3]; Rp = [x3, -y3];
+    const xl = Math.min(P[0], Q[0], x3), xr = Math.max(P[0], Q[0], x3), span = XMAX - XMIN, L0 = xl - (xl - XMIN + .5) * t1 - .3 * t1, L1 = xr + (XMAX - xr + .5) * t1 + .3 * t1;
+    const yL = x => P[1] + lam * (x - P[0]);
+    mk('line', { x1: EX(P[0] + (L0 - P[0]) * t1), y1: EY(yL(P[0] + (L0 - P[0]) * t1)), x2: EX(P[0] + (L1 - P[0]) * t1), y2: EY(yL(P[0] + (L1 - P[0]) * t1)), stroke: 'var(--axis)', 'stroke-width': 2 }, g);
+    if (t2 > 0){ mk('circle', { cx: EX(Rp[0]), cy: EY(Rp[1]), r: 6 * t2, fill: 'var(--axis)' }, g); }
+    if (t3 > 0){
+      mk('line', { x1: EX(Rp[0]), y1: EY(Rp[1]), x2: EX(Rp[0]), y2: EY(Rp[1] + (S[1] - Rp[1]) * t3), stroke: 'var(--R)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }, g);
+      if (t3 >= 1) mk('circle', { cx: EX(S[0]), cy: EY(S[1]), r: 7, fill: 'var(--R)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
+    }
+  } else {
+    const yTop = P[1] + (8 - P[1]) * t1, yBot = P[1] - (8 + P[1]) * t1;
+    mk('line', { x1: EX(P[0]), y1: EY(yBot), x2: EX(P[0]), y2: EY(yTop), stroke: 'var(--axis)', 'stroke-width': 2 }, g);
+  }
+  mk('circle', { cx: EX(P[0]), cy: EY(P[1]), r: 7, fill: 'var(--P)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
+  if (!same) mk('circle', { cx: EX(Q[0]), cy: EY(Q[1]), r: 7, fill: 'var(--Q)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
+  // labels (placed beside each point, nudged when two points sit close together)
+  const inView = pt => pt[0] >= XMIN && pt[0] <= XMAX && Math.abs(pt[1]) <= YMAX;
+  const lab = (pt, s, col, dy) => { if (inView(pt)) tx(svg, EX(pt[0]) + 11, EY(pt[1]) + (dy || -10), s, { style: `fill:${col};font-weight:700` }); };
+  lab(P, same ? 'P' : 'P', 'var(--P)'); if (!same) lab(Q, 'Q', 'var(--Q)', Math.abs(Q[1] - P[1]) < .5 && Math.abs(Q[0] - P[0]) < .5 ? 18 : -10);
+  if (!vertical){
+    if (t2 > 0) lab(Rp, same ? '−2P (third point)' : '−(P + Q) (third point)', 'var(--axis)', Rp[1] >= 0 ? -10 : 20);
+    if (t3 >= 1) lab(S, same ? '2P' : 'P + Q', 'var(--R)', S[1] >= 0 ? -10 : 20);
+    if (t3 >= 1 && !inView(S)) tx(svg, 860, 420, `the result is off the picture: ${same ? '2P' : 'P + Q'} = (${num(S[0])}, ${num(S[1])})`, { 'text-anchor': 'end', style: 'fill:var(--R);font-weight:700;font-size:12.5px' });
+  } else if (t1 >= 1) tx(svg, EX(P[0]) + 10, 26, '↑ to O, the point at infinity', { style: 'fill:var(--R);font-weight:700' });
+  // readout
+  const f3 = v => num(v);
+  if (vertical) R.push(Math.abs(P[1]) < 1e-12 ? `P = (${f3(P[0])}, 0) sits on the x-axis, where the tangent is vertical. So 2P = <b class="kR">O</b>: P is its own negative (a point of order 2).` : `Q = (${f3(Q[0])}, ${f3(Q[1])}) is −P, the mirror image of P. The line through them is vertical and never meets the curve again, so P + Q = <b class="kR">O</b>, the zero of the group.`);
+  else {
+    R.push(`P = (${f3(P[0])}, ${f3(P[1])})${same ? '' : `, Q = (${f3(Q[0])}, ${f3(Q[1])})`}. Slope λ = ${same ? `(3x<sub>P</sub>² + a)/(2y<sub>P</sub>) = (${f3(3 * P[0] * P[0])} ${a < 0 ? '−' : '+'} ${f3(Math.abs(a))})/${f3(2 * P[1])}` : `(${f3(Q[1])} − ${par(P[1])})/(${f3(Q[0])} − ${par(P[0])})`} = ${f3(lam)}.`);
+    R.push(`x<sub>R</sub> = λ² − x<sub>P</sub> − x<sub>Q</sub> = ${f3(S[0])}; y<sub>R</sub> = λ(x<sub>P</sub> − x<sub>R</sub>) − y<sub>P</sub> = ${f3(S[1])}. The line’s third point is (${f3(Rp[0])}, ${f3(Rp[1])}); reflected: <b class="kR">${same ? '2P' : 'P + Q'} = (${f3(S[0])}, ${f3(S[1])})</b>. Check: ${par(S[1])}² = ${f3(S[1] ** 2)} and x³ + ax + b = ${f3(f(S[0]))}.`);
+  }
+  $('eOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aE = anim(Ec, 'ePlay', drawE, 3200);
+hookInputs(['eA', 'eB', 'eXP', 'eXQ'], () => { aE.stop(); markE(-1); $('eDesc').textContent = 'Custom: your own curve and points.'; if (readE()){ Ec.e = 1; drawE(); } });
+$('eSP').onclick = () => { Ec.sP *= -1; setSides(); aE.stop(); if (readE()) aE.play(); };
+$('eSQ').onclick = () => { Ec.sQ *= -1; setSides(); aE.stop(); if (readE()) aE.play(); };
+$('ePlay').onclick = () => { if (Ec.anim){ aE.stop(); return; } if (readE()) aE.play(); };
+$('eReset').onclick = () => { aE.stop(); if (readE()){ Ec.e = 0; drawE(); } };
+
+/* =====================================================================
+   4. REPEATED ADDING: k·G
+   ===================================================================== */
+const SP = [
+  { name: 'Mod 17: 13·G', c: 'c17', m: 'fwd', k: '13', desc: 'A curve with just 19 points. 13 = 1101 in binary: double, add, double, double, add.' },
+  { name: 'Mod 17: every multiple', c: 'c17', m: 'walk', k: '19', desc: 'G, 2G, 3G, … in order. They jump around the grid with no visible pattern, and 19G = O brings you back to the start.' },
+  { name: 'Mod 97: 50·G', c: 'c97', m: 'fwd', k: '50', desc: 'y² = x³ + 5 mod 97 has 79 points.' },
+  { name: 'Mod 1013: 777·G', c: 'c1013', m: 'fwd', k: '777', desc: '1,033 points. Double-and-add needs 12 steps; adding G one at a time would need 776.' },
+  { name: 'Backwards: find k (mod 1013)', c: 'c1013', m: 'back', k: '777', desc: 'Someone publishes Q = k·G but keeps k secret. With no better idea, try 1·G, 2·G, 3·G, … until you hit Q.' },
+  { name: 'Bitcoin’s curve', c: 'k1', m: 'fwd', k: '31415926535897932384626433832795028841971693993751058209749445923078164062', desc: 'secp256k1, with about 1.16 × 10⁷⁷ points. A 74-digit k takes about 245 doublings and 120 additions: instant.' },
+  { name: 'Backwards on Bitcoin’s curve', c: 'k1', m: 'back', k: '31415926535897932384626433832795028841971693993751058209749445923078164062', desc: 'The same search here would take longer than the age of the universe, many times over.' }
+];
+const Sm = { i: 0, e: 1, anim: null };
+const markS = buttons('sPresets', SP, i => setS(i));
+function setS(i){ const p = SP[i]; Sm.i = i; markS(i); $('sK').value = p.k; $('sDesc').textContent = p.desc; $('sKl').innerHTML = p.m === 'walk' ? 'multiples shown' : p.m === 'back' ? 'the secret <i>k</i>' : 'multiplier <i>k</i>'; if (readS()) aS.play(); }
+function readS(){
+  const p = SP[Sm.i], C = CURVES[p.c], s = $('sK').value.trim(), err = m => { $('sErr').textContent = m; return false; };
+  if (!/^\d{1,78}$/.test(s) || BigInt(s) < 1n) return err('Type a whole number of at least 1 (up to 78 digits).');
+  const k = BigInt(s);
+  if (p.m === 'walk' && k > C.n) return err(`Show at most ${C.n} multiples (that already reaches O).`);
+  if (p.c !== 'k1' && k > 1000000n) return err('On these small curves keep k at most 1,000,000.');
+  if (p.c === 'k1' && k >= C.n) return err('k must be smaller than the number of points n (78 digits).');
+  if (p.m === 'back' && p.c !== 'k1' && k >= C.n) return err(`For the search, pick a secret k from 1 to ${C.n - 1n}.`);
+  $('sErr').textContent = ''; Sm.k = k; Sm.C = C; Sm.mode = p.m; Sm.pts = p.c === 'k1' ? null : curvePoints(C); return true;
+}
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const { C, k, mode, e } = Sm, small = C.p < 2000n, p = Number(C.p), R = [];
+  const GX = x => 30 + (Number(x) + .5) / p * 420, GY = y => 440 - (Number(y) + .5) / p * 420;
+  const dotR = p <= 17 ? 5 : p <= 97 ? 2.6 : 1.3;
+  tx(svg, 30, 14, C.tag, { style: 'fill:var(--cv);font-weight:700;font-size:12.5px' });
+  if (small){
+    mk('rect', { x: 30, y: 20, width: 420, height: 420, fill: 'none', stroke: 'var(--line2)' }, svg);
+    const step = p <= 17 ? 1 : p <= 97 ? 10 : 100;
+    for (let v = 0; v < p; v += step){
+      if (p <= 17){ mk('line', { x1: GX(v), y1: 20, x2: GX(v), y2: 440, stroke: 'var(--line)' }, svg); mk('line', { x1: 30, y1: GY(v), x2: 450, y2: GY(v), stroke: 'var(--line)' }, svg); }
+      tx(svg, GX(v), 455, v, { 'text-anchor': 'middle', style: 'font-size:10px;fill:var(--muted)' }); tx(svg, 24, GY(v) + 3, v, { 'text-anchor': 'end', style: 'font-size:10px;fill:var(--muted)' });
+    }
+    Sm.pts.forEach(([x, y]) => mk('circle', { cx: GX(x), cy: GY(y), r: dotR, fill: 'var(--axis)', opacity: .7 }, svg));
+  } else {
+    mk('rect', { x: 30, y: 20, width: 420, height: 420, fill: 'var(--paper)', stroke: 'var(--line2)' }, svg);
+    ['This curve has about', '1.16 × 10⁷⁷ points.', '', 'Far too many to draw:', 'a grid with one point', 'per atom of the Earth', 'would not even begin', 'to show them.'].forEach((s, j) => tx(svg, 240, 150 + j * 24, s, { 'text-anchor': 'middle', style: 'fill:var(--muted);font-size:15px' }));
+  }
+  const dotAt = (P, col, r) => { if (P && small) mk('circle', { cx: GX(P[0]), cy: GY(P[1]), r: r || dotR + 3, fill: col, stroke: 'var(--bg)', 'stroke-width': 1.2 }, svg); };
+  const seg = (A, B, col, w) => { if (A && B && small) mk('line', { x1: GX(A[0]), y1: GY(A[1]), x2: GX(B[0]), y2: GY(B[1]), stroke: col, 'stroke-width': w || 1.8, opacity: .85 }, svg); };
+  const RX0 = 478, line = (j, s, col, bold) => tx(svg, RX0, 40 + j * 19, s, { style: `font:${bold ? 700 : 400} 12.5px var(--sans);fill:${col || 'var(--ink)'}` });
+  if (mode === 'fwd'){
+    const log = []; const Res = ecMul(k, C.G, C, log), nShow = e >= 1 ? log.length : Math.floor(e * log.length);
+    for (let j = 1; j < nShow; j++) seg(log[j - 1].P, log[j].P, log[j].op === 'D' ? 'var(--dbl)' : 'var(--add)', p <= 17 ? 2.4 : 1.6);
+    dotAt(C.G, 'var(--pub)'); if (nShow > 0 && small) tx(svg, GX(C.G[0]) + 8, GY(C.G[1]) - 8, 'G', { style: 'fill:var(--pub);font-weight:700' });
+    if (e >= 1){ dotAt(Res, 'var(--R)'); if (Res && small) tx(svg, GX(Res[0]) + 8, GY(Res[1]) + 16, 'k·G', { style: 'fill:var(--R);font-weight:700' }); }
+    const kb = k.toString(2);
+    line(0, `k = ${bs(k, 26)}${kb.length <= 24 ? ` = ${kb}₂` : ` (${kb.length} bits)`}`, 'var(--ink)', true);
+    const rows = log.map((st, j) => [j === 0 ? `start: G = ${pstr(st.P, 12)}` : `${st.op === 'D' ? 'double' : 'add G'} → ${bs(st.m, 14)}·G = ${pstr(st.P, 12)}`, j === 0 ? 'var(--pub)' : st.op === 'D' ? 'var(--dbl)' : 'var(--add)']);
+    const vis = rows.slice(0, nShow), MAXR = 20;
+    const shown = vis.length <= MAXR ? vis : [...vis.slice(0, 9), [`… ${vis.length - 18} more steps …`, 'var(--muted)'], ...vis.slice(-9)];
+    shown.forEach(([s, col], j) => line(j + 1, s, col));
+    const D = log.filter(s => s.op === 'D').length, A = log.filter(s => s.op === 'A').length;
+    R.push(`k = ${bs(k)}: double-and-add reads its ${kb.length} binary digits and uses <b>${D} doublings and ${A} additions</b> (${D + A} steps) instead of ${bs(k - 1n)} additions one at a time.`);
+    R.push(`<span class="kR">k·G = ${pstr(Res, 24)}</span>.` + (k >= C.n ? ` (Since n·G = O with n = ${bs(C.n)}, this equals ${bs(k % C.n)}·G.)` : ''));
+  } else if (mode === 'walk'){
+    const K = Number(k), seq = []; let P = null; for (let j = 1; j <= K; j++){ P = ecAdd(P, C.G, C); seq.push(P); }
+    const nShow = e >= 1 ? K : Math.floor(e * K);
+    for (let j = 1; j < nShow; j++) if (seq[j]) seg(seq[j - 1], seq[j], `hsl(${(j * 300 / K) | 0} 70% 50%)`, p <= 17 ? 2 : 1);
+    seq.slice(0, nShow).forEach((P, j) => { if (P){ dotAt(P, `hsl(${(j * 300 / K) | 0} 70% 50%)`, dotR + 2); if (p <= 17) tx(svg, GX(P[0]) + 7, GY(P[1]) - 7, j + 1, { style: 'font-size:11px;font-weight:700' }); } });
+    dotAt(C.G, 'var(--pub)');
+    seq.slice(0, Math.min(nShow, 40)).forEach((P, j) => tx(svg, RX0 + 140 * Math.floor(j / 20), 40 + (j % 20) * 19, `${j + 1}·G = ${pstr(P)}`, { style: `font:12px var(--mono);fill:${P ? 'var(--ink)' : 'var(--R)'}` }));
+    R.push(`The multiples of G visit ${seq.filter(Boolean).length} different points in no visible order${K >= Number(C.n) ? `, and ${C.n}·G = O: the group has n = ${C.n} elements, so the walk then repeats` : ''}. That lack of pattern is what makes going backwards hard.`);
+  } else {
+    const Q = ecMul(k, C.G, C);
+    if (!small){
+      line(0, `Q = k·G = ${pstr(Q, 20)}`, 'var(--R)', true);
+      const tries = Math.floor(e * 6); let P = null;
+      for (let j = 1; j <= tries; j++){ P = ecAdd(P, C.G, C); line(j, `try ${j}: ${j}·G = ${pstr(P, 14)} ≠ Q`, 'var(--eve)'); }
+      if (e >= 1) line(8, '… and about 10⁷⁷ more to go.', 'var(--no)', true);
+      R.push(`Trying k = 1, 2, 3, … would take up to 1.16 × 10⁷⁷ steps. Pollard’s rho does better, about √n ≈ 3.4 × 10³⁸ steps, still ${timeStr(3.4e38)} at a billion steps per second. Nobody knows a fundamentally faster method on an ordinary computer.`);
+    } else {
+      const K = Number(k), tries = e >= 1 ? K : Math.max(1, Math.floor(ease(e) * K));
+      let P = null, last = []; for (let j = 1; j <= tries; j++){ P = ecAdd(P, C.G, C); last.push(P); if (last.length > 12) last.shift(); }
+      last.forEach((T, j) => dotAt(T, 'var(--eve)', 2 + j * .4));
+      dotAt(Q, 'var(--R)', dotR + 5); if (Q) tx(svg, GX(Q[0]) + 10, GY(Q[1]) - 10, 'Q', { style: 'fill:var(--R);font-weight:700' });
+      dotAt(C.G, 'var(--pub)');
+      line(0, `Q = k·G = ${pstr(Q)}, k secret`, 'var(--R)', true);
+      line(1, `try ${gn(tries)}: ${gn(tries)}·G = ${pstr(P)}${tries === K ? ' = Q  ✓' : ' ≠ Q'}`, tries === K ? 'var(--R)' : 'var(--eve)', true);
+      if (tries === K) line(3, `found k = ${gn(K)} after ${gn(K)} tries`, 'var(--R)', true);
+      R.push(`Searching blindly takes up to n = ${bs(C.n)} tries here; it found k = ${gn(K)} after ${gn(K)}. Double-and-add computed Q in about ${2 * K.toString(2).length} steps, so the forward direction is exponentially easier. On a 256-bit curve the gap is 256 steps versus about 2¹²⁸.`);
+    }
+  }
+  $('sOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aS = anim(Sm, 'sPlay', drawS, () => Sm.mode === 'back' ? 4500 : 3600);
+hookInputs(['sK'], () => { aS.stop(); if (readS()){ Sm.e = 1; drawS(); } });
+$('sPlay').onclick = () => { if (Sm.anim){ aS.stop(); return; } if (readS()) aS.play(); };
+$('sReset').onclick = () => { aS.stop(); if (readS()){ Sm.e = 0; drawS(); } };
+
+/* =====================================================================
+   5. KEY EXCHANGE AND SIGNATURES (on y² = x³ + 3x + 5 mod 1013, n = 1033)
+   ===================================================================== */
+const XC = CURVES.c1013, XN = XC.n;
+const XP = [
+  { name: 'Key exchange', m: 'dh', v: ['123', '456', '', ''], desc: 'Alice and Bob each keep a secret number and send only a point. Both end with the same point; Eve sees only G, A and B.' },
+  { name: 'Key exchange, other secrets', m: 'dh', v: ['901', '77', '', ''], desc: 'Any secrets from 1 to 1,032 work: a·(b·G) = b·(a·G) always.' },
+  { name: 'Sign and verify', m: 'sig', v: ['345', '678', 'Pay Bob 10', 'Pay Bob 10'], desc: 'Alice signs with her private key d and a fresh nonce k. Bob checks with her public key Q = d·G.' },
+  { name: 'Tampered message', m: 'sig', v: ['345', '678', 'Pay Bob 10', 'Pay Bob 99'], desc: 'Eve changes the message on the way. The signature no longer matches, and Bob rejects it.' },
+  { name: 'Reused nonce: steal the key', m: 'reuse', v: ['345', '678', 'Pay Bob 10', 'Update v2'], desc: 'Alice signs two messages with the same nonce k (the PlayStation 3 mistake). Eve recovers k, then the private key d.' }
+];
+const LABS = { dh: ['Alice’s secret <i>a</i>', 'Bob’s secret <i>b</i>', '', ''], sig: ['private key <i>d</i>', 'nonce <i>k</i>', 'message signed', 'message received'], reuse: ['private key <i>d</i>', 'nonce <i>k</i> (used twice)', 'message 1', 'message 2'] };
+const Kx = { i: 0, m: 'dh', e: 1, anim: null };
+const markX = buttons('xPresets', XP, i => setX(i));
+function setX(i){
+  const p = XP[i]; Kx.i = i; Kx.m = p.m; markX(i); $('xDesc').textContent = p.desc;
+  [1, 2, 3, 4].forEach(j => { $('x' + j).value = p.v[j - 1]; $('xL' + j).innerHTML = LABS[p.m][j - 1]; $('xF' + j).classList.toggle('hide', !LABS[p.m][j - 1]); });
+  if (readX()) aX.play();
+}
+function toyHash(s){ let h = 7; for (const ch of s) h = (h * 131 + ch.charCodeAt(0)) % 1033; return BigInt(h || 1); }   // a stand-in for SHA-256, reduced mod n
+function readX(){
+  const err = m => { $('xErr').textContent = m; return false; }, m = Kx.m, v = [1, 2, 3, 4].map(j => $('x' + j).value);
+  for (const j of [0, 1]){ if (!/^\d{1,4}$/.test(v[j].trim()) || +v[j] < 1 || +v[j] > 1032) return err(`${m === 'dh' ? 'Secrets' : 'd and k'} must be whole numbers from 1 to 1,032 (the group has n = 1,033 points).`); }
+  const A = BigInt(v[0].trim()), B = BigInt(v[1].trim());
+  if (m !== 'dh'){
+    for (const j of [2, 3]) if (!/^[\x20-\x7e]{1,24}$/.test(v[j])) return err('Messages: 1 to 24 ordinary keyboard characters.');
+    const R = ecMul(B, XC.G, XC), r = R[0] % XN;
+    if (r === 0n) return err('This nonce gives r = 0, which is not allowed. Pick another k.');
+    const s1 = bmod(binv(B, XN) * (toyHash(v[2]) + r * A), XN); if (s1 === 0n) return err('This nonce gives s = 0. Pick another k.');
+    if (m === 'reuse'){ const s2 = bmod(binv(B, XN) * (toyHash(v[3]) + r * A), XN); if (s2 === s1) return err('The two messages have the same toy hash; change one of them.'); if (s2 === 0n) return err('This nonce gives s = 0 for message 2. Pick another k.'); }
+  }
+  $('xErr').textContent = ''; Object.assign(Kx, { A, B, m1: v[2], m2: v[3] }); return true;
+}
+function hsl2rgb(h, s, l){ const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)].map(v => v * 255); }
+const mixC = (cs, ws) => { const t = ws.reduce((a, b) => a + b, 0); return 'rgb(' + [0, 1, 2].map(i => Math.round(cs.reduce((acc, c, j) => acc + c[i] * ws[j], 0) / t)).join(',') + ')'; };
+function drawX(){
+  const svg = $('xSvg'); svg.innerHTML = ''; const e = Kx.e, m = Kx.m, CX = [150, 450, 750];
+  const steps = []; const add = (col, y, s, c, bold) => steps.push([col, y, s, c, bold]);
+  mk('rect', { x: 300, y: 8, width: 300, height: 414, rx: 10, fill: 'var(--eve)', 'fill-opacity': .07, stroke: 'var(--eve)', 'stroke-dasharray': '5 4' }, svg);
+  const heads = m === 'dh' ? ['Alice', 'open channel: Eve sees this', 'Bob'] : m === 'sig' ? ['Alice signs', 'sent in the open', 'Bob verifies'] : ['Alice signs twice', 'sent in the open', 'Eve attacks'];
+  heads.forEach((h, j) => tx(svg, CX[j], 30, h, { 'text-anchor': 'middle', style: `font-weight:700;font-size:14px;fill:${j === 1 ? 'var(--eve)' : j === 2 && m === 'reuse' ? 'var(--eve)' : 'var(--ink)'}` }));
+  const R = [], G = XC.G;
+  if (m === 'dh'){
+    const { A: a, B: b } = Kx, PA = ecMul(a, G, XC), PB = ecMul(b, G, XC), SA = ecMul(a, PB, XC), SB = ecMul(b, PA, XC);
+    add(1, 56, `public: G = ${pstr(G)}, n = 1,033`, 'var(--pub)');
+    add(0, 86, `secret a = ${a}`, 'var(--priv)', 1); add(2, 86, `secret b = ${b}`, 'var(--priv)', 1);
+    add(0, 116, `A = a·G = ${pstr(PA)}`, 'var(--pub)'); add(2, 116, `B = b·G = ${pstr(PB)}`, 'var(--pub)');
+    add(1, 146, `A = ${pstr(PA)}  →  to Bob`, 'var(--pub)'); add(1, 170, `to Alice  ←  B = ${pstr(PB)}`, 'var(--pub)');
+    add(0, 206, `S = a·B = ${pstr(SA)}`, 'var(--R)', 1); add(2, 206, `S = b·A = ${pstr(SB)}`, 'var(--R)', 1);
+    add(1, 206, 'S = ?  needs a or b', 'var(--eve)', 1);
+    add(1, 232, SA[0] === SB[0] && SA[1] === SB[1] ? '✓ Alice and Bob hold the same point' : '✗', 'var(--R)', 1);
+    R.push(`Alice computes a·B = ${a}·(${b}·G) and Bob computes b·A = ${b}·(${a}·G); both equal ${(a * b) % XN}·G = <span class="kR">${pstr(SA)}</span>, since ab mod n = ${(a * b) % XN}. They hash it into a symmetric key.`);
+    R.push(`<span class="keve">Eve</span> knows G, A and B. To get S she must find a from A = a·G (a discrete logarithm). Here 1,033 tries would do it; on a 256-bit curve it is out of reach.`);
+    // paint
+    if (e >= .6){
+      const com = [232, 197, 71], ca = hsl2rgb(195 + Number(a) % 50, .75, .45), cb = hsl2rgb((320 + Number(b) % 50) % 360, .75, .5);   // Alice in blues, Bob in magentas, so the mixes stay distinct
+      const rgb = c => `rgb(${c.map(Math.round).join(',')})`;
+      const blob = (x, y, col, lb) => { mk('circle', { cx: x, cy: y, r: 15, fill: col, stroke: 'var(--line2)' }, svg); if (lb) tx(svg, x, y + 30, lb, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); };
+      const sym = (x, y, s) => tx(svg, x, y + 5, s, { 'text-anchor': 'middle', style: 'font-weight:700' });
+      tx(svg, 450, 270, 'the same idea with paint', { 'text-anchor': 'middle', style: 'fill:var(--muted);font-size:12px;font-weight:700' });
+      blob(70, 300, rgb(com), 'common'); sym(98, 300, '+'); blob(126, 300, rgb(ca), 'secret'); sym(154, 300, '='); blob(182, 300, mixC([com, ca], [1, 1]), 'send');
+      blob(630, 300, rgb(com), 'common'); sym(658, 300, '+'); blob(686, 300, rgb(cb), 'secret'); sym(714, 300, '='); blob(742, 300, mixC([com, cb], [1, 1]), 'send');
+      blob(400, 300, mixC([com, ca], [1, 1]), 'Alice’s mix'); blob(500, 300, mixC([com, cb], [1, 1]), 'Bob’s mix');
+      if (e >= .85){
+        blob(70, 375, mixC([com, cb], [1, 1]), 'from Bob'); sym(98, 375, '+'); blob(126, 375, rgb(ca), 'secret'); sym(154, 375, '='); blob(182, 375, mixC([com, ca, cb], [1, 1, 1]), 'shared');
+        blob(630, 375, mixC([com, ca], [1, 1]), 'from Alice'); sym(658, 375, '+'); blob(686, 375, rgb(cb), 'secret'); sym(714, 375, '='); blob(742, 375, mixC([com, ca, cb], [1, 1, 1]), 'shared');
+        tx(svg, 450, 380, 'Eve can’t un-mix paint', { 'text-anchor': 'middle', style: 'fill:var(--eve);font-size:12.5px;font-weight:700' });
+      }
+    }
+  } else {
+    const { A: d, B: k, m1, m2 } = Kx, Qk = ecMul(d, G, XC), Rk = ecMul(k, G, XC), r = Rk[0] % XN, kinv = binv(k, XN);
+    const h1 = toyHash(m1), s1 = bmod(kinv * (h1 + r * d), XN);
+    const q = s => `“${s}”`;
+    if (m === 'sig'){
+      add(0, 56, `private key d = ${d}`, 'var(--priv)', 1); add(0, 80, `public key Q = d·G = ${pstr(Qk)}`, 'var(--pub)');
+      add(0, 104, `h = H(${q(m1)}) = ${h1}`, 'var(--ink)'); add(0, 128, `nonce k = ${k}`, 'var(--priv)', 1);
+      add(0, 152, `R = k·G = ${pstr(Rk)},  r = ${r}`, 'var(--ink)'); add(0, 176, `s = k⁻¹(h + r·d) mod n = ${s1}`, 'var(--ink)');
+      add(1, 80, `public key Q = ${pstr(Qk)}`, 'var(--pub)'); add(1, 200, `message: ${q(m2)}`, m1 === m2 ? 'var(--pub)' : 'var(--no)', 1); add(1, 224, `signature (r, s) = (${r}, ${s1})`, 'var(--pub)', 1);
+      if (m1 !== m2) add(1, 248, `(Eve changed ${q(m1)})`, 'var(--eve)', 1);
+      const h2 = toyHash(m2), w = binv(s1, XN), u1 = bmod(h2 * w, XN), u2 = bmod(r * w, XN), X = ecAdd(ecMul(u1, G, XC), ecMul(u2, Qk, XC), XC), ok = X && X[0] % XN === r;
+      add(2, 272, `h = H(${q(m2)}) = ${h2}`, 'var(--ink)'); add(2, 296, `w = s⁻¹ mod n = ${w}`, 'var(--ink)'); add(2, 320, `u₁ = h·w = ${u1},  u₂ = r·w = ${u2}`, 'var(--ink)');
+      add(2, 344, `X = u₁·G + u₂·Q = ${pstr(X)}`, 'var(--ink)'); add(2, 368, `x mod n = ${X ? X[0] % XN : '—'}  vs  r = ${r}`, 'var(--ink)');
+      add(2, 400, ok ? '✓ signature valid' : '✗ signature rejected', ok ? 'var(--pub)' : 'var(--no)', 1);
+      R.push(`Alice’s signature is (r, s) = (${r}, ${s1}). Bob recomputes the point X = u₁·G + u₂·Q using only public things. ${ok ? `It equals R = k·G, so its x-coordinate matches r: <span class="kok">valid ✓</span>.` : `Because the message changed, the hash changed (${h1} → ${h2}) and X misses R: <span class="kno">rejected ✗</span>. Eve can’t fix the signature without d.`}`);
+      R.push('Only the holder of d could produce an s that passes, and the check never reveals d. A real system hashes with SHA-256 and works on a 256-bit curve.');
+    } else {
+      const h2 = toyHash(m2), s2 = bmod(kinv * (h2 + r * d), XN);
+      add(0, 56, `private key d = ${d}`, 'var(--priv)', 1); add(0, 80, `the same nonce k = ${k} twice`, 'var(--no)', 1);
+      add(0, 110, `h₁ = H(${q(m1)}) = ${h1}`, 'var(--ink)'); add(0, 134, `h₂ = H(${q(m2)}) = ${h2}`, 'var(--ink)');
+      add(0, 164, `signature 1: (r, s₁) = (${r}, ${s1})`, 'var(--ink)'); add(0, 188, `signature 2: (r, s₂) = (${r}, ${s2})`, 'var(--ink)');
+      add(1, 110, `${q(m1)}: (${r}, ${s1})`, 'var(--pub)'); add(1, 134, `${q(m2)}: (${r}, ${s2})`, 'var(--pub)'); add(1, 164, 'same r twice!', 'var(--eve)', 1);
+      const kr = bmod((h1 - h2) * binv(s1 - s2, XN), XN), dr = bmod((s1 * kr - h1) * binv(r, XN), XN);
+      add(2, 222, 'k = (h₁ − h₂)/(s₁ − s₂) mod n', 'var(--eve)'); add(2, 246, `  = ${kr}`, 'var(--eve)', 1);
+      add(2, 280, 'd = (s₁·k − h₁)/r mod n', 'var(--eve)'); add(2, 304, `  = ${dr}`, 'var(--eve)', 1);
+      add(2, 340, dr === d ? '✓ that is Alice’s private key' : '✗', 'var(--no)', 1); add(2, 364, 'Eve can now sign anything as Alice', 'var(--no)');
+      R.push(`Both signatures share r = ${r}, which tells Eve the nonce was reused. Subtracting s₁k = h₁ + rd and s₂k = h₂ + rd gives (s₁ − s₂)k = h₁ − h₂, so <span class="keve">k = ${kr}</span>, and then <span class="kno">d = ${dr}</span>: Alice’s private key.`);
+      R.push('This is exactly how Sony’s PlayStation 3 signing key was recovered in 2010. Fresh random nonces, or nonces derived from the key and message (RFC 6979, Ed25519), prevent it.');
+    }
+  }
+  const nS = e >= 1 ? steps.length : Math.floor(Math.min(1, e / (m === 'dh' ? .6 : 1)) * steps.length);
+  steps.slice(0, nS).forEach(([col, y, s, c, bold]) => tx(svg, CX[col], y, s, { 'text-anchor': 'middle', style: `fill:${c};font-size:${s.length > 34 ? 11.5 : 12.5}px;font-weight:${bold ? 700 : 400}` }));
+  $('xOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aX = anim(Kx, 'xPlay', drawX, 4200);
+hookInputs(['x1', 'x2', 'x3', 'x4'], () => { aX.stop(); markX(-1); $('xDesc').textContent = 'Custom: your own secrets and messages.'; if (readX()){ Kx.e = 1; drawX(); } });
+$('xPlay').onclick = () => { if (Kx.anim){ aX.stop(); return; } if (readX()) aX.play(); };
+$('xReset').onclick = () => { aX.stop(); if (readX()){ Kx.e = 0; drawX(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { rsa: 'A small RSA step', ec: 'Add points mod 17', key: 'Which key does what?', mist: 'Spot the security mistake' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  for (const dv of [1, 2, 3, -1, -2]){ if (bad.length >= 3 || !/^\d+$/.test(ok)) break; const v = String(+ok + dv); if (+v >= 1 && v !== ok && !bad.some(b => b[0] === v)) bad.push([v, `${v} is close, but recheck the arithmetic.`]); }   // keep at least 4 choices
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const minv = (a, m) => Number(binv(BigInt(a), BigInt(m)));
+const mpw = (b, e, m) => Number(bpow(BigInt(b), BigInt(e), BigInt(m)));
+function qRSA(){
+  let p, q, e, f; do { p = pick([5, 7, 11, 13, 17, 19, 23]); q = pick([5, 7, 11, 13, 17, 19, 23]); f = (p - 1) * (q - 1); e = pick([3, 5, 7, 11, 13, 17]); } while (p === q || e >= f || gcd(e, f) !== 1);
+  const n = p * q, d = minv(e, f), kind = pick(['phi', 'd', 'c', 'dec']);
+  if (kind === 'phi') qMC(`RSA with p = ${p} and q = ${q}. What is φ(n)?`, String(f), [[String(n), `${n} is n itself.`], [String(n - 1), 'φ(pq) is (p − 1)(q − 1), not pq − 1 (that would be φ of a prime).'], [String((p + 1) * (q + 1)), 'Subtract 1 from each prime, don’t add.']], `φ(n) = (${p} − 1)(${q} − 1) = ${p - 1} × ${q - 1} = ${f}.`);
+  if (kind === 'd'){ const wrong = gcd(e, n) === 1 ? minv(e, n) : null;
+    qMC(`RSA with p = ${p}, q = ${q} (so φ = ${f}) and e = ${e}. What is the private exponent d?`, String(d), [[String(wrong ?? f - d), wrong ? `That inverts e mod n = ${n}; d is the inverse mod φ = ${f}.` : `e × ${f - d} ≡ −1 (mod ${f}), not 1.`], [String(f - d), `e × ${f - d} ≡ −1 (mod ${f}), not +1.`], [String(e), 'd is e’s inverse mod φ, not e itself.']], `${e} × ${d} = ${e * d} = ${Math.floor(e * d / f)} × ${f} + 1, so d = ${d}.`); }
+  if (kind === 'c'){ const m = rint(2, Math.min(n - 1, 12)), c = mpw(m, e, n);
+    qMC(`Public key (n, e) = (${n}, ${e}). Encrypt the message m = ${m}: what is c = m<sup>e</sup> mod n?`, String(c), [[String(m * e % n), 'That multiplies m by e; RSA raises m to the power e.'], [String(mpw(m, d, n)), 'That uses the private exponent d (signing), not e.'], [String(mpw(m, e, f)), `That reduces mod φ = ${f}; ciphertexts are mod n = ${n}.`]], `${m}${sup(e)} mod ${n} = ${c} (by repeated squaring).`); }
+  if (kind === 'dec'){ const m = rint(2, Math.min(n - 1, 12)), c = mpw(m, e, n);
+    qMC(`Private key d = ${d} for n = ${n} (and e = ${e}). The ciphertext is c = ${c}. What is the message m = c<sup>d</sup> mod n?`, String(m), [[String(mpw(c, e, n)), 'That applies e again; decrypting uses d.'], [String(c * d % n), 'RSA raises to the power d; it doesn’t multiply.'], [String(c), 'That is the ciphertext itself.']], `${c}${sup(d)} mod ${n} = ${m}. Check: ${m}${sup(e)} mod ${n} = ${c}.`); }
+}
+const C17 = CURVES.c17, M17 = (() => { const out = [null]; let P = null; for (let j = 1; j <= 19; j++){ P = ecAdd(P, C17.G, C17); out.push(P); } return out; })();
+const ps = P => P ? `(${P[0]}, ${P[1]})` : 'O';
+function qEC(){
+  const dbl = Math.random() < .4; let i, j;
+  do { i = rint(1, 18); j = dbl ? i : rint(1, 18); } while (!M17[i] || !M17[j] || (i + j) % 19 === 0 || (!dbl && i === j) || (dbl && M17[i][1] === 0n));
+  const P = M17[i], Qp = M17[j], S = ecAdd(P, Qp, C17), p = 17n;
+  const lam = dbl ? bmod((3n * P[0] * P[0] + 2n) * binv(2n * P[1], p), p) : bmod((Qp[1] - P[1]) * binv(Qp[0] - P[0], p), p);
+  const x3 = S[0], noFlip = [x3, bmod(-S[1], p)], badY = [x3, bmod(lam * (x3 - P[0]) - P[1], p)];
+  const lam2 = dbl ? bmod(3n * P[0] * P[0] * binv(2n * P[1], p), p) : bmod((Qp[0] - P[0]) * binv(Qp[1] - P[1] || 1n, p), p), x4 = bmod(lam2 * lam2 - P[0] - Qp[0], p), badL = [x4, bmod(lam2 * (P[0] - x4) - P[1], p)];
+  const bad = [[ps(noFlip), 'That is the line’s third point, −(P + Q): reflect it by negating y.'], [ps(badY), 'Sign slip in y: use y = λ(x<sub>P</sub> − x<sub>R</sub>) − y<sub>P</sub>.'], [ps(badL), dbl ? 'The tangent slope is (3x² + a)/(2y); don’t drop a = 2.' : 'The slope is (y<sub>Q</sub> − y<sub>P</sub>)/(x<sub>Q</sub> − x<sub>P</sub>), not the other way up.']];
+  [3, 5, 7, 11].forEach(t => bad.push([ps(M17[(i + j + t) % 19]), 'Recheck the arithmetic mod 17.']));
+  qMC(`On y² = x³ + 2x + 2 (mod 17), ${dbl ? `double P = ${ps(P)}: what is 2P?` : `add P = ${ps(P)} and Q = ${ps(Qp)}: what is P + Q?`}`, ps(S), bad,
+    `λ = ${dbl ? `(3·${P[0]}² + 2)/(2·${P[1]})` : `(${Qp[1]} − ${P[1]})/(${Qp[0]} − ${P[0]})`} ≡ ${lam} (mod 17); x = λ² − ${P[0]} − ${Qp[0]} ≡ ${x3}; y = λ(${P[0]} − ${x3}) − ${P[1]} ≡ ${S[1]}. So the answer is ${ps(S)}.`);
+}
+const KEYQ = [
+  ['Alice wants to send Bob a secret with RSA. Which key does she encrypt with?', 'Bob’s public key', [['Bob’s private key', 'Only Bob has that.'], ['Alice’s private key', 'That makes a signature: anyone could undo it with Alice’s public key.'], ['Alice’s public key', 'Then only Alice could decrypt it.']], 'Anyone may lock with Bob’s public key; only Bob’s private key unlocks.'],
+  ['Bob receives Alice’s encrypted message. Which key decrypts it?', 'Bob’s private key', [['Bob’s public key', 'Public keys lock, they don’t unlock; everyone has that one.'], ['Alice’s private key', 'Bob doesn’t have it, and it isn’t needed.'], ['Alice’s public key', 'That is for checking Alice’s signatures.']], 'The message was locked with Bob’s public key, so only Bob’s private key opens it.'],
+  ['Alice signs a contract digitally. Which key does she use?', 'Alice’s private key', [['Alice’s public key', 'Everyone has that, so it proves nothing.'], ['Bob’s public key', 'That would encrypt for Bob, not prove who signed.'], ['Bob’s private key', 'Alice doesn’t have it.']], 'Only Alice can use her private key, so only she can produce the signature.'],
+  ['Bob checks Alice’s signature. Which key does he need?', 'Alice’s public key', [['Alice’s private key', 'Bob can’t have it, and doesn’t need it.'], ['Bob’s private key', 'Bob’s keys play no part in Alice’s signature.'], ['A shared secret key', 'Signatures are checked with the signer’s public key.']], 'Anyone can verify with Alice’s public key.'],
+  ['In elliptic-curve Diffie–Hellman, what do Alice and Bob send each other?', 'Their public points a·G and b·G', [['Their secrets a and b', 'Then Eve could compute the shared point too.'], ['The shared point ab·G', 'That is what they want to keep secret; each computes it alone.'], ['Nothing; they already share a key', 'The whole point is that they start with nothing shared.']], 'Each sends a point; each combines the other’s point with their own secret.'],
+  ['What does a website’s certificate contain?', 'The site’s public key, signed by a certificate authority', [['The site’s private key', 'A private key is never shared.'], ['The symmetric key for your session', 'That is agreed fresh by key exchange each time.'], ['Your browser’s private key', 'The certificate is about the site, not you.']], 'Your browser checks the authority’s signature with the authority’s public key, then trusts the site’s public key.'],
+  ['Eve records the open channel of an ECDH exchange on a 256-bit curve. What can she compute from G, a·G and b·G?', 'Nothing useful: she would need a discrete logarithm', [['The shared secret, by adding a·G + b·G', 'That gives (a + b)·G, not ab·G.'], ['a, by dividing a·G by G', 'There is no division of points; that is exactly the discrete log problem.'], ['The shared secret, by multiplying the two points', 'Points can be added, not multiplied.']], 'Recovering a from a·G is believed to take about 2¹²⁸ steps.']
+];
+function qKey(){ const [s, ok, bad, why] = pick(KEYQ); qMC(s, ok, bad, why); }
+const MIST = [
+  ['A bank encrypts each digit of a PIN separately with textbook RSA, no padding.', 'Each digit has only 10 possible ciphertexts, so Eve can encrypt 0–9 herself and compare', [['The key is too short', 'Even a 4096-bit key leaks here.'], ['RSA can’t encrypt single digits', 'It can; that is the problem.'], ['Nothing; RSA is secure', 'Deterministic encryption of tiny messages is easy to guess.']], 'Without random padding, equal messages give equal ciphertexts, and tiny message spaces can be searched.'],
+  ['Textbook RSA with e = 3 sends a short message, with no padding.', 'm³ may be smaller than n, so an ordinary cube root of c recovers m', [['e = 3 makes d easy to compute', 'd is still hidden behind φ(n).'], ['3 is not coprime to φ', 'It can be, if p and q are 2 mod 3.'], ['Nothing; small e is standard', 'Small e is fine only with proper padding.']], 'If m³ < n the reduction mod n never happens.'],
+  ['A games console signs every update with ECDSA, using the same nonce k each time.', 'Two signatures reveal k, and then the private key', [['The curve is too small', 'Even a perfect curve falls to this.'], ['ECDSA can’t sign updates', 'It can; the nonce is the problem.'], ['Nothing; k is still secret', 'Two equations with the same k let Eve solve for it.']], 'k = (h₁ − h₂)/(s₁ − s₂), then d = (s₁k − h₁)/r. This is the PlayStation 3 break.'],
+  ['A server still uses a 512-bit RSA key.', '512-bit numbers can be factored in hours with the number field sieve', [['512 bits is too long to be fast', 'Speed is not the issue.'], ['RSA needs exactly 1024 bits', 'There is no exact size; 2048+ is the minimum today.'], ['Nothing; 512 bits is 10¹⁵⁴ possibilities', 'Factoring doesn’t try possibilities one by one.']], 'A 512-bit modulus was first factored in 1999; today it is cheap. Use 2048 bits or more, or elliptic curves.'],
+  ['A program signs messages with textbook RSA directly, without hashing or padding.', 'Signatures can be multiplied: s₁·s₂ is a valid signature of m₁·m₂', [['Signatures become too long', 'Length isn’t the problem.'], ['The public key leaks d', 'It doesn’t; the forgery needs no key.'], ['Nothing; only the key holder can sign', 'Multiplying two genuine signatures forges a third.']], 'Sign a hash with PSS padding, so the algebra can’t be exploited.'],
+  ['Someone generates RSA primes p and q that are almost equal.', 'n is close to a perfect square, so Fermat’s method finds p and q quickly', [['n becomes too small', 'n is just as big.'], ['e can’t be chosen', 'e works as usual.'], ['Nothing; any two primes are fine', 'Primes too close together make n easy to factor.']], 'If p ≈ q, then n ≈ ((p + q)/2)², and searching near √n finds the factors.'],
+  ['An app protects messages that must stay secret for 30 years using only RSA-2048 key exchange.', 'A future quantum computer running Shor’s algorithm could decrypt recordings: harvest now, decrypt later', [['RSA-2048 will be broken by ordinary computers tomorrow', 'No known classical method is close.'], ['RSA can’t do key exchange', 'It can (RSA key transport).'], ['Nothing; 2048 bits is large', 'Size doesn’t help against Shor’s algorithm.']], 'For long-lived secrets, add post-quantum key exchange (ML-KEM), usually as a hybrid.'],
+  ['A designer picks a curve y² = x³ − 3x + 2 to save time.', '4a³ + 27b² = 0: the curve has a crossing, so its discrete log is easy', [['The coefficients are too small', 'Small coefficients are common in good curves (like y² = x³ + 7).'], ['The curve has too few points', 'The problem is its shape, not its size.'], ['Nothing; any cubic works', 'Singular curves are excluded for a reason.']], '−108 + 108 = 0: singular. Its smooth points reduce to easier groups where logs are fast.']
+];
+function qMist(){ const [s, ok, bad, why] = pick(MIST); qMC(`${s} What is the mistake?`, ok, bad, why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['rsa', 'ec', 'key', 'mist']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ rsa: qRSA, ec: qEC, key: qKey, mist: qMist })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setW(0); setE(0); setS(0); setX(0);
+qNew();
+</script>
+</body></html>
