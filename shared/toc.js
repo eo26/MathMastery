@@ -179,7 +179,7 @@ window.MM_TOC = [
     { id: '10.B.3', title: 'Spread: Range and Standard Deviation', built: true, url: 'https://claude.ai/artifact/37WXrQwTUbdyyiZJR5yAJR' },
     { id: '10.B.4', title: 'Scatter Plots and Correlation', built: true, url: 'https://claude.ai/artifact/LYoJ4FC2Bag5G23n2u3iHZ' },
     { id: '10.B.5', title: 'Samples and Surveys', built: true, url: 'https://claude.ai/artifact/BRZJwqUTVAyyJKf7vUg2KW' },
-    { id: '10.U.1', title: 'Sampling Distributions' },
+    { id: '10.U.1', title: 'Sampling Distributions', built: true, url: 'https://claude.ai/artifact/GkikkaZPbmtd1P6FtFPhRW' },
     { id: '10.U.2', title: 'Confidence Intervals' },
     { id: '10.U.3', title: 'Hypothesis Testing' },
     { id: '10.U.4', title: 'Linear Regression' },
