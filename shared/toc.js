@@ -181,7 +181,7 @@ window.MM_TOC = [
     { id: '10.B.5', title: 'Samples and Surveys', built: true, url: 'https://claude.ai/artifact/BRZJwqUTVAyyJKf7vUg2KW' },
     { id: '10.U.1', title: 'Sampling Distributions', built: true, url: 'https://claude.ai/artifact/GkikkaZPbmtd1P6FtFPhRW' },
     { id: '10.U.2', title: 'Confidence Intervals', built: true, url: 'https://claude.ai/artifact/R41DH9529T4hCpWMfHVXT4' },
-    { id: '10.U.3', title: 'Hypothesis Testing' },
+    { id: '10.U.3', title: 'Hypothesis Testing', built: true, url: 'https://claude.ai/artifact/AbKCbvaLn7yDkem93PAGsn' },
     { id: '10.U.4', title: 'Linear Regression' },
     { id: '10.U.5', title: 'Bayesian Inference' },
     { id: '10.M.1', title: 'Multiple Regression and Generalized Linear Models' },

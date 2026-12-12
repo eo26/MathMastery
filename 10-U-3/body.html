@@ -1,0 +1,812 @@
+<style>
+/* ===================== Page-specific styles (10.U.3) ===================== */
+/* The null hypothesis and its distribution purple; the alternative blue; the observed statistic orange;
+   the p-value tail red; power green; type II error (β) amber. */
+:root{ --h0:#7F77DD; --h1:#3B7DD8; --obs:#E0702E; --tail:#D8443A; --pow:#1D9E75; --beta:#C99700; --axis:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --h0:#AFA9EC; --h1:#7FB0F0; --obs:#F29A62; --tail:#F07B72; --pow:#5DCAA5; --beta:#F2C94C; --axis:#9A968A; } }
+.kh0{color:var(--h0);font-weight:700}.kh1{color:var(--h1);font-weight:700}.kobs{color:var(--obs);font-weight:700}.ktail{color:var(--tail);font-weight:700}.kpow{color:var(--pow);font-weight:700}.kbeta{color:var(--beta);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--h0);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.hide{display:none !important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Undergraduate</span>
+  <span class="pid">10.U.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Hypothesis Testing</h1>
+  <p class="dek">Does the drug work, or did the patients just get lucky? A hypothesis test asks how surprising the data would be if nothing were going on, and it comes with two kinds of mistakes that we can measure and control.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Set up a <b>null</b> and an <b>alternative hypothesis</b>, compute a <b>test statistic</b>, and read its <b>p-value</b> off the null distribution.</li>
+      <li>Run z, t, proportion, two-sample, <b>paired</b> and <b>chi-square</b> tests, and test a coin exactly.</li>
+      <li>Balance <b>type I</b> and <b>type II errors</b>, and plan a study’s <b>power</b>.</li>
+      <li>Tell statistical from practical significance, connect tests to confidence intervals, and see how <b>p-hacking</b> manufactures false discoveries.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The logic of a test: a trial in court</h2>
+  <p>A criminal trial starts from a presumption: the defendant is innocent. The prosecution brings evidence, and the jury convicts only if that evidence would be very hard to explain were the defendant innocent, “beyond reasonable doubt”. A verdict of “not guilty” doesn’t declare innocence; it says the evidence wasn’t strong enough. A hypothesis test works the same way.</p>
+  <ul>
+    <li>The <b>null hypothesis</b> H₀ is the “nothing special is happening” claim: the drug does no better than placebo, the coin is fair, the new website button changes nothing. It plays the role of innocence.</li>
+    <li>The <b>alternative hypothesis</b> H₁ (or H<sub>a</sub>) is what we suspect instead: the drug lowers blood pressure, the coin favors heads. It can be <b>one-sided</b> (μ &gt; μ₀) or <b>two-sided</b> (μ ≠ μ₀).</li>
+    <li>A <b>test statistic</b> measures how far the data are from what H₀ predicts, in standard-error units, such as <i>z</i> = (<i>x̄</i> − μ₀)/(σ/√<i>n</i>).</li>
+    <li>The <b>p-value</b> is the probability, <i>assuming H₀ is true</i>, of a test statistic at least as extreme as the one observed. A small p-value means the data would be surprising if H₀ were true.</li>
+    <li>Before looking, we choose a <b>significance level</b> α, usually 0.05. If p ≤ α we <b>reject H₀</b> (the result is “statistically significant”); otherwise we <b>fail to reject H₀</b>, which, like “not guilty”, is not proof that H₀ is true.</li>
+  </ul>
+  <p>Ronald Fisher popularized p-values and the 5% convention in the 1920s; Jerzy Neyman and Egon Pearson added the alternative hypothesis, the two kinds of error and power in 1933. Today’s practice is a blend of the two.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The p-value as an area</h2>
+  <p>Under H₀ the test statistic has a known distribution, the <b>null distribution</b>: standard normal for a z test, t with <i>n</i> − 1 degrees of freedom for a t test (when σ is estimated by <i>s</i>), and so on. The p-value is the area of the tail beyond the observed value: the right tail for H₁: μ &gt; μ₀, the left tail for μ &lt; μ₀, and both tails for μ ≠ μ₀, which is why a two-sided p-value is twice the one-sided one. The tests below all follow the pattern (estimate − null value)/standard error:</p>
+  <table class="rules">
+    <tr><th>Test</th><th>When</th><th>Statistic</th><th>Null distribution</th></tr>
+    <tr><td>one-sample z</td><td>mean, σ known</td><td>(<i>x̄</i> − μ₀)/(σ/√<i>n</i>)</td><td>N(0, 1)</td></tr>
+    <tr><td>one-sample t</td><td>mean, σ unknown</td><td>(<i>x̄</i> − μ₀)/(<i>s</i>/√<i>n</i>)</td><td>t, <i>n</i> − 1 df</td></tr>
+    <tr><td>paired t</td><td>before/after on the same people</td><td><i>d̄</i>/(<i>s<sub>d</sub></i>/√<i>n</i>)</td><td>t, <i>n</i> − 1 df</td></tr>
+    <tr><td>two-sample (Welch) t</td><td>two independent groups</td><td>(<i>x̄</i>₁ − <i>x̄</i>₂)/√(<i>s</i>₁²/<i>n</i>₁ + <i>s</i>₂²/<i>n</i>₂)</td><td>t, Welch df</td></tr>
+    <tr><td>one proportion</td><td>yes/no, large <i>n</i></td><td>(<i>p̂</i> − <i>p</i>₀)/√(<i>p</i>₀(1 − <i>p</i>₀)/<i>n</i>)</td><td>N(0, 1)</td></tr>
+    <tr><td>two proportions</td><td>A/B tests, trials</td><td>(<i>p̂</i>₁ − <i>p̂</i>₂)/√(<i>p̂</i>(1 − <i>p̂</i>)(1/<i>n</i>₁ + 1/<i>n</i>₂)), pooled <i>p̂</i></td><td>N(0, 1)</td></tr>
+    <tr><td>chi-square</td><td>counts in categories or a table</td><td>Σ (<i>O</i> − <i>E</i>)²/<i>E</i></td><td>χ², df from the table</td></tr>
+  </table>
+  <p>A <b>paired</b> design measures each person twice (blood pressure before and after the drug) and tests the mean of the differences; it removes the large person-to-person variation and is far more powerful than comparing two separate groups. The <b>chi-square test</b> compares observed counts <i>O</i> with the counts <i>E</i> expected under H₀: for <b>goodness of fit</b> (is a die fair?) with categories − 1 degrees of freedom, and for <b>independence</b> in a table (is recovery related to treatment?) with (rows − 1)(columns − 1) degrees of freedom. It needs expected counts of about 5 or more in each cell.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pv">
+    <div class="card-h"><span class="tag">Explore</span><h3>The p-value picture</h3>
+      <span class="sub">Pick a test (or a preset), type the summary numbers, the significance level α and the direction of H₁. Press Play: the null distribution appears, the observed statistic slides into place, and the p-value fills in as the shaded tail area. The dashed lines mark how extreme a result must be to reject at level α.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="row" id="pModes"></div>
+    <div class="cin">
+      <label class="field" id="pF0"><span id="pL0"></span><input id="p0" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="pF1"><span id="pL1"></span><input id="p1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="pF2"><span id="pL2"></span><input id="p2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="pF3"><span id="pL3"></span><input id="p3" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="pF4"><span id="pL4"></span><input id="p4" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="pF5"><span id="pL5"></span><input id="p5" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span style="text-transform:none">α</span><input id="pA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--tail)"></label>
+    </div>
+    <div class="row"><span id="pSides"></span><button class="primary" id="pPlay">Play</button><button id="pReset">Reset</button></div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--h0)"></i><span>null distribution (if H₀ is true)</span></span>
+      <span><i class="sw" style="background:var(--obs)"></i><span>the observed statistic</span></span>
+      <span><i class="sw" style="background:var(--tail)"></i><span>p-value: the area as or more extreme</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Is this coin fair? An exact test</h2>
+  <p>With a coin we don’t need any approximation: under H₀: <i>p</i> = 0.5 the number of heads in <i>n</i> flips is exactly binomial, so the p-value is a sum of binomial probabilities. The two-sided <b>exact binomial test</b> adds up the probabilities of all head counts that are no more likely than the one observed. Sixty heads in 100 flips gives p ≈ 0.057, just short of significance at 5%; 61 heads gives p ≈ 0.035.</p>
+  <p>The explorer below also tracks the p-value after every flip. Watch it with a fair coin: it wanders, and now and then it dips below 0.05 by pure chance. Stopping the experiment the moment that happens (“optional stopping”) is a way to fool yourself, as §7 explains.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Is this coin fair?</h3>
+      <span class="sub">Pick a coin. Press Play to flip it <i>N</i> more times. Left: the head count against the binomial distribution H₀ predicts for this many flips, with the p-value tails shaded. Right: the p-value after every flip so far. The mystery coin’s bias is hidden until you press Reveal.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flips per Play <i>N</i></span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span style="text-transform:none">α</span><input id="fA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--tail)"></label>
+      <button class="primary" id="fPlay">Play</button><button id="fReveal">Reveal</button><button id="fReset">Start over</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--h0)"></i><span>head counts H₀ expects</span></span>
+      <span><i class="sw" style="background:var(--obs)"></i><span>the observed count</span></span>
+      <span><i class="sw" style="background:var(--tail)"></i><span>counts as or less likely (the p-value), and p below α</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Two kinds of error, and power</h2>
+  <table class="rules">
+    <tr><th></th><th>H₀ really true (innocent)</th><th>H₀ really false (guilty)</th></tr>
+    <tr><td><b>Reject H₀</b> (convict)</td><td><b>Type I error</b>, probability α (a false alarm)</td><td>correct: probability = <b>power</b> = 1 − β</td></tr>
+    <tr><td><b>Fail to reject</b> (acquit)</td><td>correct: probability 1 − α</td><td><b>Type II error</b>, probability β (a missed effect)</td></tr>
+  </table>
+  <p>α is set by us: it is the rate of false alarms we accept when nothing is going on. β depends on how big the real effect is, how noisy the data are, how much data we have, and on α itself: making the test stricter (smaller α) lowers false alarms but raises misses, just as demanding more evidence in court frees more guilty people. The <b>power</b> 1 − β is the probability of detecting an effect that is really there. Studies are usually planned for 80% or 90% power at the smallest <b>effect size</b> worth detecting; for a one-sided z test with effect δ, the sample size is</p>
+  <div class="box2"><i>n</i> = ((<i>z</i><sub>1−α</sub> + <i>z</i><sub>1−β</sub>) σ/δ)², &nbsp; e.g. effect δ = 0.5σ, α = 0.05, power 80%: <i>n</i> = ((1.645 + 0.842)/0.5)² ≈ 25.</div>
+  <p>Underpowered studies are a quiet scandal: with 30% power, a real effect is missed 70% of the time, and when it is found, its size is usually exaggerated, because only the luckiest estimates cleared the bar.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ep">
+    <div class="card-h"><span class="tag">Explore</span><h3>Errors and power</h3>
+      <span class="sub">Two possible worlds for the z statistic: <span class="kh0">H₀ true</span> (centred at 0) and <span class="kh1">H₁ true</span> (shifted by the effect). Type the effect size <i>d</i> (in SDs), the sample size and α. Press Play to shade α, β and power. The lower graph shows power as <i>n</i> grows.</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span>effect size <i>d</i></span><input id="eD" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--h1)"></label>
+      <label class="field"><span><i>n</i></span><input id="eN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span style="text-transform:none">α</span><input id="eA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--tail)"></label>
+      <button id="eS1" class="preset">one-sided</button><button id="eS2" class="preset">two-sided</button>
+      <button class="primary" id="ePlay">Play</button><button id="eReset">Reset</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--tail)"></i><span>α: false alarm (type I)</span></span>
+      <span><i class="sw" style="background:var(--beta)"></i><span>β: missed effect (type II)</span></span>
+      <span><i class="sw" style="background:var(--pow)"></i><span>power: effect detected</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Significance, size, and confidence intervals</h2>
+  <p>“Statistically significant” means “unlikely to be pure chance”, not “large” or “important”. With enough data, trivial effects become significant: an online shop testing two button colors on two million visitors may find conversion of 5.00% versus 5.10%, with p ≈ 0.001, a difference too small to matter to anyone. Always report an <b>effect size</b> (the difference itself, or a standardized one such as <b>Cohen’s d</b> = difference/SD, where 0.2, 0.5 and 0.8 are often called small, medium and large) alongside the p-value. Conversely, a non-significant result in a small study is not evidence of no effect; it may be a large effect measured too imprecisely.</p>
+  <p>Tests and confidence intervals are two views of one calculation. A two-sided test at level α rejects H₀: μ = μ₀ exactly when μ₀ lies outside the (1 − α) confidence interval (10.U.2). The interval says more: it shows which values are plausible, so it shows the effect size and its uncertainty at once. In 2016 the American Statistical Association issued a statement warning that a p-value does not measure the probability that a hypothesis is true or the size of an effect, and that scientific conclusions shouldn’t rest on whether p crosses a threshold.</p>
+<pre class="py">from scipy import stats                                                    # statistical tests
+print(stats.binomtest(60, 100, 0.5).pvalue)                                # coin: 60 heads in 100 flips, two-sided exact p ≈ 0.057
+r = stats.ttest_ind_from_stats(12.1, 8.4, 60, 9.0, 7.9, 58, equal_var=False)   # Welch t test from means, SDs and sizes
+print(r.statistic, r.pvalue)                                               # t ≈ 2.07, p ≈ 0.041 (two-sided)
+chi = stats.chi2_contingency([[45, 15], [30, 30]], correction=False)       # recovered / not, for treatment / control
+print(chi.statistic, chi.pvalue)                                           # χ² = 8.0 with 1 df, p ≈ 0.0047 (correction=False matches the formula above)
+print(stats.chisquare([5, 8, 9, 7, 10, 21]))                               # 60 die rolls: χ² = 16.0, 5 df, p ≈ 0.007, the die looks loaded</pre>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Multiple testing and p-hacking</h2>
+  <p>If H₀ is true, a p-value is equally likely to be anywhere between 0 and 1, so a 5% test raises a false alarm one time in twenty. Test 20 unrelated outcomes on pure noise and the chance that at least one comes out “significant” is 1 − 0.95²⁰ ≈ 64%. Report only that one, and you have published a false discovery. Many routes lead there: measuring many outcomes, trying several analyses until one works (the “garden of forking paths”), dropping inconvenient data, or checking the p-value as data arrive and stopping as soon as it dips below 0.05. Together these are called <b>p-hacking</b>, and they help explain why, in a large 2015 effort to repeat 100 published psychology studies, only about a third gave significant results again.</p>
+  <p>The defenses: decide the analysis in advance and register it publicly (<b>pre-registration</b>); for many tests, control the error rate across the family. The <b>Bonferroni correction</b> tests each of <i>K</i> hypotheses at α/<i>K</i>, keeping the chance of any false alarm at most α. The <b>Benjamini–Hochberg</b> procedure (1995) controls the <b>false discovery rate</b> instead (the expected fraction of false alarms among the discoveries), which is less strict and better suited to screening thousands of genes. And when results matter, replicate them.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ph">
+    <div class="card-h"><span class="tag">Explore</span><h3>The p-hacking simulator</h3>
+      <span class="sub">Every study here compares two groups of 20 people drawn from the <i>same</i> population: there is never a real effect. Press Play to run one study and see its p-values; press +1,000 studies to see how often the studies “discover” something anyway.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="hKl">outcomes tested <i>K</i></span><input id="hK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span style="text-transform:none">α</span><input id="hA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--tail)"></label>
+      <span id="hCorr"></span>
+      <button class="primary" id="hPlay">Play</button><button id="h1000">+1,000 studies</button><button id="hReset">Reset tally</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="hOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--h0)"></i><span>a p-value (all from pure noise)</span></span>
+      <span><i class="sw" style="background:var(--tail)"></i><span>a false “discovery”</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the threshold in use</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“p is the probability H₀ is true”</h4><p>No: p is computed <i>assuming</i> H₀. The chance H₀ is true needs prior information (10.U.5).</p></div>
+    <div class="t"><h4>“Not significant, so no effect”</h4><p>Absence of evidence is not evidence of absence. Look at the confidence interval and the power.</p></div>
+    <div class="t"><h4>“Significant, so important”</h4><p>With huge samples, tiny effects are significant. Report the effect size.</p></div>
+    <div class="t"><h4>Choosing the side after seeing the data</h4><p>Picking a one-sided test because the data went that way halves the p-value dishonestly.</p></div>
+    <div class="t"><h4>Testing until it works</h4><p>Many outcomes, many analyses, or peeking and stopping early all inflate false alarms far beyond α.</p></div>
+    <div class="t"><h4>p = 0.049 versus 0.051</h4><p>These are practically the same evidence. The 0.05 line is a convention, not a law of nature.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ p = P_{H_0}\big(T \text{ at least as extreme as } t_{\text{obs}}\big);\qquad \text{reject } H_0 \iff p \le \alpha \]</div>
+  <div class="math">\[ z = \frac{\bar x - \mu_0}{\sigma/\sqrt n},\qquad t = \frac{\bar x - \mu_0}{s/\sqrt n} \sim t_{n-1},\qquad z = \frac{\hat p - p_0}{\sqrt{p_0(1 - p_0)/n}} \]</div>
+  <div class="math">\[ t = \frac{\bar x_1 - \bar x_2}{\sqrt{s_1^2/n_1 + s_2^2/n_2}},\qquad z = \frac{\hat p_1 - \hat p_2}{\sqrt{\hat p(1-\hat p)\big(\frac1{n_1} + \frac1{n_2}\big)}},\quad \hat p = \frac{x_1 + x_2}{n_1 + n_2} \]</div>
+  <div class="math">\[ \chi^2 = \sum \frac{(O - E)^2}{E},\quad E_{ij} = \frac{(\text{row}_i)(\text{col}_j)}{N},\quad df = (r - 1)(c - 1) \ \text{or}\ k - 1 \]</div>
+  <div class="math">\[ \alpha = P(\text{reject} \mid H_0),\quad \beta = P(\text{not reject} \mid H_1),\quad \text{power} = 1 - \beta = \Phi\big(d\sqrt n - z_{1-\alpha}\big)\ (\text{one-sided z}) \]</div>
+  <div class="math">\[ P(\text{at least one false positive in } K \text{ tests}) = 1 - (1 - \alpha)^K;\qquad \text{Bonferroni: } \alpha/K;\qquad \text{BH: } p_{(i)} \le \tfrac{i}{K}\,\alpha \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.U.4 tests whether a regression slope is zero, with exactly the same (estimate − 0)/SE logic.</li>
+    <li><b>Later in this book:</b> Bayesian inference (10.U.5) answers the question people wish p-values answered, the probability that a hypothesis is true; A/B testing and experimental design (10.M.2) plan power and guard against peeking; resampling (10.M.4) builds null distributions by shuffling the data.</li>
+    <li><b>In the world:</b> drug approval, where regulators require pre-registered trials; website A/B tests run by every large online company; particle physics, which demands “five sigma” (p ≈ 3 × 10⁻⁷) before announcing a discovery; quality control, courts and forensic science.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Null hypothesis H₀</b>The “nothing special” claim the test assumes.</div>
+    <div class="term"><b>Alternative hypothesis H₁</b>What we suspect instead.</div>
+    <div class="term"><b>One-sided / two-sided</b>H₁ points one way (μ &gt; μ₀) or both ways (μ ≠ μ₀).</div>
+    <div class="term"><b>Test statistic</b>How far the data are from H₀, in standard errors.</div>
+    <div class="term"><b>Null distribution</b>The statistic’s distribution if H₀ is true.</div>
+    <div class="term"><b>p-value</b>P(result at least this extreme | H₀).</div>
+    <div class="term"><b>Significance level α</b>The false-alarm rate we accept, often 0.05.</div>
+    <div class="term"><b>Reject / fail to reject H₀</b>The two possible decisions; failing to reject isn’t accepting.</div>
+    <div class="term"><b>Statistically significant</b>p ≤ α: unlikely to be chance alone.</div>
+    <div class="term"><b>Paired test</b>Tests the differences within pairs (same person twice).</div>
+    <div class="term"><b>Chi-square test</b>Compares observed and expected counts.</div>
+    <div class="term"><b>Goodness of fit</b>Do counts match a claimed distribution?</div>
+    <div class="term"><b>Independence (in a table)</b>Is one category unrelated to the other?</div>
+    <div class="term"><b>Exact binomial test</b>A p-value from binomial probabilities, no approximation.</div>
+    <div class="term"><b>Type I error</b>Rejecting a true H₀ (false alarm), probability α.</div>
+    <div class="term"><b>Type II error</b>Missing a real effect, probability β.</div>
+    <div class="term"><b>Power</b>1 − β: the chance of detecting a real effect.</div>
+    <div class="term"><b>Effect size</b>How big the effect is, e.g. Cohen’s d.</div>
+    <div class="term"><b>Cohen’s d</b>Difference in means divided by the SD.</div>
+    <div class="term"><b>P-hacking</b>Trying analyses until something is significant.</div>
+    <div class="term"><b>Pre-registration</b>Publishing the analysis plan before collecting data.</div>
+    <div class="term"><b>Bonferroni correction</b>Test each of <i>K</i> hypotheses at α/<i>K</i>.</div>
+    <div class="term"><b>Benjamini–Hochberg</b>A procedure controlling the false discovery rate.</div>
+    <div class="term"><b>False discovery rate</b>The expected share of false alarms among discoveries.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: computing a statistic and p-value, stating hypotheses, naming the error, and interpreting a p-value.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.U.3 · Prerequisites: 10.U.1 (sampling distributions), 10.U.2 (confidence intervals), 9.U (the binomial and normal distributions) · Leads to: 10.U.4 (linear regression), 10.U.5 (Bayesian inference), 10.M.2 (A/B testing)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+const randn = () => { const u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };   // standard normal (Box–Muller)
+function erfc(x){ const z = Math.abs(x), t = 1 / (1 + .5 * z), r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277))))))))); return x >= 0 ? r : 2 - r; }   // relative error < 1.2e-7
+const Phi = z => .5 * erfc(-z / Math.SQRT2);
+function zinv(p){ let lo = -40, hi = 40; for (let i = 0; i < 100; i++){ const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; }
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => df > 4000 ? 1 - Phi(t) : (t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t)));   // P(T > t)
+const tpdf = (t, df) => Math.exp(lgam((df + 1) / 2) - lgam(df / 2) - .5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + t * t / df));
+const npdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function gammp(a, x){                                      // regularized lower incomplete gamma P(a, x)
+  if (x <= 0) return 0;
+  if (x < a + 1){ let ap = a, del = 1 / a, sum = del; for (let n = 0; n < 1000; n++){ ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-15) break; } return sum * Math.exp(-x + a * Math.log(x) - lgam(a)); }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++){ const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break; }
+  return 1 - Math.exp(-x + a * Math.log(x) - lgam(a)) * h;
+}
+const chisf = (x, k) => 1 - gammp(k / 2, x / 2);
+const chipdf = (x, k) => x <= 0 ? 0 : Math.exp((k / 2 - 1) * Math.log(x) - x / 2 - (k / 2) * Math.log(2) - lgam(k / 2));
+function inv(f, p, lo, hi){ for (let i = 0; i < 100; i++){ const m = (lo + hi) / 2; f(m) > p ? lo = m : hi = m; } return (lo + hi) / 2; }   // invert a decreasing tail function
+const fmtP = p => p < .0001 ? (p < 1e-12 ? 'p < 10⁻¹²' : `p ≈ ${p.toExponential(1).replace('e-', ' × 10⁻').replace(/⁻(\d+)/, (m, d) => '⁻' + [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''))}`) : `p = ${p < .001 ? p.toFixed(4) : p.toFixed(3)}`;
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+const meanOf = a => { let s = 0; for (const v of a) s += v; return s / a.length; };
+function welchP(a, b){ const m1 = meanOf(a), m2 = meanOf(b); let v1 = 0, v2 = 0; for (const v of a) v1 += (v - m1) ** 2; for (const v of b) v2 += (v - m2) ** 2; v1 /= a.length - 1; v2 /= b.length - 1;
+  const A = v1 / a.length, B = v2 / b.length, t = (m1 - m2) / Math.sqrt(A + B), df = (A + B) ** 2 / (A * A / (a.length - 1) + B * B / (b.length - 1)); return 2 * tsf(Math.abs(t), df); }
+function readAlpha(id){ const a = parseNum($(id).value); return isNaN(a) || a <= 0 || a >= .5 ? null : a; }
+
+/* =====================================================================
+   2. THE P-VALUE PICTURE
+   ===================================================================== */
+const PMODES = {
+  z1: { name: 'z (σ known)', labs: ['μ₀ (under H₀)', 'sample mean <i>x̄</i>', 'σ', '<i>n</i>'], sides: true },
+  t1: { name: 'one-sample t', labs: ['μ₀ (under H₀)', 'sample mean <i>x̄</i>', 'SD <i>s</i>', '<i>n</i>'], sides: true },
+  pr: { name: 'paired t', labs: ['mean difference <i>d̄</i>', 'SD of differences', 'pairs <i>n</i>'], sides: true },
+  t2: { name: 'two-sample t', labs: ['<i>x̄</i>₁', '<i>s</i>₁', '<i>n</i>₁', '<i>x̄</i>₂', '<i>s</i>₂', '<i>n</i>₂'], sides: true },
+  p1: { name: 'one proportion', labs: ['<i>p</i>₀ (under H₀)', 'successes <i>x</i>', '<i>n</i>'], sides: true },
+  p2: { name: 'two proportions', labs: ['<i>x</i>₁', '<i>n</i>₁', '<i>x</i>₂', '<i>n</i>₂'], sides: true },
+  cg: { name: 'χ² goodness of fit (die)', labs: ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'] },
+  ci: { name: 'χ² independence (2 × 2)', labs: ['treated, recovered', 'treated, not', 'control, recovered', 'control, not'] }
+};
+const PP = [
+  { name: 'Drug lowers blood pressure (paired)', m: 'pr', v: [4.2, 8.1, 30], side: 'gt', desc: '30 patients measured before and after: mean drop 4.2 mmHg, SD of the drops 8.1. H₀: the mean drop is 0; H₁: it is positive.' },
+  { name: 'Bottle filling (z)', m: 'z1', v: [500, 498.6, 4, 25], side: 'ne', desc: 'A machine should fill 500 ml with σ = 4 ml. 25 bottles average 498.6 ml. Is it off target?' },
+  { name: 'Battery claim (t)', m: 't1', v: [20, 19.1, 2.4, 15], side: 'lt', desc: 'The maker claims 20 hours. 15 batteries average 19.1 h (s = 2.4). H₁: the true mean is below 20.' },
+  { name: 'Coin: 60 heads in 100', m: 'p1', v: [.5, 60, 100], side: 'ne', desc: 'The normal approximation gives z = 2.0, p ≈ 0.046; the exact binomial test (next explorer) says 0.057.' },
+  { name: 'Two treatments (Welch t)', m: 't2', v: [12.1, 8.4, 60, 9.0, 7.9, 58], side: 'ne', desc: 'Blood-pressure drop on a new drug (60 patients) versus the standard one (58).' },
+  { name: 'A/B test: signup button', m: 'p2', v: [248, 4000, 200, 4000], side: 'ne', desc: 'New button: 248 signups from 4,000 visitors (6.2%); old button: 200 from 4,000 (5.0%).' },
+  { name: 'Huge n, tiny effect', m: 'p2', v: [51000, 1000000, 50000, 1000000], side: 'ne', desc: '5.10% versus 5.00% conversion, a million visitors each: highly significant, practically negligible.' },
+  { name: 'Is the die fair? (χ²)', m: 'cg', v: [5, 8, 9, 7, 10, 21], desc: '60 rolls; a fair die would give about 10 of each face. Sixes came up 21 times.' },
+  { name: 'Treatment and recovery (χ²)', m: 'ci', v: [45, 15, 30, 30], desc: '60 treated patients (45 recovered) and 60 controls (30 recovered). Is recovery independent of treatment?' }
+];
+const Pv = { i: 0, m: 'pr', side: 'gt', e: 1, anim: null };
+const markP = buttons('pPresets', PP, i => setP(i));
+const markPM = buttons('pModes', Object.keys(PMODES).map(k => ({ name: PMODES[k].name })), j => { const m = Object.keys(PMODES)[j]; setP(PP.findIndex(p => p.m === m)); });   // a mode button loads its first example
+const SIDES = [['ne', 'two-sided ≠'], ['gt', 'one-sided &gt;'], ['lt', 'one-sided &lt;']];
+$('pSides').innerHTML = SIDES.map(([k, t]) => `<button class="preset" data-s="${k}">${t}</button>`).join('');
+[...$('pSides').children].forEach(b => b.onclick = () => { Pv.side = b.dataset.s; markSides(); pv.stop(); if (readP()) pv.play(); });
+const markSides = () => [...$('pSides').children].forEach(b => b.classList.toggle('on', b.dataset.s === Pv.side));
+function layoutP(){ const L = PMODES[Pv.m].labs; for (let k = 0; k < 6; k++){ $('pF' + k).classList.toggle('hide', !L[k]); if (L[k]) $('pL' + k).innerHTML = L[k]; } $('pSides').classList.toggle('hide', !PMODES[Pv.m].sides); markPM(Object.keys(PMODES).indexOf(Pv.m)); markSides(); }
+function setP(i){ const p = PP[i]; Pv.i = i; Pv.m = p.m; Pv.side = p.side || 'gt'; markP(i); layoutP(); p.v.forEach((v, k) => $('p' + k).value = v); $('pA').value = .05; $('pDesc').textContent = p.desc; if (readP()) pv.play(); }
+function readP(){
+  const k = PMODES[Pv.m].labs.length, v = []; for (let j = 0; j < k; j++) v.push(parseNum($('p' + j).value));
+  const a = readAlpha('pA'), err = m => { $('pErr').textContent = m; return false; };
+  if (v.some(isNaN)) return err('Fill in every box with a number.');
+  if (a === null) return err('α: a number between 0 and 0.5, such as 0.05.');
+  const N = x => isInt(x) && x >= 2 && x <= 1e8, m = Pv.m;
+  if ((m === 'z1' || m === 't1') && (!N(v[3]) || v[2] <= 0)) return err('Need a positive SD and a whole n of at least 2.');
+  if (m === 'pr' && (!N(v[2]) || v[1] <= 0)) return err('Need a positive SD and a whole n of at least 2.');
+  if (m === 't2' && (!N(v[2]) || !N(v[5]) || v[1] <= 0 || v[4] <= 0)) return err('Need positive SDs and whole sample sizes of at least 2.');
+  if (m === 'p1' && (!(v[0] > 0 && v[0] < 1) || !N(v[2]) || !isInt(v[1]) || v[1] < 0 || v[1] > v[2])) return err('Need 0 < p₀ < 1 and a whole x from 0 to n.');
+  if (m === 'p2' && (!N(v[1]) || !N(v[3]) || !isInt(v[0]) || !isInt(v[2]) || v[0] < 0 || v[2] < 0 || v[0] > v[1] || v[2] > v[3] || v[0] + v[2] === 0 || v[0] + v[2] === v[1] + v[3])) return err('Each x must be a whole number from 0 to its n (and not all 0 or all n).');
+  if ((m === 'cg' || m === 'ci') && v.some(x => !isInt(x) || x < 0)) return err('Counts must be whole numbers of at least 0.');
+  if (m === 'ci' && (v[0] + v[1] === 0 || v[2] + v[3] === 0 || v[0] + v[2] === 0 || v[1] + v[3] === 0)) return err('Every row and column needs at least one count.');
+  if (m === 'cg' && v.reduce((s, x) => s + x, 0) < 6) return err('Roll the die at least 6 times in total.');
+  $('pErr').textContent = ''; Pv.v = v; Pv.a = a; return true;
+}
+function calcP(){
+  const { m, v, side, a } = Pv, o = { dist: 'z' };
+  if (m === 'z1'){ const se = v[2] / Math.sqrt(v[3]); Object.assign(o, { stat: (v[1] - v[0]) / se, se, est: v[1], nul: v[0], h0: `μ = ${num(v[0])}`, d: (v[1] - v[0]) / v[2] }); }
+  if (m === 't1'){ const se = v[2] / Math.sqrt(v[3]); Object.assign(o, { dist: 't', df: v[3] - 1, stat: (v[1] - v[0]) / se, se, est: v[1], nul: v[0], h0: `μ = ${num(v[0])}`, d: (v[1] - v[0]) / v[2] }); }
+  if (m === 'pr'){ const se = v[1] / Math.sqrt(v[2]); Object.assign(o, { dist: 't', df: v[2] - 1, stat: v[0] / se, se, est: v[0], nul: 0, h0: 'mean difference = 0', d: v[0] / v[1] }); }
+  if (m === 't2'){ const A = v[1] ** 2 / v[2], B = v[4] ** 2 / v[5], se = Math.sqrt(A + B), df = (A + B) ** 2 / (A * A / (v[2] - 1) + B * B / (v[5] - 1)), sp = Math.sqrt(((v[2] - 1) * v[1] ** 2 + (v[5] - 1) * v[4] ** 2) / (v[2] + v[5] - 2));
+    Object.assign(o, { dist: 't', df, stat: (v[0] - v[3]) / se, se, est: v[0] - v[3], nul: 0, h0: 'μ₁ = μ₂', d: (v[0] - v[3]) / sp }); }
+  if (m === 'p1'){ const ph = v[1] / v[2], se0 = Math.sqrt(v[0] * (1 - v[0]) / v[2]); Object.assign(o, { stat: (ph - v[0]) / se0, se: Math.sqrt(ph * (1 - ph) / v[2]), est: ph, nul: v[0], h0: `p = ${num(v[0])}`, prop: true, se0 }); }
+  if (m === 'p2'){ const p1 = v[0] / v[1], p2 = v[2] / v[3], pp = (v[0] + v[2]) / (v[1] + v[3]), se0 = Math.sqrt(pp * (1 - pp) * (1 / v[1] + 1 / v[3]));
+    Object.assign(o, { stat: (p1 - p2) / se0, se: Math.sqrt(p1 * (1 - p1) / v[1] + p2 * (1 - p2) / v[3]), est: p1 - p2, nul: 0, h0: 'p₁ = p₂', prop: true, p1, p2, se0 }); }
+  if (m === 'cg'){ const N = v.reduce((s, x) => s + x, 0), E = N / 6, chi = v.reduce((s, x) => s + (x - E) ** 2 / E, 0); Object.assign(o, { dist: 'chi', df: 5, stat: chi, E, N, h0: 'each face has probability 1/6' }); }
+  if (m === 'ci'){ const [a1, b1, c1, d1] = v, N = a1 + b1 + c1 + d1, r1 = a1 + b1, r2 = c1 + d1, k1 = a1 + c1, k2 = b1 + d1, Es = [r1 * k1 / N, r1 * k2 / N, r2 * k1 / N, r2 * k2 / N], chi = v.reduce((s, x, j) => s + (x - Es[j]) ** 2 / Es[j], 0);
+    Object.assign(o, { dist: 'chi', df: 1, stat: chi, Es, N, h0: 'recovery is independent of treatment', phi: Math.sqrt(chi / N) }); }
+  const sd = o.dist === 'chi' ? 'gt' : side; o.side = sd;
+  const sf = x => o.dist === 'z' ? 1 - Phi(x) : o.dist === 't' ? tsf(x, o.df) : chisf(x, o.df);
+  o.sf = sf; o.p = sd === 'gt' ? sf(o.stat) : sd === 'lt' ? 1 - sf(o.stat) : Math.min(1, 2 * sf(Math.abs(o.stat)));
+  o.crit = sd === 'ne' ? inv(sf, a / 2, -1, 1e3) : inv(sf, a, o.dist === 'chi' ? 0 : -1e3, 1e3);
+  return o;
+}
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const o = calcP(), e = Pv.e, chi = o.dist === 'chi';
+  const pdf = o.dist === 'z' ? npdf : o.dist === 't' ? x => tpdf(x, o.df) : x => chipdf(x, o.df);
+  let lo, hi; if (chi){ lo = 0; hi = Math.max(o.crit * 1.5, o.df + 4 * Math.sqrt(2 * o.df), Math.min(o.stat * 1.15, 60)); } else { const m = Math.max(4.2, Math.min(Math.abs(o.stat) + .8, 9)); lo = -m; hi = m; }
+  const X = x => 50 + (x - lo) / (hi - lo) * 800; let ymax = 0; for (let j = 0; j <= 300; j++) ymax = Math.max(ymax, pdf(lo + (hi - lo) * j / 300 + (chi && o.df <= 2 ? .05 : 0)));
+  const Y = d => 300 - Math.min(d, ymax * 1.05) / ymax * 240, t1 = clamp01(e / .35), t2 = clamp01((e - .35) / .3), t3 = clamp01((e - .65) / .35);
+  mk('line', { x1: 40, y1: 300, x2: 860, y2: 300, stroke: 'var(--axis)' }, svg);
+  const st = niceStep((hi - lo) / 8); for (let x = Math.ceil(lo / st) * st; x <= hi; x += st){ mk('line', { x1: X(x), y1: 300, x2: X(x), y2: 305, stroke: 'var(--axis)' }, svg); tx(svg, X(x), 320, num(Math.round(x * 100) / 100), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  tx(svg, 850, 340, chi ? `χ² with ${o.df} df` : o.dist === 't' ? `t with ${o.df % 1 ? o.df.toFixed(1) : o.df} df` : 'standard normal z', { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--h0);font-weight:700' });
+  // tails (p-value), drawn under the curve
+  const area = (a, b) => { const pts = [`${X(a)},300`]; for (let j = 0; j <= 120; j++){ const x = a + (b - a) * j / 120; pts.push(`${X(x).toFixed(1)},${Y(pdf(x)).toFixed(1)}`); } pts.push(`${X(b)},300`); mk('polygon', { points: pts.join(' '), fill: 'var(--tail)', opacity: .45 * t3 }, svg); };
+  const s = Math.max(lo, Math.min(hi, o.stat));
+  if (t3 > 0){ if (o.side === 'gt') area(s, hi); else if (o.side === 'lt') area(lo, s); else { area(Math.abs(s), hi); area(lo, -Math.abs(s)); } }
+  const n = Math.max(2, Math.round(300 * t1)), pts = []; for (let j = 0; j <= n; j++){ const x = lo + (hi - lo) * j / 300; pts.push(`${X(x).toFixed(1)},${Y(pdf(x + (chi && x === 0 ? 1e-3 : 0))).toFixed(1)}`); }
+  mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--h0)', 'stroke-width': 2.4 }, svg);
+  // α critical values
+  if (t1 >= 1){ const cs = o.side === 'ne' ? [o.crit, -o.crit] : o.side === 'gt' ? [o.crit] : [-o.crit]; cs.forEach(c => { if (c >= lo && c <= hi){ mk('line', { x1: X(c), y1: 60, x2: X(c), y2: 300, stroke: 'var(--tail)', 'stroke-dasharray': '5 4', 'stroke-width': 1.3 }, svg); tx(svg, X(c), 54, `α cut-off ${num(Math.round(c * 1000) / 1000)}`, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--tail)' }); } }); }
+  // the observed statistic sliding in
+  if (t2 > 0){ const x0 = chi ? o.df : 0, xs = x0 + (s - x0) * ease(t2); mk('line', { x1: X(xs), y1: 28, x2: X(xs), y2: 300, stroke: 'var(--obs)', 'stroke-width': 2.6 }, svg);
+    tx(svg, X(xs), 22, `${chi ? 'χ²' : o.dist} = ${num(Math.round(o.stat * 1000) / 1000)}${o.stat > hi ? ' (off the scale)' : ''}`, { 'text-anchor': X(xs) > 760 ? 'end' : X(xs) < 140 ? 'start' : 'middle', style: 'fill:var(--obs);font-weight:700;font-size:13px' }); }
+  if (t3 >= 1) tx(svg, 60, 80, fmtP(o.p), { style: 'fill:var(--tail);font-weight:700;font-size:16px' });
+  // readout
+  const R = [], v = Pv.v, a = Pv.a, H1 = { ne: '≠', gt: '&gt;', lt: '&lt;' }[o.side], rej = o.p <= a;
+  const fe = x => o.prop ? `${(x * 100).toFixed(2)}%` : sig(x, 4);
+  if (!chi){ const nv = o.prop ? fe(o.nul) : num(o.nul); R.push(`H₀: ${o.h0}; H₁: ${o.h0.replace('=', H1).replace('mean difference ' + H1 + ' 0', 'mean difference ' + H1 + ' 0')}. Statistic = (${fe(o.est)} − ${nv})/${o.prop ? `${(o.se0 * 100).toFixed(2)} pts` : sig(o.se, 4)} = <span class="kobs">${num(Math.round(o.stat * 1000) / 1000)}</span>.`); }
+  else if (Pv.m === 'cg') R.push(`H₀: ${o.h0}. Expected ${sig(o.E, 3)} of each face in ${o.N} rolls. χ² = Σ (O − E)²/E = <span class="kobs">${num(Math.round(o.stat * 100) / 100)}</span> with 5 df.`);
+  else R.push(`H₀: ${o.h0}. Expected counts ${o.Es.map(x => sig(x, 3)).join(', ')}. χ² = <span class="kobs">${num(Math.round(o.stat * 100) / 100)}</span> with 1 df.`);
+  R.push(`<span class="ktail">${fmtP(o.p)}</span> ${o.side === 'ne' && !chi ? '(both tails)' : '(one tail)'}: ${rej ? `at α = ${num(a)} we <b>reject H₀</b>` : `at α = ${num(a)} we <b>fail to reject H₀</b>`}.`);
+  if (o.d !== undefined) R.push(`Effect size: Cohen’s d ≈ ${num(Math.round(o.d * 100) / 100)}${Math.abs(o.d) < .2 ? ' (tiny)' : Math.abs(o.d) < .5 ? ' (small)' : Math.abs(o.d) < .8 ? ' (medium)' : ' (large)'}.`);
+  if (Pv.m === 'p2') R.push(`Effect size: ${(o.p1 * 100).toFixed(2)}% versus ${(o.p2 * 100).toFixed(2)}%, a difference of ${(o.est * 100).toFixed(2)} points (${o.p2 ? ((o.p1 / o.p2 - 1) * 100).toFixed(1) : '—'}% relative).` + (v[1] >= 1e5 && rej ? ' Significant, but is a difference this small worth acting on?' : ''));
+  if (o.phi !== undefined) R.push(`Effect size: φ = √(χ²/N) = ${num(Math.round(o.phi * 100) / 100)}; recovery ${((v[0] / (v[0] + v[1])) * 100).toFixed(0)}% treated versus ${((v[2] / (v[2] + v[3])) * 100).toFixed(0)}% control.`);
+  if (!chi && o.side === 'ne'){ const zc = o.dist === 't' ? inv(x => tsf(x, o.df), a / 2, -1, 1e3) : zinv(1 - a / 2), lo2 = o.est - zc * o.se, hi2 = o.est + zc * o.se;
+    R.push(`Duality: the ${num((1 - a) * 100)}% confidence interval is ${fe(lo2)} to ${fe(hi2)}; it ${lo2 <= o.nul && o.nul <= hi2 ? 'contains' : 'excludes'} the null value ${o.prop ? fe(o.nul) : num(o.nul)}${Pv.m === 'p1' ? ' (the test uses the null SE, so the two can disagree at the edge)' : ''}.`); }
+  $('pOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const pv = anim(Pv, 'pPlay', drawP, 2800);
+hookInputs(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'pA'], () => { pv.stop(); markP(-1); $('pDesc').textContent = `Custom ${PMODES[Pv.m].name} test.`; if (readP()){ Pv.e = 1; drawP(); } });
+$('pPlay').onclick = () => { if (Pv.anim){ pv.stop(); return; } if (readP()) pv.play(); };
+$('pReset').onclick = () => { pv.stop(); if (readP()){ Pv.e = 0; drawP(); } };
+
+/* =====================================================================
+   3. IS THIS COIN FAIR?
+   ===================================================================== */
+const FP = [
+  { name: 'A fair coin', p: .5, desc: 'p = 0.5 exactly. Any “significant” result here is a false alarm.' },
+  { name: 'Slightly biased (55%)', p: .55, desc: 'Heads 55% of the time: real but small. It takes a few hundred flips to show reliably.' },
+  { name: 'Clearly biased (65%)', p: .65, desc: 'Heads 65% of the time: usually detected within 50–100 flips.' },
+  { name: 'Mystery coin', p: null, desc: 'Its bias is hidden: flip and decide, then press Reveal.' }
+];
+const Cf = { i: 0, flips: [], e: 1, anim: null, base: 0, ppath: [] };
+const markF = buttons('fPresets', FP, i => setF(i));
+const LF = [0]; for (let k = 1; k <= 6000; k++) LF[k] = LF[k - 1] + Math.log(k);
+const lpmf = (k, n) => LF[n] - LF[k] - LF[n - k] - n * Math.LN2;   // log P(k heads in n fair flips)
+function binomP(k, n){ if (n === 0) return 1; const lk = lpmf(k, n) + 1e-7; let s = 0; for (let j = 0; j <= n; j++){ const l = lpmf(j, n); if (l <= lk) s += Math.exp(l); } return Math.min(1, s); }   // two-sided exact p-value
+function setF(i){ const p = FP[i]; Cf.i = i; markF(i); Cf.p = p.p === null ? [.4, .45, .5, .5, .55, .6][Math.floor(Math.random() * 6)] : p.p; Cf.hidden = p.p === null; Cf.flips = []; Cf.ppath = []; Cf.base = 0; $('fDesc').textContent = p.desc; if (!$('fN').value) $('fN').value = 50; if (!$('fA').value) $('fA').value = .05; if (readF()){ addFlips(); cf.play(); } }
+function readF(){ const N = parseNum($('fN').value), a = readAlpha('fA'), err = m => { $('fErr').textContent = m; return false; };
+  if (isNaN(N) || !isInt(N) || N < 1 || N > 1000) return err('Flips per Play: a whole number from 1 to 1,000.');
+  if (a === null) return err('α: a number between 0 and 0.5, such as 0.05.');
+  if (Cf.flips.length + N > 5000) return err('That would pass 5,000 flips; press Start over.');
+  $('fErr').textContent = ''; Cf.N = N; Cf.a = a; return true; }
+function addFlips(){ Cf.base = Cf.flips.length; for (let j = 0; j < Cf.N; j++) Cf.flips.push(Math.random() < Cf.p ? 1 : 0); let h = Cf.ppath.length ? Cf.ppath[Cf.ppath.length - 1].h : 0; for (let n = Cf.ppath.length + 1; n <= Cf.flips.length; n++){ h += Cf.flips[n - 1]; Cf.ppath.push({ h, p: binomP(h, n) }); } }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const e = Cf.e, n = e >= 1 ? Cf.flips.length : Cf.base + Math.floor(e * (Cf.flips.length - Cf.base)), a = Cf.a;
+  const h = n ? Cf.ppath[n - 1].h : 0, p = n ? Cf.ppath[n - 1].p : 1;
+  tx(svg, 30, 28, `${gn(n)} flips: ${gn(h)} heads, ${gn(n - h)} tails`, { style: 'font-weight:700;font-size:14px' });
+  // the binomial null distribution for n flips
+  if (n){
+    const sd = Math.sqrt(n) / 2, k0 = Math.max(0, Math.floor(n / 2 - 5 * sd - 1)), k1 = Math.min(n, Math.ceil(n / 2 + 5 * sd + 1)), lo = Math.min(k0, h), hi = Math.max(k1, h), lk = lpmf(h, n) + 1e-7;
+    let mx = 0; for (let k = lo; k <= hi; k++) mx = Math.max(mx, Math.exp(lpmf(k, n)));
+    const bw = 400 / (hi - lo + 1), X = k => 30 + (k - lo) * bw;
+    for (let k = lo; k <= hi; k++){ const pr = Math.exp(lpmf(k, n)), hh = pr / mx * 230, tail = lpmf(k, n) <= lk; mk('rect', { x: X(k) + .5, y: 300 - hh, width: Math.max(.6, bw - 1), height: hh, fill: k === h ? 'var(--obs)' : tail ? 'var(--tail)' : 'var(--h0)', opacity: k === h ? 1 : tail ? .6 : .45 }, svg); }
+    mk('line', { x1: 30, y1: 300, x2: 430, y2: 300, stroke: 'var(--axis)' }, svg);
+    const st = niceStep((hi - lo) / 6); for (let k = Math.ceil(lo / st) * st; k <= hi; k += st) tx(svg, X(k) + bw / 2, 316, k, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' });
+    tx(svg, 230, 336, `number of heads in ${gn(n)} flips, if the coin is fair`, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' });
+    tx(svg, 30, 52, `two-sided exact ${fmtP(p)}`, { style: `fill:${p <= a ? 'var(--tail)' : 'var(--ink)'};font-weight:700;font-size:13px` });
+  }
+  // the p-value path
+  const L = 480, W = 390, T = 40, Hh = 260, N = Math.max(10, Cf.flips.length), Xp = k => L + k / N * W, Yp = q => T + Math.min(6, -Math.log10(Math.max(q, 1e-6))) / 6 * Hh;
+  mk('rect', { x: L, y: T, width: W, height: Hh, fill: 'none', stroke: 'var(--line2)' }, svg);
+  [1, .1, .01, .001, 1e-4, 1e-5, 1e-6].forEach(q => { mk('line', { x1: L, y1: Yp(q), x2: L + W, y2: Yp(q), stroke: 'var(--line)' }, svg); tx(svg, L - 4, Yp(q) + 4, q >= .001 ? num(q) : `10${sup(Math.round(Math.log10(q)))}`, { 'text-anchor': 'end', style: 'font-size:10.5px;fill:var(--muted)' }); });
+  mk('line', { x1: L, y1: Yp(a), x2: L + W, y2: Yp(a), stroke: 'var(--tail)', 'stroke-dasharray': '5 4', 'stroke-width': 1.4 }, svg); tx(svg, L + W - 4, Yp(a) - 5, `α = ${num(a)}`, { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--tail)' });
+  const pts = Cf.ppath.slice(0, n).map((q, j) => `${Xp(j + 1).toFixed(1)},${Yp(q.p).toFixed(1)}`);
+  if (pts.length > 1) mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--h0)', 'stroke-width': 1.5 }, svg);
+  let below = 0; Cf.ppath.slice(0, n).forEach((q, j) => { if (q.p <= a){ below++; if (n <= 600 || j % 3 === 0) mk('circle', { cx: Xp(j + 1), cy: Yp(q.p), r: 2, fill: 'var(--tail)' }, svg); } });
+  tx(svg, L, 30, 'p-value after each flip (log scale)', { style: 'font-size:12px;font-weight:700' });
+  tx(svg, L + W, 336, `flips (0 to ${gn(N)})`, { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' });
+  const R = [];
+  if (n) R.push(`${gn(h)} heads in ${gn(n)} flips (${(h / n * 100).toFixed(1)}%). If the coin were fair, a result at least this far from ${num(n / 2)} would happen with probability ${fmtP(p).replace('p = ', '').replace('p ≈ ', '≈ ')}: ${p <= a ? '<span class="ktail">significant</span> at α = ' + num(a) : 'not significant at α = ' + num(a)}.`);
+  if (n) R.push(`The p-value was below α after ${gn(below)} of the ${gn(n)} flips so far.` + (Cf.p === .5 && !Cf.hidden && below ? ' This coin is fair, so every one of those moments was a false alarm: stopping there would have been a type I error.' : ''));
+  R.push(Cf.hidden ? 'The bias is hidden. Press Reveal when you have decided.' : `True chance of heads: ${num(Cf.p)}${Cf.i === 3 ? ' (revealed)' : ''}.`);
+  $('fOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const cf = anim(Cf, 'fPlay', drawF, () => Math.min(4000, 800 + Cf.N * 12));
+hookInputs(['fN', 'fA'], () => { cf.stop(); if (readF()){ Cf.e = 1; drawF(); } });
+$('fPlay').onclick = () => { if (Cf.anim){ cf.stop(); return; } if (readF()){ addFlips(); cf.play(); } };
+$('fReveal').onclick = () => { Cf.hidden = false; cf.stop(); Cf.e = 1; drawF(); };
+$('fReset').onclick = () => { cf.stop(); Cf.flips = []; Cf.ppath = []; Cf.base = 0; Cf.e = 1; if (FP[Cf.i].p === null){ Cf.p = [.4, .45, .5, .5, .55, .6][Math.floor(Math.random() * 6)]; Cf.hidden = true; } drawF(); };
+
+/* =====================================================================
+   4. ERRORS AND POWER
+   ===================================================================== */
+const EP = [
+  { name: 'Small trial', v: [.5, 20, .05], s: 1, desc: 'A medium effect (d = 0.5) with 20 patients: power only about 72%, so a real effect is missed more than 1 time in 4.' },
+  { name: 'Bigger trial', v: [.5, 50, .05], s: 1, desc: 'The same effect with 50 patients: power about 97%.' },
+  { name: 'Tiny effect', v: [.1, 50, .05], s: 1, desc: 'A small effect (d = 0.1): with 50 people the test almost always misses it. About 620 are needed for 80% power.' },
+  { name: 'Stricter α = 0.01', v: [.5, 20, .01], s: 1, desc: 'Fewer false alarms, but more misses: power drops from about 72% to 46%.' },
+  { name: 'Two-sided test', v: [.5, 20, .05], s: 2, desc: 'Splitting α between both tails lowers power a little when the effect really goes one way.' },
+  { name: 'No effect at all', v: [0, 20, .05], s: 1, desc: 'd = 0: H₁ and H₀ coincide. “Power” equals α, every rejection is a false alarm.' }
+];
+const Ep = { i: 0, s: 1, e: 1, anim: null };
+const markE = buttons('ePresets', EP, i => setE(i));
+const markES = () => { $('eS1').classList.toggle('on', Ep.s === 1); $('eS2').classList.toggle('on', Ep.s === 2); };
+function setE(i){ const p = EP[i]; Ep.i = i; markE(i); ['eD', 'eN', 'eA'].forEach((id, k) => $(id).value = p.v[k]); Ep.s = p.s; markES(); $('eDesc').textContent = p.desc; if (readE()) ep.play(); }
+function readE(){ const [d, n, a] = ['eD', 'eN', 'eA'].map(id => parseNum($(id).value)), err = m => { $('eErr').textContent = m; return false; };
+  if ([d, n, a].some(isNaN)) return err('Fill in all three boxes with numbers.');
+  if (d < 0 || d > 3) return err('Effect size d: from 0 to 3 (in standard deviations).');
+  if (!isInt(n) || n < 2 || n > 100000) return err('n: a whole number from 2 to 100,000.');
+  if (!(a > 0 && a < .5)) return err('α: a number between 0 and 0.5.');
+  $('eErr').textContent = ''; Object.assign(Ep, { d, n, a }); return true; }
+const powerOf = (d, n, a, s) => { const c = zinv(1 - a / s), sh = d * Math.sqrt(n); return 1 - Phi(c - sh) + (s === 2 ? Phi(-c - sh) : 0); };
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const { d, n, a, s, e } = Ep, sh = d * Math.sqrt(n), c = zinv(1 - a / s), pw = powerOf(d, n, a, s);
+  const lo = -4, hi = Math.max(4, Math.min(sh + 4, 14)), X = x => 40 + (x - lo) / (hi - lo) * 820, Y = y => 230 - y / .42 * 190;
+  const t1 = clamp01(e / .3), t2 = clamp01((e - .3) / .4), t3 = clamp01((e - .6) / .4);
+  const area = (f, a1, b1, col, op) => { if (b1 <= a1) return; const pts = [`${X(a1)},230`]; for (let j = 0; j <= 80; j++){ const x = a1 + (b1 - a1) * j / 80; pts.push(`${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`); } pts.push(`${X(b1)},230`); mk('polygon', { points: pts.join(' '), fill: col, opacity: op }, svg); };
+  const f0 = x => npdf(x), f1 = x => npdf(x - sh);
+  if (t2 > 0){ area(f1, Math.max(lo, c), hi, 'var(--pow)', .45 * t2); area(f1, lo, Math.min(hi, c), 'var(--beta)', .45 * t2); if (s === 2) area(f1, lo, -c, 'var(--pow)', .45 * t2); }
+  if (t3 > 0){ area(f0, c, hi, 'var(--tail)', .6 * t3); if (s === 2) area(f0, lo, -c, 'var(--tail)', .6 * t3); }
+  const curve = (f, col, w) => { const pts = []; const m = Math.round(300 * t1); for (let j = 0; j <= m; j++){ const x = lo + (hi - lo) * j / 300; pts.push(`${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`); } if (pts.length > 1) mk('polyline', { points: pts.join(' '), fill: 'none', stroke: col, 'stroke-width': w }, svg); };
+  curve(f0, 'var(--h0)', 2.4); if (d > 0) curve(f1, 'var(--h1)', 2.4);
+  mk('line', { x1: 30, y1: 230, x2: 870, y2: 230, stroke: 'var(--axis)' }, svg);
+  for (let x = Math.ceil(lo); x <= hi; x += hi - lo > 12 ? 2 : 1) tx(svg, X(x), 246, x, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' });
+  [c, ...(s === 2 ? [-c] : [])].forEach(v => { mk('line', { x1: X(v), y1: 30, x2: X(v), y2: 230, stroke: 'var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg); });
+  tx(svg, X(c) + 6, 264, `reject H₀ beyond ${c.toFixed(2)} →`, { style: 'font-size:11.5px;font-weight:700' });
+  tx(svg, X(0), 22, 'if H₀ is true', { 'text-anchor': 'middle', style: 'fill:var(--h0);font-weight:700;font-size:12.5px' });
+  if (d > 0) tx(svg, Math.min(X(sh), 820), Math.max(22, Y(.4) - 8), 'if H₁ is true', { 'text-anchor': 'middle', style: 'fill:var(--h1);font-weight:700;font-size:12.5px' });
+  // power vs n
+  const PX = m => 90 + Math.log(m) / Math.log(2000) * 760, PY = q => 400 - q * 110;
+  mk('line', { x1: 90, y1: 400, x2: 850, y2: 400, stroke: 'var(--axis)' }, svg); mk('line', { x1: 90, y1: 290, x2: 90, y2: 400, stroke: 'var(--axis)' }, svg);
+  [0, .5, .8, 1].forEach(q => { tx(svg, 84, PY(q) + 4, `${q * 100}%`, { 'text-anchor': 'end', style: 'font-size:10.5px;fill:var(--muted)' }); if (q === .8) mk('line', { x1: 90, y1: PY(q), x2: 850, y2: PY(q), stroke: 'var(--pow)', 'stroke-dasharray': '3 3' }, svg); });
+  [2, 10, 50, 200, 1000, 2000].forEach(m => tx(svg, PX(m), 414, gn(m), { 'text-anchor': 'middle', style: 'font-size:10.5px;fill:var(--muted)' }));
+  tx(svg, 96, 286, 'power as n grows (log scale)', { style: 'font-size:11.5px;font-weight:700' });
+  const pts = []; for (let j = 0; j <= 200; j++){ const m = Math.exp(Math.log(2) + (Math.log(2000) - Math.log(2)) * j / 200); pts.push(`${PX(m).toFixed(1)},${PY(powerOf(d, m, a, s)).toFixed(1)}`); }
+  mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--pow)', 'stroke-width': 2 }, svg);
+  if (n <= 2000) mk('circle', { cx: PX(n), cy: PY(pw), r: 5, fill: 'var(--obs)' }, svg);
+  const need = d > 0 ? Math.ceil(((zinv(1 - a / s) + zinv(.8)) / d) ** 2) : null, R = [];
+  R.push(`<span class="ktail">α = ${num(a)}</span> (false alarms if H₀ is true); <span class="kbeta">β = ${(100 * (1 - pw)).toFixed(1)}%</span> (missed effects); <span class="kpow">power = ${(100 * pw).toFixed(1)}%</span>.`);
+  R.push(d > 0 ? `If H₁ is true, the z statistic is centred at d√n = ${num(d)} × √${n} = ${sh.toFixed(2)}. About ${gn(need)} observations would give 80% power.` : 'With no real effect, the test rejects only α of the time, and all those rejections are type I errors.');
+  $('eOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const ep = anim(Ep, 'ePlay', drawE, 2600);
+hookInputs(['eD', 'eN', 'eA'], () => { ep.stop(); markE(-1); $('eDesc').textContent = 'Custom settings.'; if (readE()){ Ep.e = 1; drawE(); } });
+$('eS1').onclick = () => { Ep.s = 1; markES(); ep.stop(); if (readE()) ep.play(); };
+$('eS2').onclick = () => { Ep.s = 2; markES(); ep.stop(); if (readE()) ep.play(); };
+$('ePlay').onclick = () => { if (Ep.anim){ ep.stop(); return; } if (readE()) ep.play(); };
+$('eReset').onclick = () => { ep.stop(); if (readE()){ Ep.e = 0; drawE(); } };
+
+/* =====================================================================
+   5. THE P-HACKING SIMULATOR
+   ===================================================================== */
+const HP = [
+  { name: 'One planned test', m: 'multi', K: 1, corr: 'none', desc: 'One outcome, decided in advance. A false alarm happens 5% of the time, as promised.' },
+  { name: '20 outcomes, report any hit', m: 'multi', K: 20, corr: 'none', desc: 'Measure 20 things (weight, mood, sleep, …) and celebrate whichever is significant: about 64% of studies “find” something.' },
+  { name: 'Bonferroni correction', m: 'multi', K: 20, corr: 'bonf', desc: 'Test each of the 20 at α/20 = 0.0025: the chance of any false alarm drops back to about 5%.' },
+  { name: 'Benjamini–Hochberg', m: 'multi', K: 20, corr: 'bh', desc: 'Controls the false discovery rate. With no real effects at all it also keeps false alarms near 5%; it gains power when some effects are real.' },
+  { name: 'Peek every 10 patients', m: 'peek', K: 200, step: 10, desc: 'Test after every 10 patients per group, up to 200, and stop at the first p < 0.05: false alarms roughly triple.' },
+  { name: 'Peek after every patient', m: 'peek', K: 200, step: 1, desc: 'Checking after every single patient: false alarms climb further.' }
+];
+const Ph = { i: 0, m: 'multi', corr: 'none', e: 1, anim: null, hit: 0, tot: 0 };
+const markH = buttons('hPresets', HP, i => setH(i));
+$('hCorr').innerHTML = [['none', 'no correction'], ['bonf', 'Bonferroni'], ['bh', 'Benjamini–Hochberg']].map(([k, t]) => `<button class="preset" data-c="${k}">${t}</button>`).join(' ');
+[...$('hCorr').children].forEach(b => b.onclick = () => { Ph.corr = b.dataset.c; markHC(); Ph.hit = Ph.tot = 0; ph.stop(); if (readH()) ph.play(); });
+const markHC = () => [...$('hCorr').children].forEach(b => b.classList.toggle('on', b.dataset.c === Ph.corr));
+function setH(i){ const p = HP[i]; Ph.i = i; Ph.m = p.m; Ph.corr = p.corr || 'none'; Ph.step = p.step || 10; markH(i); markHC(); $('hK').value = p.K; $('hA').value = .05; $('hKl').innerHTML = p.m === 'peek' ? 'maximum patients per group' : 'outcomes tested <i>K</i>'; $('hCorr').classList.toggle('hide', p.m === 'peek'); $('hDesc').textContent = p.desc; Ph.hit = Ph.tot = 0; if (readH()) ph.play(); }
+function readH(){ const K = parseNum($('hK').value), a = readAlpha('hA'), err = m => { $('hErr').textContent = m; return false; };
+  if (Ph.m === 'multi' && (isNaN(K) || !isInt(K) || K < 1 || K > 100)) return err('Outcomes K: a whole number from 1 to 100.');
+  if (Ph.m === 'peek' && (isNaN(K) || !isInt(K) || K < 20 || K > 1000)) return err('Maximum per group: a whole number from 20 to 1,000.');
+  if (a === null) return err('α: a number between 0 and 0.5, such as 0.05.');
+  if (K !== Ph.K || a !== Ph.a){ Ph.hit = Ph.tot = 0; } $('hErr').textContent = ''; Ph.K = K; Ph.a = a; Ph.study = runStudy(); return true; }
+function sample(n){ const a = new Float64Array(n); for (let j = 0; j < n; j++) a[j] = randn(); return a; }
+function decide(ps){ const K = ps.length, a = Ph.a;                    // which p-values count as discoveries under the chosen correction
+  if (Ph.corr === 'bonf') return ps.map(p => p <= a / K);
+  if (Ph.corr === 'bh'){ const ord = ps.map((p, j) => [p, j]).sort((x, y) => x[0] - y[0]); let kmax = -1; ord.forEach(([p], r) => { if (p <= (r + 1) / K * a) kmax = r; }); const out = ps.map(() => false); for (let r = 0; r <= kmax; r++) out[ord[r][1]] = true; return out; }
+  return ps.map(p => p <= a); }
+function runStudy(){
+  if (Ph.m === 'multi'){ const ps = []; for (let k = 0; k < Ph.K; k++) ps.push(welchP(sample(20), sample(20))); return { ps, hits: decide(ps) }; }
+  // peeking: add patients to both groups, test every `step`, stop at the first p ≤ α
+  const path = []; let stopped = null, sa = 0, sa2 = 0, sb = 0, sb2 = 0;   // running sums, so each peek costs the same however many patients there are
+  for (let n = 1; n <= Ph.K; n++){ const x = randn(), y = randn(); sa += x; sa2 += x * x; sb += y; sb2 += y * y;
+    if (n >= 10 && (n % Ph.step === 0 || n === Ph.K)){ const va = (sa2 - sa * sa / n) / (n - 1), vb = (sb2 - sb * sb / n) / (n - 1), se = Math.sqrt((va + vb) / n), t = (sa - sb) / n / se, df = (va + vb) ** 2 * (n - 1) / (va * va + vb * vb);
+      const p = 2 * tsf(Math.abs(t), df); path.push([n, p]); if (p <= Ph.a && stopped === null) stopped = n; } }
+  return { path, stopped };
+}
+function tallyStudy(st){ Ph.tot++; if (Ph.m === 'multi' ? st.hits.some(Boolean) : st.stopped !== null) Ph.hit++; }
+function drawH(){
+  const svg = $('hSvg'); svg.innerHTML = ''; const st = Ph.study, e = Ph.e, a = Ph.a, R = [];
+  if (Ph.m === 'multi'){
+    const K = Ph.K, show = e >= 1 ? K : Math.floor(ease(e) * K), bw = 800 / K, Y = p => 40 + Math.min(4, -Math.log10(Math.max(p, 1e-4))) / 4 * 220;
+    [1, .1, .05, .01, .001, 1e-4].forEach(q => { mk('line', { x1: 50, y1: Y(q), x2: 860, y2: Y(q), stroke: 'var(--line)' }, svg); tx(svg, 44, Y(q) + 4, q < .001 ? '0.0001' : num(q), { 'text-anchor': 'end', style: 'font-size:10.5px;fill:var(--muted)' }); });
+    const thr = Ph.corr === 'bonf' ? a / K : a;
+    if (Ph.corr === 'bh'){ const pts = []; for (let r = 1; r <= K; r++) pts.push(`${(60 + (r - .5) * bw).toFixed(1)},${Y(r / K * a).toFixed(1)}`); mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg); tx(svg, 856, Y(a) - 6, 'BH line: i/K × α, p-values sorted', { 'text-anchor': 'end', style: 'font-size:11px' }); }
+    else { mk('line', { x1: 50, y1: Y(thr), x2: 860, y2: Y(thr), stroke: 'var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, svg); tx(svg, 856, Y(thr) - 6, `threshold ${num(Number(thr.toPrecision(3)))}`, { 'text-anchor': 'end', style: 'font-size:11px;font-weight:700' }); }
+    const order = Ph.corr === 'bh' ? st.ps.map((p, j) => [p, j]).sort((x, y) => x[0] - y[0]).map(x => x[1]) : st.ps.map((p, j) => j);
+    order.slice(0, show).forEach((j, r) => { const p = st.ps[j], x = 60 + r * bw, hit = st.hits[j]; mk('rect', { x: x + bw * .15, y: 40, width: Math.max(1, bw * .7), height: Y(p) - 40, fill: hit ? 'var(--tail)' : 'var(--h0)', opacity: hit ? .85 : .5 }, svg); });
+    tx(svg, 50, 28, `one study: ${K} outcome${K > 1 ? 's' : ''}, all pure noise (bars reach down to each p-value)`, { style: 'font-size:12px;font-weight:700' });
+    tx(svg, 50, 284, Ph.corr === 'bh' ? 'outcomes sorted by p-value' : 'outcome 1, 2, 3, …', { style: 'font-size:11px;fill:var(--muted)' });
+    if (e >= 1){ const nh = st.hits.filter(Boolean).length; R.push(nh ? `<span class="ktail">${nh} false “discover${nh > 1 ? 'ies' : 'y'}”</span> in this study, though nothing is going on.` : 'No false discoveries in this study.'); }
+    const theory = Ph.corr === 'none' ? 1 - (1 - a) ** K : null;
+    if (Ph.tot) R.push(`Tally: <b>${gn(Ph.hit)} of ${gn(Ph.tot)}</b> studies (${(Ph.hit / Ph.tot * 100).toFixed(1)}%) reported at least one significant result.` + (theory !== null ? ` Theory: 1 − (1 − ${num(a)})${sup(K)} = ${(theory * 100).toFixed(1)}%.` : ` Target: at most ${num(a * 100)}%.`));
+  } else {
+    const X = n => 60 + n / Ph.K * 790, Y = p => 40 + Math.min(4, -Math.log10(Math.max(p, 1e-4))) / 4 * 220, show = e >= 1 ? st.path.length : Math.floor(ease(e) * st.path.length);
+    [1, .1, .05, .01, .001].forEach(q => { mk('line', { x1: 60, y1: Y(q), x2: 850, y2: Y(q), stroke: 'var(--line)' }, svg); tx(svg, 54, Y(q) + 4, num(q), { 'text-anchor': 'end', style: 'font-size:10.5px;fill:var(--muted)' }); });
+    mk('line', { x1: 60, y1: Y(a), x2: 850, y2: Y(a), stroke: 'var(--ink)', 'stroke-dasharray': '5 4', 'stroke-width': 1.4 }, svg);
+    const pts = st.path.slice(0, show).map(([n, p]) => `${X(n).toFixed(1)},${Y(p).toFixed(1)}`); if (pts.length > 1) mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--h0)', 'stroke-width': 1.6 }, svg);
+    st.path.slice(0, show).forEach(([n, p]) => { if (p <= a) mk('circle', { cx: X(n), cy: Y(p), r: 3, fill: 'var(--tail)' }, svg); });
+    if (st.stopped !== null && st.path.findIndex(q => q[0] === st.stopped) < show){ mk('line', { x1: X(st.stopped), y1: 30, x2: X(st.stopped), y2: 260, stroke: 'var(--tail)', 'stroke-width': 2 }, svg); tx(svg, X(st.stopped) + 4, 32, `stop here: “significant” at n = ${st.stopped}`, { style: 'fill:var(--tail);font-weight:700;font-size:12px' }); }
+    tx(svg, 60, 284, `patients per group (0 to ${gn(Ph.K)}), checking every ${Ph.step}`, { style: 'font-size:11px;fill:var(--muted)' });
+    if (e >= 1) R.push(st.stopped !== null ? `<span class="ktail">This study would have stopped at n = ${st.stopped}</span> and reported a false effect.` : 'This study never dipped below α: no false alarm.');
+    if (Ph.tot) R.push(`Tally: <b>${gn(Ph.hit)} of ${gn(Ph.tot)}</b> studies (${(Ph.hit / Ph.tot * 100).toFixed(1)}%) hit p ≤ ${num(a)} at some peek, against the ${num(a * 100)}% a single planned test allows.`);
+  }
+  // a bar for the tally
+  if (Ph.tot){ const f = Ph.hit / Ph.tot; mk('rect', { x: 50, y: 320, width: 800, height: 22, rx: 5, fill: 'var(--paper)', stroke: 'var(--line2)' }, svg); mk('rect', { x: 50, y: 320, width: 800 * f, height: 22, rx: 5, fill: 'var(--tail)', opacity: .7 }, svg); mk('line', { x1: 50 + 800 * a, y1: 314, x2: 50 + 800 * a, y2: 348, stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+    tx(svg, 50, 364, `share of null studies with a false “discovery”: ${(f * 100).toFixed(1)}%  (black tick: α = ${num(a * 100)}%)`, { style: 'font-size:12px' }); }
+  $('hOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const ph = anim(Ph, 'hPlay', () => drawH(), 2200);
+const _phPlay = ph.play; ph.play = () => { Ph.counted = false; _phPlay(); };
+const _drawH = drawH; drawH = () => { if (Ph.e >= 1 && !Ph.counted){ tallyStudy(Ph.study); Ph.counted = true; } _drawH(); };
+hookInputs(['hK', 'hA'], () => { ph.stop(); markH(-1); $('hDesc').textContent = 'Custom settings.'; if (readH()){ Ph.counted = false; Ph.e = 1; drawH(); } });
+$('hPlay').onclick = () => { if (Ph.anim){ ph.stop(); return; } if (readH()) ph.play(); };
+$('h1000').onclick = () => { ph.stop(); if (!readH()) return; for (let j = 0; j < 1000; j++) tallyStudy(runStudy()); Ph.counted = true; Ph.e = 1; drawH(); };
+$('hReset').onclick = () => { ph.stop(); Ph.hit = Ph.tot = 0; Ph.counted = true; Ph.e = 1; drawH(); };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { comp: 'Compute a test statistic and p-value', hyp: 'State the hypotheses', err: 'Type I or type II?', interp: 'Interpret the p-value' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qComp(){
+  const z = pick([1, 1.5, 2, 2.5, 3]), two = Math.random() < .6, p = two ? 2 * (1 - Phi(z)) : 1 - Phi(z), P = v => v.toFixed(3);
+  if (Math.random() < .5){
+    const [ctx, u, mu0, sd] = pick([['bottle fill', ' ml', 500, 4], ['cereal box weight', ' g', 400, 6], ['commute time', ' min', 30, 10], ['exam score', ' points', 70, 12]]), n = pick([16, 25, 36, 64, 100]), se = sd / Math.sqrt(n), x = Math.round((mu0 + z * se) * 100) / 100;
+    qMC(`H₀: μ = ${mu0}${u}; σ = ${sd}${u} is known. A sample of n = ${n} has x̄ = ${x}${u}. Find the z statistic and the ${two ? 'two-sided' : 'one-sided (H₁: μ &gt; ' + mu0 + ')'} p-value.`, `z = ${num(z)}, p = ${P(p)}`,
+      [[`z = ${num(z)}, p = ${P(two ? p / 2 : 2 * p)}`, two ? 'That is one tail; a two-sided test counts both.' : 'That doubles it; the one-sided test counts one tail.'], [`z = ${num(Math.round(z / Math.sqrt(n) * 100) / 100)}, p = ${P((two ? 2 : 1) * (1 - Phi(z / Math.sqrt(n))))}`, 'You divided by σ instead of the standard error σ/√n.'], [`z = ${num(z)}, p = ${P(1 - p)}`, 'That is the area on the other side of the statistic.']],
+      `SE = ${sd}/√${n} = ${num(Math.round(se * 1000) / 1000)}; z = (${x} − ${mu0})/${num(Math.round(se * 1000) / 1000)} = ${num(z)}; ${two ? '2 × ' : ''}P(Z &gt; ${num(z)}) = ${P(p)}.`);
+  } else {
+    const n = pick([100, 400, 900, 2500]), se = Math.sqrt(.25 / n), ph = .5 + z * se, x = Math.round(ph * n), zz = (x / n - .5) / se, pp = two ? 2 * (1 - Phi(zz)) : 1 - Phi(zz);
+    qMC(`A coin lands heads ${gn(x)} times in ${gn(n)} flips. Test H₀: p = 0.5 ${two ? 'against p ≠ 0.5' : 'against p &gt; 0.5'} with the normal approximation. What are z and the p-value?`, `z = ${zz.toFixed(2)}, p = ${P(pp)}`,
+      [[`z = ${zz.toFixed(2)}, p = ${P(two ? pp / 2 : Math.min(1, 2 * pp))}`, two ? 'Two-sided: count both tails.' : 'One-sided: count only one tail.'], [`z = ${(zz * Math.sqrt(n) / n).toFixed(2)}, p = ${P((two ? 2 : 1) * (1 - Phi(zz / Math.sqrt(n))))}`, 'The SE is √(0.5 × 0.5/n), not 0.5.'], [`z = ${zz.toFixed(2)}, p = ${P(1 - pp)}`, 'That is the area on the other side.']],
+      `p̂ = ${(x / n).toFixed(3)}; SE = √(0.25/${gn(n)}) = ${se.toFixed(4)}; z = ${zz.toFixed(2)}; p = ${P(pp)}.`);
+  }
+}
+const HYP = [
+  ['A drug is supposed to lower cholesterol. Researchers measure each patient’s change (after − before).', 'H₀: μ = 0; H₁: μ &lt; 0', [['H₀: μ &lt; 0; H₁: μ = 0', 'The null is the “no effect” claim; the suspicion goes in H₁.'], ['H₀: x̄ = 0; H₁: x̄ &lt; 0', 'Hypotheses are about the population mean μ, not the sample mean.'], ['H₀: μ = 0; H₁: μ &gt; 0', 'Lowering cholesterol makes the change negative.']], 'H₀ says nothing happens on average; H₁ says the change is negative.'],
+  ['A website tests whether a new layout changes the click rate from the old 4%, in either direction.', 'H₀: p = 0.04; H₁: p ≠ 0.04', [['H₀: p ≠ 0.04; H₁: p = 0.04', 'The null is the “no change” claim.'], ['H₀: p̂ = 0.04; H₁: p̂ ≠ 0.04', 'Hypotheses concern the true rate p, not the observed p̂.'], ['H₀: p = 0.04; H₁: p &gt; 0.04', '“Either direction” means two-sided.']], 'A change in either direction calls for a two-sided alternative.'],
+  ['A gambler suspects a die shows six more often than it should.', 'H₀: P(six) = 1/6; H₁: P(six) &gt; 1/6', [['H₀: P(six) &gt; 1/6; H₁: P(six) = 1/6', 'Fairness is the null.'], ['H₀: P(six) = 1/6; H₁: P(six) ≠ 1/6', 'The suspicion is one-directional: more sixes.'], ['H₀: the observed share of sixes = 1/6', 'Hypotheses describe the die, not one sample.']], 'The null is fairness; the suspicion sets a one-sided alternative.'],
+  ['A school compares mean test scores of two teaching methods, with no prior reason to favor either.', 'H₀: μ₁ = μ₂; H₁: μ₁ ≠ μ₂', [['H₀: μ₁ ≠ μ₂; H₁: μ₁ = μ₂', 'The null is “no difference”.'], ['H₀: x̄₁ = x̄₂; H₁: x̄₁ ≠ x̄₂', 'Hypotheses are about population means.'], ['H₀: μ₁ = μ₂; H₁: μ₁ &gt; μ₂', 'No reason to favor either: two-sided.']], 'No difference versus some difference.'],
+  ['A factory claims its light bulbs last at least 1,000 hours on average; a consumer group suspects they last less.', 'H₀: μ = 1,000; H₁: μ &lt; 1,000', [['H₀: μ &lt; 1,000; H₁: μ = 1,000', 'The claim being challenged plays the null.'], ['H₀: μ = 1,000; H₁: μ ≠ 1,000', 'The suspicion is that they last less.'], ['H₀: μ &gt; 1,000; H₁: μ &lt; 1,000', 'The null includes an equality (the boundary value).']], 'The claim (at its boundary) is H₀; the suspicion is H₁.']
+];
+function qHyp(){ const [s, ok, bad, why] = pick(HYP); qMC(`${s} Which hypotheses fit?`, ok, bad, why); }
+const ERRQ = [
+  ['The new drug truly works, but the trial finds no significant effect.', 'Type II error', 'A real effect was missed.'],
+  ['The new drug is useless, but the trial reports a significant benefit.', 'Type I error', 'A true null was rejected: a false alarm.'],
+  ['A fair coin is declared biased after a test gives p = 0.02.', 'Type I error', 'The null (fair) was true and got rejected.'],
+  ['A loaded die is tested, and the test fails to reject “the die is fair”.', 'Type II error', 'The null was false but wasn’t rejected.'],
+  ['An innocent defendant is convicted.', 'Type I error', 'In the court analogy, H₀ is innocence: rejecting a true H₀.'],
+  ['A guilty defendant is acquitted.', 'Type II error', 'Failing to reject a false H₀.'],
+  ['A new button really raises signups, and the A/B test detects it.', 'Correct decision', 'A false null was rejected: that is power at work.'],
+  ['A website change does nothing, and the A/B test finds no significant difference.', 'Correct decision', 'A true null was not rejected.']
+];
+function qErr(){ const [s, ok, why] = pick(ERRQ), opts = ['Type I error', 'Type II error', 'Correct decision'];
+  const msg = { 'Type I error': 'A type I error rejects a true H₀ (a false alarm).', 'Type II error': 'A type II error fails to reject a false H₀ (a miss).', 'Correct decision': 'Check whether H₀ was really true and what was decided.' };
+  $('qText').innerHTML = `${s} What is this?`; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why); }
+const INTQ = [
+  ['A trial reports p = 0.03 for a drug’s effect. Which statement is correct?', 'If the drug had no effect, results at least this extreme would occur about 3% of the time', [['There is a 3% chance the drug has no effect', 'p is computed assuming H₀; it isn’t the probability of H₀.'], ['There is a 97% chance the drug works', 'That would need a Bayesian analysis with a prior.'], ['The effect is large', 'A p-value says nothing directly about size.']], 'p = P(data this extreme | H₀).'],
+  ['A study finds p = 0.40. Which statement is correct?', 'The data are quite compatible with no effect; they don’t show there is none', [['It proves there is no effect', 'Failing to reject isn’t proving H₀.'], ['There is a 40% chance H₀ is true', 'Again, p isn’t P(H₀).'], ['The effect is 40%', 'p isn’t an effect size.']], 'Absence of evidence isn’t evidence of absence.'],
+  ['Two studies of the same effect report p = 0.049 and p = 0.051. Which is the best conclusion?', 'They give almost exactly the same evidence', [['The first found the effect and the second refuted it', 'The 0.05 line is arbitrary; the results agree.'], ['The second study must have a mistake', 'Nothing suggests that.'], ['The first effect is bigger', 'p depends on sample size as well as effect size.']], 'Treat p as a continuous measure of evidence.'],
+  ['With a million users, a test finds p = 0.0001 for a 0.05-point increase in click rate. What should you say?', 'The difference is very unlikely to be chance, but it is tiny', [['The new design is a huge success', 'Significant isn’t the same as large.'], ['p is so small the effect must be important', 'Huge n detects even trivial effects.'], ['The test is wrong because the effect is small', 'The test is right; the effect is small.']], 'Report the effect size alongside p.'],
+  ['A researcher tests 20 different foods for a link to acne and finds one with p = 0.03. What is the main concern?', 'With 20 tests, one p below 0.05 is expected by chance alone', [['p = 0.03 is too large to matter', 'Alone it would be notable; the problem is the number of tests.'], ['Foods can’t be tested', 'They can; that isn’t the issue.'], ['The sample must be too big', 'The issue is multiple testing.']], 'Correct for multiple comparisons (for example Bonferroni: 0.05/20 = 0.0025).']
+];
+function qInterp(){ const [s, ok, bad, why] = pick(INTQ); qMC(s, ok, bad, why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['comp', 'hyp', 'err', 'interp']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ comp: qComp, hyp: qHyp, err: qErr, interp: qInterp })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setP(0); setF(0); setE(0); setH(1);
+qNew();
+</script>
+</body></html>
