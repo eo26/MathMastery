@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experimental Design and A/B Testing</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (10.M.2) ===================== */
+/* Treatment / version B orange, control / version A blue; the hidden trait is a purple shade; false alarms and rejection regions red;
+   power and correct detections green; blocks shaded brown by soil quality; the second factor's levels teal and pink. */
+:root{ --A:#3B7DD8; --B:#E0702E; --trait:#7F4FC9; --bad:#D8443A; --good:#1D9E75; --soil:#8B5E34; --f0:#1D9E75; --f1:#C2408A; --axis:#8A8577; --pt:#5F5E5A; }
+@media (prefers-color-scheme:dark){ :root{ --A:#7FB0F0; --B:#F29A62; --trait:#C4A6FF; --bad:#F07B72; --good:#5DCAA5; --soil:#D9A877; --f0:#5DCAA5; --f1:#F08CC4; --axis:#9A968A; --pt:#C9C7BF; } }
+.kA{color:var(--A);font-weight:700}.kB{color:var(--B);font-weight:700}.ktrait{color:var(--trait);font-weight:700}.kbad{color:var(--bad);font-weight:700}.kgood{color:var(--good);font-weight:700}.kf0{color:var(--f0);font-weight:700}.kf1{color:var(--f1);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--B);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+table.t22{border-collapse:collapse;font:15px var(--sans);margin:6px 0}
+table.t22 td,table.t22 th{border:1px solid var(--line);padding:5px 12px;text-align:center}
+table.t22 th{background:var(--paper);font-weight:600}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Masters</span>
+  <span class="pid">10.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Experimental Design and A/B Testing</h1>
+  <p class="dek">To learn what causes what, don’t just watch: intervene, let chance decide who gets what, and plan the experiment before the data come in.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See why <b>randomization</b> with a <b>control group</b>, a <b>placebo</b> and <b>blinding</b> lets an experiment show causes.</li>
+      <li>Run and read an <b>A/B test</b>: <b>lift</b>, confidence interval, p-value, and the Bayesian chance that B beats A.</li>
+      <li>Plan the <b>sample size</b> from <b>power</b>, and avoid <b>peeking</b>, <b>multiple comparisons</b>, <b>sample-ratio mismatch</b> and <b>novelty effects</b>.</li>
+      <li>Remove noise with <b>blocking</b> and <b>paired designs</b>, and test two factors at once with a <b>factorial design</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Why randomize?</h2>
+  <p>In the 1920s, at an agricultural station in England, a colleague of the statistician Ronald Fisher claimed she could tell by taste whether the milk or the tea had been poured into the cup first. Fisher’s answer was an experiment: prepare 8 cups, 4 each way, in a random order, and ask her to pick the 4 milk-first cups. If she were only guessing, the chance of getting all 4 right is 1 in 70 (there are 70 ways to choose 4 cups from 8). Fisher used the story to open his 1935 book <i>The Design of Experiments</i>, and the ideas in it are still the core of the subject: decide the analysis in advance, and let chance decide the order.</p>
+  <p>Why chance? In an <b>observational study</b> people choose their own treatment, and whoever chooses it may differ from whoever doesn’t: healthier people volunteer for a new drug, keener teachers try new methods. Any such difference is confounding (10.M.1), and adjusting only helps for the confounders you measured. In a <b>randomized experiment</b> a coin decides who is <b>treated</b> and who is in the <b>control group</b>, so the groups differ only by chance, in every trait, measured or not. The difference in outcomes then estimates the <b>causal effect</b>, and its chance variation is exactly what p-values and confidence intervals account for.</p>
+  <p>A good comparison also needs the groups to be treated alike in every other way. In a drug trial the control group gets a <b>placebo</b>, an identical-looking pill without the drug, because feeling looked after can by itself make people feel better. In a <b>blinded</b> trial patients don’t know which group they are in; in a <b>double-blind</b> trial the doctors measuring the outcome don’t know either, so their hopes can’t tilt the measurements.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rz">
+    <div class="card-h"><span class="tag">Explore</span><h3>Randomization vs self-selection</h3>
+      <span class="sub">120 people, each with a hidden <span class="ktrait">trait</span> (darker = more) that also raises their outcome. Press Play to split them into the <span class="kB">treated</span> and <span class="kA">control</span> groups, either by coin flip (selection strength 0) or by letting people choose (strength above 0: high-trait people choose the treatment more). Each dot sits at its outcome; the ticks are the group means.</span></div>
+    <div class="row" id="zPresets"></div>
+    <div class="desc" id="zDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true effect <span class="nt">τ</span></span><input id="zT" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--B)"></label>
+      <label class="field"><span>selection strength</span><input id="zS" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--trait)"></label>
+      <button class="primary" id="zPlay">Play</button><button id="zNew">Assign again</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <svg class="box" id="zSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="zOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--trait)"></i><span>hidden trait (darker = more)</span></span>
+      <span><i class="sw" style="background:var(--B)"></i><span>treated group and its mean</span></span>
+      <span><i class="sw" style="background:var(--A)"></i><span>control group and its mean</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>A/B testing</h2>
+  <p>An <b>A/B test</b> is a randomized experiment on a website or app. Each visitor is randomly shown version A (the current sign-up button, the control) or version B (a new design), and we compare the <b>conversion rates</b>: the share who sign up. Suppose 1,000 of 10,000 visitors sign up with A (10%) and 1,100 of 10,000 with B (11%). The absolute <b>lift</b> is 1 percentage point; the relative lift is 10%. The two-proportion z-test (10.U.3) gives <i>z</i> = 2.31 and p = 0.021, and the 95% interval for the difference is 0.15 to 1.85 points. A Bayesian analysis (10.U.5) with flat priors says P(B better than A) ≈ 0.99. These are three ways of answering slightly different questions about the same data.</p>
+  <p>Real A/B tests have their own traps. A new design can win at first just because it is new: a <b>novelty effect</b> that fades, so tests should run for full weeks and long enough to see it settle. Teams also watch <b>guardrail metrics</b>, such as page-load time or complaints, that must not get worse even if the main metric improves. And before reading any result, check the split: if you asked for 50/50 but got 53/47, a <b>sample-ratio mismatch</b> (SRM), something in the assignment or logging is broken (bots, crashes in one version, redirects) and the comparison can’t be trusted. A chi-square test on the counts catches it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ab">
+    <div class="card-h"><span class="tag">Explore</span><h3>The A/B test simulator</h3>
+      <span class="sub">Visitors arrive day by day and are split between <span class="kA">version A</span> and <span class="kB">version B</span>. Top: each version’s conversion rate so far, with 95% bands. Bottom: the estimated lift B − A with its 95% interval. Type the true conversion rates, the visitors per day and the number of days, and press Play.</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>rate A (%)</span><input id="aA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--A)"></label>
+      <label class="field"><span>rate B (%)</span><input id="aB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--B)"></label>
+      <label class="field"><span>visitors per day</span><input id="aV" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>days</span><input id="aD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aNew">New visitors</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 440" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--A)"></i><span>version A</span></span>
+      <span><i class="sw" style="background:var(--B)"></i><span>version B</span></span>
+      <span><i class="sw" style="background:var(--good)"></i><span>lift B − A and its 95% interval</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>true values (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Power and sample size</h2>
+  <p>Plan the size of the experiment before it starts. Four numbers are linked: the significance level α (the false-alarm rate you accept, usually 5%), the <b>power</b> (the chance of detecting a real effect, usually 80%), the smallest effect worth detecting (the <b>minimum detectable effect</b>), and the sample size. For comparing two means with SD σ, a handy rule of thumb for 5% two-sided and 80% power is</p>
+  <div class="box2"><i>n</i> per group ≈ 16σ²/δ², &nbsp; and for a conversion rate near <i>p</i>, σ² = <i>p</i>(1 − <i>p</i>).</div>
+  <p>Because δ is squared, halving the effect you want to detect quadruples the sample. To detect 10% → 11% needs about 16 × 0.1 × 0.9/0.01² ≈ 14,400 visitors per group (the exact calculation in §8 gives 14,744). An underpowered test is worse than wasteful: it usually misses real effects, and the effects it does find are exaggerated, because only the lucky overestimates cross the significance line.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Power and sample size</h3>
+      <span class="sub">The grey curve is how the observed lift would vary if there were <i>no</i> real effect; its <span class="kbad">red tails</span> (total area α) are where we’d declare a winner. The <span class="kB">orange curve</span> is how it varies with the real lift δ; its <span class="kgood">green part</span> beyond the line is the power. Play grows the sample and watches the curves pull apart.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>baseline rate (%)</span><input id="wP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>real lift <span class="nt">δ</span> (points)</span><input id="wL" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--B)"></label>
+      <label class="field"><span><i>n</i> per group</span><input id="wN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><span class="nt">α</span></span><input id="wAl" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--bad)"></label>
+      <button class="primary" id="wPlay">Play</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--axis)"></i><span>no real effect</span></span>
+      <span><i class="sw" style="background:var(--bad)"></i><span>false-alarm region (α)</span></span>
+      <span><i class="sw" style="background:var(--B)"></i><span>real lift δ</span></span>
+      <span><i class="sw" style="background:var(--good)"></i><span>power</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Peeking and multiple comparisons</h2>
+  <p>A p-value of 0.05 means a 5% false-alarm rate <i>for one planned look</i>. Checking a running test every day and stopping the first time p &lt; 0.05 gives the noise many chances to cross the line: with 14 daily looks at an A/A test (two identical versions) the false-alarm rate climbs to roughly 20%. Either fix the sample size in advance and look once, or use a sequential design whose boundaries are built for repeated looks (the simplest, a Bonferroni-style stricter threshold at each look, is conservative; specialized ones such as O’Brien–Fleming spend α more cleverly).</p>
+  <p>Testing many things at once has the same problem. Compare 20 metrics or 20 page variants at α = 0.05 and, even if nothing works, the chance of at least one “significant” result is 1 − 0.95<sup>20</sup> ≈ 64%. This is the <b>multiple comparisons</b> problem. The <b>Bonferroni correction</b> tests each at α/<i>m</i>, which keeps the <b>family-wise error rate</b> (the chance of any false alarm) below α. When many tests are run on purpose, controlling the <b>false discovery rate</b>, the expected share of false alarms among the discoveries, is often more useful; the Benjamini–Hochberg procedure (1995) does it, and it rejects more than Bonferroni (the code in §8 has an example).</p>
+</section>
+<section class="wide">
+  <div class="card" id="pk">
+    <div class="card-h"><span class="tag">Explore</span><h3>Peeking at A/A tests</h3>
+      <span class="sub">2,000 simulated tests of two identical versions, so every “winner” is a false alarm. Each line is one test’s z-score after each look (40 are drawn); a test is stopped the first time it crosses the <span class="kbad">boundary</span>. Type the number of looks and choose the boundary: the usual ±1.96 at every look, or a Bonferroni boundary for the number of looks.</span></div>
+    <div class="row" id="kPresets"></div>
+    <div class="desc" id="kDesc"></div>
+    <div class="cin">
+      <label class="field"><span>number of looks</span><input id="kD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <span id="kBnd"></span>
+      <button class="primary" id="kPlay">Play</button><button id="kNew">New tests</button>
+    </div>
+    <div class="err" id="kErr"></div>
+    <svg class="box" id="kSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="kOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--axis)"></i><span>a test that never crossed</span></span>
+      <span><i class="sw" style="background:var(--bad)"></i><span>a false alarm, stopped at the crossing</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the boundary</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Blocking and pairing</h2>
+  <p>Randomization removes bias; it doesn’t remove noise. If some field plots have much richer soil than others, yields vary a lot whichever fertilizer they get, and that variation buries the treatment effect. <b>Blocking</b> groups similar units (neighbouring plots, students in the same school, the two eyes of one patient) and randomizes <i>within</i> each <b>block</b>. Comparing treatments inside blocks cancels the block differences. Fisher’s motto, as often quoted: block what you can, randomize what you can’t.</p>
+  <p>The simplest blocked design is a <b>paired design</b>: blocks of two, one unit getting each treatment, analysed with the paired <i>t</i>-test on the differences. Pairing helps when the blocks really differ; if they don’t, it costs a little, because it halves the degrees of freedom.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bk">
+    <div class="card-h"><span class="tag">Explore</span><h3>Blocking: pairs of plots</h3>
+      <span class="sub">8 blocks, each split into two plots; a coin decides which plot gets <span class="kB">treatment B</span> and which gets <span class="kA">A</span>. Shading shows each block’s quality. Right: the 95% interval for the effect when the blocks are ignored, and when the plots are compared within their block. Type the true effect δ, how much the blocks differ, and the noise within a block.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true effect <span class="nt">δ</span></span><input id="bD" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--B)"></label>
+      <label class="field"><span>block SD</span><input id="bS" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--soil)"></label>
+      <label class="field"><span>noise SD</span><input id="bE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button><button id="b500">Run 500 experiments</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--soil)"></i><span>block quality (darker = better)</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>interval ignoring the blocks</span></span>
+      <span><i class="sw" style="background:var(--good)"></i><span>interval within blocks (paired)</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>true effect (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Two factors at once: factorial designs</h2>
+  <p>Testing one thing at a time is slow and can miss how factors work together. A <b>2 × 2 factorial design</b> tests two factors, each at two levels, in all four combinations at once: fertilizer (no/yes) × irrigation (no/yes), or button colour × headline. Every unit informs both comparisons, so it is as efficient as two separate experiments of the same total size, and it can see an <b>interaction</b>.</p>
+  <table class="t22"><tr><th></th><th>B low</th><th>B high</th></tr><tr><th>A low</th><td>μ₀₀</td><td>μ₀₁</td></tr><tr><th>A high</th><td>μ₁₀</td><td>μ₁₁</td></tr></table>
+  <p>The <b>main effect</b> of A is the average of its effects at the two levels of B: [(μ₁₀ − μ₀₀) + (μ₁₁ − μ₀₁)]/2. The interaction is the difference of those differences, (μ₁₁ − μ₀₁) − (μ₁₀ − μ₀₀): how much A’s effect changes when B changes. On an <b>interaction plot</b> (A on the axis, one line per level of B) parallel lines mean no interaction, lines that diverge mean synergy, and lines that cross mean the better choice of A depends on B, in which case a main effect alone is misleading.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fx">
+    <div class="card-h"><span class="tag">Explore</span><h3>The 2 × 2 factorial</h3>
+      <span class="sub">Left: the interaction plot, with 8 units per cell and the cell means; one line for <span class="kf0">B low</span> and one for <span class="kf1">B high</span>. Right: the table of cell means. Type the effect of A (with B low), the effect of B (with A low) and the interaction, and press Play.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>effect of A</span><input id="fA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>effect of B</span><input id="fB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>interaction</span><input id="fI" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--f0)"></i><span id="fLg0">B low</span></span>
+      <span><i class="sw" style="background:var(--f1)"></i><span id="fLg1">B high</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Before and after, no control</h4><p>Things change over time anyway (seasons, news, regression to the mean). Without a concurrent control group, the change can’t be credited to the treatment.</p></div>
+    <div class="t"><h4>Letting people choose</h4><p>Volunteers differ from non-volunteers. Only random assignment balances the traits you didn’t measure.</p></div>
+    <div class="t"><h4>Peeking until significant</h4><p>Stopping at the first p &lt; 0.05 multiplies the false-alarm rate. Fix the sample size or use a sequential boundary.</p></div>
+    <div class="t"><h4>Many metrics, one winner</h4><p>Out of 20 metrics, one will look significant by chance about two times in three. Correct for multiple comparisons, and name the main metric in advance.</p></div>
+    <div class="t"><h4>Ignoring a broken split</h4><p>A sample-ratio mismatch means the groups aren’t comparable. Find the bug before reading the result.</p></div>
+    <div class="t"><h4>Significant but trivial</h4><p>With millions of visitors, a lift of 0.05 points can be “significant”. Report the interval and judge whether the effect matters.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \hat\tau = \bar y_{T} - \bar y_{C},\qquad E[\hat\tau] = \tau \text{ under random assignment},\qquad \operatorname{SE}(\hat\tau) = \sqrt{\frac{s_T^2}{n_T} + \frac{s_C^2}{n_C}} \]</div>
+  <div class="math">\[ z = \frac{\hat p_B - \hat p_A}{\sqrt{\bar p(1-\bar p)\left(\frac1{n_A} + \frac1{n_B}\right)}},\qquad (\hat p_B - \hat p_A) \pm 1.96\sqrt{\frac{\hat p_A(1-\hat p_A)}{n_A} + \frac{\hat p_B(1-\hat p_B)}{n_B}} \]</div>
+  <div class="math">\[ n \text{ per group} = \frac{\big(z_{1-\alpha/2}\sqrt{2\bar p(1-\bar p)} + z_{1-\beta}\sqrt{p_A(1-p_A) + p_B(1-p_B)}\big)^2}{\delta^2} \;\approx\; \frac{16\,\sigma^2}{\delta^2}\ \ (\alpha = 0.05,\ 1-\beta = 0.8) \]</div>
+  <div class="math">\[ P(\text{at least one false alarm in } m \text{ tests}) = 1 - (1-\alpha)^m,\qquad \text{Bonferroni: test each at } \alpha/m \]</div>
+  <div class="math">\[ \text{SRM check: } \chi^2 = \frac{(n_A - n/2)^2}{n/2} + \frac{(n_B - n/2)^2}{n/2},\ 1 \text{ df};\qquad \text{paired: } t = \frac{\bar d}{s_d/\sqrt{m}},\ m - 1 \text{ df} \]</div>
+  <div class="math">\[ \text{main effect of A} = \tfrac12\big[(\mu_{10} - \mu_{00}) + (\mu_{11} - \mu_{01})\big],\qquad \text{interaction} = (\mu_{11} - \mu_{01}) - (\mu_{10} - \mu_{00}) \]</div>
+<pre class="py">from math import comb                                 # to count the ways to choose cups
+from statsmodels.stats.power import NormalIndPower   # power calculations for two independent groups
+from statsmodels.stats.proportion import proportion_effectsize, proportions_ztest, confint_proportions_2indep
+from statsmodels.stats.multitest import multipletests  # Bonferroni and Benjamini–Hochberg corrections
+print(1 / comb(8, 4))                                 # lady tasting tea: chance of guessing all 4 cups = 1/70 ≈ 0.0143
+h = proportion_effectsize(0.11, 0.10)                 # effect size for 10% → 11% (on the arcsine scale)
+print(NormalIndPower().solve_power(effect_size=h, alpha=0.05, power=0.8))   # about 14,744 visitors per group
+z, p = proportions_ztest([1100, 1000], [10000, 10000])                     # B: 1,100 of 10,000; A: 1,000 of 10,000
+print(z, p)                                           # z ≈ 2.31, p ≈ 0.021
+print(confint_proportions_2indep(1100, 10000, 1000, 10000))                # lift 95% CI ≈ 0.0015 to 0.0185
+pvals = [0.001, 0.008, 0.039, 0.041, 0.042, 0.06, 0.074, 0.205, 0.212, 0.36]   # 10 tests from one study
+print(multipletests(pvals, alpha=0.05, method='bonferroni')[0].sum())      # Bonferroni keeps 1 discovery
+print(multipletests(pvals, alpha=0.05, method='fdr_bh')[0].sum())          # Benjamini–Hochberg keeps 2
+print(1 - 0.95 ** 20)                                 # 20 tests of nothing: P(at least one p &lt; 0.05) ≈ 0.64</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.M.3 turns to data collected over time, where observations aren’t independent and experiments are often impossible.</li>
+    <li><b>Later in this book:</b> the bootstrap (10.M.4) gives intervals for any experiment’s metric without formulas; causal inference methods try to recover experiment-like comparisons from observational data.</li>
+    <li><b>In the world:</b> every new medicine is approved after randomized controlled trials; tech companies run thousands of A/B tests a year; farm trials use blocked field plots, as Fisher’s did; schools test teaching methods across matched classrooms.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Observational study</b>Data on treatments people chose; open to confounding.</div>
+    <div class="term"><b>Randomized experiment</b>Chance decides who gets each treatment.</div>
+    <div class="term"><b>Randomization</b>Assigning treatments by a chance device, so groups differ only by chance.</div>
+    <div class="term"><b>Treatment / control group</b>Those who get the new thing / those who don’t, for comparison.</div>
+    <div class="term"><b>Causal effect</b>The difference the treatment itself makes to the outcome.</div>
+    <div class="term"><b>Placebo</b>A dummy treatment that looks like the real one.</div>
+    <div class="term"><b>Blinding</b>Keeping subjects (single) or also assessors (double) unaware of the group.</div>
+    <div class="term"><b>A/B test</b>A randomized experiment comparing two versions of a product.</div>
+    <div class="term"><b>Conversion rate</b>The share of visitors who take the target action.</div>
+    <div class="term"><b>Lift</b>B’s rate minus A’s (absolute) or that divided by A’s (relative).</div>
+    <div class="term"><b>Novelty effect</b>A temporary boost just because something is new.</div>
+    <div class="term"><b>Guardrail metric</b>A measure that must not get worse, whatever the main metric does.</div>
+    <div class="term"><b>Sample-ratio mismatch</b>An observed split that differs from the planned one: a sign of a bug.</div>
+    <div class="term"><b>Power</b>The chance a test detects a real effect of a given size.</div>
+    <div class="term"><b>Minimum detectable effect</b>The smallest effect the experiment is sized to detect.</div>
+    <div class="term"><b>Sample size</b>The number of units per group, planned from α, power and effect.</div>
+    <div class="term"><b>Peeking</b>Checking results repeatedly and stopping when they look good.</div>
+    <div class="term"><b>Multiple comparisons</b>Running many tests, so some false alarms are expected.</div>
+    <div class="term"><b>Bonferroni correction</b>Testing each of <i>m</i> hypotheses at α/<i>m</i>.</div>
+    <div class="term"><b>Family-wise error rate</b>The chance of at least one false alarm among all tests.</div>
+    <div class="term"><b>False discovery rate</b>The expected share of false alarms among the discoveries.</div>
+    <div class="term"><b>Blocking</b>Grouping similar units and randomizing within each group.</div>
+    <div class="term"><b>Block</b>A group of similar units.</div>
+    <div class="term"><b>Paired design</b>Blocks of two, analysed by differences.</div>
+    <div class="term"><b>Factorial design</b>Testing every combination of the levels of several factors.</div>
+    <div class="term"><b>Main effect</b>A factor’s effect averaged over the levels of the others.</div>
+    <div class="term"><b>Interaction</b>When one factor’s effect depends on the level of another.</div>
+    <div class="term"><b>Interaction plot</b>Cell means with one line per level of a factor; parallel = no interaction.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: spotting a design flaw, sizing an experiment, reading an A/B result, main effects and interactions from a 2 × 2 table, and the arithmetic of multiple comparisons.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.M.2 · Prerequisites: 10.U.3 (hypothesis testing), 10.U.5 (Bayesian inference), 10.M.1 (regression and confounding) · Leads to: 10.M.3 (time series), 10.M.4 (the bootstrap)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const pct = v => f2(100 * v) + '%';
+const sg = v => String(Number(v.toPrecision(3)));                                  // 3 significant figures
+function Phi(z){ const t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2); return z >= 0 ? .5 * (1 + y) : .5 * (1 - y); }   // normal CDF
+function zq(p){ let lo = -12, hi = 12; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; }   // normal quantile
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+function binom(r, n, p){ if (n * p * (1 - p) > 25) return Math.max(0, Math.min(n, Math.round(n * p + Math.sqrt(n * p * (1 - p)) * nrm(r)))); let k = 0; for (let i = 0; i < n; i++) if (r() < p) k++; return k; }   // binomial draw (normal approximation when it is accurate)
+const pv2 = z => 2 * (1 - Phi(Math.abs(z)));                               // two-sided p-value
+const pfmt = p => p < .0001 ? 'p < 0.0001' : 'p = ' + (p < .001 ? p.toPrecision(2) : f3(p));
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+
+/* =====================================================================
+   2. RANDOMIZATION VS SELF-SELECTION
+   ===================================================================== */
+const ZP = [
+  { name: 'Coin flip', v: [5, 0], L: ['health', 'recovery score', 'took the drug', 'no drug'], desc: 'A coin decides. The hidden trait ends up about equal in both groups, and the difference in means lands near the true effect.' },
+  { name: 'Volunteers choose', v: [5, 1.5], L: ['health', 'recovery score', 'took the drug', 'no drug'], desc: 'Healthier people are keener to try the new drug. The treated group starts out healthier, so the drug looks far better than it is.' },
+  { name: 'No effect, volunteers', v: [0, 1.5], L: ['health', 'recovery score', 'took the drug', 'no drug'], desc: 'The drug does nothing (τ = 0), but self-selection still produces a big “effect”.' },
+  { name: 'Teachers choose a method', v: [3, 1.2], L: ['teacher enthusiasm', 'class test score', 'new method', 'old method'], desc: 'Enthusiastic teachers adopt the new method and also teach well anyway. The method gets the credit.' },
+  { name: 'Mild self-selection', v: [5, .4], L: ['health', 'recovery score', 'took the drug', 'no drug'], desc: 'Even a weak tendency to self-select biases the estimate, and no sample size fixes it.' }
+];
+const Zf = { i: 0, e: 1, anim: null, seed: 1, L: ZP[0].L };
+const markZ = buttons('zPresets', ZP, i => setZ(i));
+function setZ(i){ const p = ZP[i]; Zf.i = i; markZ(i); Zf.L = p.L; [$('zT').value, $('zS').value] = p.v; $('zDesc').textContent = p.desc; if (readZ()) aZ.play(); }
+function readZ(){ const t = parseNum($('zT').value), s = parseNum($('zS').value);
+  if (isNaN(t) || isNaN(s)){ $('zErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (Math.abs(t) > 20 || s < 0 || s > 5){ $('zErr').textContent = 'Keep the effect between −20 and 20, and the selection strength from 0 to 5.'; return false; }
+  $('zErr').textContent = ''; Zf.t = t; Zf.s = s; makeZ(); return true; }
+function assignZ(r, h){ return h.map(v => r() < (Zf.s ? Phi(Zf.s * v) : .5)); }   // coin flip, or a choice that favours high trait values
+function makeZ(){ const r = rng(Zf.seed * 211 + 7), rp = rng(99);          // the people stay the same; only the assignment changes
+  Zf.h = [...Array(120)].map(() => nrm(rp)); Zf.base = Zf.h.map(v => 50 + 8 * v + 4 * nrm(rp)); Zf.T = assignZ(r, Zf.h);
+  const est = T => { let a = 0, na = 0, c = 0, nc = 0; T.forEach((t, i) => { const y = Zf.base[i] + (t ? Zf.t : 0); if (t){ a += y; na++; } else { c += y; nc++; } }); return na && nc ? a / na - c / nc : NaN; };
+  Zf.est = est(Zf.T); const r2 = rng(Zf.seed * 31 + 1), reps = [...Array(300)].map(() => est(assignZ(r2, Zf.h))).filter(isFinite);
+  Zf.avg = reps.reduce((s, v) => s + v, 0) / reps.length; Zf.sd = Math.sqrt(reps.reduce((s, v) => s + (v - Zf.avg) ** 2, 0) / reps.length); }
+function drawZ(){
+  const svg = $('zSvg'); svg.innerHTML = ''; const L = Zf.L, t = ease(Zf.e), ys = Zf.base.map((b, i) => b + (Zf.T[i] ? Zf.t : 0));
+  const { X } = frame(svg, { x: 60, y: 20, w: 800, h: 300, x0: 20, x1: 90, y0: 0, y1: 1, xl: L[1], yf: () => '' });
+  const rowY = [80, 170, 260], r = rng(4);
+  tx(svg, 66, 48, 'everyone', { style: 'font-size:12.5px;fill:var(--muted)' }); tx(svg, 66, 140, L[2], { style: 'font-size:12.5px;fill:var(--B)' }); tx(svg, 66, 230, L[3], { style: 'font-size:12.5px;fill:var(--A)' });
+  ys.forEach((y, i) => { const j = (r() - .5) * 34, yy = rowY[0] + j + ((Zf.T[i] ? rowY[1] : rowY[2]) - rowY[0]) * t;
+    mk('circle', { cx: X(Math.max(20, Math.min(90, y))), cy: yy, r: 4.6, style: `fill:var(--trait);fill-opacity:${(.15 + .85 * Phi(Zf.h[i])).toFixed(2)};stroke:var(${t > .5 ? (Zf.T[i] ? '--B' : '--A') : '--axis'});stroke-width:1.3` }, svg); });
+  const grp = g => ys.filter((_, i) => Zf.T[i] === g), mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const mT = mean(grp(true)), mC = mean(grp(false)), hT = mean(Zf.h.filter((_, i) => Zf.T[i])), hC = mean(Zf.h.filter((_, i) => !Zf.T[i]));
+  if (t >= 1){ [[mT, rowY[1], '--B'], [mC, rowY[2], '--A']].forEach(([m, y, c]) => { if (isFinite(m)) mk('line', { x1: X(m), y1: y - 24, x2: X(m), y2: y + 24, style: `stroke:var(${c});stroke-width:4` }, svg); }); }
+  const nT = Zf.T.filter(Boolean).length, R = [`${nT} ${L[2]}, ${120 - nT} ${L[3]}. Average ${L[0]} (hidden, in SD units): <span class="kB">${f2(hT)}</span> vs <span class="kA">${f2(hC)}</span>, a gap of <b>${f2(hT - hC)}</b>.`];
+  R.push(`Estimated effect (difference in mean ${L[1]}): <b>${f2(Zf.est)}</b>; true effect τ = ${num(Zf.t)}.`);
+  R.push(`Over 300 re-assignments of these same people, the estimate averages <b>${f2(Zf.avg)}</b> (SD ${f2(Zf.sd)}): ${Math.abs(Zf.avg - Zf.t) < .5 ? 'no bias, just chance variation.' : `biased by about ${f2(Zf.avg - Zf.t)}, and more people wouldn’t fix it.`}`);
+  $('zOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aZ = anim(Zf, 'zPlay', () => drawZ(), 2000);
+$('zPlay').onclick = () => { if (Zf.anim) aZ.stop(); else if (readZ()) aZ.play(); };
+$('zNew').onclick = () => { aZ.stop(); Zf.seed++; if (readZ()) aZ.play(); };
+hookInputs(['zT', 'zS'], () => { markZ(-1); aZ.stop(); $('zDesc').textContent = 'Custom values.'; if (readZ()){ Zf.e = 1; drawZ(); } });
+
+/* =====================================================================
+   3. THE A/B TEST SIMULATOR
+   ===================================================================== */
+const AP = [
+  { name: 'A real lift', v: [10, 11, 1500, 14], desc: 'B truly converts 11% vs A’s 10%. Early on the bands overlap; after two weeks the interval for the lift excludes 0.' },
+  { name: 'A/A: no difference', v: [10, 10, 1500, 14], desc: 'Both versions are identical. The lift wanders around 0, and its interval almost always covers 0.' },
+  { name: 'Small site', v: [10, 12, 100, 14], desc: 'A big real lift (2 points), but only 100 visitors a day: the test is underpowered and usually inconclusive.' },
+  { name: 'Huge site, tiny lift', v: [10, 10.2, 50000, 14], desc: 'With 700,000 visitors even a 0.2-point lift usually becomes “significant”. Whether it matters is a business question, not a statistical one.' },
+  { name: 'Sample-ratio mismatch', v: [10, 11, 1500, 14], split: .53, desc: 'The split was meant to be 50/50, but a bug sends 53% to B. The chi-square check flags it: don’t trust this result.' },
+  { name: 'Novelty effect', v: [10, 10, 1500, 21], nov: 3, so: 2, desc: 'B gets a 3-point boost on day 1 that fades within about a week; in the long run it’s no better. Watch the lift: stopping after a few days would often crown B, while the full three weeks dilute the early boost.' }
+];
+const Af = { i: 0, e: 1, anim: null, seed: 1, split: .5, nov: 0 };
+const markA = buttons('aPresets', AP, i => setA(i));
+function setA(i){ const p = AP[i]; Af.i = i; markA(i); Af.split = p.split || .5; Af.nov = p.nov || 0; Af.so = p.so || 0; [$('aA').value, $('aB').value, $('aV').value, $('aD').value] = p.v; $('aDesc').textContent = p.desc; if (readA()) aAb.play(); }
+function readA(){ const [pa, pb, v, d] = ['aA', 'aB', 'aV', 'aD'].map(id => parseNum($(id).value));
+  let m = ''; if ([pa, pb, v, d].some(isNaN)) m = 'Fill in every box with a number.';
+  else if (pa <= 0 || pa >= 100 || pb <= 0 || pb >= 100) m = 'Conversion rates must be between 0 and 100%.';
+  else if (!isInt(v) || v < 10 || v > 100000) m = 'Visitors per day: a whole number from 10 to 100,000.';
+  else if (!isInt(d) || d < 1 || d > 60) m = 'Days: a whole number from 1 to 60.';
+  $('aErr').textContent = m; if (m) return false; Object.assign(Af, { pa: pa / 100, pb: pb / 100, v, d }); makeA(); return true; }
+function makeA(){ const r = rng(Af.seed * 523 + Af.i + (Af.so || 0)); Af.cum = [[0, 0, 0, 0]];   // per day: visitors A, conversions A, visitors B, conversions B (running totals)
+  for (let k = 1; k <= Af.d; k++){ const nB = binom(r, Af.v, Af.split), nA = Af.v - nB, pb = Math.min(.99, Af.pb + Af.nov / 100 * Math.exp(-(k - 1) / 2.5)), c = Af.cum[k - 1];
+    Af.cum.push([c[0] + nA, c[1] + binom(r, nA, Af.pa), c[2] + nB, c[3] + binom(r, nB, pb)]); } }
+function statA(k){ const [nA, xA, nB, xB] = Af.cum[k], pA = xA / nA, pB = xB / nB, pp = (xA + xB) / (nA + nB);
+  const se = Math.sqrt(pA * (1 - pA) / nA + pB * (1 - pB) / nB), z = (pB - pA) / Math.sqrt(pp * (1 - pp) * (1 / nA + 1 / nB));
+  const pr = Phi((pB - pA) / Math.sqrt(((xA + 1) * (nA - xA + 1)) / ((nA + 2) ** 2 * (nA + 3)) + ((xB + 1) * (nB - xB + 1)) / ((nB + 2) ** 2 * (nB + 3))));   // P(B > A), normal approximation to Beta posteriors
+  const chi = (nA - nB) ** 2 / (nA + nB); return { nA, xA, nB, xB, pA, pB, d: pB - pA, lo: pB - pA - 1.96 * se, hi: pB - pA + 1.96 * se, z, p: pv2(z), pr, srm: pv2(Math.sqrt(chi)) }; }
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const D = Af.d, k = Math.max(1, Math.round(Af.e * D)), S = [...Array(D)].map((_, j) => statA(j + 1));
+  const rates = S.flatMap(s => [s.pA, s.pB]).filter(isFinite), lo = Math.max(0, Math.min(Af.pa, Af.pb, ...rates) - .01), hi = Math.min(1, Math.max(Af.pa, Af.pb + Af.nov / 100, ...rates) + .01);
+  const T = frame(svg, { x: 60, y: 20, w: 800, h: 190, x0: 0, x1: D, y0: lo * 100, y1: hi * 100, xl: 'day', yl: 'conversion rate so far (%)' });
+  const g = clipG(svg, 'aClip', 60, 20, 800, 190);
+  [['A', 'pA', 'nA', Af.pa], ['B', 'pB', 'nB', Af.pb]].forEach(([c, key, nk, tr]) => {
+    const pts = S.slice(0, k).map((s, j) => [j + 1, s[key], 1.96 * Math.sqrt(s[key] * (1 - s[key]) / s[nk])]);
+    mk('polygon', { points: pts.map(q => `${T.X(q[0])},${T.Y(100 * (q[1] + q[2]))}`).concat(pts.slice().reverse().map(q => `${T.X(q[0])},${T.Y(100 * (q[1] - q[2]))}`)).join(' '), style: `fill:var(--${c});fill-opacity:.15` }, g);
+    mk('polyline', { points: pts.map(q => `${T.X(q[0])},${T.Y(100 * q[1])}`).join(' '), style: `fill:none;stroke:var(--${c});stroke-width:2.6` }, g);
+    mk('line', { x1: 60, y1: T.Y(100 * tr), x2: 860, y2: T.Y(100 * tr), style: `stroke:var(--${c});stroke-width:1.2;stroke-dasharray:6 4;opacity:.8` }, g); });
+  const dl = Math.max(...S.map(s => Math.max(Math.abs(s.lo), Math.abs(s.hi))).filter(isFinite), .005) * 100;
+  const B = frame(svg, { x: 60, y: 250, w: 800, h: 150, x0: 0, x1: D, y0: -dl, y1: dl, xl: 'day', yl: 'lift B − A (points)' });
+  const g2 = clipG(svg, 'aClip2', 60, 250, 800, 150), pts = S.slice(0, k).map((s, j) => [j + 1, s]);
+  mk('line', { x1: 60, y1: B.Y(0), x2: 860, y2: B.Y(0), style: 'stroke:var(--ink);stroke-width:1.3' }, g2);
+  mk('line', { x1: 60, y1: B.Y(100 * (Af.pb - Af.pa)), x2: 860, y2: B.Y(100 * (Af.pb - Af.pa)), style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 4' }, g2);
+  mk('polygon', { points: pts.map(q => `${B.X(q[0])},${B.Y(100 * q[1].hi)}`).concat(pts.slice().reverse().map(q => `${B.X(q[0])},${B.Y(100 * q[1].lo)}`)).join(' '), style: 'fill:var(--good);fill-opacity:.18' }, g2);
+  mk('polyline', { points: pts.map(q => `${B.X(q[0])},${B.Y(100 * q[1].d)}`).join(' '), style: 'fill:none;stroke:var(--good);stroke-width:2.6' }, g2);
+  const s = S[k - 1], R = [`Day <b>${k}</b> of ${D}: <span class="kA">A ${gn(s.xA)}/${gn(s.nA)} = ${pct(s.pA)}</span> · <span class="kB">B ${gn(s.xB)}/${gn(s.nB)} = ${pct(s.pB)}</span>.`];
+  R.push(`Lift <b>${s.d < 0 ? '−' : '+'}${f2(Math.abs(100 * s.d))} points</b> (relative ${s.d < 0 ? '−' : '+'}${f1(Math.abs(100 * s.d / s.pA))}%), 95% interval ${f2(100 * s.lo)} to ${f2(100 * s.hi)}; z = ${f2(s.z)}, ${pfmt(s.p)}${s.p < .05 ? ' (significant at 5%)' : ''}. Bayesian P(B better than A) ≈ <b>${f3(s.pr)}</b>.`);
+  R.push(s.srm < .001 ? `<span class="kbad">Sample-ratio mismatch:</span> the split is ${pct(s.nB / (s.nA + s.nB))} to B, chi-square ${pfmt(s.srm)}. Something is wrong with the assignment; don’t trust the comparison.` : `Split check: ${pct(s.nB / (s.nA + s.nB))} of visitors saw B (chi-square ${pfmt(s.srm)}): ${s.srm < .01 ? 'a little unusual, worth a look, but not the clear alarm (p < 0.001) used to flag a broken split.' : 'consistent with 50/50.'}`);
+  $('aOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aAb = anim(Af, 'aPlay', () => drawA(), () => Math.min(6000, 600 + 260 * Af.d));
+$('aPlay').onclick = () => { if (Af.anim) aAb.stop(); else if (readA()) aAb.play(); };
+$('aNew').onclick = () => { aAb.stop(); Af.seed++; if (readA()) aAb.play(); };
+hookInputs(['aA', 'aB', 'aV', 'aD'], () => { markA(-1); aAb.stop(); Af.split = .5; Af.nov = 0; $('aDesc').textContent = 'Custom values (50/50 split, no novelty effect).'; if (readA()){ Af.e = 1; drawA(); } });
+
+/* =====================================================================
+   4. POWER AND SAMPLE SIZE
+   ===================================================================== */
+const WP = [
+  { name: '10% → 11%, 5,000 each', v: [10, 1, 5000, .05], desc: 'A 1-point lift with 5,000 visitors per group: power only about 40%. Most such tests would miss a real improvement.' },
+  { name: 'Same, 14,744 each', v: [10, 1, 14744, .05], desc: 'The sample size from the power calculation in §8: power 80%.' },
+  { name: 'A 2-point lift', v: [10, 2, 5000, .05], desc: 'Double the effect: the curves are twice as far apart and power is high with the same n.' },
+  { name: 'Stricter α = 0.01', v: [10, 1, 14744, .01], desc: 'A smaller false-alarm region moves the line outward, so power drops: the price of fewer false alarms.' },
+  { name: 'Tiny lift: 0.2 points', v: [10, .2, 14744, .05], desc: 'A 0.2-point lift needs 25 times the sample of a 1-point lift (5² = 25).' }
+];
+const Wf = { i: 0, e: 1, anim: null };
+const markW = buttons('wPresets', WP, i => setW(i));
+function setW(i){ const p = WP[i]; Wf.i = i; markW(i); [$('wP').value, $('wL').value, $('wN').value, $('wAl').value] = p.v; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){ const [p, l, n, a] = ['wP', 'wL', 'wN', 'wAl'].map(id => parseNum($(id).value));
+  let m = ''; if ([p, l, n, a].some(isNaN)) m = 'Fill in every box with a number.';
+  else if (p <= 0 || p >= 100 || p + l <= 0 || p + l >= 100) m = 'The baseline and baseline + lift must both be between 0 and 100%.';
+  else if (l <= 0) m = 'Type a positive lift δ.';
+  else if (!isInt(n) || n < 10 || n > 1e7) m = 'n per group: a whole number from 10 to 10,000,000.';
+  else if (a <= 0 || a >= .5) m = 'α must be between 0 and 0.5 (for example 0.05).';
+  $('wErr').textContent = m; if (m) return false; Object.assign(Wf, { p0: p / 100, p1: (p + l) / 100, n, a }); return true; }
+const powW = (p0, p1, n, a) => { const pb = (p0 + p1) / 2, s0 = Math.sqrt(2 * pb * (1 - pb) / n), s1 = Math.sqrt((p0 * (1 - p0) + p1 * (1 - p1)) / n), c = zq(1 - a / 2) * s0, d = p1 - p0; return { s0, s1, c, pow: 1 - Phi((c - d) / s1) + Phi((-c - d) / s1) }; };
+const nNeed = (p0, p1, a, pw) => { const pb = (p0 + p1) / 2; return Math.ceil(((zq(1 - a / 2) * Math.sqrt(2 * pb * (1 - pb)) + zq(pw) * Math.sqrt(p0 * (1 - p0) + p1 * (1 - p1))) / (p1 - p0)) ** 2); };
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const { p0, p1, a } = Wf, n = Math.max(10, Math.round(Wf.n * (.05 + .95 * ease(Wf.e)))), P = powW(p0, p1, n, a), d = p1 - p0;
+  const W = powW(p0, p1, Wf.n, a), xr = Math.max(4.2 * W.s0, d + 4 * W.s1) * 100;   // fix the axis from the final picture
+  const ym = 1.12 * npdf(0, 0, Math.min(P.s0, P.s1) * 100);
+  const { X, Y } = frame(svg, { x: 60, y: 20, w: 800, h: 270, x0: -xr * .55, x1: xr, y0: 0, y1: Math.min(ym, 1.12 * npdf(0, 0, W.s0 * 100)), xl: 'observed lift B − A (points)', yl: 'how likely' });
+  const g = clipG(svg, 'wClip', 60, 20, 800, 270), x0 = -xr * .55;
+  const area = (m, s, a0, a1, st) => { const pts = [`${X(a0)},${Y(0)}`]; for (let j = 0; j <= 120; j++){ const x = a0 + (a1 - a0) * j / 120; pts.push(`${X(x).toFixed(1)},${Y(npdf(x, m, s)).toFixed(1)}`); } pts.push(`${X(a1)},${Y(0)}`); mk('polygon', { points: pts.join(' '), style: st }, g); };
+  const c = P.c * 100, s0 = P.s0 * 100, s1 = P.s1 * 100, D = d * 100;
+  area(D, s1, c, xr, 'fill:var(--good);fill-opacity:.35'); area(0, s0, c, xr, 'fill:var(--bad);fill-opacity:.5'); area(0, s0, x0, -c, 'fill:var(--bad);fill-opacity:.5');
+  const cv = (m, s, st) => { let dd = ''; for (let j = 0; j <= 300; j++){ const x = x0 + (xr - x0) * j / 300; dd += (j ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(npdf(x, m, s)).toFixed(1); } mk('path', { d: dd, style: st }, g); };
+  cv(0, s0, 'fill:none;stroke:var(--axis);stroke-width:2.4'); cv(D, s1, 'fill:none;stroke:var(--B);stroke-width:2.6');
+  mk('line', { x1: X(c), y1: 20, x2: X(c), y2: 290, style: 'stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4' }, svg);
+  tx(svg, X(c) + 6, 38, `declare B the winner beyond ${f3(c)} points`, { style: 'font-size:12px' });
+  const R = [`n = <b>${gn(n)}</b> per group: the observed lift varies with SD ${f3(s0)} points if there is no effect. The line is at ${f3(c)} points (α = ${num(a)}, two-sided).`];
+  R.push(`<span class="kgood">Power = ${f1(100 * P.pow)}%</span> to detect a real lift of ${num(Math.round(D * 1000) / 1000)} points (${pct(p0)} → ${pct(p1)}).`);
+  R.push(`Needed per group for 80% power: <b>${gn(nNeed(p0, p1, a, .8))}</b>; for 90%: <b>${gn(nNeed(p0, p1, a, .9))}</b>. Rule of thumb 16p(1 − p)/δ²: ${gn(Math.round(16 * p0 * (1 - p0) / d / d))}.`);
+  $('wOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aW = anim(Wf, 'wPlay', () => drawW(), 2400);
+$('wPlay').onclick = () => { if (Wf.anim) aW.stop(); else if (readW()) aW.play(); };
+hookInputs(['wP', 'wL', 'wN', 'wAl'], () => { markW(-1); aW.stop(); $('wDesc').textContent = 'Custom values.'; if (readW()){ Wf.e = 1; drawW(); } });
+
+/* =====================================================================
+   5. PEEKING AT A/A TESTS
+   ===================================================================== */
+const KP = [
+  { name: 'One look', v: [1], b: 'z', desc: 'Look once, at the planned end: about 5% false alarms, as promised.' },
+  { name: '5 looks', v: [5], b: 'z', desc: 'Checking five times and stopping at the first p < 0.05: the false-alarm rate roughly triples.' },
+  { name: '14 daily looks', v: [14], b: 'z', desc: 'Two weeks of daily checks: about one A/A test in five “finds a winner”.' },
+  { name: '100 looks', v: [100], b: 'z', desc: 'Checking constantly: about 4 in 10 identical versions get declared different.' },
+  { name: '14 looks, Bonferroni', v: [14], b: 'bonf', desc: 'Use the stricter boundary for 14 looks at every look: false alarms fall below 5% (it is conservative).' },
+  { name: '100 looks, Bonferroni', v: [100], b: 'bonf', desc: 'Bonferroni with 100 looks: very safe, but it also makes real effects hard to detect.' }
+];
+const Kf = { i: 0, e: 1, anim: null, seed: 1, b: 'z' };
+const markK = buttons('kPresets', KP, i => setK(i));
+const bndB = [['z', '±1.96 every look'], ['bonf', 'Bonferroni boundary']].map(([k, s]) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = s; b.onclick = () => { Kf.b = k; markK(-1); $('kDesc').textContent = 'Custom values.'; markBnd(); if (readK()){ Kf.e = 1; drawK(); } }; $('kBnd').appendChild(b); return b; });
+const markBnd = () => bndB.forEach((b, j) => b.classList.toggle('on', ['z', 'bonf'][j] === Kf.b));
+function setK(i){ const p = KP[i]; Kf.i = i; markK(i); Kf.b = p.b; markBnd(); $('kD').value = p.v[0]; $('kDesc').textContent = p.desc; if (readK()) aK.play(); }
+function readK(){ const D = parseNum($('kD').value);
+  if (isNaN(D) || !isInt(D) || D < 1 || D > 200){ $('kErr').textContent = 'The number of looks must be a whole number from 1 to 200.'; return false; }
+  $('kErr').textContent = ''; if (D !== Kf.D || Kf.seedU !== Kf.seed) makeK(D); return true; }
+function makeK(D){ Kf.D = D; Kf.seedU = Kf.seed; const r = rng(Kf.seed * 7 + D); Kf.Z = [];   // z after each look = (sum of the look-by-look differences)/√(number of looks)
+  for (let t = 0; t < 2000; t++){ let S = 0; const z = []; for (let k = 1; k <= D; k++){ S += nrm(r); z.push(S / Math.sqrt(k)); } Kf.Z.push(z); } }
+function drawK(){
+  const svg = $('kSvg'); svg.innerHTML = ''; const D = Kf.D, c = Kf.b === 'z' ? 1.96 : zq(1 - .025 / D), upto = Math.max(1, Math.ceil(Kf.e * D));
+  const { X, Y } = frame(svg, { x: 60, y: 20, w: 800, h: 320, x0: D === 1 ? 0 : 1, x1: D, y0: -4, y1: 4, xl: 'look number', yl: 'z-score' });
+  const g = clipG(svg, 'kClip', 60, 20, 800, 320);
+  [c, -c].forEach(v => mk('line', { x1: 60, y1: Y(v), x2: 860, y2: Y(v), style: 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, g));
+  for (let t = 0; t < 40; t++){ const z = Kf.Z[t]; let hit = -1; for (let k = 0; k < upto; k++) if (Math.abs(z[k]) > c){ hit = k; break; }
+    const end = hit >= 0 ? hit : upto - 1, pts = z.slice(0, end + 1).map((v, k) => `${X(D === 1 ? .5 : k + 1).toFixed(1)},${Y(Math.max(-4.2, Math.min(4.2, v))).toFixed(1)}`);
+    if (pts.length === 1) pts.unshift(`${X(D === 1 ? 0 : 1).toFixed(1)},${Y(0)}`);
+    mk('polyline', { points: pts.join(' '), style: `fill:none;stroke:var(${hit >= 0 ? '--bad' : '--axis'});stroke-width:${hit >= 0 ? 2 : 1.2};stroke-opacity:${hit >= 0 ? 1 : .6}` }, g);
+    if (hit >= 0) mk('circle', { cx: X(D === 1 ? .5 : hit + 1), cy: Y(Math.max(-4, Math.min(4, z[hit]))), r: 4, style: 'fill:var(--bad)' }, g); }
+  const anyHit = Kf.Z.filter(z => z.slice(0, upto).some(v => Math.abs(v) > c)).length, last = Kf.Z.filter(z => Math.abs(z[upto - 1]) > c).length;
+  const R = [`Boundary ±${f2(c)}${Kf.b === 'bonf' ? ` (Bonferroni: α/2 = 0.025 split over ${D} look${D > 1 ? 's' : ''})` : ''}. After ${upto} of ${D} look${D > 1 ? 's' : ''}:`];
+  R.push(`Stopped at the first crossing: <span class="kbad">${f1(100 * anyHit / 2000)}%</span> of the 2,000 identical-version tests declared a winner. Looking only at look ${upto}: ${f1(100 * last / 2000)}%.`);
+  $('kOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aK = anim(Kf, 'kPlay', () => drawK(), () => Math.min(5000, 800 + 200 * Kf.D));
+$('kPlay').onclick = () => { if (Kf.anim) aK.stop(); else if (readK()) aK.play(); };
+$('kNew').onclick = () => { aK.stop(); Kf.seed++; if (readK()) aK.play(); };
+hookInputs(['kD'], () => { markK(-1); aK.stop(); $('kDesc').textContent = 'Custom values.'; if (readK()){ Kf.e = 1; drawK(); } });
+
+/* =====================================================================
+   6. BLOCKING: PAIRS OF PLOTS
+   ===================================================================== */
+const BP = [
+  { name: 'Fields with very different soil', v: [3, 8, 2], L: ['block', 'yield'], desc: 'Soil quality varies a lot from block to block. Ignoring blocks, that variation swamps the effect; comparing within blocks removes it.' },
+  { name: 'Fields with similar soil', v: [3, .5, 2], L: ['block', 'yield'], desc: 'The blocks hardly differ, so pairing gains little and loses some degrees of freedom: the two intervals are similar.' },
+  { name: 'Matched classrooms', v: [4, 6, 3], L: ['school', 'test score'], desc: 'Each school has two classes; a coin picks which gets the new teaching method. School differences cancel within pairs.' },
+  { name: 'No effect at all', v: [0, 8, 2], L: ['block', 'yield'], desc: 'Treatment does nothing. Both intervals should cover 0 about 95% of the time.' }
+];
+const Bf = { i: 0, e: 1, anim: null, seed: 1, L: BP[0].L };
+const markB = buttons('bPresets', BP, i => setB(i));
+function setB(i){ const p = BP[i]; Bf.i = i; markB(i); Bf.L = p.L; [$('bD').value, $('bS').value, $('bE').value] = p.v; $('bDesc').textContent = p.desc; Bf.sim = null; if (readB()) aB.play(); }
+function readB(){ const [d, sb, se] = ['bD', 'bS', 'bE'].map(id => parseNum($(id).value));
+  let m = ''; if ([d, sb, se].some(isNaN)) m = 'Fill in every box with a number.'; else if (Math.abs(d) > 30 || sb < 0 || sb > 30 || se <= 0 || se > 30) m = 'Keep δ between −30 and 30, the block SD from 0 to 30, and the noise SD above 0 (at most 30).';
+  $('bErr').textContent = m; if (m) return false; Object.assign(Bf, { d, sb, se }); Bf.X = expB(rng(Bf.seed * 97 + 3)); return true; }
+function expB(r){ return [...Array(8)].map(() => { const b = Bf.sb * nrm(r), bTop = r() < .5; return { b, bTop, yA: 50 + b + Bf.se * nrm(r), yB: 50 + b + Bf.d + Bf.se * nrm(r) }; }); }   // one experiment: 8 blocks, coin decides which plot gets B
+function anaB(X){ const A = X.map(q => q.yA), B = X.map(q => q.yB), mean = a => a.reduce((s, v) => s + v, 0) / a.length, vr = a => { const m = mean(a); return a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1); };
+  const d = mean(B) - mean(A), seU = Math.sqrt((vr(A) + vr(B)) / 8), ds = X.map(q => q.yB - q.yA), seP = Math.sqrt(vr(ds) / 8);
+  return { d, u: [d - tcrit(14) * seU, d + tcrit(14) * seU], p: [d - tcrit(7) * seP, d + tcrit(7) * seP], seU, seP }; }
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const X = Bf.X, t = Bf.e, sh = Math.max(...X.map(q => Math.abs(q.b)), 1);
+  tx(svg, 30, 30, `8 ${Bf.L[0]}s, two plots each (${Bf.L[1]} shown)`, { style: 'font-size:12.5px;fill:var(--muted)' });
+  X.forEach((q, j) => { const x = 30 + j * 62, show = t * 8 > j;
+    for (const top of [true, false]){ const isB = q.bTop === top, y = top ? 50 : 150;
+      mk('rect', { x, y, width: 56, height: 94, rx: 6, style: `fill:var(--soil);fill-opacity:${(.15 + .6 * (q.b / sh + 1) / 2).toFixed(2)};stroke:var(${show ? (isB ? '--B' : '--A') : '--line2'});stroke-width:${show ? 3 : 1}` }, svg);
+      if (show){ tx(svg, x + 28, y + 40, isB ? 'B' : 'A', { 'text-anchor': 'middle', style: `font:700 16px var(--sans);fill:var(${isB ? '--B' : '--A'})` }); tx(svg, x + 28, y + 66, f1(isB ? q.yB : q.yA), { 'text-anchor': 'middle', style: 'font-size:12.5px' }); } }
+    tx(svg, x + 28, 262, `${Bf.L[0]} ${j + 1}`, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }); });
+  const a = anaB(X), all = [a.u[0], a.u[1], a.p[0], a.p[1], Bf.d, 0], lo = Math.min(...all), hi = Math.max(...all), [y0, y1] = pad(lo, hi, .15);
+  const F = frame(svg, { x: 560, y: 30, w: 310, h: 240, x0: 0, x1: 3, y0, y1, xl: '', yl: 'effect estimate', xf: v => '' });
+  mk('line', { x1: 560, y1: F.Y(Bf.d), x2: 870, y2: F.Y(Bf.d), style: 'stroke:var(--ink);stroke-width:1.4;stroke-dasharray:6 4' }, svg);
+  if (y0 < 0 && y1 > 0) mk('line', { x1: 560, y1: F.Y(0), x2: 870, y2: F.Y(0), style: 'stroke:var(--axis);stroke-width:1' }, svg);
+  if (t >= 1) [[1, a.u, '--axis', 'ignoring blocks'], [2, a.p, '--good', 'within blocks']].forEach(([x, iv, c, s]) => {
+    mk('line', { x1: F.X(x), y1: F.Y(iv[0]), x2: F.X(x), y2: F.Y(iv[1]), style: `stroke:var(${c});stroke-width:6;stroke-linecap:round` }, svg);
+    mk('circle', { cx: F.X(x), cy: F.Y(a.d), r: 6, style: `fill:var(--bg);stroke:var(${c});stroke-width:3` }, svg);
+    tx(svg, F.X(x), 292, s, { 'text-anchor': 'middle', style: `font-size:12px;fill:var(${c})` }); });
+  const R = [`Estimated effect ${f2(a.d)} (true ${num(Bf.d)}). Ignoring blocks: SE ${f2(a.seU)}, 95% interval ${f2(a.u[0])} to ${f2(a.u[1])} (14 df). Within blocks: SE <b>${f2(a.seP)}</b>, interval ${f2(a.p[0])} to ${f2(a.p[1])} (7 df).`];
+  if (Bf.sim) R.push(`Over 500 experiments: significant (interval excludes 0) <b>${f1(Bf.sim[0])}%</b> of the time ignoring blocks vs <b>${f1(Bf.sim[1])}%</b> within blocks; average interval width ${f2(Bf.sim[2])} vs ${f2(Bf.sim[3])}.`);
+  $('bOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aB = anim(Bf, 'bPlay', () => drawB(), 2000);
+$('bPlay').onclick = () => { if (Bf.anim) aB.stop(); else { Bf.seed++; if (readB()) aB.play(); } };
+$('b500').onclick = () => { aB.stop(); if (!readB()) return; const r = rng(Bf.seed * 13 + 77); let su = 0, sp = 0, wu = 0, wp = 0;
+  for (let k = 0; k < 500; k++){ const a = anaB(expB(r)); if (a.u[0] > 0 || a.u[1] < 0) su++; if (a.p[0] > 0 || a.p[1] < 0) sp++; wu += a.u[1] - a.u[0]; wp += a.p[1] - a.p[0]; }
+  Bf.sim = [su / 5, sp / 5, wu / 500, wp / 500]; Bf.e = 1; drawB(); };
+hookInputs(['bD', 'bS', 'bE'], () => { markB(-1); aB.stop(); Bf.sim = null; $('bDesc').textContent = 'Custom values.'; if (readB()){ Bf.e = 1; drawB(); } });
+
+/* =====================================================================
+   7. THE 2 × 2 FACTORIAL
+   ===================================================================== */
+const FP = [
+  { name: 'Button colour × headline', v: [1.5, 1, 0], L: ['button colour', 'blue', 'green', 'headline', 'old', 'new', 'sign-up rate (%)'], base: 10, desc: 'Each change helps on its own, and the effects simply add: parallel lines, no interaction.' },
+  { name: 'Fertilizer × irrigation', v: [1, .8, 2], L: ['fertilizer', 'none', 'applied', 'irrigation', 'none', 'irrigated'], base: 4, desc: 'Fertilizer helps a little in dry plots and a lot in irrigated ones: the lines spread apart (synergy).', y: 'yield (t/ha)' },
+  { name: 'A crossover', v: [3, 2, -6], L: ['teaching method', 'lecture', 'projects', 'class', 'beginners', 'advanced'], base: 60, desc: 'Projects help beginners (+3) but hurt advanced classes (−3): the lines cross. The main effect of the method is 0, which hides both.', y: 'test score' },
+  { name: 'Only A matters', v: [2, 0, 0], L: ['factor A', 'low', 'high', 'factor B', 'low', 'high'], base: 10, desc: 'B does nothing: the two lines lie on top of each other.', y: 'outcome' }
+];
+const Ff = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FP, i => setF(i));
+function setF(i){ const p = FP[i]; Ff.i = i; markF(i); [$('fA').value, $('fB').value, $('fI').value] = p.v; $('fDesc').textContent = p.desc; if (readF()) aF.play(); }
+function readF(){ const [a, b, ab] = ['fA', 'fB', 'fI'].map(id => parseNum($(id).value));
+  if ([a, b, ab].some(isNaN)){ $('fErr').textContent = 'Fill in every box with a number.'; return false; }
+  if ([a, b, ab].some(v => Math.abs(v) > 20)){ $('fErr').textContent = 'Keep every effect between −20 and 20.'; return false; }
+  $('fErr').textContent = ''; Object.assign(Ff, { a, b, ab }); const r = rng(17 + Ff.i); Ff.noise = [...Array(4)].map(() => [...Array(8)].map(() => .6 * nrm(r))); return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const p = FP[Ff.i], L = p.L, t = ease(Ff.e), base = p.base, mu = (A, B) => base + t * (Ff.a * A + Ff.b * B + Ff.ab * A * B);
+  const all = [mu(0, 0), mu(1, 0), mu(0, 1), mu(1, 1)], fin = [0, Ff.a, Ff.b, Ff.a + Ff.b + Ff.ab].map(v => base + v), [y0, y1] = pad(Math.min(...fin) - 1.5, Math.max(...fin) + 1.5, .05);
+  const { X, Y } = frame(svg, { x: 60, y: 20, w: 460, h: 270, x0: -.3, x1: 1.3, y0, y1, xl: L[0], yl: p.y || L[6], xf: v => Math.abs(v) < 1e-9 ? L[1] : Math.abs(v - 1) < 1e-9 ? L[2] : '' });
+  [0, 1].forEach(B => { const c = B ? '--f1' : '--f0';
+    [0, 1].forEach(A => Ff.noise[A * 2 + B].forEach((n, k) => mk('circle', { cx: X(A + (B ? .06 : -.06) + (k - 3.5) * .012), cy: Y(mu(A, B) + n), r: 2.8, style: `fill:var(${c});fill-opacity:.45` }, svg)));
+    mk('line', { x1: X(0), y1: Y(mu(0, B)), x2: X(1), y2: Y(mu(1, B)), style: `stroke:var(${c});stroke-width:3` }, svg);
+    [0, 1].forEach(A => mk('circle', { cx: X(A), cy: Y(mu(A, B)), r: 6, style: `fill:var(${c})` }, svg));
+  });
+  $('fLg0').textContent = `${L[3]}: ${L[4]}`; $('fLg1').textContent = `${L[3]}: ${L[5]}`;   // the legend names the two lines
+  const cx = 640, cy = 70, w = 105, h = 60;                // the 2 × 2 table of cell means
+  tx(svg, cx + w, cy - 32, `${L[3]}`, { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--muted)' });
+  [0, 1].forEach(B => tx(svg, cx + w * (B + .5), cy - 10, L[B ? 5 : 4], { 'text-anchor': 'middle', style: `font-size:12.5px;fill:var(${B ? '--f1' : '--f0'})` }));
+  [0, 1].forEach(A => { tx(svg, cx - 10, cy + h * (A + .5) + 4, L[A ? 2 : 1], { 'text-anchor': 'end', style: 'font-size:12.5px' });
+    [0, 1].forEach(B => { mk('rect', { x: cx + w * B, y: cy + h * A, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg); tx(svg, cx + w * (B + .5), cy + h * (A + .5) + 5, f2(mu(A, B)), { 'text-anchor': 'middle', style: 'font:600 15px var(--mono)' }); }); });
+  tx(svg, cx - 10, cy + 2 * h + 22, `rows: ${L[0]}`, { style: 'font-size:12px;fill:var(--muted)' });
+  const [m00, m10, m01, m11] = [mu(0, 0), mu(1, 0), mu(0, 1), mu(1, 1)], mA = ((m10 - m00) + (m11 - m01)) / 2, mB = ((m01 - m00) + (m11 - m10)) / 2, I = (m11 - m01) - (m10 - m00);
+  const R = [`Main effect of ${L[0]} = [(${f2(m10)} − ${f2(m00)}) + (${f2(m11)} − ${f2(m01)})]/2 = <b>${f2(mA)}</b>. Main effect of ${L[3]} = <b>${f2(mB)}</b>.`];
+  R.push(`Interaction = (${f2(m11)} − ${f2(m01)}) − (${f2(m10)} − ${f2(m00)}) = <b>${f2(I)}</b>: the effect of ${L[0]} is ${f2(m10 - m00)} with ${L[3]} ${L[4]} and ${f2(m11 - m01)} with ${L[3]} ${L[5]}${Math.abs(I) < 1e-9 ? ' (the same: parallel lines)' : (m10 - m00) * (m11 - m01) < 0 ? ' (opposite signs: the lines cross)' : ''}.`);
+  $('fOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aF = anim(Ff, 'fPlay', () => drawF(), 1800);
+$('fPlay').onclick = () => { if (Ff.anim) aF.stop(); else if (readF()) aF.play(); };
+hookInputs(['fA', 'fB', 'fI'], () => { markF(-1); aF.stop(); $('fDesc').textContent = 'Custom values.'; if (readF()){ Ff.e = 1; drawF(); } });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { flaw: 'Spot the design flaw', size: 'How many do we need?', read: 'Read the A/B result', fact: 'Main effects and interaction', multi: 'Multiple comparisons' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const FLAWS = {
+  'No control group': 'Without a concurrent comparison group, changes over time (seasons, news, regression to the mean) get credited to the treatment.',
+  'Self-selection': 'People who chose the treatment differ from those who didn’t; only random assignment balances them.',
+  'No blinding': 'People who know their group (or assessors who know it) can change the outcome by expectation alone.',
+  'Peeking': 'Stopping at the first significant look inflates the false-alarm rate far above 5%.',
+  'Multiple comparisons': 'Test enough things and some will be “significant” by chance.',
+  'Sample-ratio mismatch': 'An unexpected split means the assignment or logging is broken; the groups may not be comparable.'
+};
+const FLAWQ = [
+  ['A school introduces a new reading program in September. Reading scores in June are higher than last September’s, so the program is declared a success.', 'No control group'],
+  ['A gym compares members who signed up for its new fitness class with members who didn’t: the class-takers lost more weight.', 'Self-selection'],
+  ['In a trial of a pain cream, patients are told whether they got the real cream or a plain moisturizer, then rate their pain.', 'No blinding'],
+  ['An A/B test is checked every morning and stopped on day 4, the first day p dropped below 0.05.', 'Peeking'],
+  ['A team tests a new checkout page on 25 different metrics and reports the one with p = 0.03.', 'Multiple comparisons'],
+  ['An A/B test planned as 50/50 ends with 50,000 users in A and 46,000 in B.', 'Sample-ratio mismatch'],
+  ['Teachers who volunteer to try a new math curriculum get better results than teachers who don’t.', 'Self-selection'],
+  ['A new website design goes live for everyone on Monday; sign-ups that week beat the previous week’s.', 'No control group']
+];
+function qFlaw(){ const [s, ok] = pick(FLAWQ), others = shuffle(Object.keys(FLAWS).filter(k => k !== ok)).slice(0, 3);
+  qMC(`What is the main problem with this study? <i>${s}</i>`, ok, others.map(k => [k, `${k} isn’t the issue here.`]), FLAWS[ok]); }
+function qSize(){ const p = pick([.05, .1, .2, .3]), d = pick([.01, .02, .05]), n = Math.round(16 * p * (1 - p) / d / d);
+  qMC(`A sign-up rate is about ${Math.round(p * 100)}%. Using n ≈ 16p(1 − p)/δ² (5% two-sided, 80% power), about how many visitors per group are needed to detect a lift of δ = ${Math.round(d * 100)} percentage point${d === .01 ? '' : 's'}?`, gn(n),
+    [[gn(Math.round(16 * p * (1 - p) / d)), 'Square δ: the sample grows with 1/δ².'], [gn(Math.round(4 * p * (1 - p) / d / d)), 'The rule of thumb has 16, not 4.'], [gn(Math.round(16 * p / d / d)), `Use p(1 − p) = ${f3(p * (1 - p))}, not p.`], [gn(Math.round(16 * p * (1 - p) / (d / 2) ** 2)), 'That would detect half the lift.']],
+    `16 × ${f3(p * (1 - p))} / ${d}² = ${gn(n)} per group.`); }
+function qRead(){ const nA = pick([5000, 10000, 20000]), pA = pick([.05, .1, .2]), lift = pick([.002, .005, .01, .015]), xA = Math.round(nA * pA), xB = Math.round(nA * (pA + lift));
+  const a = xA / nA, b = xB / nA, pp = (xA + xB) / (2 * nA), z = (b - a) / Math.sqrt(pp * (1 - pp) * 2 / nA), p = pv2(z), se = Math.sqrt(a * (1 - a) / nA + b * (1 - b) / nA), lo = 100 * (b - a - 1.96 * se), hi = 100 * (b - a + 1.96 * se);
+  const sig = p < .05, rel = 100 * (b - a) / a;
+  if (Math.random() < .5) qMC(`Version A: ${gn(xA)} sign-ups from ${gn(nA)} visitors. Version B: ${gn(xB)} from ${gn(nA)}. What is B’s relative lift?`, `+${f1(rel)}%`,
+    [[`+${f2(100 * (b - a))}%`, 'That is the absolute lift in percentage points; divide by A’s rate for the relative lift.'], [`+${f1(100 * (b - a) / b)}%`, 'Divide by A’s rate (the baseline), not B’s.'], [`+${f1(100 * b / a)}%`, 'Subtract 1: relative lift = B/A − 1.']],
+    `A: ${pct(a)}, B: ${pct(b)}. Relative lift = (${pct(b)} − ${pct(a)})/${pct(a)} = ${f1(rel)}%.`);
+  else qMC(`Version A: ${gn(xA)} sign-ups from ${gn(nA)} visitors; version B: ${gn(xB)} from ${gn(nA)}. The 95% interval for the lift is ${f2(lo)} to ${f2(hi)} points and ${pfmt(p)}. What is the right conclusion?`,
+    sig ? 'B is better; the lift is probably between ' + f2(lo) + ' and ' + f2(hi) + ' points' : 'Inconclusive: the data fit no lift, or a lift up to ' + f2(hi) + ' points',
+    [[sig ? 'B is better by exactly ' + f2(100 * (b - a)) + ' points' : 'A and B are proven to be equal', sig ? 'The estimate is uncertain; report the interval.' : 'Not significant isn’t proof of no difference; the interval still allows a real lift.'],
+     [sig ? 'There is a ' + f1(100 * (1 - p)) + '% chance B is better' : 'B is worse than A', sig ? '1 − p isn’t the probability that B is better; that needs a Bayesian analysis.' : 'The interval includes positive values; nothing shows B is worse.'],
+     [sig ? 'Not significant: keep A' : 'B is better; ship it', sig ? `${pfmt(p)} is below 0.05 and the interval excludes 0.` : `The interval includes 0 (${pfmt(p)}).`]],
+    `The interval ${sig ? 'excludes' : 'includes'} 0, matching ${pfmt(p)}.`); }
+function qFact(){ const base = pick([10, 20, 50]), a = pick([1, 2, 3, 4]), b = pick([1, 2, 3]), ab = pick([-4, -2, 0, 2, 3]), m = [base, base + a, base + b, base + a + b + ab];
+  const tab = `<table class="t22"><tr><th></th><th>B low</th><th>B high</th></tr><tr><th>A low</th><td>${m[0]}</td><td>${m[2]}</td></tr><tr><th>A high</th><td>${m[1]}</td><td>${m[3]}</td></tr></table>`;
+  if (Math.random() < .5) qMC(`Cell means from a 2 × 2 experiment: ${tab} What is the main effect of A?`, num((a + a + ab) / 2),
+    [[num(a), 'That is A’s effect with B low only; average over both levels of B.'], [num(a + ab), 'That is A’s effect with B high only.'], [num(ab), 'That is the interaction.'], [num(m[1] + m[3] - m[0] - m[2]), 'Divide by 2 to average.']],
+    `[(${m[1]} − ${m[0]}) + (${m[3]} − ${m[2]})]/2 = (${a} + ${a + ab})/2 = ${num((2 * a + ab) / 2)}.`);
+  else qMC(`Cell means from a 2 × 2 experiment: ${tab} What is the A × B interaction?`, num(ab),
+    [[num(a + ab), 'That is A’s effect with B high; subtract A’s effect with B low.'], [num((2 * a + ab) / 2), 'That is the main effect of A.'], [num(-ab === 0 ? 1 : -ab), 'Check the order: (μ₁₁ − μ₀₁) − (μ₁₀ − μ₀₀).'], [num(m[3] - m[0]), 'That is the total change from the corner cells, not the interaction.']],
+    `(${m[3]} − ${m[2]}) − (${m[1]} − ${m[0]}) = ${a + ab} − ${a} = ${ab}${ab === 0 ? ': parallel lines' : ''}.`); }
+function qMulti(){ const m = pick([5, 10, 20, 50]), al = .05, fw = 1 - (1 - al) ** m;
+  const k = rint(0, 2);
+  if (k === 0) qMC(`You run ${m} independent tests at α = 0.05, and nothing is really going on. What is the chance of at least one “significant” result?`, pct(fw),
+    [[pct(Math.min(1, m * al)), `${m} × 0.05 is the expected number of false alarms${m * al >= 1 ? ' (and can exceed 1); ' : '; '}the probability is 1 − 0.95<sup>${m}</sup>.`], ['5%', 'That is for a single test.'], [pct((1 - al) ** m), 'That is the chance of no false alarms; subtract it from 1.']],
+    `1 − 0.95<sup>${m}</sup> = ${pct(fw)}.`);
+  else if (k === 1) qMC(`With the Bonferroni correction for ${m} tests at overall α = 0.05, what p-value must each test beat?`, sg(.05 / m),
+    [[sg(.05 * m), 'Divide α by the number of tests, don’t multiply.'], ['0.05', 'That is uncorrected.'], [sg(1 - .95 ** (1 / m)), 'That is the Šidák threshold, close but not Bonferroni’s α/m.']],
+    `0.05/${m} = ${sg(.05 / m)}.`);
+  else qMC(`A study runs ${m} tests at α = 0.05 on effects that are all truly zero. How many false alarms do you expect?`, num(m * al),
+    [[pct(fw), 'That is the chance of at least one, not the expected number.'], ['0', 'Each test still has a 5% false-alarm chance.'], [num(m * al * 2), 'Each test contributes 0.05, not 0.1.']],
+    `${m} × 0.05 = ${num(m * al)}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['flaw', 'size', 'read', 'fact', 'multi']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ flaw: qFlaw, size: qSize, read: qRead, fact: qFact, multi: qMulti })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setZ(1); setA(0); setW(0); setK(2); setB(0); setF(1);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
