@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayesian Inference</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (10.U.5) ===================== */
+/* Prior grey, likelihood (the data) orange, posterior blue. Base-rate grid: sick red, healthy grey, a positive test is a purple ring.
+   Tug-of-war priors: skeptic purple, flat green, optimist orange. MCMC: accepted steps green, rejected red. */
+:root{ --prior:#8A8577; --lik:#E0702E; --post:#3B7DD8; --sick:#D8443A; --well:#C4C0B4; --ring:#6A3FC0; --skep:#7F77DD; --flat:#1D9E75; --opt:#E0702E; --acc:#1D9E75; --rej:#D8443A; --axis:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --prior:#A8A498; --lik:#F29A62; --post:#7FB0F0; --sick:#F07B72; --well:#5F5E5A; --ring:#C4A6FF; --skep:#AFA9EC; --flat:#5DCAA5; --opt:#F29A62; --acc:#5DCAA5; --rej:#F07B72; --axis:#9A968A; } }
+.kprior{color:var(--prior);font-weight:700}.klik{color:var(--lik);font-weight:700}.kpost{color:var(--post);font-weight:700}.ksick{color:var(--sick);font-weight:700}.kring{color:var(--ring);font-weight:700}
+.kskep{color:var(--skep);font-weight:700}.kflat{color:var(--flat);font-weight:700}.kopt{color:var(--opt);font-weight:700}.kacc{color:var(--acc);font-weight:700}.krej{color:var(--rej);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--post);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.choice button svg{display:block;width:180px;height:auto}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Undergraduate</span>
+  <span class="pid">10.U.5</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Bayesian Inference</h1>
+  <p class="dek">Start with what you believe, look at the evidence, and update: probability as a measure of belief that sharpens as the data come in.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Use <b>Bayes’ rule</b> to turn a <b>prior</b> and a <b>likelihood</b> into a <b>posterior</b>, and avoid the <b>base-rate fallacy</b> and the <b>prosecutor’s fallacy</b>.</li>
+      <li>Update a proportion with a <b>beta distribution</b> and read off a <b>credible interval</b>.</li>
+      <li>See how priors and data compete, and why enough data settles the argument.</li>
+      <li>Compare models with <b>Bayes factors</b>, and sample a posterior with <b>MCMC</b> when there is no formula.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Updating a belief: Bayes’ rule</h2>
+  <p>A screening test for a disease catches 90% of people who have it and wrongly flags 9% of people who don’t. You test positive. How worried should you be? Most people, including many doctors in surveys, answer “about 90%”. The real answer depends on something the question left out: how common the disease is. If 1 person in 100 has it, the answer is about 9%.</p>
+  <p>Counting makes this clear. Picture 1,000 people. About 10 are sick, and the test catches 9 of them. Of the 990 healthy people, 9% (about 89) also test positive. So 98 people test positive, and only 9 of them are sick: 9/98 ≈ 9%. The rare disease is swamped by false alarms from the much larger healthy group. Thinking in counts like this, called <b>natural frequencies</b>, is the easiest way to get these questions right.</p>
+  <p>The vocabulary: the <b>base rate</b> (here 1%) is how common the condition is before any test. The <b>sensitivity</b> is P(positive | sick), the share of sick people the test catches; the <b>specificity</b> is P(negative | healthy), the share of healthy people it clears. A healthy person who tests positive is a <b>false positive</b>; a sick person who tests negative is a <b>false negative</b>. What you want after a positive result is P(sick | positive), the <b>positive predictive value</b>. Ignoring the base rate and answering with the sensitivity is the <b>base-rate fallacy</b>.</p>
+  <p>The counting argument, written for any hypothesis <i>H</i> and evidence <i>E</i>, is <b>Bayes’ rule</b>, found by the minister Thomas Bayes and published after his death in 1763, then developed much further by Pierre-Simon Laplace (conditional probability is in 9.B.4, and the rule itself in 9.U.2):</p>
+  <div class="box2"><b>P(<i>H</i> | <i>E</i>)</b> = P(<i>E</i> | <i>H</i>) · P(<i>H</i>) / P(<i>E</i>) &nbsp; — &nbsp; <span class="kpost">posterior</span> = <span class="klik">likelihood</span> × <span class="kprior">prior</span> / evidence.</div>
+  <p>The <b>prior</b> P(<i>H</i>) is how plausible <i>H</i> was before the evidence. The <b>likelihood</b> P(<i>E</i> | <i>H</i>) is how well <i>H</i> predicted what you saw. The <b>posterior</b> P(<i>H</i> | <i>E</i>) is the updated belief. The <b>evidence</b> P(<i>E</i>) = P(<i>E</i> | <i>H</i>)P(<i>H</i>) + P(<i>E</i> | not <i>H</i>)P(not <i>H</i>) is the overall chance of the evidence; it just makes the posteriors add to 1. Today’s posterior becomes tomorrow’s prior: a second positive test starts from 9%, not from 1%.</p>
+</section>
+<section class="wide">
+  <div class="card" id="br">
+    <div class="card-h"><span class="tag">Explore</span><h3>The base-rate grid</h3>
+      <span class="sub">1,000 people, sorted first by the truth: <span class="ksick">sick</span> or healthy. Press Play: everyone who tests positive gets a <span class="kring">ring</span>, then the crowd regroups by test result. Look at the positive group and count how many of them are really sick.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="bPl">base rate (%)</span><input id="bP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--sick)"></label>
+      <label class="field"><span>sensitivity (%)</span><input id="bS" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ring)"></label>
+      <label class="field"><span>specificity (%)</span><input id="bC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button><button id="bReset">Reset</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sick)"></i><span id="bLg1">sick</span></span>
+      <span><i class="sw" style="background:var(--well)"></i><span id="bLg2">healthy</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--ring)"></i><span id="bLg3">tested positive</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Two famous fallacies</h2>
+  <p><b>The base-rate fallacy</b> appears wherever a rare thing is screened for. A spam filter that flags 95% of spam and only 2% of good mail sounds excellent, and it is when spam is common. But if a filter hunts for something rare, such as one dangerous message in 10,000, even a 99%-accurate filter produces about 100 false alarms for each real catch. A “99% accurate” test means little until you know the base rate.</p>
+  <p><b>The prosecutor’s fallacy</b> is the same mistake in a courtroom. A DNA profile from a crime scene is shared by 1 person in a million, and a suspect matches. “The chance of an innocent person matching is one in a million, so the chance he’s innocent is one in a million”, says the prosecutor. That swaps P(match | innocent) for P(innocent | match). In a city of 5 million people, about 5 other people would match too. Without other evidence connecting the suspect to the crime, the match alone leaves him one of about 6 people who could be the source: P(source | match) ≈ 1/6. The DNA is strong evidence, but it is evidence to be combined with a prior, not a verdict.</p>
+  <p>Both fallacies are easiest to see with <b>odds</b>, the ratio P(<i>H</i>)/P(not <i>H</i>). In odds form, Bayes’ rule is a single multiplication: posterior odds = prior odds × <b>likelihood ratio</b>, where the likelihood ratio P(<i>E</i> | <i>H</i>)/P(<i>E</i> | not <i>H</i>) measures how strongly the evidence points to <i>H</i>. For the screening test it is 0.90/0.09 = 10, so a positive result multiplies the odds by 10: from 1:99 to 10:99, about 9%. For the DNA, the likelihood ratio is a million, but the prior odds that a random resident is the source are 1 in 5 million.</p>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Learning a proportion: the beta–binomial model</h2>
+  <p>Now the unknown isn’t a yes/no hypothesis but a number. A basketball player’s free-throw rate θ could be anything from 0 to 1. The Bayesian answer is to put a probability distribution on θ itself: a prior curve saying which rates are plausible, updated by the shots we see. (In 10.U.2, θ was a fixed unknown and only the data were random; here our uncertainty about θ is described with probability.)</p>
+  <p>For proportions the natural prior is the <b>beta distribution</b> Beta(<i>a</i>, <i>b</i>), a hump on [0, 1] with mean <i>a</i>/(<i>a</i> + <i>b</i>). Beta(1, 1) is flat: every rate equally plausible. Beta(30, 10) is centered at 0.75, about the average free-throw rate in professional basketball, and fairly narrow. The magic is in the update. If the player makes <i>k</i> of <i>n</i> shots, the posterior is again a beta:</p>
+  <div class="box2"><span class="kprior">Beta(<i>a</i>, <i>b</i>)</span> &nbsp;+&nbsp; <span class="klik"><i>k</i> makes, <i>n</i> − <i>k</i> misses</span> &nbsp;→&nbsp; <span class="kpost">Beta(<i>a</i> + <i>k</i>, <i>b</i> + <i>n</i> − <i>k</i>)</span>.</div>
+  <p>A prior that stays in the same family after updating is a <b>conjugate prior</b>. The update reads like bookkeeping: <i>a</i> and <i>b</i> act as <b>pseudo-counts</b>, as if the prior were the memory of <i>a</i> earlier makes and <i>b</i> earlier misses. So Beta(30, 10) is worth about 40 shots of evidence. The <b>posterior mean</b> (<i>a</i> + <i>k</i>)/(<i>a</i> + <i>b</i> + <i>n</i>) is a weighted average of the prior mean and the data’s <i>k</i>/<i>n</i>, with the data’s weight <i>n</i>/(<i>a</i> + <i>b</i> + <i>n</i>) growing with every shot. A rookie who makes 9 of his first 10 is estimated at 0.78, not 0.90: the estimate is pulled toward the league average. That pull is called <b>shrinkage</b>, and it is why a hot start is rarely as good as it looks (compare regression to the mean, 10.U.4).</p>
+  <p>The posterior gives a <b>credible interval</b> directly: the middle 95% of the posterior curve. “Given the prior and the data, there is a 95% probability that θ lies between 0.66 and 0.88” is a sentence a Bayesian can say and mean. Laplace used this model for his famous <b>rule of succession</b>: after <i>n</i> successes in <i>n</i> tries, with a flat prior, the chance the next one succeeds is (<i>n</i> + 1)/(<i>n</i> + 2). Ten makes in ten shots don’t prove the player never misses; the posterior mean is 11/12.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bb">
+    <div class="card-h"><span class="tag">Explore</span><h3>The beta–binomial updater</h3>
+      <span class="sub">Type a <span class="kprior">prior</span> Beta(<i>a</i>, <i>b</i>) and the shots: <i>k</i> makes out of <i>n</i>. Press Play to add the shots and watch the prior turn into the <span class="kpost">posterior</span>, pulled toward the <span class="klik">likelihood</span> (what the data alone say). The shaded band is the 95% credible interval.</span></div>
+    <div class="row" id="uPresets"></div>
+    <div class="desc" id="uDesc"></div>
+    <div class="cin">
+      <label class="field"><span>prior <i>a</i></span><input id="uA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--prior)"></label>
+      <label class="field"><span>prior <i>b</i></span><input id="uB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--prior)"></label>
+      <label class="field"><span>makes <i>k</i></span><input id="uK" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--lik)"></label>
+      <label class="field"><span>shots <i>n</i></span><input id="uN" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--lik)"></label>
+      <button class="primary" id="uPlay">Play</button><button id="uReset">Reset</button>
+    </div>
+    <div class="err" id="uErr"></div>
+    <svg class="box" id="uSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="uOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--prior)"></i><span>prior (dashed), and its mean ▲</span></span>
+      <span><i class="sw" style="background:var(--lik)"></i><span>likelihood: the data alone, and <i>k</i>/<i>n</i> ▲</span></span>
+      <span><i class="sw" style="background:var(--post)"></i><span>posterior, its mean ▲ and 95% credible interval</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Prior against data</h2>
+  <p>The usual objection to Bayesian inference is that the prior is subjective: two people with different priors reach different posteriors from the same data. The Bayesian reply has two parts. First, every analysis makes assumptions; a prior just writes them down where they can be argued with. Second, as data accumulate, reasonable priors are overwhelmed: a skeptic and an optimist who watch the same 300 shots end up nearly agreeing, because the data’s weight <i>n</i>/(<i>a</i> + <i>b</i> + <i>n</i>) heads to 1 for both.</p>
+  <p>“Reasonable” matters. A prior worth 500 shots needs more than 500 shots to be overcome. And a prior that gives a value zero probability can never be persuaded: if it rules out rates above 0.9, no streak of makes will ever bring them back, because the posterior is prior × likelihood and zero times anything is zero. The statistician Dennis Lindley called the advice to never assign probability exactly 0 or 1 to anything that could happen <b>Cromwell’s rule</b>, after Oliver Cromwell’s 1650 plea: “think it possible you may be mistaken.”</p>
+</section>
+<section class="wide">
+  <div class="card" id="tw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Prior vs data: a tug-of-war</h3>
+      <span class="sub">Three people watch the same player. The <span class="kskep">skeptic</span>’s prior is centered at 0.3, the <span class="kopt">optimist</span>’s at 0.9, each worth <i>m</i> shots of evidence; the third starts <span class="kflat">flat</span>. Press Play to feed them the same shots, one at a time. Top: their posteriors now. Bottom: their posterior means (with 95% bands) as the shots come in.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true rate <span style="text-transform:none">θ</span></span><input id="tP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>prior strength <i>m</i></span><input id="tM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>shots <i>N</i></span><input id="tN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button><button id="tNew">New shots</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 480" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--skep)"></i><span>skeptic: Beta(0.3<i>m</i>, 0.7<i>m</i>)</span></span>
+      <span><i class="sw" style="background:var(--flat)"></i><span>flat: Beta(1, 1)</span></span>
+      <span><i class="sw" style="background:var(--opt)"></i><span>optimist: Beta(0.9<i>m</i>, 0.1<i>m</i>)</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the true rate (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Credible intervals and confidence intervals</h2>
+  <p>A 95% confidence interval (10.U.2) and a 95% credible interval often contain nearly the same numbers, especially with a flat prior and plenty of data. They promise different things.</p>
+  <div class="traps">
+    <div class="t"><h4>95% confidence interval</h4><p>θ is a fixed number; the <i>interval</i> is random. The promise is about the method: in repeated samples, 95% of the intervals it produces contain θ. For this one interval, θ is either in it or not; “95% probability” is not a statement about θ.</p></div>
+    <div class="t"><h4>95% credible interval</h4><p>The data are fixed; uncertainty about θ is described by the posterior. The promise is direct: given the prior and the data, there is a 95% probability that θ is in this interval. The price is that the answer depends on the prior.</p></div>
+  </div>
+  <p>Most people interpret confidence intervals as if they were credible intervals. With lots of data and a flat prior, that does little harm. With little data or a strong prior, the two can differ a lot, and only the credible interval carries the probability statement.</p>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Comparing models: Bayes factors</h2>
+  <p>Is a coin fair? A test of H₀: θ = 0.5 (10.U.3) gives a p-value. The Bayesian alternative compares two models directly. Model <i>M</i>₀ says θ = 0.5 exactly. Model <i>M</i>₁ says the coin is biased by an unknown amount, with every θ from 0 to 1 equally plausible beforehand. The <b>Bayes factor</b> is the ratio of how well each model predicted the data:</p>
+  <div class="box2">BF₁₀ = P(data | <i>M</i>₁) / P(data | <i>M</i>₀), &nbsp; and &nbsp; <b>posterior odds</b> = prior odds × BF₁₀.</div>
+  <p>P(data | <i>M</i>₁) averages the likelihood over the prior, so a model that spreads its bets over many values of θ is penalized for every value the data didn’t need. This is an automatic <b>Occam’s razor</b>: the simpler model wins unless the extra flexibility earns its keep. Harold Jeffreys’ rough scale reads a Bayes factor above 3 as worth noting, above 10 as strong, and above 100 as decisive.</p>
+  <p>The two approaches can disagree. With 61 heads in 100 tosses, the two-sided p-value is 0.035, “significant at 5%”. But the Bayes factor for “biased” against “fair” is only about 1.4: the data are barely more likely under the biased model than under the fair one. To reach BF₁₀ ≈ 11 you need about 65 heads. A p-value just below 0.05 is often much weaker evidence than it sounds.</p>
+  <p>Not every posterior has a formula. A <b>grid approximation</b> works for any prior: list many candidate values of θ, multiply prior by likelihood at each, and divide by the total. The code below does that for the rookie, checks it against the exact beta answer, and computes the coin’s Bayes factor.</p>
+<pre class="py">import numpy as np                                    # arrays for the grid of candidate rates
+from scipy import stats                               # beta and binomial distributions
+from math import comb                                 # binomial coefficients, for the Bayes factor
+p = np.linspace(0, 1, 1001)                           # 1,001 candidate free-throw rates from 0 to 1
+prior = stats.beta.pdf(p, 30, 10)                     # prior: centered at 0.75, worth about 40 shots
+like = stats.binom.pmf(9, 10, p)                      # likelihood: chance of 9 makes in 10 shots at each rate
+post = prior * like                                   # Bayes' rule up to a constant: prior × likelihood
+post /= post.sum()                                    # divide by the total so the probabilities add to 1
+print((p * post).sum())                               # posterior mean: 0.78
+cdf = post.cumsum()                                   # running total, to find the 2.5% and 97.5% points
+print(p[np.searchsorted(cdf, .025)], p[np.searchsorted(cdf, .975)])   # 95% credible interval: 0.657 to 0.882
+print(stats.beta.mean(39, 11), stats.beta.interval(.95, 39, 11))      # exact Beta(30 + 9, 10 + 1): the same answer
+p_fair = comb(100, 61) * 0.5 ** 100                   # P(61 heads in 100 | fair coin)
+p_biased = 1 / 101                                    # P(61 heads | biased): with a flat prior every count 0..100 is equally likely
+print(p_biased / p_fair)                              # Bayes factor BF₁₀ ≈ 1.39
+print(stats.binomtest(61, 100).pvalue)                # yet the two-sided p-value is 0.035</pre>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>When there is no formula: MCMC</h2>
+  <p>Real models have many unknowns, and their posteriors have no tidy shape: you can compute prior × likelihood at any point, but not the evidence that divides it, and a grid in 20 dimensions has far too many points. <b>Markov chain Monte Carlo</b> (MCMC) avoids both problems by drawing samples from the posterior instead of computing it.</p>
+  <p>The simplest version is the <b>Metropolis algorithm</b>, devised by physicists at Los Alamos in 1953. A walker stands at some value θ. It makes a <b>proposal</b>: a random step to θ′ = θ + δ × (a standard normal number). If the posterior is higher at θ′, it moves. If lower, it moves with probability posterior(θ′)/posterior(θ), and otherwise stays put for another turn. The unknown evidence cancels in that ratio, which is the whole trick. After enough steps, the places the walker has been form a sample from the posterior: histograms, means and intervals all come from the samples.</p>
+  <p>Three diagnostics keep it honest. A <b>trace plot</b> of θ against step number should look like a fuzzy caterpillar, not a slow wander or a flat staircase. The <b>acceptance rate</b> reveals the step size: near 100% means tiny timid steps, near 0% means the walker keeps proposing leaps it refuses; for one unknown, values around 40% to 50% work well. The first steps reflect the starting point rather than the posterior, so they are thrown away as <b>burn-in</b>. And a chain that never visits part of the posterior (a second hump, say) shows no warning on its own: run several chains from different starts. Modern software such as Stan and PyMC uses smarter proposals, but the idea is the same.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mc">
+    <div class="card-h"><span class="tag">Explore</span><h3>The MCMC random walker</h3>
+      <span class="sub">The target is a posterior we know only up to a constant. Press Play to run the Metropolis walker: top, its trace (each <span class="kacc">accepted</span> or <span class="krej">rejected</span> proposal flashes as it happens); bottom, a histogram of its samples after burn-in, against the true posterior curve. Type the step size δ, the number of steps, the start and the burn-in.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field"><span>step size <span style="text-transform:none">δ</span></span><input id="mD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps</span><input id="mN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start <span style="text-transform:none">θ₀</span></span><input id="mX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>burn-in</span><input id="mB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mNew">New run</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 470" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--post)"></i><span>the walker’s path and its samples</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the true posterior</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>burn-in (discarded)</span></span>
+      <span><i class="sw" style="background:var(--acc)"></i><span>accepted proposal</span></span>
+      <span><i class="sw" style="background:var(--rej)"></i><span>rejected proposal ×</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Flipping the conditional</h4><p>P(positive | sick) is not P(sick | positive), and P(match | innocent) is not P(innocent | match). Bayes’ rule is the bridge between them.</p></div>
+    <div class="t"><h4>Ignoring the base rate</h4><p>A 99%-accurate test for a 1-in-1,000 condition gives about 10 false positives for every true one.</p></div>
+    <div class="t"><h4>Zero-probability priors</h4><p>Whatever the prior rules out, no data can bring back. Keep small but nonzero probability on anything possible.</p></div>
+    <div class="t"><h4>Reading a confidence interval as a credible one</h4><p>“95% probability that θ is in (0.62, 0.81)” needs a prior and a posterior, not a confidence interval.</p></div>
+    <div class="t"><h4>Trusting a short or stuck chain</h4><p>An MCMC histogram is only as good as the walk: check the trace, the acceptance rate and the burn-in, and run more than one chain.</p></div>
+    <div class="t"><h4>Counting the evidence twice</h4><p>Using the same data to choose the prior and then again in the likelihood makes the posterior falsely confident.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Now, in symbols</h2>
+  <div class="math">\[ P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E)},\qquad P(E) = P(E \mid H)\,P(H) + P(E \mid \lnot H)\,P(\lnot H) \]</div>
+  <div class="math">\[ \underbrace{\frac{P(H \mid E)}{P(\lnot H \mid E)}}_{\text{posterior odds}} = \underbrace{\frac{P(H)}{P(\lnot H)}}_{\text{prior odds}} \times \underbrace{\frac{P(E \mid H)}{P(E \mid \lnot H)}}_{\text{likelihood ratio}} \]</div>
+  <div class="math">\[ \pi(\theta \mid x) = \frac{f(x \mid \theta)\,\pi(\theta)}{\int f(x \mid \theta')\,\pi(\theta')\,d\theta'} \;\propto\; f(x \mid \theta)\,\pi(\theta) \]</div>
+  <div class="math">\[ \text{Beta}(a,b):\ \pi(\theta) = \frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)},\quad 0 &lt; \theta &lt; 1,\qquad \text{mean } \frac{a}{a+b} \]</div>
+  <div class="math">\[ k \mid \theta \sim \text{Bin}(n, \theta),\ \theta \sim \text{Beta}(a,b) \;\Rightarrow\; \theta \mid k \sim \text{Beta}(a+k,\ b+n-k),\qquad E[\theta \mid k] = (1-w)\,\frac{a}{a+b} + w\,\frac{k}{n},\ \ w = \frac{n}{a+b+n} \]</div>
+  <div class="math">\[ \text{BF}_{10} = \frac{P(x \mid M_1)}{P(x \mid M_0)},\quad P(x \mid M) = \int f(x \mid \theta, M)\,\pi(\theta \mid M)\,d\theta,\qquad \frac{P(M_1 \mid x)}{P(M_0 \mid x)} = \frac{P(M_1)}{P(M_0)}\,\text{BF}_{10} \]</div>
+  <div class="math">\[ \text{Metropolis: } \theta' = \theta + \delta Z,\ Z \sim N(0,1);\quad \text{accept with probability } \min\!\left(1,\ \frac{f(x \mid \theta')\,\pi(\theta')}{f(x \mid \theta)\,\pi(\theta)}\right) \]</div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.M.1 extends regression to many variables, and every coefficient can be given a prior and a posterior in exactly the way θ was here.</li>
+    <li><b>Later in this book:</b> Markov chains (9.M.1) explain why the Metropolis walker ends up sampling the posterior; Monte Carlo methods (9.M.4) go deeper into sampling; A/B testing (10.M.2) is often done the Bayesian way; machine learning (Chapter 15) uses priors as regularization.</li>
+    <li><b>In the world:</b> spam filters; medical screening programs; DNA evidence in court; search teams locating lost ships and aircraft by updating a probability map after each area searched; weather and election forecasts that update as new data arrive.</li>
+  </ul>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Bayes’ rule</b>P(<i>H</i> | <i>E</i>) = P(<i>E</i> | <i>H</i>)P(<i>H</i>)/P(<i>E</i>).</div>
+    <div class="term"><b>Prior</b>Belief about a hypothesis or parameter before the data.</div>
+    <div class="term"><b>Likelihood</b>How probable the observed data are under each hypothesis or value.</div>
+    <div class="term"><b>Posterior</b>The updated belief: prior × likelihood, rescaled.</div>
+    <div class="term"><b>Evidence</b>P(<i>E</i>), the overall chance of the data; the rescaling constant.</div>
+    <div class="term"><b>Base rate</b>How common something is before any test.</div>
+    <div class="term"><b>Base-rate fallacy</b>Judging P(<i>H</i> | <i>E</i>) while ignoring how rare <i>H</i> is.</div>
+    <div class="term"><b>Sensitivity</b>P(positive | condition): the share of cases a test catches.</div>
+    <div class="term"><b>Specificity</b>P(negative | no condition): the share of non-cases it clears.</div>
+    <div class="term"><b>False positive / false negative</b>A positive result without the condition / a negative result with it.</div>
+    <div class="term"><b>Positive predictive value</b>P(condition | positive).</div>
+    <div class="term"><b>Natural frequencies</b>Whole-number counts (9 of 98) instead of conditional probabilities.</div>
+    <div class="term"><b>Prosecutor’s fallacy</b>Taking P(evidence | innocent) as P(innocent | evidence).</div>
+    <div class="term"><b>Odds</b>P(<i>H</i>)/P(not <i>H</i>).</div>
+    <div class="term"><b>Likelihood ratio</b>P(<i>E</i> | <i>H</i>)/P(<i>E</i> | not <i>H</i>): the factor the odds are multiplied by.</div>
+    <div class="term"><b>Beta distribution</b>Beta(<i>a</i>, <i>b</i>), a curve on [0, 1] with mean <i>a</i>/(<i>a</i> + <i>b</i>).</div>
+    <div class="term"><b>Conjugate prior</b>A prior whose posterior is in the same family.</div>
+    <div class="term"><b>Pseudo-counts</b>Reading Beta(<i>a</i>, <i>b</i>) as <i>a</i> earlier successes and <i>b</i> failures.</div>
+    <div class="term"><b>Posterior mean</b>The average of the posterior; a compromise between prior and data.</div>
+    <div class="term"><b>Shrinkage</b>The pull of an estimate toward the prior mean.</div>
+    <div class="term"><b>Credible interval</b>An interval holding 95% (say) of the posterior probability.</div>
+    <div class="term"><b>Rule of succession</b>After <i>n</i> successes in <i>n</i> tries, P(next succeeds) = (<i>n</i> + 1)/(<i>n</i> + 2).</div>
+    <div class="term"><b>Cromwell’s rule</b>Never give probability 0 or 1 to anything that could happen.</div>
+    <div class="term"><b>Bayes factor</b>P(data | <i>M</i>₁)/P(data | <i>M</i>₀): how much the data favor one model.</div>
+    <div class="term"><b>Posterior odds</b>Prior odds × Bayes factor.</div>
+    <div class="term"><b>Occam’s razor</b>Prefer the simpler explanation; Bayes factors do it automatically.</div>
+    <div class="term"><b>Grid approximation</b>Computing prior × likelihood on many candidate values, then rescaling.</div>
+    <div class="term"><b>MCMC</b>Markov chain Monte Carlo: sampling a posterior by a random walk.</div>
+    <div class="term"><b>Metropolis algorithm</b>Propose a step; always accept uphill, accept downhill with probability equal to the ratio.</div>
+    <div class="term"><b>Proposal</b>The candidate value the walker considers moving to.</div>
+    <div class="term"><b>Acceptance rate</b>The share of proposals accepted.</div>
+    <div class="term"><b>Burn-in</b>Early samples thrown away because they still reflect the start.</div>
+    <div class="term"><b>Trace plot</b>A chain’s value against step number.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">12</span>Check yourself</h2>
+  <p>Four kinds of questions: Bayes’ rule from test numbers, beta updates, interpreting intervals and Bayes factors, and picking the posterior curve.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.U.5 · Prerequisites: 9.B.4 (conditional probability), 9.U.1 (random variables and distributions), 10.U.2 (confidence intervals), 10.U.3 (hypothesis testing) · Leads to: 10.M.1 (multiple regression and GLMs), 10.M.2 (A/B testing), 9.M.4 (Monte Carlo methods)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const lbeta = (a, b) => lgam(a) + lgam(b) - lgam(a + b);
+function bpdf(x, a, b){ if (x <= 0 || x >= 1) return 0; return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lbeta(a, b)); }   // Beta(a, b) density
+function bq(q, a, b){ let lo = 0, hi = 1; for (let i = 0; i < 45; i++){ const m = (lo + hi) / 2; ibeta(a, b, m) < q ? lo = m : hi = m; } return (lo + hi) / 2; }   // Beta quantile by bisection
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));                                   // normal density
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const pct = v => num(Math.round(v * 1000) / 10) + '%';                                                                            // 0.0918 → 9.2%
+function curve(g, X, Y, f, x0, x1, style, close, cap){       // plot y = f(x) as a path; close = fill down to the axis
+  let d = ''; const M = 300;
+  for (let i = 0; i <= M; i++){ const x = x0 + (x1 - x0) * i / M; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(Math.min(f(x), cap)).toFixed(1); }
+  if (close) d += `L${X(x1).toFixed(1)} ${Y(0).toFixed(1)}L${X(x0).toFixed(1)} ${Y(0).toFixed(1)}Z`;
+  return mk('path', { d, style }, g);
+}
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function tri(svg, x, y, color){ mk('path', { d: `M${x.toFixed(1)} ${y}l-6 10h12z`, style: `fill:${color}` }, svg); }   // a small ▲ marker under the axis
+
+/* =====================================================================
+   2. THE BASE-RATE GRID
+   ===================================================================== */
+const MED = { pos: 'sick', neg: 'healthy', t: 'tested positive', tn: 'tested negative', rate: 'base rate (%)' };
+const BP = [
+  { name: 'Rare disease screening', v: [1, 90, 91], L: MED, desc: '1 in 100 people is sick. The test catches 90% of them and wrongly flags 9% of healthy people. Most positives are false alarms.' },
+  { name: 'A common condition', v: [30, 90, 91], L: MED, desc: 'The same test when 30% of people have the condition: now a positive result is usually right. The test didn’t change; the base rate did.' },
+  { name: 'Second test after a positive', v: [9.2, 90, 91], L: MED, desc: 'Everyone here already tested positive once, so their base rate is the 9% from the first test. A second positive brings it to about 50%.' },
+  { name: 'Spam filter', v: [40, 95, 98], L: { pos: 'spam', neg: 'good mail', t: 'flagged', tn: 'not flagged', rate: 'spam rate (%)' }, desc: '40% of mail is spam; the filter flags 95% of spam and 2% of good mail. Flagged mail is almost all spam.' },
+  { name: '“99% accurate”, very rare', v: [0.2, 99, 99], L: MED, desc: '2 people in 1,000 are sick, and the test is right 99% of the time both ways. Still, about 5 of every 6 positives are false alarms.' },
+  { name: 'A useless test', v: [10, 50, 50], L: MED, desc: 'A test that flags half of everyone at random. Testing positive tells you nothing: the posterior equals the prior.' }
+];
+const Bf = { i: 0, e: 1, anim: null, L: MED };
+const markB = buttons('bPresets', BP, i => setB(i));
+function setB(i){ const p = BP[i]; Bf.i = i; markB(i); Bf.L = p.L; [$('bP').value, $('bS').value, $('bC').value] = p.v; $('bDesc').textContent = p.desc; labB(); if (readB()) aB.play(); }
+function labB(){ const L = Bf.L; $('bPl').textContent = L.rate; $('bLg1').textContent = L.pos; $('bLg2').textContent = L.neg; $('bLg3').textContent = L.t; }
+function readB(){
+  const v = ['bP', 'bS', 'bC'].map(id => parseNum($(id).value));
+  if (v.some(x => isNaN(x) || x < 0 || x > 100)){ $('bErr').textContent = 'Type three percentages, each from 0 to 100.'; return false; }
+  $('bErr').textContent = ''; [Bf.p, Bf.s, Bf.c] = v; return true;
+}
+function countsB(){                                        // whole-number counts out of 1,000
+  const N = 1000, S = Math.round(N * Bf.p / 100), TP = Math.round(S * Bf.s / 100), H = N - S, FP = Math.round(H * (1 - Bf.c / 100));
+  return { N, S, TP, FN: S - TP, H, FP, TN: H - FP };
+}
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { S, TP, FN, H, FP, TN } = countsB(), L = Bf.L;
+  const R = 20, D = 15.4, X0 = 50, Y0 = 62, gap = 2;        // 20 dots per column, filled column by column
+  const e = Bf.e, ring = clamp01(e / .3), mv = ease(clamp01((e - .3) / .7));
+  const tStart = [0, S ? Math.ceil(S / R) + gap : 0], pStart = [0, TP + FP ? Math.ceil((TP + FP) / R) + gap : 0];   // first column of each block
+  const at = (blk, j, starts) => [X0 + (starts[blk] + Math.floor(j / R)) * D, Y0 + (j % R) * D];
+  const items = [];                                         // [sick?, positive?, truth block & index, test block & index]
+  for (let j = 0; j < TP; j++) items.push([1, 1, at(0, j, tStart), at(0, j, pStart)]);
+  for (let j = 0; j < FN; j++) items.push([1, 0, at(0, TP + j, tStart), at(1, j, pStart)]);
+  for (let j = 0; j < FP; j++) items.push([0, 1, at(1, j, tStart), at(0, TP + j, pStart)]);
+  for (let j = 0; j < TN; j++) items.push([0, 0, at(1, FP + j, tStart), at(1, FN + j, pStart)]);
+  for (const [sick, pos, a, b] of items){
+    const x = a[0] + (b[0] - a[0]) * mv, y = a[1] + (b[1] - a[1]) * mv;
+    mk('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 5, style: `fill:var(${sick ? '--sick' : '--well'});` + (pos ? `stroke:var(--ring);stroke-width:2.4;stroke-opacity:${ring}` : '') }, svg);
+  }
+  const lab = (x, y, s, op) => tx(svg, x - 5, y, s, { style: `font-size:13px;opacity:${op}` });   // block labels, two heights so narrow blocks don’t collide
+  const o1 = clamp01(1 - 2 * mv), o2 = clamp01(2 * mv - 1);   // old labels fade out in the first half of the move, new ones fade in during the second
+  if (S) lab(X0, 22, `${L.pos}: ${gn(S)}`, o1); if (H) lab(X0 + tStart[1] * D, 44, `${L.neg}: ${gn(H)}`, o1);
+  if (TP + FP) lab(X0, 22, `${L.t}: ${gn(TP + FP)}`, o2); if (FN + TN) lab(X0 + pStart[1] * D, 44, `${L.tn}: ${gn(FN + TN)}`, o2);
+  if (mv > .99 && TP + FP) tx(svg, X0 - 5, Y0 + R * D + 14, `${gn(TP)} of the ${gn(TP + FP)} ${L.t} are ${L.pos}`, { style: 'font-size:13px;fill:var(--ring)' });
+  const ex = Bf.p * Bf.s / (Bf.p * Bf.s + (100 - Bf.p) * (100 - Bf.c)), R2 = [];
+  R2.push(`Of 1,000 people, <b>${gn(S)}</b> are ${L.pos} (${num(Bf.p)}%) and <b>${gn(H)}</b> are ${L.neg}.`);
+  R2.push(`The test catches <b>${gn(TP)}</b> of the ${gn(S)} ${L.pos} (sensitivity ${num(Bf.s)}%) and wrongly flags <b>${gn(FP)}</b> of the ${gn(H)} ${L.neg} (${num(Math.round((100 - Bf.c) * 1000) / 1000)}%: false positives).`);
+  if (TP + FP) R2.push(`So <b>${gn(TP + FP)}</b> are ${L.t}, and only ${gn(TP)} of them are ${L.pos}: <span class="kring">P(${L.pos} | ${L.t}) = ${gn(TP)}/${gn(TP + FP)} ≈ ${pct(TP / (TP + FP))}</span>` + (isFinite(ex) ? ` (exact, without rounding to whole people: ${pct(ex)}).` : '.') + (Math.abs(ex - Bf.p / 100) < 1e-9 ? ' That is the base rate itself: this result carries no information.' : ''));
+  else R2.push(`Nobody is ${L.t}, so P(${L.pos} | ${L.t}) can’t be computed from these 1,000 people.`);
+  if (FN + TN) R2.push(`Among the ${gn(FN + TN)} ${L.tn}, ${gn(TN)} are ${L.neg}: P(${L.neg} | ${L.tn}) ≈ ${pct(TN / (FN + TN))}.`);
+  $('bOut').innerHTML = R2.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aB = anim(Bf, 'bPlay', () => drawB(), 3200);
+$('bPlay').onclick = () => { if (Bf.anim) aB.stop(); else if (readB()) aB.play(); };
+$('bReset').onclick = () => { aB.stop(); if (readB()){ Bf.e = 0; drawB(); } };
+hookInputs(['bP', 'bS', 'bC'], () => { markB(-1); aB.stop(); $('bDesc').textContent = 'Custom values.'; if (readB()){ Bf.e = 0; drawB(); } });
+
+/* =====================================================================
+   3. THE BETA–BINOMIAL UPDATER
+   ===================================================================== */
+const UP = [
+  { name: 'Flat prior, 7 of 10', v: [1, 1, 7, 10], desc: 'With a flat prior Beta(1, 1), the posterior has exactly the shape of the likelihood. Its mean, 8/12 ≈ 0.67, is a little closer to 0.5 than 7/10.' },
+  { name: 'Rookie: 9 of 10', v: [30, 10, 9, 10], desc: 'A league-average prior (mean 0.75, worth 40 shots). A rookie makes 9 of 10: the posterior mean is 0.78, shrunk well back from 0.9.' },
+  { name: 'Rookie after 100 shots', v: [30, 10, 85, 100], desc: 'Now the rookie has made 85 of 100. The data outweigh the prior’s 40 shots, and the estimate moves most of the way to 0.85.' },
+  { name: 'Perfect 10 of 10', v: [1, 1, 10, 10], desc: 'Ten makes in ten shots. The data alone say 100%, but the posterior mean is 11/12 ≈ 0.92: Laplace’s rule of succession.' },
+  { name: 'A coin you trust', v: [50, 50, 8, 10], desc: 'A strong prior that the coin is fair (worth 100 tosses). 8 heads in 10 barely moves it: posterior mean 58/110 ≈ 0.53.' },
+  { name: 'No data yet', v: [2, 2, 0, 0], desc: 'With n = 0 there is nothing to learn from: the posterior is the prior.' }
+];
+const Uf = { i: 0, e: 1, anim: null };
+const markU = buttons('uPresets', UP, i => setU(i));
+function setU(i){ const p = UP[i]; Uf.i = i; markU(i); [$('uA').value, $('uB').value, $('uK').value, $('uN').value] = p.v; $('uDesc').textContent = p.desc; if (readU()) aU.play(); }
+function readU(){
+  const [a, b, k, n] = ['uA', 'uB', 'uK', 'uN'].map(id => parseNum($(id).value));
+  let msg = '';
+  if ([a, b, k, n].some(isNaN)) msg = 'Fill in every box with a number.';
+  else if (a <= 0 || b <= 0 || a > 2000 || b > 2000) msg = 'The prior’s a and b must be above 0 (and at most 2,000).';
+  else if (!isInt(n) || n < 0 || n > 2000) msg = 'The number of shots n must be a whole number from 0 to 2,000.';
+  else if (!isInt(k) || k < 0 || k > n) msg = 'The makes k must be a whole number from 0 to n.';
+  $('uErr').textContent = msg; if (msg) return false;
+  Object.assign(Uf, { a, b, k, n });
+  const A = a + k, B = b + n - k, xs = [...Array(399)].map((_, j) => (j + 1) / 400);            // fix the vertical scale from the final picture
+  const top = Math.max(...xs.map(x => Math.max(bpdf(x, a, b), bpdf(x, A, B), n ? bpdf(x, k + 1, n - k + 1) : 0)));
+  Uf.ym = Math.min(30, top * 1.1); return true;
+}
+function drawU(){
+  const svg = $('uSvg'); svg.innerHTML = ''; const { a, b, k, n, ym } = Uf, t = ease(Uf.e), A = a + k * t, B = b + (n - k) * t;
+  const { X, Y } = frame(svg, { x: 60, y: 24, w: 800, h: 290, x0: 0, x1: 1, y0: 0, y1: ym, xl: 'free-throw rate θ', yl: 'density' });
+  const g = clipG(svg, 'uClip', 60, 24, 800, 290), cap = ym * 3;
+  const done = Uf.e >= 1, lo = bq(.025, A, B), hi = bq(.975, A, B);
+  curve(g, X, Y, x => bpdf(x, A, B), 0, 1, 'fill:var(--post);fill-opacity:.12;stroke:none', true, cap);
+  if (done) curve(g, X, Y, x => bpdf(x, A, B), lo, hi, 'fill:var(--post);fill-opacity:.28;stroke:none', true, cap);
+  if (n) curve(g, X, Y, x => bpdf(x, k + 1, n - k + 1), 0, 1, 'fill:none;stroke:var(--lik);stroke-width:2.2', false, cap);
+  curve(g, X, Y, x => bpdf(x, a, b), 0, 1, 'fill:none;stroke:var(--prior);stroke-width:2.2;stroke-dasharray:7 5', false, cap);
+  curve(g, X, Y, x => bpdf(x, A, B), 0, 1, 'fill:none;stroke:var(--post);stroke-width:3', false, cap);
+  tri(svg, X(a / (a + b)), 304, 'var(--prior)'); if (n) tri(svg, X(k / n), 304, 'var(--lik)'); tri(svg, X(A / (A + B)), 304, 'var(--post)');
+  if (done) tx(svg, X((lo + hi) / 2), 46, `95%: ${f3(lo)} to ${f3(hi)}`, { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--post)' });
+  const m0 = a / (a + b), m1 = (a + k) / (a + b + n), w = n / (a + b + n), R = [];
+  R.push(`<span class="kprior">Prior Beta(${num(a)}, ${num(b)})</span>: mean ${f3(m0)}, worth ${num(a + b)} shot${a + b === 1 ? '' : 's'} of evidence.`);
+  R.push(n ? `<span class="klik">Data</span>: ${k} makes in ${n} shots, ${f3(k / n)}.` : `<span class="klik">Data</span>: none yet.`);
+  R.push(`<span class="kpost">Posterior Beta(${num(a)} + ${k}, ${num(b)} + ${n - k}) = Beta(${num(a + k)}, ${num(b + n - k)})</span>: mean <b>${f3(m1)}</b>, 95% credible interval <b>${f3(bq(.025, a + k, b + n - k))}</b> to <b>${f3(bq(.975, a + k, b + n - k))}</b>.`);
+  if (n) R.push(`The posterior mean is ${f3(1 - w)} × ${f3(m0)} + ${f3(w)} × ${f3(k / n)}: the data get weight n/(a + b + n) = ${n}/${num(a + b + n)} = ${f3(w)}.`);
+  if (ym >= 30) R.push('Peaks taller than the chart are cut off.');
+  $('uOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aU = anim(Uf, 'uPlay', () => drawU(), 2400);
+$('uPlay').onclick = () => { if (Uf.anim) aU.stop(); else if (readU()) aU.play(); };
+$('uReset').onclick = () => { aU.stop(); if (readU()){ Uf.e = 0; drawU(); } };
+hookInputs(['uA', 'uB', 'uK', 'uN'], () => { markU(-1); aU.stop(); $('uDesc').textContent = 'Custom values.'; if (readU()){ Uf.e = 0; drawU(); } });
+
+/* =====================================================================
+   4. PRIOR VS DATA: THE TUG-OF-WAR
+   ===================================================================== */
+const TP_ = [
+  { name: 'The data win in the end', v: [.7, 20, 300], desc: 'Priors worth 20 shots each, 300 shots of a 70% shooter. Early on the three disagree; by the end they nearly coincide at the truth.' },
+  { name: 'Only 10 shots', v: [.7, 20, 10], desc: 'With 10 shots the priors still dominate: the skeptic and the optimist remain far apart.' },
+  { name: 'Weak priors', v: [.7, 2, 50], desc: 'Priors worth only 2 shots: within a few dozen shots, everyone agrees.' },
+  { name: 'Stubborn priors', v: [.7, 500, 300], desc: 'Priors worth 500 shots each. After 300 shots the skeptic and optimist have moved, but they are still clearly apart.' },
+  { name: 'Dogmatic priors', v: [.7, 100000, 1000], desc: 'Priors worth 100,000 shots: practically certain. A thousand shots barely move them. Cromwell’s rule in action.' },
+  { name: 'An extreme truth', v: [.95, 20, 300], desc: 'A 95% shooter. The optimist is close from the start; the skeptic takes longer, but gets there.' }
+];
+const PRI = [['skep', .3], ['flat', 0], ['opt', .9]];
+const Tf = { i: 0, e: 1, anim: null, seed: 1 };
+const markT = buttons('tPresets', TP_, i => setT(i));
+function setT(i){ const p = TP_[i]; Tf.i = i; markT(i); [$('tP').value, $('tM').value, $('tN').value] = p.v; $('tDesc').textContent = p.desc; if (readT()) aT.play(); }
+function priT(j){ const [, c] = PRI[j]; return c ? [c * Tf.m, (1 - c) * Tf.m] : [1, 1]; }    // the prior Beta(a, b) of person j
+function readT(){
+  const [p, m, N] = ['tP', 'tM', 'tN'].map(id => parseNum($(id).value));
+  let msg = '';
+  if ([p, m, N].some(isNaN)) msg = 'Fill in every box with a number.';
+  else if (p < 0 || p > 1) msg = 'The true rate θ is a proportion from 0 to 1 (for example 0.7).';
+  else if (m <= 0 || m > 1e6) msg = 'The prior strength m must be above 0 (at most 1,000,000).';
+  else if (!isInt(N) || N < 1 || N > 2000) msg = 'The number of shots N must be a whole number from 1 to 2,000.';
+  $('tErr').textContent = msg; if (msg) return false;
+  Object.assign(Tf, { p, m, N }); prepT(); return true;
+}
+function prepT(){                                          // simulate the shots once, and precompute every posterior summary
+  const r = rng(Tf.seed * 7919 + 3), K = [0];
+  for (let i = 0; i < Tf.N; i++) K.push(K[i] + (r() < Tf.p ? 1 : 0));
+  Tf.K = K; const s = Math.max(1, Math.ceil(Tf.N / 200)); Tf.ns = []; for (let n = 0; n < Tf.N; n += s) Tf.ns.push(n); Tf.ns.push(Tf.N);
+  Tf.sum = PRI.map((_, j) => { const [a, b] = priT(j);
+    return { mean: K.map((k, n) => (a + k) / (a + b + n)), band: Tf.ns.map(n => [n, bq(.025, a + K[n], b + n - K[n]), bq(.975, a + K[n], b + n - K[n])]) }; });
+  const xs = [...Array(97)].map((_, j) => (j + 2) / 100); let top = 0, fin = 0;   // skip the very edges, where a weak prior can spike to infinity
+  for (let j = 0; j < 3; j++){ const [a, b] = priT(j); for (const n of [0, Tf.N]) for (const x of xs){ const d = bpdf(x, a + K[n], b + n - K[n]); top = Math.max(top, d); if (n === Tf.N) fin = Math.max(fin, d); } }
+  Tf.ym = Math.min(30, top * 1.1); Tf.cut = fin > 30;
+}
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const { N, K, p, ym } = Tf, n = Math.round(Tf.e * N), k = K[n];
+  const A = frame(svg, { x: 60, y: 22, w: 800, h: 170, x0: 0, x1: 1, y0: 0, y1: ym, xl: 'free-throw rate θ', yl: 'posterior density' });
+  const g = clipG(svg, 'tClip', 60, 22, 800, 170), cap = ym * 3;
+  for (let j = 0; j < 3; j++){ const [a, b] = priT(j); curve(g, A.X, A.Y, x => bpdf(x, a + k, b + n - k), 0, 1, `fill:var(--${PRI[j][0]});fill-opacity:.08;stroke:var(--${PRI[j][0]});stroke-width:2.4`, true, cap); }
+  mk('line', { x1: A.X(p), y1: 22, x2: A.X(p), y2: 192, style: 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, svg);
+  const B = frame(svg, { x: 60, y: 250, w: 800, h: 180, x0: 0, x1: N, y0: 0, y1: 1, xl: 'shots seen so far', yl: 'posterior mean and 95% band' });
+  mk('line', { x1: 60, y1: B.Y(p), x2: 860, y2: B.Y(p), style: 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, svg);
+  for (let j = 0; j < 3; j++){ const c = PRI[j][0], bd = Tf.sum[j].band.filter(q => q[0] <= n);
+    if (bd.length > 1){ const pts = bd.map(q => `${B.X(q[0]).toFixed(1)},${B.Y(q[2]).toFixed(1)}`).concat(bd.slice().reverse().map(q => `${B.X(q[0]).toFixed(1)},${B.Y(q[1]).toFixed(1)}`)); mk('polygon', { points: pts.join(' '), style: `fill:var(--${c});fill-opacity:.14` }, svg); }
+    const st = Math.max(1, Math.ceil(n / 400)), pl = []; for (let i = 0; i <= n; i += st) pl.push(`${B.X(i).toFixed(1)},${B.Y(Tf.sum[j].mean[i]).toFixed(1)}`); pl.push(`${B.X(n).toFixed(1)},${B.Y(Tf.sum[j].mean[n]).toFixed(1)}`);
+    mk('polyline', { points: pl.join(' '), style: `fill:none;stroke:var(--${c});stroke-width:2.4` }, svg); }
+  const ms = [0, 1, 2].map(j => { const [a, b] = priT(j); return [(a + k) / (a + b + n), bq(.025, a + k, b + n - k), bq(.975, a + k, b + n - k)]; });
+  const nm = ['skeptic', 'flat', 'optimist'], R = [`After <b>${n}</b> shot${n === 1 ? '' : 's'}: ${k} made${n ? ` (${f3(k / n)})` : ''}; the true rate is ${num(p)}.`];
+  R.push(ms.map((q, j) => `<span class="k${PRI[j][0]}">${nm[j]}</span> ${f3(q[0])} (${f3(q[1])} to ${f3(q[2])})`).join(' · '));
+  R.push(`Gap between the skeptic’s and the optimist’s estimates: <b>${f3(ms[2][0] - ms[0][0])}</b>${n ? ` (it was ${f3(.6)} before any shots).` : '.'} The data’s weight for them: n/(m + n) = ${f3(n / (Tf.m + n))}.`);
+  if (Tf.cut) R.push('Peaks taller than the top chart are cut off.');
+  $('tOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aT = anim(Tf, 'tPlay', () => drawT(), 4500);
+$('tPlay').onclick = () => { if (Tf.anim) aT.stop(); else if (readT()) aT.play(); };
+$('tNew').onclick = () => { aT.stop(); Tf.seed++; if (readT()) aT.play(); };
+hookInputs(['tP', 'tM', 'tN'], () => { markT(-1); aT.stop(); $('tDesc').textContent = 'Custom values.'; if (readT()){ Tf.e = 0; drawT(); } });
+
+/* =====================================================================
+   5. THE MCMC RANDOM WALKER
+   ===================================================================== */
+const TG = {
+  ft: { lo: 0, hi: 1, f: x => bpdf(x, 15, 6), mean: 15 / 21, xl: 'free-throw rate θ', name: 'the free-throw posterior Beta(15, 6)' },
+  hump: { lo: -4.5, hi: 4.5, f: x => .6 * npdf(x, -2, .5) + .4 * npdf(x, 2, .5), mean: -.4, xl: 'parameter θ', name: 'a posterior with two humps (60% left, 40% right)' }
+};
+const MP = [
+  { name: 'A good step size', t: 'ft', v: [.25, 2000, .5, 100], desc: 'Steps of about 0.25, a little more than twice the posterior’s spread: the trace is a fuzzy caterpillar, about 40% of proposals are accepted, and the histogram matches the curve.' },
+  { name: 'Steps too small', t: 'ft', v: [.005, 2000, .5, 100], desc: 'Tiny steps are almost always accepted, but the walker crawls: the trace wanders slowly and the histogram is lumpy.' },
+  { name: 'Steps too big', t: 'ft', v: [2, 2000, .5, 100], desc: 'Huge steps usually land outside 0 to 1 or far down the tails, so they are rejected: the trace is a staircase of long flat stretches.' },
+  { name: 'Bad start, no burn-in', t: 'ft', v: [.03, 2000, .02, 0], desc: 'The walker starts at 0.02, far out in the tail, and spends its first steps climbing. Without burn-in those steps distort the histogram: try burn-in 300.' },
+  { name: 'Two humps, small steps', t: 'hump', v: [.3, 3000, -2, 100], desc: 'With small steps the walker never crosses the valley between the humps. Its histogram looks fine, but it has missed 40% of the posterior, and nothing in this one chain warns you.' },
+  { name: 'Two humps, big steps', t: 'hump', v: [2.5, 3000, -2, 100], desc: 'Steps big enough to jump the valley: the walker visits both humps in about the right proportions.' }
+];
+const Mf = { i: 0, e: 1, anim: null, seed: 1, t: 'ft' };
+const markM = buttons('mPresets', MP, i => setM(i));
+function setM(i){ const p = MP[i]; Mf.i = i; Mf.t = p.t; markM(i); [$('mD').value, $('mN').value, $('mX').value, $('mB').value] = p.v; $('mDesc').textContent = p.desc; if (readM()) aM.play(); }
+function readM(){
+  const [d, N, x0, B] = ['mD', 'mN', 'mX', 'mB'].map(id => parseNum($(id).value)), T = TG[Mf.t];
+  let msg = '';
+  if ([d, N, x0, B].some(isNaN)) msg = 'Fill in every box with a number.';
+  else if (d <= 0 || d > 20) msg = 'The step size δ must be above 0 (at most 20).';
+  else if (!isInt(N) || N < 10 || N > 5000) msg = 'The number of steps must be a whole number from 10 to 5,000.';
+  else if (!(x0 > T.lo && x0 < T.hi)) msg = `Start strictly between ${num(T.lo)} and ${num(T.hi)}, where the posterior is positive.`;
+  else if (!isInt(B) || B < 0 || B >= N) msg = 'Burn-in must be a whole number from 0 to one less than the number of steps.';
+  $('mErr').textContent = msg; if (msg) return false;
+  Object.assign(Mf, { d, N, x0, B }); prepM(); return true;
+}
+function prepM(){                                          // run the whole chain once; the animation then reveals it step by step
+  const T = TG[Mf.t], r = rng(Mf.seed * 104729 + 11); let x = Mf.x0, fx = T.f(x);
+  Mf.xs = [x]; Mf.pr = [x]; Mf.ok = [true]; Mf.acc = [0];
+  for (let i = 1; i <= Mf.N; i++){
+    const y = x + Mf.d * nrm(r), fy = T.f(y), ok = fy > 0 && (fy >= fx || r() < fy / fx);   // Metropolis: uphill always, downhill sometimes
+    if (ok){ x = y; fx = fy; }
+    Mf.xs.push(x); Mf.pr.push(y); Mf.ok.push(ok); Mf.acc.push(Mf.acc[i - 1] + (ok ? 1 : 0));
+  }
+}
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const T = TG[Mf.t], { N, B, xs } = Mf, i = Math.max(1, Math.round(Mf.e * N));
+  const A = frame(svg, { x: 60, y: 22, w: 800, h: 170, x0: 0, x1: N, y0: T.lo, y1: T.hi, xl: 'step', yl: 'θ (trace)' });
+  if (B) mk('rect', { x: 60, y: 22, width: A.X(B) - 60, height: 170, style: 'fill:var(--axis);fill-opacity:.18' }, svg);
+  const g = clipG(svg, 'mClip', 60, 22, 800, 170), st = Math.max(1, Math.floor(i / 1600)), pl = [];
+  for (let j = 0; j <= i; j += st) pl.push(`${A.X(j).toFixed(1)},${A.Y(xs[j]).toFixed(1)}`);
+  mk('polyline', { points: pl.join(' '), style: 'fill:none;stroke:var(--post);stroke-width:1.3' }, g);
+  if (Mf.e < 1){ const px = A.X(i), py = A.Y(Math.max(T.lo, Math.min(T.hi, Mf.pr[i])));
+    if (Mf.ok[i]) mk('circle', { cx: px, cy: py, r: 5, style: 'fill:var(--acc)' }, svg);
+    else { mk('path', { d: `M${px - 5} ${py - 5}l10 10m0 -10l-10 10`, style: 'stroke:var(--rej);stroke-width:2.6' }, svg); mk('circle', { cx: px, cy: A.Y(xs[i]), r: 4, style: 'fill:var(--post)' }, svg); } }
+  const kept = xs.slice(B + 1, i + 1), nb = 50, w = (T.hi - T.lo) / nb, cnt = new Array(nb).fill(0);
+  for (const v of kept) cnt[Math.min(nb - 1, Math.floor((v - T.lo) / w))]++;
+  const dens = cnt.map(c => kept.length ? c / (kept.length * w) : 0), xx = [...Array(399)].map((_, j) => T.lo + (T.hi - T.lo) * (j + 1) / 400);
+  const ym = Math.max(Math.max(...xx.map(T.f)) * 1.15, Math.min(Math.max(...dens), Math.max(...xx.map(T.f)) * 2.5));
+  const H = frame(svg, { x: 60, y: 250, w: 800, h: 170, x0: T.lo, x1: T.hi, y0: 0, y1: ym, xl: T.xl, yl: 'density of kept samples' });
+  const gh = clipG(svg, 'mClip2', 60, 250, 800, 170);
+  dens.forEach((v, j) => { if (v) mk('rect', { x: H.X(T.lo + j * w) + .5, y: H.Y(v), width: H.X(T.lo + w) - H.X(T.lo) - 1, height: H.Y(0) - H.Y(v), style: 'fill:var(--post);fill-opacity:.45' }, gh); });
+  curve(gh, H.X, H.Y, T.f, T.lo, T.hi, 'fill:none;stroke:var(--ink);stroke-width:2.2', false, ym * 3);
+  const R = [`Step <b>${gn(i)}</b> of ${gn(N)} · acceptance rate <b>${pct(Mf.acc[i] / i)}</b>`];
+  if (kept.length){ const mean = kept.reduce((s, v) => s + v, 0) / kept.length; let line = `${gn(kept.length)} samples kept after a burn-in of ${gn(B)}: sample mean <b>${f3(mean)}</b> (true posterior mean ${f3(T.mean)}).`;
+    if (Mf.t === 'ft'){ const so = kept.slice().sort((a, b) => a - b), q = p => so[Math.min(so.length - 1, Math.floor(p * so.length))]; line += ` Middle 95% of samples: ${f3(q(.025))} to ${f3(q(.975))} (exact: ${f3(bq(.025, 15, 6))} to ${f3(bq(.975, 15, 6))}).`; }
+    else line += ` Share of samples in the right hump: <b>${pct(kept.filter(v => v > 0).length / kept.length)}</b> (true share 40%).`;
+    R.push(line); }
+  else R.push('Still in the burn-in: no samples kept yet.');
+  R.push(`Target: ${T.name}.`);
+  $('mOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aM = anim(Mf, 'mPlay', () => drawM(), 5000);
+$('mPlay').onclick = () => { if (Mf.anim) aM.stop(); else if (readM()) aM.play(); };
+$('mNew').onclick = () => { aM.stop(); Mf.seed++; if (readM()) aM.play(); };
+hookInputs(['mD', 'mN', 'mX', 'mB'], () => { markM(-1); aM.stop(); $('mDesc').textContent = `Custom values (target: ${TG[Mf.t].name}).`; if (readM()){ Mf.e = 1; drawM(); } });
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { table: 'Bayes’ rule from test numbers', beta: 'Update the beta prior', interp: 'Interpret the result', match: 'Pick the posterior' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const p1 = v => num(Math.round(v * 10) / 10) + '%';         // a percentage to 1 decimal place
+function qTable(){
+  const prev = pick([1, 2, 5, 10, 20]), sens = pick([80, 90, 95, 99]), spec = pick([90, 95, 98, 99]), N = 10000;
+  const S = N * prev / 100, TP = S * sens / 100, FP = (N - S) * (100 - spec) / 100, ans = 100 * TP / (TP + FP);
+  const spam = Math.random() < .3, W = spam ? ['emails', 'spam', 'flagged', 'the filter flags', 'good emails', 'clears'] : ['people', 'have the condition', 'positive', 'the test catches', 'people without it', 'correctly clears'];
+  const s = spam ? `${prev}% of emails are spam. A filter flags ${sens}% of spam and lets through ${spec}% of good emails. An email is flagged. What is the probability it is spam?`
+                 : `${prev}% of people have a condition. A test catches ${sens}% of people who have it (sensitivity) and correctly clears ${spec}% of people who don’t (specificity). Someone tests positive. What is the probability they have the condition?`;
+  qMC(s, p1(ans),
+    [[p1(sens), `That is the sensitivity, P(${W[2]} | ${W[1]}). You need the reverse, P(${W[1]} | ${W[2]}).`],
+     [p1(prev), 'That is the base rate before any result; a positive result should raise it.'],
+     [p1(spec), 'That is the specificity, which is about the other group entirely.'],
+     [p1(100 * TP / N), `That is the share of all ${W[0]} who are both ${spam ? 'spam and flagged' : 'sick and positive'}. Divide by everyone who is ${W[2]} instead.`]],
+    `Out of ${gn(N)} ${W[0]}: ${gn(S)} ${spam ? 'are spam' : 'have it'}, and ${gn(TP)} of them are ${W[2]}; of the ${gn(N - S)} others, ${gn(FP)} are ${W[2]} too. So ${gn(TP)}/${gn(TP + FP)} = ${p1(ans)}.`);
+}
+function qBeta(){
+  const [a, b] = pick([[1, 1], [2, 2], [5, 5], [3, 7], [8, 2], [10, 10], [4, 6]]), n = pick([10, 12, 20, 25]), k = rint(1, n - 1);
+  const B = (x, y) => `Beta(${num(x)}, ${num(y)})`;
+  if (Math.random() < .5) qMC(`A prior for a success rate is ${B(a, b)}. Then ${k} successes are seen in ${n} tries. What is the posterior?`, B(a + k, b + n - k),
+    [[B(a + k, b + n), `The second parameter adds the failures, n − k = ${n - k}, not all ${n} tries.`], [B(a + n - k, b + k), 'Successes go with a and failures with b; you swapped them.'], [B(k, n - k), 'That ignores the prior: add its a and b.'], [B(a + k + 1, b + n - k + 1), 'Don’t add 1 more; the prior already has its own a and b.']],
+    `Add the successes to a and the failures to b: ${B(a, b)} → ${B(a + k, b + n - k)}.`);
+  else { const m = (a + k) / (a + b + n);
+    qMC(`A prior ${B(a, b)} (mean ${f3(a / (a + b))}) is updated with ${k} successes in ${n} tries. What is the posterior mean?`, f3(m),
+      [[f3(k / n), 'That is the data alone; the prior also counts, as a + b extra tries.'], [f3(a / (a + b)), 'That is the prior mean; the data should move it.'], [f3((a + k) / (b + n - k)), 'Divide by the total a + b + n, not by the failures.'], [f3((a + k) / (a + b + n - k)), `The denominator is a + b + n = ${num(a + b + n)}.`]],
+      `The posterior is ${B(a + k, b + n - k)}, whose mean is (a + k)/(a + b + n) = ${num(a + k)}/${num(a + b + n)} = ${f3(m)}: between the prior’s ${f3(a / (a + b))} and the data’s ${f3(k / n)}.`); }
+}
+const INTQ = [
+  ['A Bayesian analysis gives a 95% credible interval of 0.62 to 0.81 for a player’s free-throw rate. Which statement is correct?', 'Given the prior and the data, there is a 95% probability the rate is between 0.62 and 0.81', [['If the study were repeated many times, 95% of such intervals would contain the true rate', 'That is the promise of a confidence interval, about the method.'], ['95% of the player’s shots have success rates between 0.62 and 0.81', 'Each shot is a make or a miss; the interval is about the underlying rate.'], ['The rate is exactly 0.715, the middle of the interval', 'The posterior is a whole spread of plausible values.']], 'A credible interval is a probability statement about the parameter, given the prior and the data.'],
+  ['A 95% confidence interval for a proportion is 0.62 to 0.81. What does “95%” describe?', 'The method: 95% of intervals made this way, over repeated samples, contain the true value', [['A 95% probability that the true value is between 0.62 and 0.81', 'That is how a credible interval reads. For a confidence interval the true value is fixed and the 95% belongs to the procedure.'], ['95% of the data lie between 0.62 and 0.81', 'The interval is about the parameter, not the data.'], ['The true value is 95% likely to equal 0.715', 'No single value gets 95%.']], 'Confidence is a property of the procedure; only a posterior gives probabilities for the parameter itself.'],
+  ['Prior odds for model M₁ against M₀ are 1 to 4, and the Bayes factor BF₁₀ is 8. What are the posterior odds?', '2 to 1 for M₁ (probability about 67%)', [['8 to 1 for M₁', 'That ignores the prior odds; multiply them by the Bayes factor.'], ['1 to 32 for M₁', 'Multiply, don’t divide: posterior odds = prior odds × BF.'], ['M₁ is now certain', 'A Bayes factor of 8 is strong evidence, not proof.']], 'Posterior odds = prior odds × BF = (1/4) × 8 = 2, so 2 to 1, a probability of 2/3.'],
+  ['A test is “99% accurate” for a condition: 99% sensitivity and 99% specificity. You test positive. What is the chance you have the condition?', 'It depends on how common the condition is', [['99%', 'That is P(positive | sick), not P(sick | positive): the base-rate fallacy.'], ['1%', 'That is the false-positive rate, not the answer.'], ['50%', 'Only if 1% of people have the condition; the base rate decides.']], 'With a base rate of 1 in 1,000 the answer is about 9%; with 1 in 10 it is about 92%.'],
+  ['A DNA profile is shared by 1 person in a million. A suspect from a city of 5 million matches, and there is no other evidence. Roughly what is the probability the suspect is the source?', 'About 1 in 6, since about 5 other people in the city would also match', [['999,999 in a million', 'That is P(no match | innocent), turned around: the prosecutor’s fallacy.'], ['1 in a million', 'That is the chance a random innocent person matches, not the chance the suspect is innocent.'], ['1 in 5 million', 'That is the prior for a random resident, before the match.']], 'Expect about 5 innocent matches plus the true source: P(source | match) ≈ 1/6. Other evidence would change this.'],
+  ['Your prior gives probability 0 to free-throw rates above 0.9. A player then makes 98 of 100 shots. What does your posterior say about rates above 0.9?', 'They still have probability 0', [['They become the most likely rates', 'Only if the prior allowed them. Posterior = prior × likelihood, and 0 × anything = 0.'], ['They get probability 0.98', 'The data can’t create probability the prior ruled out.'], ['The posterior can’t be computed', 'It can: it piles up just below 0.9.']], 'Cromwell’s rule: never give probability 0 to something that could happen.'],
+  ['A league-average prior has mean 0.75. A rookie makes 9 of his first 10 free throws. Where is the posterior mean?', 'Between 0.75 and 0.9', [['Exactly 0.9', 'That ignores the prior: with only 10 shots the estimate is shrunk toward 0.75.'], ['Exactly 0.75', 'The data must move it at least a little.'], ['Above 0.9', 'The posterior mean is a weighted average of 0.75 and 0.9, so it lies between them.']], 'The posterior mean is a weighted average of the prior mean and the data proportion.']
+];
+function qInterp(){ const [s, ok, bad, why] = pick(INTQ); qMC(s, ok, bad, why); }
+function miniPost(a, b, a0, b0, ym){                        // a small curve plot as an SVG string: the prior dashed, a candidate solid
+  const X = x => 8 + x * 164, Y = y => 80 - Math.min(y, ym * 1.2) / ym * 70; let d = '', d0 = '';
+  for (let i = 1; i < 120; i++){ const x = i / 120; d += (i > 1 ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(bpdf(x, a, b)).toFixed(1); d0 += (i > 1 ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(bpdf(x, a0, b0)).toFixed(1); }
+  return `<svg viewBox="0 0 180 96" xmlns="http://www.w3.org/2000/svg"><line x1="8" y1="80" x2="172" y2="80" stroke="currentColor" stroke-opacity=".5"/>` +
+    [0, .5, 1].map(v => `<text x="${X(v)}" y="93" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".7">${v}</text>`).join('') +
+    `<path d="${d0}" fill="none" stroke="var(--prior)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${d}" fill="none" stroke="var(--post)" stroke-width="2.4"/></svg>`;
+}
+function qMatch(){
+  const sd = (a, b) => Math.sqrt(a * b / ((a + b) ** 2 * (a + b + 1)));
+  for (let tries = 0; tries < 200; tries++){
+    const [a0, b0] = pick([[6, 6], [8, 4], [4, 8], [10, 5], [3, 9], [9, 3]]), n = pick([10, 15, 20, 30]), k = rint(0, n);
+    if (Math.abs(k / n - a0 / (a0 + b0)) < .3) continue;    // the data must disagree with the prior enough to see the pull
+    const C = [[a0 + k, b0 + n - k, ''], [a0 + n - k, b0 + k, 'That curve counts the misses as makes.'], [a0, b0, 'That is the prior unchanged; the shots must move it.'], [k + 1, n - k + 1, `That uses the data alone (a flat prior). The Beta(${a0}, ${b0}) prior pulls the curve toward ${f3(a0 / (a0 + b0))}.`], [2 * (a0 + k), 2 * (b0 + n - k), 'That curve is too narrow: it counts every shot and the prior twice.']];
+    const pickC = [C[0], ...shuffle(C.slice(1)).slice(0, 3)];
+    const distinct = pickC.every((p, i) => pickC.every((q, j) => i >= j || Math.abs(p[0] / (p[0] + p[1]) - q[0] / (q[0] + q[1])) > .08 || Math.max(sd(p[0], p[1]), sd(q[0], q[1])) / Math.min(sd(p[0], p[1]), sd(q[0], q[1])) > 1.35));
+    if (!distinct) continue;
+    let ym = 0; for (const p of pickC.concat([[a0, b0]])) for (let i = 1; i < 120; i++) ym = Math.max(ym, bpdf(i / 120, p[0], p[1]));
+    const order = shuffle([0, 1, 2, 3]);
+    $('qText').innerHTML = `The prior is <span class="kprior">Beta(${a0}, ${b0})</span> (dashed in every picture). A player then makes ${k} of ${n} shots. Which <span class="kpost">solid curve</span> is the posterior?`;
+    qChoices(order.map(j => miniPost(pickC[j][0], pickC[j][1], a0, b0, ym * 1.05)), order.indexOf(0), j => (order[j] ? pickC[order[j]][2] + ' ' : '') + `The posterior is Beta(${a0} + ${k}, ${b0} + ${n - k}) = Beta(${a0 + k}, ${b0 + n - k}), mean ${f3((a0 + k) / (a0 + b0 + n))}: between the prior’s ${f3(a0 / (a0 + b0))} and the data’s ${f3(k / n)}, and narrower than the prior.`);
+    return;
+  }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['table', 'beta', 'interp', 'match']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ table: qTable, beta: qBeta, interp: qInterp, match: qMatch })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setB(0); setU(1); setT(0); setM(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>

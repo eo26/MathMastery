@@ -183,7 +183,7 @@ window.MM_TOC = [
     { id: '10.U.2', title: 'Confidence Intervals', built: true, url: 'https://claude.ai/artifact/R41DH9529T4hCpWMfHVXT4' },
     { id: '10.U.3', title: 'Hypothesis Testing', built: true, url: 'https://claude.ai/artifact/AbKCbvaLn7yDkem93PAGsn' },
     { id: '10.U.4', title: 'Linear Regression', built: true, url: 'https://claude.ai/artifact/4g7LuRWQZg7eYc4yRoTj8H' },
-    { id: '10.U.5', title: 'Bayesian Inference' },
+    { id: '10.U.5', title: 'Bayesian Inference', built: true, url: 'https://claude.ai/artifact/AnefxMC7mQMfjXoif1KJRJ' },
     { id: '10.M.1', title: 'Multiple Regression and Generalized Linear Models' },
     { id: '10.M.2', title: 'Experimental Design and A/B Testing' },
     { id: '10.M.3', title: 'Time Series' },
