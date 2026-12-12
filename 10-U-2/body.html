@@ -1,0 +1,768 @@
+<style>
+/* ===================== Page-specific styles (10.U.2) ===================== */
+/* Intervals that catch the true value are green, misses red. The true value is ink; point estimates blue.
+   Methods: Wald / z-with-s red-orange, Wilson / t green, Agresti–Coull blue. */
+:root{ --hit:#1D9E75; --miss:#D8443A; --est:#3B7DD8; --wald:#E0702E; --wil:#1D9E75; --ac:#3B7DD8; --crit:#7F77DD; --axis:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --hit:#5DCAA5; --miss:#F07B72; --est:#7FB0F0; --wald:#F29A62; --wil:#5DCAA5; --ac:#7FB0F0; --crit:#AFA9EC; --axis:#9A968A; } }
+.khit{color:var(--hit);font-weight:700}.kmiss{color:var(--miss);font-weight:700}.kest{color:var(--est);font-weight:700}.kwald{color:var(--wald);font-weight:700}.kwil{color:var(--wil);font-weight:700}.kac{color:var(--ac);font-weight:700}.kcrit{color:var(--crit);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--hit);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+table.rules{border-collapse:collapse;font:15px var(--sans);margin:10px 0 16px}
+table.rules th,table.rules td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
+table.rules th{font:600 12.5px var(--sans);background:var(--paper)}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.hide{display:none !important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Undergraduate</span>
+  <span class="pid">10.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Confidence Intervals</h1>
+  <p class="dek">A single number from a sample is almost surely a little wrong. A confidence interval reports a range instead, built by a method that catches the true value a stated fraction of the time.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Turn a sampling distribution around into an interval: estimate ± <b>critical value</b> × standard error.</li>
+      <li>Say exactly what “95% <b>confidence</b>” means, and what it doesn’t.</li>
+      <li>Build <b>t intervals</b> for means, intervals for proportions (and why <b>Wilson</b> beats the textbook <b>Wald</b> interval), and intervals for <b>differences</b> between two groups.</li>
+      <li>Trade off width, confidence level and sample size, plan how big a study must be, and check when an interval’s real <b>coverage</b> falls short.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>From the sampling distribution to an interval</h2>
+  <p>A poll of 1,000 voters finds 52% support. The true figure is surely not exactly 52.0%, so how far off might it be? 10.U.1 answered the reverse question: if the true proportion is <i>p</i>, the sample proportion lands within 1.96 standard errors of <i>p</i> in 95% of samples. Distance works both ways, so in those same 95% of samples, <i>p</i> is within 1.96 standard errors of the sample proportion. That gives the recipe for a <b>confidence interval</b>:</p>
+  <div class="box2">estimate ± <b>critical value</b> × <b>standard error</b>, &nbsp; for example &nbsp; <i>x̄</i> ± <i>z</i>* σ/√<i>n</i>.</div>
+  <p>The part after ± is the <b>margin of error</b>. The <b>confidence level</b> (90%, 95%, 99%) decides the critical value: <i>z</i>* is chosen so that the middle of the standard normal curve holds that much probability, so <i>z</i>* = 1.645 for 90%, 1.960 for 95% and 2.576 for 99%. For the poll, SE ≈ √(0.52 × 0.48/1000) ≈ 0.0158, so the 95% interval is 52% ± 3.1 points, from 48.9% to 55.1%. Jerzy Neyman set out this theory in 1937.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>What “95% confident” means</h2>
+  <p>The 95% belongs to the <i>method</i>, not to any one interval. Imagine repeating the whole study many times: new random sample, new interval each time. About 95% of those intervals would contain the true value and about 5% would miss it. Once you have computed your interval, say 48.9% to 55.1%, the true proportion is either in it or not; you just don’t know which. “95% confident” is shorthand for “made by a method that works 95% of the time”.</p>
+  <p>Three readings are wrong. A 95% interval does <i>not</i> contain 95% of the data (individual values spread far wider), it does <i>not</i> contain 95% of future sample means, and, strictly, it is not “a 95% probability that <i>p</i> lies in this particular interval”, because in this framework <i>p</i> is a fixed number, not a random one. (A Bayesian <b>credible interval</b> does make that probability statement, at the price of assuming a prior; see 10.U.5. With plenty of data and a flat prior, the two often agree numerically.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="ir">
+    <div class="card-h"><span class="tag">Explore</span><h3>Interval rain</h3>
+      <span class="sub">The true value (black line) is known here, for once. Press Play: 100 new samples are drawn, and each one’s interval falls into place, <span class="khit">green</span> if it catches the true value and <span class="kmiss">red</span> if it misses. The tally keeps counting across runs.</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size <i>n</i></span><input id="iN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>confidence level (%)</span><input id="iL" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--crit)"></label>
+      <button class="primary" id="iPlay">Play</button><button id="i1000">+1,000 more</button><button id="iReset">Reset tally</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 470" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--hit)"></i><span>interval contains the true value</span></span>
+      <span><i class="sw" style="background:var(--miss)"></i><span>interval misses</span></span>
+      <span><i class="sw" style="background:var(--est)"></i><span>the sample’s estimate (centre)</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the true value</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Means with unknown σ, and proportions done right</h2>
+  <p>For a mean, σ is almost never known, so we use the sample SD <i>s</i>, and the critical value must come from the <b>t distribution</b> with <i>n</i> − 1 <b>degrees of freedom</b> (10.U.1) instead of the normal:</p>
+  <div class="box2"><b>t interval:</b> <i>x̄</i> ± <i>t</i>*<sub><i>n</i>−1</sub> · <i>s</i>/√<i>n</i>. &nbsp; With <i>n</i> = 12, <i>t</i>* = 2.201 instead of 1.960 for 95%.</div>
+  <p>The larger <i>t</i>* pays for the extra uncertainty in <i>s</i>; with <i>n</i> above about 30 the difference is small. The t interval is exact for normal data and fairly <b>robust</b>: it works well for moderately skewed data once <i>n</i> is in the dozens, but not for small, very skewed samples.</p>
+  <p>For a proportion, the textbook interval is the <b>Wald interval</b> <i>p̂</i> ± <i>z</i>* √(<i>p̂</i>(1 − <i>p̂</i>)/<i>n</i>). It is simple, but it behaves badly when <i>n</i> is small or <i>p</i> is near 0 or 1: with 2 side effects in 150 patients it reaches below zero, and with 0 events it collapses to the single point 0. Its true coverage can drop well under 95% even for large <i>n</i>, as Brown, Cai and DasGupta showed in 2001. Two better options:</p>
+  <ul>
+    <li>The <b>Wilson interval</b> (Edwin Wilson, 1927) solves for every <i>p</i> that the observed <i>p̂</i> would not be surprising for. It always stays inside [0, 1] and has coverage close to the nominal level.</li>
+    <li>The <b>Agresti–Coull interval</b> adds <i>z</i>*²/2 successes and <i>z</i>*²/2 failures (at 95%, about 2 of each, hence “<b>plus four</b>”) and then uses the Wald formula. It is easy by hand and nearly as good.</li>
+  </ul>
+<pre class="py">from scipy import stats                                         # probability distributions, including t
+from statsmodels.stats.proportion import proportion_confint     # intervals for a proportion
+xbar, s, n = 19.4, 2.6, 12                                      # battery life: sample mean, SD and size (hours)
+tstar = stats.t.ppf(0.975, df=n - 1)                            # leaves 2.5% in each tail with 11 degrees of freedom: 2.201
+half = tstar * s / n ** 0.5                                     # margin of error: t* × s/√n
+print(xbar - half, xbar + half)                                 # 95% interval: about 17.75 to 21.05 hours
+print(proportion_confint(2, 150, method="normal"))              # Wald, 2 side effects in 150: (0.0, 0.032); the raw lower end, −0.005, is cut off at 0
+print(proportion_confint(2, 150, method="wilson"))              # Wilson: about (0.0037, 0.047), inside [0, 1] with no patching</pre>
+</section>
+<section class="wide">
+  <div class="card" id="ca">
+    <div class="card-h"><span class="tag">Explore</span><h3>Interval calculator</h3>
+      <span class="sub">Pick a kind of interval (or a preset), type the summary numbers, and the confidence level. The picture shows the interval on the number line and, below, the curve the critical value comes from. For proportions both Wald and Wilson are shown; for means, t and (for comparison) z.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="row" id="cModes"></div>
+    <div class="cin">
+      <label class="field" id="cF0"><span id="cL0"></span><input id="c0" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cF1"><span id="cL1"></span><input id="c1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cF2"><span id="cL2"></span><input id="c2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cF3"><span id="cL3"></span><input id="c3" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cF4"><span id="cL4"></span><input id="c4" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cF5"><span id="cL5"></span><input id="c5" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>level (%)</span><input id="cLv" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--crit)"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cReset">Reset</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--est)"></i><span>point estimate</span></span>
+      <span><i class="sw" style="background:var(--wil)"></i><span>t interval / Wilson interval</span></span>
+      <span><i class="sw" style="background:var(--wald)"></i><span>z interval / Wald interval</span></span>
+      <span><i class="sw" style="background:var(--crit)"></i><span>the middle area and the critical values</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Comparing two groups</h2>
+  <p>Medicine is mostly about differences: does the new drug lower blood pressure more than a placebo? The same recipe applies to the difference of two estimates. For independent groups the variances add, so</p>
+  <div class="box2"><i>x̄</i>₁ − <i>x̄</i>₂ ± <i>t</i>* √(<i>s</i>₁²/<i>n</i>₁ + <i>s</i>₂²/<i>n</i>₂) &nbsp; and &nbsp; <i>p̂</i>₁ − <i>p̂</i>₂ ± <i>z</i>* √(<i>p̂</i>₁(1 − <i>p̂</i>₁)/<i>n</i>₁ + <i>p̂</i>₂(1 − <i>p̂</i>₂)/<i>n</i>₂).</div>
+  <p>For means this is <b>Welch’s interval</b>; its degrees of freedom come from the Welch–Satterthwaite formula (often roughly the smaller <i>n</i> − 1). If the interval for a difference excludes 0, the data are inconsistent with “no difference” at that confidence level, which is the bridge to hypothesis tests (10.U.3). A common mistake is to compare two separate intervals by eye: two 95% intervals can overlap even when the interval for their difference excludes 0, because the standard error of a difference is smaller than the sum of the two standard errors.</p>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Width, confidence and sample size</h2>
+  <p>The margin <i>z</i>*σ/√<i>n</i> has three knobs. More confidence means a bigger critical value and a wider interval: 99% is about 31% wider than 95%. A noisier population (bigger σ) widens it in proportion. More data narrows it, but only like 1/√<i>n</i>. Turning the formula around gives the <b>sample size</b> needed for a target margin <i>E</i>:</p>
+  <div class="box2"><i>n</i> = (<i>z</i>*σ/<i>E</i>)² for a mean; &nbsp; <i>n</i> = <i>z</i>*² <i>p</i>(1 − <i>p</i>)/<i>E</i>² for a proportion, with <i>p</i> = 0.5 as the safe guess. Round up.</div>
+  <p>For a poll with a ±3-point margin at 95%, <i>n</i> = 1.96² × 0.25/0.03² ≈ 1,067, which is why so many polls interview about a thousand people; at 95%, <i>n</i> ≈ 1/<i>E</i>² is a handy shortcut. To plan for a mean you need a guess at σ, from a pilot study or past data. Battery life with σ ≈ 2.5 hours and a target of ±0.5 hours needs (1.96 × 2.5/0.5)² ≈ 97 batteries.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wt">
+    <div class="card-h"><span class="tag">Explore</span><h3>Width trade-offs and sample size</h3>
+      <span class="sub">Type the spread (σ, or a guess at <i>p</i> for proportions), the sample size, the confidence level and a target margin <i>E</i>. The bar shows the interval; the three graphs show how its half-width moves when you change one knob at a time.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="wSl">σ</span><input id="wS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>n</i></span><input id="wN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>level (%)</span><input id="wL" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--crit)"></label>
+      <label class="field"><span>target margin <i>E</i></span><input id="wE" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--hit)"></label>
+      <button class="primary" id="wPlay">Play</button><button id="wReset">Reset</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--est)"></i><span>the margin of error for your numbers</span></span>
+      <span><i class="sw" style="background:var(--hit)"></i><span>the target margin E</span></span>
+      <span><i class="sw" style="background:var(--crit)"></i><span>your setting on each graph</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>When the interval doesn’t deliver</h2>
+  <p>The stated level is a promise about <b>coverage</b>: the long-run fraction of intervals that catch the truth. The promise rests on assumptions: a random sample, independent observations, and an estimate whose sampling distribution is close to normal. When these fail, the actual coverage can fall short. The t interval for small skewed samples, and the Wald interval for proportions near 0 or 1, are the classic cases; the next explorer computes their real coverage.</p>
+  <p>Above all, the margin of error measures only <b>sampling error</b>, the luck of the draw. It says nothing about people who refuse to answer, questions worded to push an answer, or a sample frame that misses part of the population (10.B.5). Election polls that “missed by more than the margin” were usually hit by these non-sampling errors, which a bigger sample doesn’t fix.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Coverage checker</h3>
+      <span class="sub">How often does each method really catch the truth? For proportions the coverage is computed exactly from the binomial distribution, for every <i>n</i> from 5 to 300; for means it is simulated with 4,000 samples per <i>n</i>. The dashed line is the level the method claims.</span></div>
+    <div class="row" id="vPresets"></div>
+    <div class="desc" id="vDesc"></div>
+    <div class="cin">
+      <label class="field" id="vFp"><span>true <i>p</i></span><input id="vP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>level (%)</span><input id="vL" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--crit)"></label>
+      <button class="primary" id="vPlay">Play</button><button id="vReset">Reset</button>
+    </div>
+    <div class="err" id="vErr"></div>
+    <svg class="box" id="vSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="vOut"></div>
+    <div class="legend" id="vLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“95% of the data are in the interval”</h4><p>No: the interval is about the mean (or proportion). Individual values spread about √<i>n</i> times wider.</p></div>
+    <div class="t"><h4>“There’s a 95% chance μ is in [a, b]”</h4><p>In the frequentist sense, μ is fixed and this interval either holds it or not. The 95% describes the method over repeated samples.</p></div>
+    <div class="t"><h4>Overlapping intervals ≠ no difference</h4><p>Two 95% intervals may overlap while the interval for the difference excludes 0. Compute the difference directly.</p></div>
+    <div class="t"><h4>z with s for tiny samples</h4><p>With <i>n</i> = 5, using 1.96 instead of <i>t</i>* = 2.776 gives intervals that catch μ only about 88% of the time.</p></div>
+    <div class="t"><h4>Wald at the edges</h4><p>0 successes out of 20 gives the Wald interval [0, 0], absurdly certain. Use Wilson or plus-four.</p></div>
+    <div class="t"><h4>The margin ignores bias</h4><p>Non-response, leading questions and bad sampling frames add errors that no margin of error includes.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \bar x \pm z^*\frac{\sigma}{\sqrt n},\qquad \bar x \pm t^*_{n-1}\frac{s}{\sqrt n},\qquad P\big(-z^* \le Z \le z^*\big) = C \]</div>
+  <div class="math">\[ \text{Wald: } \hat p \pm z^*\sqrt{\frac{\hat p(1-\hat p)}{n}};\qquad \text{Wilson: } \frac{\hat p + \frac{z^{*2}}{2n} \pm z^*\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^{*2}}{4n^2}}}{1 + \frac{z^{*2}}{n}};\qquad \text{Agresti–Coull: } \tilde n = n + z^{*2},\ \tilde p = \frac{x + z^{*2}/2}{\tilde n} \]</div>
+  <div class="math">\[ \bar x_1 - \bar x_2 \pm t^*_\nu\sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}},\qquad \nu = \frac{\big(s_1^2/n_1 + s_2^2/n_2\big)^2}{\frac{(s_1^2/n_1)^2}{n_1 - 1} + \frac{(s_2^2/n_2)^2}{n_2 - 1}} \]</div>
+  <div class="math">\[ \hat p_1 - \hat p_2 \pm z^*\sqrt{\frac{\hat p_1(1-\hat p_1)}{n_1} + \frac{\hat p_2(1-\hat p_2)}{n_2}};\qquad n = \Big(\frac{z^*\sigma}{E}\Big)^2,\quad n = \frac{z^{*2}\,p(1-p)}{E^2} \]</div>
+  <div class="math">\[ \text{coverage}(p) = \sum_{x=0}^{n} \binom{n}{x} p^x (1-p)^{n-x}\ \mathbf{1}\big[p \in \mathrm{CI}(x)\big] \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.U.3 asks the mirror-image question, whether data are consistent with a particular value: a 95% interval contains exactly the values that a two-sided test at the 5% level would not reject.</li>
+    <li><b>Later in this book:</b> intervals for regression slopes and predictions (10.U.4); Bayesian credible intervals (10.U.5); bootstrap intervals that need no formula at all (10.M.4); planning A/B tests by sample size (10.M.2).</li>
+    <li><b>In the world:</b> every poll’s “margin of error”; clinical trials, which report a treatment effect with its 95% interval; manufacturing tolerances for battery life or box weights; sports analysts who know a .300 batting average over 50 at-bats might really be anywhere from .180 to .440.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Confidence interval</b>A range from estimate − margin to estimate + margin.</div>
+    <div class="term"><b>Confidence level</b>The long-run fraction of intervals, made this way, that contain the truth.</div>
+    <div class="term"><b>Confidence</b>A property of the method, not of one particular interval.</div>
+    <div class="term"><b>Critical value</b><i>z</i>* or <i>t</i>*: how many standard errors the margin spans.</div>
+    <div class="term"><b>Margin of error</b>Critical value × standard error.</div>
+    <div class="term"><b>Standard error</b>The SD of the estimate’s sampling distribution (10.U.1).</div>
+    <div class="term"><b>t interval</b><i>x̄</i> ± <i>t</i>* <i>s</i>/√<i>n</i>, for a mean with unknown σ.</div>
+    <div class="term"><b>t distribution</b>Normal-like with heavier tails; used when σ is estimated by <i>s</i>.</div>
+    <div class="term"><b>Degrees of freedom</b>The t distribution’s parameter, <i>n</i> − 1 for one mean.</div>
+    <div class="term"><b>Robust</b>Still about right when the assumptions are mildly broken.</div>
+    <div class="term"><b>Wald interval</b>The textbook <i>p̂</i> ± <i>z</i>*√(<i>p̂</i>(1 − <i>p̂</i>)/<i>n</i>); poor near 0 or 1.</div>
+    <div class="term"><b>Wilson interval</b>A better interval for a proportion, always inside [0, 1].</div>
+    <div class="term"><b>Agresti–Coull interval</b>Add about 2 successes and 2 failures, then use Wald (“plus four”).</div>
+    <div class="term"><b>Plus four</b>The 95% shortcut of the Agresti–Coull interval.</div>
+    <div class="term"><b>Difference of two means / proportions</b>Comparing two groups; the variances add.</div>
+    <div class="term"><b>Welch’s interval</b>The two-sample t interval that doesn’t assume equal variances.</div>
+    <div class="term"><b>Sample size planning</b>Choosing <i>n</i> to reach a target margin of error.</div>
+    <div class="term"><b>Coverage</b>The actual long-run fraction of intervals that contain the truth.</div>
+    <div class="term"><b>Sampling error</b>Error from the luck of which sample was drawn; the only error a margin measures.</div>
+    <div class="term"><b>Non-sampling error</b>Non-response, wording, bad frames: errors margins ignore.</div>
+    <div class="term"><b>Credible interval</b>The Bayesian counterpart, with a direct probability statement (10.U.5).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: building an interval, interpreting one, predicting how its width changes, and finding the sample size you need.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.U.2 · Prerequisites: 10.U.1 (sampling distributions, standard error) · Leads to: 10.U.3 (hypothesis testing), 10.U.5 (Bayesian inference), 10.M.2 (experimental design and A/B testing), 10.M.4 (the bootstrap)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = Math.min(1, (t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+const randn = () => { const u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };   // standard normal (Box–Muller)
+function erfc(x){ const z = Math.abs(x), t = 1 / (1 + .5 * z), r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277))))))))); return x >= 0 ? r : 2 - r; }   // relative error < 1.2e-7
+const Phi = z => .5 * erfc(-z / Math.SQRT2);
+function zinv(p){ let lo = -40, hi = 40; for (let i = 0; i < 100; i++){ const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; }
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tcdf = (t, df) => { const p = .5 * ibeta(df / 2, .5, df / (df + t * t)); return t > 0 ? 1 - p : p; };
+const TQ = {};
+function tinv(p, df){ if (df > 2000) return zinv(p); const key = p + '|' + df; if (TQ[key] !== undefined) return TQ[key]; let lo = -200, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tcdf(m, df) < p ? lo = m : hi = m; } return TQ[key] = (lo + hi) / 2; }   // t quantile by bisection (cached)
+const tpdf = (t, df) => Math.exp(lgam((df + 1) / 2) - lgam(df / 2) - .5 * Math.log(df * Math.PI) - (df + 1) / 2 * Math.log(1 + t * t / df));
+const npdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+const zcrit = L => zinv(.5 + L / 200), tcrit = (L, df) => tinv(.5 + L / 200, df);
+function wald(x, n, z){ const p = x / n, h = z * Math.sqrt(p * (1 - p) / n); return [p - h, p + h]; }
+function wilson(x, n, z){ const p = x / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z / d * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [c - h, c + h]; }
+function agresti(x, n, z){ const nt = n + z * z, pt = (x + z * z / 2) / nt, h = z * Math.sqrt(pt * (1 - pt) / nt); return [pt - h, pt + h]; }
+const meanOf = a => { let s = 0; for (const v of a) s += v; return s / a.length; };
+const sdOf = a => { const m = meanOf(a); let s = 0; for (const v of a) s += (v - m) ** 2; return Math.sqrt(s / (a.length - 1)); };
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+const pc = (v, d) => `${(v * 100).toFixed(d === undefined ? 1 : d).replace('-', '−')}%`;
+function readLevel(id){ const L = parseNum($(id).value); return isNaN(L) || L <= 0 || L >= 100 ? null : L; }
+
+/* =====================================================================
+   2. INTERVAL RAIN
+   ===================================================================== */
+const POP = {
+  poll: { kind: 'p', p: .52, name: 'voters (52% support)', unit: '' },
+  free: { kind: 'p', p: .75, name: 'free throws (75% success)', unit: '' },
+  batt: { kind: 'm', mu: 20, sd: 2.5, name: 'battery life (μ = 20 h, σ = 2.5 h)', unit: ' h', draw: () => 20 + 2.5 * randn() },
+  bp: { kind: 'm', mu: 8, sd: 9, name: 'blood-pressure drop on a drug (μ = 8, σ = 9 mmHg)', unit: ' mmHg', draw: () => 8 + 9 * randn() },
+  wait: { kind: 'm', mu: 10, sd: 10, name: 'waiting times (skewed, μ = 10 min)', unit: ' min', draw: () => -10 * Math.log(1 - Math.random()) }
+};
+const IP = [
+  { name: 'Poll: n = 1,000, 95%', p: 'poll', n: 1000, L: 95, desc: 'Each sample is a new poll of 1,000 voters; each interval is p̂ ± 1.96 SE. About 5 in 100 miss.' },
+  { name: 'Battery life: n = 10, 95%', p: 'batt', n: 10, L: 95, desc: 'Test 10 batteries, report x̄ ± t* s/√10. The widths vary because s varies from sample to sample.' },
+  { name: 'Battery life: 80%', p: 'batt', n: 10, L: 80, desc: 'Lower confidence, narrower intervals: now about 1 in 5 misses.' },
+  { name: 'Battery life: 99%', p: 'batt', n: 10, L: 99, desc: 'Higher confidence, wider intervals: only about 1 in 100 misses.' },
+  { name: 'Drug trial: n = 25', p: 'bp', n: 25, L: 95, desc: 'Mean drop in blood pressure for 25 patients. The interval tells doctors how big the effect plausibly is.' },
+  { name: 'Free throws: n = 40', p: 'free', n: 40, L: 95, desc: 'A player shooting 75% takes 40 shots. Small n, p away from 0.5: the Wald interval misses a bit more than 5%.' },
+  { name: 'Skewed data: n = 5', p: 'wait', n: 5, L: 95, desc: 'Only 5 waiting times from a skewed population: the t interval misses more often than it promises.' }
+];
+const Ir = { i: 0, e: 1, anim: null, hit: 0, tot: 0, rows: [] };
+const markI = buttons('iPresets', IP, i => setI(i));
+function setI(i){ const p = IP[i]; Ir.i = i; markI(i); $('iN').value = p.n; $('iL').value = p.L; $('iDesc').textContent = p.desc; Ir.P = POP[p.p]; Ir.hit = Ir.tot = 0; Ir.rows = []; if (readI()){ makeRows(); aI.play(); } }
+function readI(){
+  const n = parseNum($('iN').value), L = readLevel('iL'), err = m => { $('iErr').textContent = m; return false; };
+  if (isNaN(n) || !isInt(n) || n < 2 || n > 5000) return err('Sample size n: a whole number from 2 to 5,000.');
+  if (L === null || L < 50 || L > 99.9) return err('Confidence level: a percentage from 50 to 99.9.');
+  $('iErr').textContent = ''; if (n !== Ir.n || L !== Ir.L){ Ir.hit = Ir.tot = 0; } Ir.n = n; Ir.L = L; return true;
+}
+function oneInterval(){                                    // draw one sample and build its interval
+  const P = Ir.P, n = Ir.n;
+  if (P.kind === 'p'){ let x = 0; for (let j = 0; j < n; j++) if (Math.random() < P.p) x++; const [a, b] = wald(x, n, zcrit(Ir.L)); return { est: x / n, a, b }; }
+  const s = new Float64Array(n); for (let j = 0; j < n; j++) s[j] = P.draw(); const m = meanOf(s), h = tcrit(Ir.L, n - 1) * sdOf(s) / Math.sqrt(n); return { est: m, a: m - h, b: m + h };
+}
+function makeRows(){ Ir.rows = []; for (let j = 0; j < 100; j++){ const r = oneInterval(); r.ok = r.a <= trueV() && trueV() <= r.b; Ir.rows.push(r); } }
+const trueV = () => Ir.P.kind === 'p' ? Ir.P.p : Ir.P.mu;
+function drawI(){
+  const svg = $('iSvg'); svg.innerHTML = ''; const P = Ir.P, n = Ir.n, tv = trueV(), se = P.kind === 'p' ? Math.sqrt(P.p * (1 - P.p) / n) : P.sd / Math.sqrt(n);
+  const span = 4.2 * se * (P.kind === 'm' && n < 8 ? 1.6 : 1), X = v => 450 + (v - tv) / span * 400, e = Ir.e, shown = e >= 1 ? 100 : Math.floor(ease(e) * 100);
+  const fmt = v => P.kind === 'p' ? pc(v) : sig(v, 4);
+  mk('line', { x1: X(tv), y1: 24, x2: X(tv), y2: 432, stroke: 'var(--ink)', 'stroke-width': 1.6 }, svg);
+  tx(svg, X(tv), 16, `true ${P.kind === 'p' ? 'p' : 'μ'} = ${fmt(tv)}`, { 'text-anchor': 'middle', style: 'font-weight:700;font-size:12.5px' });
+  let hits = 0;
+  Ir.rows.slice(0, shown).forEach((r, j) => {
+    const y = 30 + j * 4, col = r.ok ? 'var(--hit)' : 'var(--miss)'; if (r.ok) hits++;
+    const drop = j === shown - 1 && e < 1 ? 0 : 0;
+    mk('line', { x1: Math.max(30, X(r.a)), y1: y + drop, x2: Math.min(870, X(r.b)), y2: y + drop, stroke: col, 'stroke-width': r.ok ? 2 : 2.8 }, svg);
+    mk('circle', { cx: Math.max(30, Math.min(870, X(r.est))), cy: y, r: 1.6, fill: 'var(--est)' }, svg);
+  });
+  // a value axis
+  const st = niceStep(2 * span / 6);
+  mk('line', { x1: 30, y1: 440, x2: 870, y2: 440, stroke: 'var(--axis)' }, svg);
+  for (let v = Math.ceil((tv - span) / st) * st; v <= tv + span; v += st){ const x = X(v); if (x < 30 || x > 870) continue; mk('line', { x1: x, y1: 440, x2: x, y2: 445, stroke: 'var(--axis)' }, svg); tx(svg, x, 459, fmt(v), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (e >= 1 && !Ir.counted){ Ir.hit += hits; Ir.tot += 100; Ir.counted = true; }
+  const R = [`This run: <span class="khit">${hits}</span> of ${shown} intervals caught the true value${shown === 100 ? '' : ' so far'}. Method: ${P.kind === 'p' ? `Wald, p̂ ± ${zcrit(Ir.L).toFixed(3)} √(p̂(1 − p̂)/n)` : `t interval, x̄ ± ${tcrit(Ir.L, n - 1).toFixed(3)} s/√n`}.`];
+  if (Ir.tot) R.push(`Running tally: <b>${gn(Ir.hit)} of ${gn(Ir.tot)}</b> = ${pc(Ir.hit / Ir.tot)} caught it (claimed: ${num(Ir.L)}%).`);
+  $('iOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aI = anim(Ir, 'iPlay', drawI, 2600);
+hookInputs(['iN', 'iL'], () => { aI.stop(); markI(-1); $('iDesc').textContent = `Custom settings for ${Ir.P.name}.`; if (readI()){ makeRows(); Ir.counted = false; Ir.e = 1; drawI(); } });
+$('iPlay').onclick = () => { if (Ir.anim){ aI.stop(); return; } if (!readI()) return; makeRows(); Ir.counted = false; aI.play(); };
+$('i1000').onclick = () => { aI.stop(); if (!readI()) return; for (let j = 0; j < 1000; j++){ const r = oneInterval(); if (r.a <= trueV() && trueV() <= r.b) Ir.hit++; Ir.tot++; } Ir.counted = true; Ir.e = 1; drawI(); };
+$('iReset').onclick = () => { aI.stop(); Ir.hit = Ir.tot = 0; Ir.counted = true; Ir.e = 1; drawI(); };
+const _playI = aI.play; aI.play = () => { Ir.counted = false; _playI(); };
+
+/* =====================================================================
+   3. INTERVAL CALCULATOR
+   ===================================================================== */
+const CMODES = {
+  mean: { name: 'one mean', labs: ['mean <i>x̄</i>', 'SD <i>s</i>', '<i>n</i>'] },
+  prop: { name: 'one proportion', labs: ['successes <i>x</i>', '<i>n</i>'] },
+  diffm: { name: 'difference of means', labs: ['<i>x̄</i>₁', '<i>s</i>₁', '<i>n</i>₁', '<i>x̄</i>₂', '<i>s</i>₂', '<i>n</i>₂'] },
+  diffp: { name: 'difference of proportions', labs: ['<i>x</i>₁', '<i>n</i>₁', '<i>x</i>₂', '<i>n</i>₂'] }
+};
+const CP = [
+  { name: 'Battery life', m: 'mean', v: [19.4, 2.6, 12], L: 95, u: ' h', desc: '12 batteries lasted 19.4 hours on average, with SD 2.6 hours.' },
+  { name: 'Cereal box weights', m: 'mean', v: [498.2, 4.1, 40], L: 95, u: ' g', desc: '40 boxes labeled 500 g: is the filling machine on target? The interval sits entirely below 500.' },
+  { name: 'Election poll', m: 'prop', v: [532, 1000], L: 95, desc: '532 of 1,000 voters support the measure. Wald and Wilson nearly agree for large n and p near 0.5.' },
+  { name: 'Free throws', m: 'prop', v: [33, 40], L: 95, desc: 'A player made 33 of 40 free throws (82.5%). With small n the two methods start to differ.' },
+  { name: 'Rare side effect', m: 'prop', v: [2, 150], L: 95, desc: '2 of 150 patients had the side effect. The Wald interval reaches below 0; Wilson stays sensible.' },
+  { name: 'Drug vs placebo', m: 'diffm', v: [12.1, 8.4, 60, 4.3, 7.9, 58], L: 95, u: ' mmHg', desc: 'Blood-pressure drop: 60 patients on the drug versus 58 on placebo.' },
+  { name: 'Vaccine trial', m: 'diffp', v: [30, 1500, 60, 1500], L: 95, desc: 'Infections: 30 of 1,500 vaccinated versus 60 of 1,500 unvaccinated.' }
+];
+const Ca = { i: 0, m: 'mean', e: 1, anim: null };
+const markC = buttons('cPresets', CP, i => setC(i));
+const markCM = buttons('cModes', Object.keys(CMODES).map(k => ({ name: CMODES[k].name })), j => { const m = Object.keys(CMODES)[j]; setC(CP.findIndex(p => p.m === m)); });   // a mode button loads that mode's first example
+function layoutC(){ const L = CMODES[Ca.m].labs; for (let k = 0; k < 6; k++){ $('cF' + k).classList.toggle('hide', !L[k]); if (L[k]) $('cL' + k).innerHTML = L[k]; } markCM(Object.keys(CMODES).indexOf(Ca.m)); }
+function setC(i){ const p = CP[i]; Ca.i = i; Ca.m = p.m; Ca.u = p.u || ''; markC(i); layoutC(); p.v.forEach((v, k) => $('c' + k).value = v); $('cLv').value = p.L; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){
+  const k = CMODES[Ca.m].labs.length, v = []; for (let j = 0; j < k; j++) v.push(parseNum($('c' + j).value));
+  const L = readLevel('cLv'), err = m => { $('cErr').textContent = m; return false; };
+  if (v.some(isNaN)) return err('Fill in every box with a number.');
+  if (L === null || L < 50 || L > 99.9) return err('Confidence level: a percentage from 50 to 99.9.');
+  const nOK = x => isInt(x) && x >= 2 && x <= 1e7;
+  if (Ca.m === 'mean' && (!nOK(v[2]) || v[1] <= 0)) return err('Need s > 0 and a whole n of at least 2.');
+  if (Ca.m === 'diffm' && (!nOK(v[2]) || !nOK(v[5]) || v[1] <= 0 || v[4] <= 0)) return err('Need s₁, s₂ > 0 and whole n₁, n₂ of at least 2.');
+  if (Ca.m === 'prop' && (!nOK(v[1]) || !isInt(v[0]) || v[0] < 0 || v[0] > v[1])) return err('Successes x: a whole number from 0 to n.');
+  if (Ca.m === 'diffp' && (!nOK(v[1]) || !nOK(v[3]) || !isInt(v[0]) || !isInt(v[2]) || v[0] < 0 || v[2] < 0 || v[0] > v[1] || v[2] > v[3])) return err('Each x must be a whole number from 0 to its n.');
+  $('cErr').textContent = ''; Ca.v = v; Ca.L = L; return true;
+}
+function calcC(){                                          // all the numbers for the current mode
+  const { m, v, L } = Ca, z = zcrit(L), o = { z };
+  if (m === 'mean'){ const [x, s, n] = v, se = s / Math.sqrt(n), t = tcrit(L, n - 1); Object.assign(o, { est: x, se, crit: t, df: n - 1, A: [x - t * se, x + t * se], B: [x - z * se, x + z * se], An: 't interval', Bn: 'z with s (too narrow for small n)' }); }
+  if (m === 'prop'){ const [x, n] = v; Object.assign(o, { est: x / n, se: Math.sqrt(x / n * (1 - x / n) / n), crit: z, A: wilson(x, n, z), B: wald(x, n, z), An: 'Wilson', Bn: 'Wald', prop: true }); }
+  if (m === 'diffm'){ const [x1, s1, n1, x2, s2, n2] = v, a = s1 * s1 / n1, b = s2 * s2 / n2, se = Math.sqrt(a + b), df = (a + b) ** 2 / (a * a / (n1 - 1) + b * b / (n2 - 1)), t = tcrit(L, df), d = x1 - x2;
+    Object.assign(o, { est: d, se, crit: t, df, A: [d - t * se, d + t * se], B: [d - z * se, d + z * se], An: 'Welch t interval', Bn: 'z interval', diff: true }); }
+  if (m === 'diffp'){ const [x1, n1, x2, n2] = v, p1 = x1 / n1, p2 = x2 / n2, se = Math.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2), d = p1 - p2;
+    Object.assign(o, { est: d, se, crit: z, A: [d - z * se, d + z * se], An: 'interval for p₁ − p₂', diff: true, prop: true, p1, p2 }); }
+  return o;
+}
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const o = calcC(), e = Ca.e, u = Ca.u || '', fm = v => o.prop ? pc(v, 2) : sig(v, 5) + u;
+  const ends = [o.A[0], o.A[1], ...(o.B || []), o.est, ...(o.diff ? [0] : [])], lo0 = Math.min(...ends), hi0 = Math.max(...ends), pad = (hi0 - lo0) * .25 || 1, lo = lo0 - pad, hi = hi0 + pad;
+  const X = v => 60 + (v - lo) / (hi - lo) * 780, t = clamp01(e / .6);
+  mk('line', { x1: 50, y1: 150, x2: 850, y2: 150, stroke: 'var(--axis)' }, svg);
+  const st = niceStep((hi - lo) / 7);
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st){ mk('line', { x1: X(v), y1: 150, x2: X(v), y2: 155, stroke: 'var(--axis)' }, svg); tx(svg, X(v), 170, o.prop ? pc(v, 1) : num(Number(v.toPrecision(6))), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (o.diff){ mk('line', { x1: X(0), y1: 30, x2: X(0), y2: 150, stroke: 'var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '4 4' }, svg); tx(svg, X(0), 24, 'no difference', { 'text-anchor': 'middle', style: 'font-size:11.5px;font-weight:700' }); }
+  if (o.prop && !o.diff){ [0, 1].forEach(b => { if (X(b) > 50 && X(b) < 850){ mk('line', { x1: X(b), y1: 40, x2: X(b), y2: 150, stroke: 'var(--miss)', 'stroke-width': 1, 'stroke-dasharray': '2 3' }, svg); tx(svg, X(b), 36, b ? '100%' : '0%', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--miss)' }); } }); }
+  const bar = (I, y, col, nm) => { const c = X(o.est), a = c + (X(I[0]) - c) * t, b = c + (X(I[1]) - c) * t;
+    mk('line', { x1: a, y1: y, x2: b, y2: y, stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+    [a, b].forEach(x => mk('line', { x1: x, y1: y - 9, x2: x, y2: y + 9, stroke: col, 'stroke-width': 2 }, svg));
+    if (t >= 1){ tx(svg, a - 6, y + 4, fm(I[0]), { 'text-anchor': 'end', style: `font-size:12px;fill:${col};font-weight:700` }); tx(svg, b + 6, y + 4, fm(I[1]), { style: `font-size:12px;fill:${col};font-weight:700` }); tx(svg, (a + b) / 2, y - 12, nm, { 'text-anchor': 'middle', style: `font-size:11.5px;fill:${col}` }); } };
+  bar(o.A, 70, 'var(--wil)', o.An); if (o.B) bar(o.B, 118, 'var(--wald)', o.Bn);
+  mk('circle', { cx: X(o.est), cy: 150, r: 6, fill: 'var(--est)' }, svg); tx(svg, X(o.est), 192, `estimate ${fm(o.est)}`, { 'text-anchor': 'middle', style: 'fill:var(--est);font-weight:700;font-size:12px' });
+  // the critical value picture
+  const t2 = clamp01((e - .45) / .55), dfv = o.df, Xc = v => 450 + v / 4.5 * 380, Yc = d => 340 - d / .42 * 120, c = o.crit;
+  const curve = f => { const pts = []; for (let j = 0; j <= 200; j++){ const v = -4.5 + 9 * j / 200; pts.push(`${Xc(v).toFixed(1)},${Yc(f(v)).toFixed(1)}`); } return pts.join(' '); };
+  const f = dfv ? v => tpdf(v, dfv) : npdf;
+  if (t2 > 0){
+    const pts = [`${Xc(-c)},340`]; for (let j = 0; j <= 100; j++){ const v = -c + 2 * c * j / 100; pts.push(`${Xc(v).toFixed(1)},${Yc(f(v)).toFixed(1)}`); } pts.push(`${Xc(c)},340`);
+    mk('polygon', { points: pts.join(' '), fill: 'var(--crit)', opacity: .25 * t2 }, svg);
+    if (dfv) mk('polyline', { points: curve(npdf), fill: 'none', stroke: 'var(--axis)', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, svg);
+    mk('polyline', { points: curve(f), fill: 'none', stroke: 'var(--crit)', 'stroke-width': 2 }, svg);
+    mk('line', { x1: Xc(-4.5), y1: 340, x2: Xc(4.5), y2: 340, stroke: 'var(--axis)' }, svg);
+    [-c, c].forEach(v => { mk('line', { x1: Xc(v), y1: 212, x2: Xc(v), y2: 344, stroke: 'var(--crit)', 'stroke-width': 1.5 }, svg); tx(svg, Xc(v), 354, (v < 0 ? '−' : '') + Math.abs(v).toFixed(3), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--crit);font-weight:700' }); });
+    tx(svg, Xc(0), 300, `${num(Ca.L)}%`, { 'text-anchor': 'middle', style: 'font-weight:700;font-size:14px;fill:var(--crit)' });
+    tx(svg, 30, 230, dfv ? `t with ${dfv % 1 ? dfv.toFixed(1) : dfv} df` : 'standard normal', { style: 'font-size:12px;fill:var(--crit);font-weight:700' });
+    if (dfv) tx(svg, 30, 248, 'dashed: normal', { style: 'font-size:11px;fill:var(--muted)' });
+  }
+  // readout
+  const R = [], v = Ca.v;
+  if (Ca.m === 'mean') R.push(`SE = s/√n = ${sig(v[1])}/√${v[2]} = ${sig(o.se)}${u}; t* (${v[2] - 1} df, ${num(Ca.L)}%) = ${o.crit.toFixed(3)}; margin = ${sig(o.crit * o.se)}${u}.`);
+  if (Ca.m === 'prop') R.push(`p̂ = ${v[0]}/${gn(v[1])} = ${pc(o.est, 2)}; SE = √(p̂(1 − p̂)/n) = ${(o.se * 100).toFixed(2)} points; z* = ${o.z.toFixed(3)}.`);
+  if (Ca.m === 'diffm') R.push(`Difference ${sig(v[0])} − ${sig(v[3])} = ${sig(o.est)}${u}; SE = √(s₁²/n₁ + s₂²/n₂) = ${sig(o.se)}${u}; Welch df ≈ ${o.df.toFixed(1)}, t* = ${o.crit.toFixed(3)}.`);
+  if (Ca.m === 'diffp') R.push(`p̂₁ = ${pc(o.p1, 2)}, p̂₂ = ${pc(o.p2, 2)}, difference ${pc(o.est, 2)}; SE = ${(o.se * 100).toFixed(2)} points; z* = ${o.z.toFixed(3)}.`);
+  R.push(`<span class="kwil">${o.An}: ${fm(o.A[0])} to ${fm(o.A[1])}</span>` + (o.B ? `; <span class="kwald">${o.Bn}: ${fm(o.B[0])} to ${fm(o.B[1])}</span>.` : '.'));
+  if (o.prop && !o.diff && o.B[0] < 0) R.push('<span class="kmiss">The Wald interval reaches below 0%</span>, which is impossible for a proportion. Wilson stays inside [0, 1].');
+  if (o.prop && !o.diff && (v[0] === 0 || v[0] === v[1])) R.push('<span class="kmiss">With 0 (or all) successes the Wald interval has zero width</span>, claiming certainty it doesn’t have.');
+  if (o.diff) R.push(o.A[0] > 0 || o.A[1] < 0 ? `The whole interval is on one side of 0: the data are inconsistent with “no difference” at the ${num(Ca.L)}% level.` : 'The interval includes 0: “no difference” is still plausible at this level.');
+  if (Ca.i === 1) R.push(o.A[1] < 500 ? 'Even the top of the interval is below the 500 g on the label: the machine seems to underfill.' : '500 g is inside the interval.');
+  $('cOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(Ca, 'cPlay', drawC, 2400);
+hookInputs(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'cLv'], () => { aC.stop(); if (Ca.i >= 0){ markC(-1); Ca.i = -1; $('cDesc').textContent = `Custom ${CMODES[Ca.m].name}: your own numbers.`; } if (readC()){ Ca.e = 1; drawC(); } });
+$('cPlay').onclick = () => { if (Ca.anim){ aC.stop(); return; } if (readC()) aC.play(); };
+$('cReset').onclick = () => { aC.stop(); if (readC()){ Ca.e = 0; drawC(); } };
+
+/* =====================================================================
+   4. WIDTH TRADE-OFFS AND SAMPLE SIZE
+   ===================================================================== */
+const WP = [
+  { name: 'Poll: ±3 points', m: 'p', v: [.5, 1067, 95, .03], desc: 'p = 0.5 is the worst case for spread. 1,067 people give a margin of 3 points at 95%.' },
+  { name: 'Four times the people', m: 'p', v: [.5, 4268, 95, .015], desc: '4 times the sample, half the margin: about ±1.5 points.' },
+  { name: 'Poll at 99%', m: 'p', v: [.5, 1067, 99, .03], desc: 'Same 1,067 people, but 99% confidence: the margin grows by 2.576/1.960 ≈ 1.31.' },
+  { name: 'A rare outcome', m: 'p', v: [.05, 1067, 95, .01], desc: 'If only 5% say yes, p(1 − p) is small and the margin shrinks to about ±1.3 points.' },
+  { name: 'Battery life', m: 'm', v: [2.5, 12, 95, .5], desc: 'σ ≈ 2.5 hours. Pinning the mean to ±0.5 h needs about 97 batteries.' },
+  { name: 'Precise kitchen scale', m: 'm', v: [.2, 10, 95, .05], desc: 'A scale with measurement SD 0.2 g: ±0.05 g needs about 62 weighings.' }
+];
+const Wt = { i: 0, m: 'p', e: 1, anim: null };
+const markW = buttons('wPresets', WP, i => setW(i));
+function setW(i){ const p = WP[i]; Wt.i = i; Wt.m = p.m; markW(i); ['wS', 'wN', 'wL', 'wE'].forEach((id, k) => $(id).value = p.v[k]); $('wSl').innerHTML = p.m === 'p' ? 'guess at <i>p</i>' : 'σ'; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){
+  const [s, n, L, E] = ['wS', 'wN', 'wL', 'wE'].map(id => parseNum($(id).value)), err = m => { $('wErr').textContent = m; return false; };
+  if ([s, n, L, E].some(isNaN)) return err('Fill in all four boxes with numbers.');
+  if (Wt.m === 'p' && !(s > 0 && s < 1)) return err('The guess at p must be between 0 and 1.');
+  if (Wt.m === 'm' && !(s > 0)) return err('σ must be positive.');
+  if (!isInt(n) || n < 2 || n > 1e7) return err('n: a whole number from 2 to 10,000,000.');
+  if (!(L >= 50 && L <= 99.9)) return err('Level: a percentage from 50 to 99.9.');
+  if (!(E > 0)) return err('The target margin E must be positive.');
+  $('wErr').textContent = ''; Object.assign(Wt, { s, n, L, E }); return true;
+}
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const { m, s, n, L, E, e } = Wt, sd = m === 'p' ? Math.sqrt(s * (1 - s)) : s, z = zcrit(L), M = z * sd / Math.sqrt(n), t = clamp01(e / .4);
+  const fm = v => m === 'p' ? `${(v * 100).toFixed(2)} pts` : sig(v, 3);
+  const big = Math.max(M, E) * 1.3, X = v => 450 + v / big * 380;
+  mk('line', { x1: 60, y1: 70, x2: 840, y2: 70, stroke: 'var(--axis)' }, svg);
+  mk('line', { x1: X(-M * t), y1: 60, x2: X(M * t), y2: 60, stroke: 'var(--est)', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .8 }, svg);
+  mk('rect', { x: X(-E), y: 76, width: X(E) - X(-E), height: 8, fill: 'var(--hit)', opacity: .5 }, svg);
+  tx(svg, 450, 30, `margin ± ${fm(M)}`, { 'text-anchor': 'middle', style: 'fill:var(--est);font-weight:700' });
+  tx(svg, X(E) + 8, 86, `target ± ${fm(E)}`, { style: 'fill:var(--hit);font-size:12px;font-weight:700' });
+  // three small graphs: margin vs n, vs level, vs spread
+  const panels = [
+    { title: 'margin vs n (log scale)', xs: [Math.log10(2), 7], xv: Math.log10(n), f: lx => z * sd / Math.sqrt(10 ** lx), lab: lx => ['', '10', '100', '1k', '10k', '100k', '1M', '10M'][Math.round(lx)], ticks: [1, 2, 3, 4, 5, 6, 7] },
+    { title: 'margin vs confidence level', xs: [50, 99.9], xv: L, f: l => zcrit(l) * sd / Math.sqrt(n), lab: l => num(l) + '%', ticks: [50, 70, 90, 99] },
+    m === 'p' ? { title: 'margin vs p', xs: [.001, .999], xv: s, f: p => z * Math.sqrt(p * (1 - p)) / Math.sqrt(n), lab: p => num(Math.round(p * 100) / 100), ticks: [0, .25, .5, .75, 1] }
+              : { title: 'margin vs σ', xs: [0, 2 * s], xv: s, f: q => z * q / Math.sqrt(n), lab: q => sig(q, 2), ticks: [0, s / 2, s, 1.5 * s, 2 * s] }
+  ];
+  const t2 = clamp01((e - .3) / .7);
+  panels.forEach((P, k) => {
+    const x0 = 40 + k * 290, w = 240, y0 = 130, h = 170, N = 120;
+    const vals = Array.from({ length: N + 1 }, (_, j) => P.f(P.xs[0] + (P.xs[1] - P.xs[0]) * j / N)), top = Math.max(...vals, P.f(P.xv), E) * 1.1;
+    const PX = v => x0 + (v - P.xs[0]) / (P.xs[1] - P.xs[0]) * w, PY = v => y0 + h - v / top * h;
+    mk('line', { x1: x0, y1: y0 + h, x2: x0 + w, y2: y0 + h, stroke: 'var(--axis)' }, svg); mk('line', { x1: x0, y1: y0, x2: x0, y2: y0 + h, stroke: 'var(--axis)' }, svg);
+    tx(svg, x0, y0 - 10, P.title, { style: 'font-size:12px;font-weight:700' });
+    P.ticks.forEach(tv => { const xx = PX(tv); if (xx < x0 - 1 || xx > x0 + w + 1) return; mk('line', { x1: xx, y1: y0 + h, x2: xx, y2: y0 + h + 4, stroke: 'var(--axis)' }, svg); tx(svg, xx, y0 + h + 16, P.lab(tv), { 'text-anchor': 'middle', style: 'font-size:10.5px;fill:var(--muted)' }); });
+    mk('line', { x1: x0, y1: PY(E), x2: x0 + w, y2: PY(E), stroke: 'var(--hit)', 'stroke-dasharray': '4 3' }, svg);
+    const upto = Math.floor(t2 * N);
+    if (upto > 0) mk('polyline', { points: vals.slice(0, upto + 1).map((v, j) => `${PX(P.xs[0] + (P.xs[1] - P.xs[0]) * j / N).toFixed(1)},${PY(v).toFixed(1)}`).join(' '), fill: 'none', stroke: 'var(--est)', 'stroke-width': 2 }, svg);
+    if (t2 >= 1){ mk('circle', { cx: PX(P.xv), cy: PY(P.f(P.xv)), r: 5, fill: 'var(--crit)' }, svg); }
+  });
+  const need = Math.ceil((z * sd / E) ** 2), R = [];
+  R.push(`Margin = z* × ${m === 'p' ? '√(p(1 − p))' : 'σ'}/√n = ${z.toFixed(3)} × ${sig(sd, 3)}/√${gn(n)} = <span class="kest">${fm(M)}</span>.`);
+  R.push(`To reach ±${fm(E)} you need n = (${z.toFixed(3)} × ${sig(sd, 3)}/${sig(E, 3)})² ≈ <span class="khit">${gn(need)}</span>${need <= n ? ' (you already have enough)' : need < 1.1 * n ? ' (just above your n)' : ` (${num(Math.round(need / n * 10) / 10)} times your n)`}.`);
+  $('wOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aW = anim(Wt, 'wPlay', drawW, 2400);
+hookInputs(['wS', 'wN', 'wL', 'wE'], () => { aW.stop(); markW(-1); $('wDesc').textContent = `Custom ${Wt.m === 'p' ? 'proportion' : 'mean'} settings.`; if (readW()){ Wt.e = 1; drawW(); } });
+$('wPlay').onclick = () => { if (Wt.anim){ aW.stop(); return; } if (readW()) aW.play(); };
+$('wReset').onclick = () => { aW.stop(); if (readW()){ Wt.e = 0; drawW(); } };
+
+/* =====================================================================
+   5. COVERAGE CHECKER
+   ===================================================================== */
+const VP = [
+  { name: 'Proportion p = 0.5', m: 'p', p: .5, desc: 'Even at p = 0.5, Wald’s coverage zig-zags below 95% for small n; Wilson and Agresti–Coull hug the line.' },
+  { name: 'p = 0.2', m: 'p', p: .2, desc: 'Away from 0.5, Wald falls further short and recovers only slowly.' },
+  { name: 'Rare event: p = 0.03', m: 'p', p: .03, desc: 'A 3% side-effect rate: Wald’s coverage is terrible until n is in the hundreds. Wilson is far better.' },
+  { name: 'Mean: normal data', m: 'm', pop: 'norm', desc: 'z with s is too narrow for small n; t is exactly right for normal data.' },
+  { name: 'Mean: skewed waiting times', m: 'm', pop: 'exp', desc: 'Skewed data: even t falls short for small n, catching up by n ≈ 30–50.' },
+  { name: 'Mean: very skewed incomes', m: 'm', pop: 'lnorm', desc: 'A long right tail (lognormal): t needs n in the hundreds to deliver its promise.' }
+];
+const VPOP = { norm: { mu: 0, draw: randn }, exp: { mu: 1, draw: () => -Math.log(1 - Math.random()) }, lnorm: { mu: Math.exp(.5 * 1.2 ** 2), draw: () => Math.exp(1.2 * randn()) } };
+const Cv = { i: 0, e: 1, anim: null };
+const markV = buttons('vPresets', VP, i => setV(i));
+function setV(i){ const p = VP[i]; Cv.i = i; markV(i); $('vP').value = p.p || ''; $('vFp').classList.toggle('hide', p.m !== 'p'); if (!$('vL').value) $('vL').value = 95; $('vDesc').textContent = p.desc;
+  $('vLeg').innerHTML = p.m === 'p' ? '<span><i class="sw" style="background:var(--wald)"></i><span>Wald</span></span><span><i class="sw" style="background:var(--wil)"></i><span>Wilson</span></span><span><i class="sw" style="background:var(--ac)"></i><span>Agresti–Coull (plus four)</span></span>'
+                                    : '<span><i class="sw" style="background:var(--wald)"></i><span>z with s</span></span><span><i class="sw" style="background:var(--wil)"></i><span>t interval</span></span>';
+  if (readV()) aV.play(); }
+function binomLogPmf(n){ const lf = [0]; for (let k = 1; k <= n; k++) lf[k] = lf[k - 1] + Math.log(k); return lf; }
+function readV(){
+  const p = VP[Cv.i], L = readLevel('vL'), err = m => { $('vErr').textContent = m; return false; };
+  if (L === null || L < 50 || L > 99.9) return err('Confidence level: a percentage from 50 to 99.9.');
+  const z = zcrit(L); Cv.L = L; Cv.m = p.m;
+  if (p.m === 'p'){
+    const pp = parseNum($('vP').value); if (isNaN(pp) || pp <= 0 || pp >= 1) return err('True p: a number strictly between 0 and 1.');
+    const ns = [], lines = [[], [], []], lf = binomLogPmf(300);
+    for (let n = 5; n <= 300; n++){ ns.push(n); const cov = [0, 0, 0];
+      for (let x = 0; x <= n; x++){ const pr = Math.exp(lf[n] - lf[x] - lf[n - x] + x * Math.log(pp) + (n - x) * Math.log(1 - pp)); [wald, wilson, agresti].forEach((f, k) => { const [a, b] = f(x, n, z); if (a <= pp && pp <= b) cov[k] += pr; }); }
+      cov.forEach((c, k) => lines[k].push(c)); }
+    Cv.ns = ns; Cv.lines = lines; Cv.cols = ['var(--wald)', 'var(--wil)', 'var(--ac)']; Cv.names = ['Wald', 'Wilson', 'Agresti–Coull']; Cv.pp = pp;
+  } else {
+    const P = VPOP[p.pop], ns = [3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 80, 120, 200, 300], lines = [[], []];
+    ns.forEach(n => { const tc = tcrit(L, n - 1); let cz = 0, ct = 0; for (let r = 0; r < 4000; r++){ let s1 = 0, s2 = 0; const a = new Float64Array(n); for (let j = 0; j < n; j++){ a[j] = P.draw(); s1 += a[j]; } const mu = s1 / n; for (let j = 0; j < n; j++) s2 += (a[j] - mu) ** 2; const se = Math.sqrt(s2 / (n - 1) / n);
+      if (Math.abs(mu - P.mu) <= z * se) cz++; if (Math.abs(mu - P.mu) <= tc * se) ct++; } lines[0].push(cz / 4000); lines[1].push(ct / 4000); });
+    Cv.ns = ns; Cv.lines = lines; Cv.cols = ['var(--wald)', 'var(--wil)']; Cv.names = ['z with s', 't interval'];
+  }
+  $('vErr').textContent = ''; return true;
+}
+function drawV(){
+  const svg = $('vSvg'); svg.innerHTML = ''; const { ns, lines, L, e } = Cv, nom = L / 100, ylo = Math.max(0, Math.min(nom - .25, Math.min(...lines.flat()) - .02)), yhi = 1;
+  const X = n => 70 + (Math.log(n) - Math.log(ns[0])) / (Math.log(ns[ns.length - 1]) - Math.log(ns[0])) * 790, Y = c => 20 + (yhi - c) / (yhi - ylo) * 300;
+  const st = niceStep((yhi - ylo) / 6);
+  for (let c = Math.ceil(ylo / st) * st; c <= 1 + 1e-9; c += st){ mk('line', { x1: 70, y1: Y(c), x2: 860, y2: Y(c), stroke: 'var(--line)' }, svg); tx(svg, 62, Y(c) + 4, pc(c, 0), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  [5, 10, 20, 50, 100, 200, 300].filter(n => n >= ns[0]).concat(ns[0] < 5 ? [3] : []).forEach(n => { mk('line', { x1: X(n), y1: 320, x2: X(n), y2: 325, stroke: 'var(--axis)' }, svg); tx(svg, X(n), 340, n, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); });
+  tx(svg, 860, 358, 'sample size n (log scale)', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  mk('line', { x1: 70, y1: Y(nom), x2: 860, y2: Y(nom), stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, svg); tx(svg, 76, Y(nom) + 16, `claimed ${num(L)}%`, { 'text-anchor': 'start', style: 'font-size:12px;font-weight:700' });
+  const upto = e >= 1 ? ns.length : Math.max(1, Math.floor(ease(e) * ns.length));
+  lines.forEach((ln, k) => { const pts = ln.slice(0, upto).map((c, j) => `${X(ns[j]).toFixed(1)},${Y(Math.max(ylo, c)).toFixed(1)}`); if (pts.length > 1) mk('polyline', { points: pts.join(' '), fill: 'none', stroke: Cv.cols[k], 'stroke-width': Cv.m === 'p' ? 1.4 : 2.4 }, svg);
+    if (Cv.m === 'm') ln.slice(0, upto).forEach((c, j) => mk('circle', { cx: X(ns[j]), cy: Y(Math.max(ylo, c)), r: 3, fill: Cv.cols[k] }, svg)); });
+  const at = n => ns.indexOf(n), R = [];
+  const pickN = Cv.m === 'p' ? [10, 30, 100] : [5, 20, 80];
+  R.push(pickN.map(n => `n = ${n}: ` + Cv.names.map((nm, k) => `<span style="color:${Cv.cols[k]};font-weight:700">${nm} ${pc(lines[k][at(n)])}</span>`).join(', ')).join('<br>'));
+  if (Cv.m === 'p') R.push(`Exact coverage at p = ${num(Cv.pp)}: the jagged lines come from the discreteness of counts. Wald’s worst dips are well below the claimed level.`);
+  else R.push('Each point is 4,000 simulated samples, so it wobbles by about ±0.3 percentage points.');
+  $('vOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aV = anim(Cv, 'vPlay', drawV, 2600);
+hookInputs(['vP', 'vL'], () => { aV.stop(); markV(-1); $('vDesc').textContent = 'Custom settings.'; if (readV()){ Cv.e = 1; drawV(); } });
+$('vPlay').onclick = () => { if (Cv.anim){ aV.stop(); return; } if (readV()) aV.play(); };
+$('vReset').onclick = () => { aV.stop(); if (readV()){ Cv.e = 0; drawV(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { build: 'Build an interval', interp: 'Interpret the interval', width: 'What happens to the width?', size: 'Sample size needed' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const iv = (a, b, d) => `${a.toFixed(d)} to ${b.toFixed(d)}`;
+function qBuild(){
+  if (Math.random() < .55){
+    const [ctx, u, mu, sd] = pick([['battery life', ' h', 20, 2.5], ['cereal box weight', ' g', 498, 4], ['resting heart rate', ' bpm', 68, 9], ['points per game', ' points', 18, 6]]);
+    const n = pick([9, 16, 25, 36]), s = Math.round(sd * (.8 + .4 * Math.random()) * 10) / 10, x = Math.round((mu + randn() * sd / Math.sqrt(n)) * 10) / 10, t = tcrit(95, n - 1), se = s / Math.sqrt(n);
+    qMC(`A sample of n = ${n} gives a mean ${ctx} of x̄ = ${x}${u} with s = ${s}${u}. The 95% critical value for ${n - 1} degrees of freedom is t* = ${t.toFixed(3)}. What is the 95% confidence interval?`, iv(x - t * se, x + t * se, 2) + u,
+      [[iv(x - t * s, x + t * s, 2) + u, 'That uses s instead of the standard error s/√n: it describes individuals, not the mean.'], [iv(x - se, x + se, 2) + u, 'That is just ± 1 SE; multiply by t*.'], [iv(x - t * s / n, x + t * s / n, 2) + u, 'Divide s by √n, not n.'], [iv(x - 1.96 * se, x + 1.96 * se, 2) + u, `That uses z* = 1.96; with σ unknown and n = ${n}, use t* = ${t.toFixed(3)}.`]],
+      `SE = ${s}/√${n} = ${se.toFixed(3)}; margin = ${t.toFixed(3)} × ${se.toFixed(3)} = ${(t * se).toFixed(2)}; interval ${x} ± ${(t * se).toFixed(2)}.`);
+  } else {
+    const n = pick([400, 500, 800, 1000, 1200]), xs = Math.round(n * (.3 + .4 * Math.random())), p = xs / n, se = Math.sqrt(p * (1 - p) / n), P = v => (v * 100).toFixed(1) + '%';
+    const [ctx] = pick([['support a new park'], ['say they exercise weekly'], ['recovered within a week'], ['prefer the new design']]);
+    qMC(`In a random sample of ${gn(n)} people, ${gn(xs)} ${ctx}. Using z* = 1.96, what is the 95% (Wald) interval for the true proportion?`, `${P(p - 1.96 * se)} to ${P(p + 1.96 * se)}`,
+      [[`${P(p - 1.96 * Math.sqrt(p * (1 - p)))} to ${P(p + 1.96 * Math.sqrt(p * (1 - p)))}`, 'You forgot to divide by n inside the square root.'], [`${P(p - 1.96 * p * (1 - p) / Math.sqrt(n))} to ${P(p + 1.96 * p * (1 - p) / Math.sqrt(n))}`, 'Take the square root of p̂(1 − p̂), not p̂(1 − p̂) itself.'], [`${P(p - se)} to ${P(p + se)}`, 'That is ± 1 SE; multiply by 1.96.']],
+      `p̂ = ${gn(xs)}/${gn(n)} = ${p.toFixed(3)}; SE = √(${p.toFixed(3)} × ${(1 - p).toFixed(3)}/${gn(n)}) = ${se.toFixed(4)}; margin = 1.96 × SE = ${(1.96 * se * 100).toFixed(1)} points.`);
+  }
+}
+const INTERP = [
+  ['A 95% confidence interval for the mean battery life is 17.7 to 21.1 hours. Which statement is correct?', 'If we repeated the study many times, about 95% of the intervals made this way would contain the true mean', [['95% of batteries last between 17.7 and 21.1 hours', 'The interval is about the mean, not individual batteries, which spread much wider.'], ['95% of future sample means will fall between 17.7 and 21.1', 'Future sample means center on μ, not on this x̄.'], ['The true mean is 19.4 hours, give or take nothing', 'The interval exists precisely because x̄ is not exactly μ.']], 'The 95% describes the method’s long-run success rate.'],
+  ['A poll reports 52% ± 3 points (95% confidence). Which statement is correct?', 'The interval 49% to 55% was made by a method that captures the true support 95% of the time', [['There is no chance the true support is below 49%', 'About 5% of intervals made this way miss.'], ['95% of voters are between 49% and 55%', 'Voters aren’t percentages; this mixes up people and the proportion.'], ['The ± 3 points includes errors from people who refused to answer', 'The margin covers sampling error only.']], 'The margin of error covers only the luck of the draw.'],
+  ['Two 95% intervals, one for group A and one for group B, overlap a little. What can you conclude?', 'Nothing definite: the interval for the difference may still exclude 0', [['The groups certainly don’t differ', 'Overlap doesn’t imply that; compute the interval for A − B.'], ['The groups certainly differ', 'You can’t tell from overlap either way.'], ['Both intervals are wrong', 'Overlap is normal.']], 'The SE of a difference is √(SE_A² + SE_B²), less than SE_A + SE_B.'],
+  ['A 99% interval and a 90% interval are computed from the same data. Which is true?', 'The 99% interval is wider', [['The 90% interval is wider', 'Lower confidence needs a smaller critical value.'], ['They have the same width; only the interpretation changes', 'The critical value changes: 2.576 vs 1.645.'], ['The 99% interval is narrower because it is more accurate', 'More confidence costs width.']], 'More confidence needs a wider net.'],
+  ['A 95% interval for a drug’s average effect on blood pressure is −1.2 to 6.8 mmHg. Which statement is correct?', 'The data are consistent with no effect, as well as with a sizable benefit', [['The drug has no effect', 'Including 0 doesn’t prove 0; the data can’t rule out an effect up to 6.8.'], ['The drug works, since most of the interval is positive', 'An interval including 0 can’t exclude “no effect” at this level.'], ['The drug raises blood pressure by 1.2', 'That is just one endpoint.']], 'An interval containing 0 means “no effect” is plausible, not proven.'],
+  ['After computing a 95% interval of 48.9% to 55.1%, a reporter writes “there is a 95% probability that the true support is between 48.9% and 55.1%.” What is the issue?', 'The 95% refers to the method; this particular interval either contains the truth or not', [['The probability should be 5%', 'That isn’t the issue.'], ['The interval should be 95% ± 3', 'That mixes up the level and the margin.'], ['Nothing; this is exactly what confidence means', 'That reading belongs to a Bayesian credible interval.']], 'The frequentist interval makes no probability statement about this one interval.']
+];
+function qInterp(){ const [s, ok, bad, why] = pick(INTERP); qMC(s, ok, bad, why); }
+const WIDQ = [
+  ['The sample size is multiplied by 4 (same level, same spread).', 'Half as wide', [['A quarter as wide', 'Width shrinks like 1/√n, not 1/n.'], ['Twice as wide', 'More data narrows the interval.'], ['About 1.41 times narrower', 'That is for doubling n.']], 'Width ∝ 1/√n, and √4 = 2.'],
+  ['The sample size is doubled (same level, same spread).', 'About 1.41 times narrower (divided by √2)', [['Half as wide', 'Halving needs 4 times the data.'], ['Unchanged', 'More data always narrows it.'], ['A quarter as wide', 'That would need 16 times the data.']], '1/√2 ≈ 0.71.'],
+  ['The confidence level goes from 95% to 99% (same data).', 'About 1.31 times wider', [['About 1.04 times wider', 'The ratio of critical values is 2.576/1.960.'], ['Narrower', 'More confidence needs a wider interval.'], ['Twice as wide', 'Not that much: 2.576/1.960 ≈ 1.31.']], '2.576/1.960 ≈ 1.31.'],
+  ['The confidence level goes from 95% to 90% (same data).', 'About 16% narrower', [['About 16% wider', 'Less confidence means a narrower interval.'], ['Half as wide', '1.645/1.960 ≈ 0.84.'], ['Unchanged', 'The critical value changes.']], '1.645/1.960 ≈ 0.84.'],
+  ['The population’s standard deviation is twice as large (same n and level).', 'Twice as wide', [['√2 times as wide', 'Width is proportional to σ itself.'], ['Unchanged', 'Noisier data give a wider interval.'], ['Four times as wide', 'That would be the variance.']], 'Width ∝ σ.'],
+  ['A poll’s true proportion is 0.1 instead of 0.5 (same n).', 'Narrower, by the factor √(0.09/0.25) = 0.6', [['Wider', 'p(1 − p) is largest at p = 0.5.'], ['Unchanged', 'The spread √(p(1 − p)) changes with p.'], ['Five times narrower', 'The square root softens it: 0.3/0.5 = 0.6.']], '√(0.1 × 0.9) = 0.3 versus √(0.25) = 0.5.']
+];
+function qWidth(){ const [s, ok, bad, why] = pick(WIDQ); qMC(`${s} What happens to the width of the confidence interval?`, ok, bad, why); }
+function qSize(){
+  if (Math.random() < .5){ const E = pick([.02, .025, .03, .04, .05]), L = pick([90, 95, 99]), z = { 90: 1.645, 95: 1.96, 99: 2.576 }[L], n = Math.ceil(z * z * .25 / (E * E));
+    qMC(`A pollster wants a ${L}% margin of error of ±${num(E * 100)} points and has no idea of p, so uses p = 0.5. With z* = ${z}, how many people are needed?`, gn(n),
+      [[gn(Math.ceil(z * .5 / E)), 'You forgot to square: n = (z*·0.5/E)².'], [gn(Math.ceil(z * z * .25 / E)), 'E must be squared too.'], [gn(Math.floor(z * z * .25 / (E * E)) === n ? n - 1 : Math.floor(z * z * .25 / (E * E))), 'Always round up, never down.'], [gn(Math.ceil(1.96 * 1.96 * .25 / (E * E))), L === 95 ? 'Recheck the arithmetic.' : `That uses 1.96; at ${L}% z* = ${z}.`]],
+      `n = z*² p(1 − p)/E² = ${z}² × 0.25/${E}² = ${(z * z * .25 / (E * E)).toFixed(1)}, rounded up to ${gn(n)}.`); }
+  else { const [ctx, u, sd, E] = pick([['battery life', ' h', 2.5, .5], ['box weight', ' g', 4, 1], ['blood pressure', ' mmHg', 12, 2], ['test score', ' points', 15, 3]]), n = Math.ceil((1.96 * sd / E) ** 2);
+    qMC(`To estimate the mean ${ctx} within ±${E}${u} at 95% confidence, with σ ≈ ${sd}${u}, how many measurements are needed?`, gn(n),
+      [[gn(Math.ceil(1.96 * sd / E)), 'Square it: n = (z*σ/E)².'], [gn(Math.ceil((sd / E) ** 2)), 'You left out z* = 1.96.'], [gn(Math.ceil((1.96 * sd) ** 2 / E)), 'E must be squared too.']],
+      `n = (1.96 × ${sd}/${E})² = ${((1.96 * sd / E) ** 2).toFixed(1)}, rounded up to ${gn(n)}.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['build', 'interp', 'width', 'size']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ build: qBuild, interp: qInterp, width: qWidth, size: qSize })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+$('vL').value = 95;
+setI(1); setC(0); setW(0); setV(0);
+qNew();
+</script>
+</body></html>
