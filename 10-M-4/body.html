@@ -1,0 +1,811 @@
+<style>
+/* ===================== Page-specific styles (10.M.4) ===================== */
+/* The original sample is ink-grey; bootstrap resamples and their statistics blue; the true sampling distribution orange;
+   intervals that miss red; the two groups of a permutation test green (A) and purple (B); blocks alternate teal and pink. */
+:root{ --pt:#5F5E5A; --bs:#3B7DD8; --tru:#E0702E; --bad:#D8443A; --good:#1D9E75; --gA:#1D9E75; --gB:#7F4FC9; --b1:#1D9E75; --b2:#C2408A; --axis:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --pt:#C9C7BF; --bs:#7FB0F0; --tru:#F29A62; --bad:#F07B72; --good:#5DCAA5; --gA:#5DCAA5; --gB:#C4A6FF; --b1:#5DCAA5; --b2:#F08CC4; --axis:#9A968A; } }
+.kbs{color:var(--bs);font-weight:700}.ktru{color:var(--tru);font-weight:700}.kbad{color:var(--bad);font-weight:700}.kgood{color:var(--good);font-weight:700}.kgA{color:var(--gA);font-weight:700}.kgB{color:var(--gB);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--bs);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+ol.steps{margin:6px 0 10px 1.2em}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Masters</span>
+  <span class="pid">10.M.4</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>The Bootstrap and Resampling</h1>
+  <p class="dek">When there is no formula for the uncertainty, let the data stand in for the population and resample it: the computer does the algebra.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Use the <b>bootstrap</b>: draw <b>resamples</b> <b>with replacement</b> to estimate the <b>standard error</b> and a <b>confidence interval</b> of almost any statistic.</li>
+      <li>Compare <b>percentile</b>, <b>basic</b>, normal and <b>BCa</b> intervals by their <b>coverage</b>, and choose the number of resamples.</li>
+      <li>Test for a difference with a <b>permutation test</b>, by shuffling the group labels.</li>
+      <li>Know where resampling fails (the maximum, tiny samples, heavy tails, dependent data) and use the <b>block bootstrap</b> for time series.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Pulling yourself up by your bootstraps</h2>
+  <p>Fifteen people timed their commute: from 15.2 to 48.9 minutes, with a median of 24.6. How precise is that median? For a mean there is a formula, <i>s</i>/√<i>n</i> (10.U.1). For a median, a 90th percentile or a correlation there is no simple one, and the formulas that exist assume a shape we may not trust.</p>
+  <p>If we could, we would draw many new samples of 15 from the population and watch how much the median varies. We can’t; we have one sample. Bradley Efron’s idea, published in 1979, is the <b>plug-in principle</b>: the sample is our best picture of the population, so draw new samples <i>from the sample</i>. Each <b>bootstrap resample</b> picks 15 values from the original 15 <b>with replacement</b>, so some appear twice or three times and others not at all:</p>
+  <ol class="steps">
+    <li>Draw a resample of size <i>n</i> from the data, with replacement.</li>
+    <li>Compute the statistic on it (here, the median).</li>
+    <li>Repeat <i>B</i> times (thousands, on a computer).</li>
+    <li>The spread of the <i>B</i> results estimates the statistic’s <b>standard error</b>; their middle 95% gives a <b>confidence interval</b>.</li>
+  </ol>
+  <p>For the commute data the <b>bootstrap distribution</b> of the median gives a standard error of about 2.6 minutes and a 95% interval of 19.5 to 29.0 minutes (Python in §8). The name comes from the impossible feat of “pulling yourself up by your own bootstraps”: the data seem to tell you about their own reliability. It works because, for large enough samples, the sample looks enough like the population that resampling it mimics sampling from it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rs">
+    <div class="card-h"><span class="tag">Explore</span><h3>The resampling machine</h3>
+      <span class="sub">Top: the original sample. Press Play to draw one resample, one pick at a time; the numbers above the dots count how often each was picked. Each resample’s statistic drops into the <span class="kbs">bootstrap histogram</span>. Add resamples in bulk with the buttons; the shaded band is the percentile interval. Type how many resamples a bulk click adds and the confidence level.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field"><span>resamples per click</span><input id="mB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>confidence (%)</span><input id="mC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mAdd">Add resamples</button><button id="mClear">Clear</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 470" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>original sample and its statistic</span></span>
+      <span><i class="sw" style="background:var(--bs)"></i><span>current resample, bootstrap statistics, percentile interval</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>What the bootstrap gets right, and what it can’t</h2>
+  <p>The bootstrap distribution is centered on the <i>sample’s</i> statistic, not on the true value, so it can’t tell you where the truth is. What it estimates well is the <i>spread</i> and the <i>shape</i> of the sampling distribution (10.U.1): how far the statistic typically lands from the truth, and whether it tends to land more on one side. The gap between the average of the bootstrap statistics and the original statistic estimates the statistic’s <b>bias</b>.</p>
+  <p>Because we can simulate a known population, we can check this directly. The explorer draws one sample from a population, bootstraps it, and compares the result with the true sampling distribution from thousands of fresh samples. With 30 or more values the two spreads usually agree well; with 8 they can be far apart, because 8 values are a rough picture of the population.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>The bootstrap against the truth</h3>
+      <span class="sub">One sample of size <i>n</i> is drawn from a known population. <span class="ktru">Orange</span>: the true sampling distribution of the statistic, from 2,000 fresh samples. <span class="kbs">Blue</span>: the bootstrap distribution from 2,000 resamples of the one sample. Type <i>n</i>; New sample draws another one.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size <i>n</i></span><input id="tN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button><button id="tNew">New sample</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--tru)"></i><span>true sampling distribution; true value (dashed)</span></span>
+      <span><i class="sw" style="background:var(--bs)"></i><span>bootstrap distribution; the sample’s value (solid)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Bootstrap intervals and coverage</h2>
+  <p>Several recipes turn the <i>B</i> bootstrap statistics θ̂* into a 95% interval:</p>
+  <ul>
+    <li>The <b>percentile interval</b> takes the 2.5th and 97.5th percentiles of θ̂* directly.</li>
+    <li>The <b>basic interval</b> reflects them around the estimate: (2θ̂ − q<sub>97.5</sub>, 2θ̂ − q<sub>2.5</sub>), which corrects for a bootstrap distribution that is shifted from θ̂.</li>
+    <li>The normal interval is θ̂ ± 1.96 × (bootstrap SE), which assumes a bell shape.</li>
+    <li>The <b>BCa interval</b> (bias-corrected and accelerated) adjusts the percentiles for bias and for a standard error that changes with θ. It is the default in many libraries and is usually the most accurate.</li>
+  </ul>
+  <p>The test of an interval method is its <b>coverage</b>: in repeated samples, how often does the 95% interval contain the truth? With skewed data and small samples, all bootstrap intervals cover less than 95%, some much less. The bootstrap is approximate, and it is most accurate for large samples.</p>
+  <p>How many resamples? The bootstrap answer has its own random error from using <i>B</i> resamples instead of infinitely many. For a standard error, <i>B</i> = 1,000 is plenty; for interval endpoints, which depend on the thin tails, use 2,000 to 10,000. More resamples can’t fix a small sample: they reduce the computer’s error, not the data’s.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Which intervals cover 95%?</h3>
+      <span class="sub">200 samples are drawn from a skewed population (commute-like times); each gets bootstrap intervals from <i>B</i> resamples by four methods. The picture shows 60 of the chosen method’s intervals against the true value; <span class="kbad">misses are red</span>. The readout gives every method’s coverage. Type <i>n</i> and <i>B</i>, and pick the method to draw.</span></div>
+    <div class="row" id="vPresets"></div>
+    <div class="desc" id="vDesc"></div>
+    <div class="cin">
+      <span id="vMeth"></span>
+      <label class="field"><span>sample size <i>n</i></span><input id="vN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>resamples <i>B</i></span><input id="vB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="vPlay">Play</button><button id="vNew">New samples</button>
+    </div>
+    <div class="err" id="vErr"></div>
+    <svg class="box" id="vSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="vOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bs)"></i><span>an interval that covers the truth</span></span>
+      <span><i class="sw" style="background:var(--bad)"></i><span>an interval that misses</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the true value (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Bootstrapping other statistics</h2>
+  <p>The recipe never changes, only the statistic. For a <b>correlation</b>, resample <i>whole cases</i>: each pick is one person’s (height, arm span) pair, so the pairing is kept. For a <b>regression slope</b> there are two choices: the <b>pairs bootstrap</b> resamples cases, which is safe even when the spread of the errors changes with <i>x</i>; the <b>residual bootstrap</b> keeps the <i>x</i> values, fits the line, and adds resampled residuals to the fitted values, which is more efficient when the errors really are alike. The same tools give intervals for a ratio of two means, the difference of two medians, an R², or the output of a whole machine-learning pipeline.</p>
+  <p>The bootstrap has two older cousins. The <b>jackknife</b> (Maurice Quenouille, 1949, and John Tukey) recomputes the statistic <i>n</i> times, each time leaving one value out; the spread of those values gives a standard error and a bias estimate, and BCa intervals use it to measure the acceleration. <b>Cross-validation</b> (10.M.1) uses the same leave-some-out idea to estimate prediction error rather than uncertainty.</p>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Permutation tests</h2>
+  <p>Ten house plants got fertilizer A and ten got fertilizer B; after a month B’s plants had grown 4.5 cm more on average. Could the labels just be lucky? If the fertilizer makes no difference (the null hypothesis), the labels A and B are arbitrary: any shuffling of them was equally likely to happen. A <b>permutation test</b> shuffles the labels many times, recomputes the difference each time, and asks how often a shuffle gives a difference at least as large as the real one. That share is the p-value. For the plants it is 0.021, close to the <i>t</i>-test’s 0.016, but it needed no assumption of normal data.</p>
+  <p>The key assumption is <b>exchangeability</b>: under the null hypothesis, the labels could be swapped without changing the distribution of the data, which random assignment (10.M.2) guarantees. With small groups every arrangement can be listed, an <b>exact test</b>: two groups of 4 have only C(8, 4) = 70 arrangements, so the smallest possible two-sided p-value is 2/70 ≈ 0.029. Fisher’s tea-tasting test of 10.M.2 is exactly this.</p>
+  <div class="box2">Bootstrap: resample <i>with</i> replacement, to measure uncertainty (standard errors, intervals). Permutation: reshuffle <i>without</i> replacement, to test “no difference”.</div>
+</section>
+<section class="wide">
+  <div class="card" id="pm">
+    <div class="card-h"><span class="tag">Explore</span><h3>The permutation test</h3>
+      <span class="sub">Each dot is a plant, colored by the fertilizer it really got: <span class="kgA">A</span> or <span class="kgB">B</span>. Press Play to shuffle the labels once (the dots swap rows); each shuffle’s difference in means (B − A) goes into the histogram. The p-value is the share of shuffles at least as far from 0 as the <b>observed</b> difference. Type the true effect, the group size and how many shuffles a bulk click adds.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <span id="pStat"></span>
+      <label class="field"><span>true effect (cm)</span><input id="pE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>plants per group</span><input id="pN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>shuffles per click</span><input id="pB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="pPlay">Play</button><button id="pAdd">Add shuffles</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--gA)"></i><span>really got A</span></span>
+      <span><i class="sw" style="background:var(--gB)"></i><span>really got B</span></span>
+      <span><i class="sw" style="background:var(--bad)"></i><span>shuffles at least as extreme as observed</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>When the bootstrap fails</h2>
+  <p>The bootstrap assumes the sample is a good stand-in for the population and that the statistic depends smoothly on the data. It breaks when either fails:</p>
+  <ul>
+    <li><b>Extremes.</b> The sample maximum can never be exceeded in a resample, and about 1 − (1 − 1/<i>n</i>)<sup><i>n</i></sup> ≈ 63% of resamples contain it, so the bootstrap distribution of the maximum is a spike at one value, nothing like the truth.</li>
+    <li><b>Tiny samples.</b> With 4 values there are only 35 distinct resamples (as multisets), and the sample can’t show the population’s tails.</li>
+    <li><b>Heavy tails.</b> If the population’s variance is infinite (the Cauchy distribution, for example), the bootstrap for the mean doesn’t settle down as <i>n</i> grows.</li>
+    <li><b>Dependence.</b> Resampling single values destroys autocorrelation; see §7.</li>
+  </ul>
+</section>
+<section class="wide">
+  <div class="card" id="fl">
+    <div class="card-h"><span class="tag">Explore</span><h3>When it fails</h3>
+      <span class="sub">The same comparison as above, for cases where the bootstrap breaks down: <span class="ktru">the true sampling distribution</span> against <span class="kbs">the bootstrap distribution</span> of one sample. Type <i>n</i>; New sample draws another one.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size <i>n</i></span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button><button id="fNew">New sample</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--tru)"></i><span>true sampling distribution; true value (dashed)</span></span>
+      <span><i class="sw" style="background:var(--bs)"></i><span>bootstrap distribution; the sample’s value (solid)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>The block bootstrap</h2>
+  <p>Daily temperature anomalies remember yesterday (10.M.3): a warm spell lasts several days. Resampling single days scrambles that memory, so the resamples look less clustered than the real data and the bootstrap standard error of the mean comes out too small. The <b>moving block bootstrap</b> resamples whole <b>blocks</b> of <i>L</i> consecutive days and glues them together, which keeps the short-range memory inside each block. The block length is a trade-off: too short and the memory is broken; too long and there are few distinct blocks to choose from. A common rule of thumb is a length that grows like <i>n</i><sup>1/3</sup>, adjusted for how long the memory lasts.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bk">
+    <div class="card-h"><span class="tag">Explore</span><h3>Block bootstrap for a series with memory</h3>
+      <span class="sub">Top: an AR(1) series of daily anomalies; the shaded stretches are the blocks picked for one resample. Middle: that resample, block by block. Bottom: the bootstrap standard error of the mean for different block lengths against <span class="ktru">the true standard error</span>. Type φ (the memory), the block length <i>L</i> and the length of the series; Play builds the resample.</span></div>
+    <div class="row" id="kPresets"></div>
+    <div class="desc" id="kDesc"></div>
+    <div class="cin">
+      <label class="field"><span>memory <span class="nt">φ</span></span><input id="kP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>block length <i>L</i></span><input id="kL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>days <i>n</i></span><input id="kN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="kPlay">Play</button><button id="kNew">New series</button>
+    </div>
+    <div class="err" id="kErr"></div>
+    <svg class="box" id="kSvg" viewBox="0 0 900 520" style="margin-top:8px"></svg>
+    <div class="readout" id="kOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--b1)"></i><span>blocks (alternating colors)</span></span>
+      <span><i class="sw" style="background:var(--bs)"></i><span>bootstrap SE by block length (L = 1 is the ordinary bootstrap)</span></span>
+      <span><i class="sw" style="background:var(--tru)"></i><span>true SE of the mean (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Traps, symbols and code</h2>
+  <div class="traps">
+    <div class="t"><h4>Thinking resampling makes new data</h4><p>The bootstrap only reuses the sample. It can’t fix a small or biased sample, and more resamples won’t help.</p></div>
+    <div class="t"><h4>Centering the interval on the bootstrap mean</h4><p>The bootstrap distribution sits around θ̂, not θ. Use it for spread, shape and bias, not to find θ.</p></div>
+    <div class="t"><h4>Resampling the wrong unit</h4><p>Resample independent units: whole cases for a correlation, whole schools if students are clustered in schools, blocks for a time series.</p></div>
+    <div class="t"><h4>Bootstrapping a maximum or a boundary</h4><p>Statistics set by extreme values don’t bootstrap; use theory or other methods.</p></div>
+    <div class="t"><h4>Permuting without exchangeability</h4><p>If the groups differ in spread or the data aren’t randomized, a shuffle test of means can mislead.</p></div>
+    <div class="t"><h4>Too few resamples for tails</h4><p>Interval endpoints need thousands of resamples; 100 gives noisy endpoints.</p></div>
+  </div>
+  <div class="math">\[ \hat F_n = \text{the empirical distribution (mass } 1/n \text{ on each } x_i),\qquad x^{*}_1,\dots,x^{*}_n \overset{\text{iid}}{\sim} \hat F_n,\qquad \hat\theta^{*b} = s(x^{*b}),\ b = 1,\dots,B \]</div>
+  <div class="math">\[ \widehat{\operatorname{SE}}_{\text{boot}} = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B}\big(\hat\theta^{*b} - \bar\theta^{*}\big)^2},\qquad \widehat{\text{bias}} = \bar\theta^{*} - \hat\theta \]</div>
+  <div class="math">\[ \text{percentile: } \big[q^{*}_{0.025},\ q^{*}_{0.975}\big],\qquad \text{basic: } \big[2\hat\theta - q^{*}_{0.975},\ 2\hat\theta - q^{*}_{0.025}\big],\qquad \text{normal: } \hat\theta \pm 1.96\,\widehat{\operatorname{SE}}_{\text{boot}} \]</div>
+  <div class="math">\[ \text{BCa: } \big[q^{*}_{\alpha_1},\ q^{*}_{\alpha_2}\big],\quad \alpha_{1,2} = \Phi\!\left(\hat z_0 + \frac{\hat z_0 \mp 1.96}{1 - \hat a(\hat z_0 \mp 1.96)}\right),\quad \hat z_0 = \Phi^{-1}\big(\#\{\hat\theta^{*b} < \hat\theta\}/B\big),\quad \hat a = \frac{\sum (\bar\theta_{(\cdot)} - \hat\theta_{(i)})^3}{6\big[\sum (\bar\theta_{(\cdot)} - \hat\theta_{(i)})^2\big]^{3/2}} \]</div>
+  <div class="math">\[ \text{permutation } p = \frac{\#\{\text{shuffles with } |T^{*}| \ge |T_{\text{obs}}|\}}{\#\{\text{shuffles}\}},\qquad P(\text{a resample contains a given } x_i) = 1 - \Big(1 - \frac1n\Big)^{n} \to 1 - e^{-1} \approx 0.632 \]</div>
+<pre class="py">import numpy as np                                    # arrays and random numbers
+from scipy import stats                               # bootstrap and permutation_test live here
+rng = np.random.default_rng(7)                        # seeded, so the output repeats
+commute = np.round(rng.lognormal(np.log(25), 0.5, 15), 1)   # 15 made-up commute times (minutes), skewed
+res = stats.bootstrap((commute,), np.median, n_resamples=9999, method='BCa', random_state=1)   # BCa interval for the median
+print(np.median(commute), res.confidence_interval, res.standard_error)   # 24.6; (19.5, 29.0); SE ≈ 2.59
+a = np.round(rng.normal(20, 4, 10), 1)                # growth (cm) of 10 plants with fertilizer A
+b = np.round(rng.normal(24, 4, 10), 1)                # and 10 plants with fertilizer B
+diff = lambda x, y, axis=-1: np.mean(y, axis=axis) - np.mean(x, axis=axis)   # the test statistic: mean of B − mean of A
+pt = stats.permutation_test((a, b), diff, n_resamples=9999, alternative='two-sided', random_state=1, vectorized=True)
+print(diff(a, b), pt.pvalue)                          # observed difference 4.53 cm; permutation p ≈ 0.021
+print(stats.ttest_ind(b, a).pvalue)                   # the t-test, for comparison: p ≈ 0.016
+print(1 - (1 - 1 / 20) ** 20)                         # chance a resample of 20 contains the sample maximum: ≈ 0.64</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> the bootstrap and permutation tests are the everyday tools for any statistic in the rest of the book, from model errors to the stability of a chosen model.</li>
+    <li><b>Later in this book:</b> Monte Carlo methods (9.M.4) study simulation itself; machine learning (Chapter 15) uses bootstrap samples to build random forests (“bagging”) and cross-validation to tune models.</li>
+    <li><b>In the world:</b> intervals for medians and percentiles in medical and survey studies; A/B-test platforms that bootstrap complicated metrics; ecologists estimating species counts; climate scientists using block bootstraps on temperature records.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Bootstrap</b>Estimating uncertainty by resampling the data with replacement.</div>
+    <div class="term"><b>Plug-in principle</b>Use the sample in place of the unknown population.</div>
+    <div class="term"><b>Resample (bootstrap sample)</b><i>n</i> values drawn from the data with replacement.</div>
+    <div class="term"><b>With replacement</b>A drawn value is put back, so it can be drawn again.</div>
+    <div class="term"><b>Bootstrap distribution</b>The statistic’s values over many resamples.</div>
+    <div class="term"><b>Standard error</b>The typical size of a statistic’s chance error; bootstrap SE = SD of the bootstrap distribution.</div>
+    <div class="term"><b>Confidence interval</b>A range built to contain the true value in, say, 95% of samples.</div>
+    <div class="term"><b>Bias</b>The average gap between a statistic and the truth; estimated by θ̄* − θ̂.</div>
+    <div class="term"><b>Percentile interval</b>The middle 95% of the bootstrap distribution.</div>
+    <div class="term"><b>Basic interval</b>The percentiles reflected around θ̂.</div>
+    <div class="term"><b>BCa interval</b>Percentiles adjusted for bias and acceleration.</div>
+    <div class="term"><b>Coverage</b>How often an interval method contains the truth.</div>
+    <div class="term"><b>Pairs bootstrap</b>Resampling whole cases (x, y) together.</div>
+    <div class="term"><b>Residual bootstrap</b>Keeping x and resampling residuals around the fitted line.</div>
+    <div class="term"><b>Jackknife</b>Recomputing a statistic leaving out one value at a time.</div>
+    <div class="term"><b>Cross-validation</b>Leaving data out to estimate prediction error.</div>
+    <div class="term"><b>Permutation test</b>A test that shuffles group labels to build the null distribution.</div>
+    <div class="term"><b>Exchangeability</b>Under the null hypothesis, labels could be swapped without changing the distribution.</div>
+    <div class="term"><b>Exact test</b>A permutation test that lists every possible arrangement.</div>
+    <div class="term"><b>Moving block bootstrap</b>Resampling blocks of consecutive values to keep dependence.</div>
+    <div class="term"><b>Block</b>A run of <i>L</i> consecutive observations.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: valid bootstrap samples, percentile intervals, permutation p-values, whether the bootstrap will work, and which tool to use.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.M.4 · Prerequisites: 10.U.1 (sampling distributions), 10.U.2 (confidence intervals), 10.U.3 (hypothesis testing), 10.M.3 (time series) · Leads to: 9.M.4 (Monte Carlo methods), Chapter 15 (machine learning)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+const sortN = a => a.slice().sort((x, y) => x - y);
+function quant(s, p){ const h = (s.length - 1) * p, lo = Math.floor(h), hi = Math.ceil(h); return s[lo] + (s[hi] - s[lo]) * (h - lo); }   // percentile of a sorted array (linear interpolation)
+const median = a => quant(sortN(a), .5);
+function corr(P){ const xs = P.map(q => q[0]), ys = P.map(q => q[1]), mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0, syy = 0; P.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }); return sxy / Math.sqrt(sxx * syy); }
+function Phi(z){ const t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2); return z >= 0 ? .5 * (1 + y) : .5 * (1 - y); }
+function zq(p){ let lo = -12, hi = 12; for (let i = 0; i < 70; i++){ const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; }
+const resample = (r, a) => a.map(() => a[Math.floor(r() * a.length)]);    // n draws with replacement
+function hist(svg, F, vals, lo, hi, nb, color, op, scaleMax){                // draw a histogram of vals (as densities) on frame F
+  const w = (hi - lo) / nb, c = new Array(nb).fill(0); let n = 0;
+  for (const v of vals){ const k = Math.floor((v - lo) / w); if (k >= 0 && k < nb){ c[k]++; n++; } else if (v === hi){ c[nb - 1]++; n++; } }
+  const d = c.map(v => vals.length ? v / (vals.length * w) : 0), top = scaleMax ?? Math.max(...d, 1e-9);
+  d.forEach((v, k) => { if (v) mk('rect', { x: F.X(lo + k * w) + .5, y: F.Y(Math.min(v, top * 1.02)), width: Math.max(.5, F.X(lo + w) - F.X(lo) - 1), height: F.Y(0) - F.Y(Math.min(v, top * 1.02)), style: `fill:var(${color});fill-opacity:${op}` }, svg); });
+  return Math.max(...d);
+}
+function hmax(vals, lo, hi, nb){ const w = (hi - lo) / nb, c = new Array(nb).fill(0); for (const v of vals){ const k = Math.min(nb - 1, Math.floor((v - lo) / w)); if (k >= 0) c[k]++; } return Math.max(...c) / (vals.length * w); }
+const lognorm = (r, m, s) => Math.exp(Math.log(m) + s * nrm(r));
+
+/* =====================================================================
+   2. THE RESAMPLING MACHINE
+   ===================================================================== */
+const COMMUTE = [21.8, 16.0, 29.9, 25.8, 15.7, 31.9, 19.5, 24.6, 26.4, 18.3, 48.9, 15.2, 29.0, 25.0, 19.9];
+const REACT = (() => { const r = rng(5); return [...Array(20)].map(() => Math.round(lognorm(r, 350, .3))); })();
+const ARMS = (() => { const r = rng(8); return [...Array(20)].map(() => { const h = 150 + 40 * r(); return [Math.round(h), Math.round(h + 1.5 * nrm(r) * 3)]; }); })();
+const MP = [
+  { name: 'Commute times: median', data: COMMUTE, stat: 'median', unit: 'minutes', desc: '15 commute times, skewed by one long trip. The bootstrap medians take only a few distinct values, because a median of resampled data must be one of the data values (or a midpoint).' },
+  { name: 'Commute times: mean', data: COMMUTE, stat: 'mean', unit: 'minutes', desc: 'The same data, bootstrapping the mean. Compare the bootstrap SE with the formula s/√n in the readout; they nearly agree.' },
+  { name: 'Reaction times: mean', data: REACT, stat: 'mean', unit: 'ms', desc: '20 reaction times from a psychology experiment (skewed to the right, as reaction times are).' },
+  { name: 'Height and arm span: correlation', data: ARMS, stat: 'corr', unit: '', desc: '20 people’s height and arm span (cm). Each pick is a whole person, so the pairs stay together. The bootstrap correlations are skewed: they can’t go above 1.' },
+  { name: 'A tiny sample: n = 5', data: [12, 15, 16, 22, 41], stat: 'mean', unit: 'minutes', desc: 'Only 5 values: the bootstrap histogram is lumpy, and it can’t know what the population’s tails look like.' }
+];
+const STATF = { mean, median, corr };
+const Mf = { i: 0, e: 1, anim: null, bs: [], cur: null, seed: 1 };
+const markM = buttons('mPresets', MP, i => setM(i));
+function setM(i){ const p = MP[i]; Mf.i = i; markM(i); $('mB').value = 1000; $('mC').value = 95; $('mDesc').textContent = p.desc; Mf.bs = []; Mf.cur = null; Mf.r = rng(Mf.seed * 31 + i); if (readM()){ bulkM(200); playM(); } }
+function readM(){ const B = parseNum($('mB').value), C = parseNum($('mC').value);
+  let m = ''; if (isNaN(B) || isNaN(C)) m = 'Fill in every box with a number.'; else if (!isInt(B) || B < 1 || B > 20000) m = 'Resamples per click: a whole number from 1 to 20,000.'; else if (C <= 0 || C >= 100) m = 'Confidence must be between 0 and 100%.';
+  $('mErr').textContent = m; if (m) return false; Mf.B = B; Mf.C = C; return true; }
+function drawOne(){ const d = MP[Mf.i].data, idx = d.map(() => Math.floor(Mf.r() * d.length)); return { idx, stat: STATF[MP[Mf.i].stat](idx.map(k => d[k])) }; }
+function bulkM(B){ for (let b = 0; b < B; b++) Mf.bs.push(drawOne().stat); if (Mf.bs.length > 50000) Mf.bs = Mf.bs.slice(-50000); }
+function playM(){ Mf.cur = drawOne(); aM.play(); }
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const p = MP[Mf.i], d = p.data, n = d.length, pair = p.stat === 'corr', shown = Mf.cur ? Math.min(n, Math.floor(Mf.e * (n + 1))) : 0;
+  const cnt = new Array(n).fill(0); if (Mf.cur) Mf.cur.idx.slice(0, shown).forEach(k => cnt[k]++);
+  const th = STATF[p.stat](d);
+  if (!pair){ const [lo, hi] = pad(Math.min(...d), Math.max(...d), .06);
+    const A = frame(svg, { x: 60, y: 14, w: 810, h: 70, x0: lo, x1: hi, y0: 0, y1: 1, xl: p.unit, yl: 'original', yf: () => '' });
+    const order = d.map((v, k) => [v, k]).sort((a, b) => a[0] - b[0]), lvl = new Array(n).fill(0); order.forEach(([v, k], j) => { if (j && Math.abs(A.X(v) - A.X(order[j - 1][0])) < 10) lvl[k] = lvl[order[j - 1][1]] + 1; });
+    d.forEach((v, k) => { const y = 66 - 14 * (lvl[k] % 3); mk('circle', { cx: A.X(v), cy: y, r: 5, style: `fill:var(--pt);fill-opacity:${cnt[k] ? 1 : .45}` }, svg); if (cnt[k]) tx(svg, A.X(v), y - 9, '×' + cnt[k], { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--bs);font-weight:700' }); });
+    const B2 = frame(svg, { x: 60, y: 120, w: 810, h: 50, x0: lo, x1: hi, y0: 0, y1: 1, xl: '', yl: 'this resample', yf: () => '' });
+    if (Mf.cur){ const vals = Mf.cur.idx.slice(0, shown).map(k => d[k]), seen = {}; vals.forEach(v => { seen[v] = (seen[v] || 0) + 1; mk('circle', { cx: B2.X(v), cy: 162 - 9 * (seen[v] - 1), r: 4, style: 'fill:var(--bs)' }, svg); });
+      if (shown === n){ const s = Mf.cur.stat; mk('line', { x1: B2.X(s), y1: 122, x2: B2.X(s), y2: 170, style: 'stroke:var(--bs);stroke-width:2.5' }, svg); tx(svg, B2.X(s) + 5, 134, `${p.stat} ${f2(s)}`, { style: 'font-size:12px;fill:var(--bs)' }); } } }
+  else { const xs = d.map(q => q[0]), ys = d.map(q => q[1]), [x0, x1] = pad(Math.min(...xs), Math.max(...xs), .06), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .06);
+    const A = frame(svg, { x: 60, y: 14, w: 330, h: 156, x0, x1, y0, y1, xl: 'height (cm)', yl: 'arm span (cm)' });
+    d.forEach((q, k) => { mk('circle', { cx: A.X(q[0]), cy: A.Y(q[1]), r: 4 + 2 * cnt[k], style: `fill:var(${cnt[k] ? '--bs' : '--pt'});fill-opacity:${cnt[k] ? .8 : .4}` }, svg); if (cnt[k] > 1) tx(svg, A.X(q[0]) + 7, A.Y(q[1]) - 5, '×' + cnt[k], { style: 'font-size:11px;fill:var(--bs);font-weight:700' }); });
+    if (Mf.cur && shown === n) tx(svg, 420, 60, `this resample: r = ${f3(Mf.cur.stat)}`, { style: 'font-size:13px;fill:var(--bs)' });
+    tx(svg, 420, 36, `original: r = ${f3(th)}`, { style: 'font-size:13px' }); }
+  const bs = Mf.bs, s = sortN(bs);
+  const allv = bs.concat([th]), [h0, h1] = pad(Math.min(...allv), Math.max(...allv), .08), nb = 50;
+  const F = frame(svg, { x: 60, y: 220, w: 810, h: 200, x0: h0, x1: h1, y0: 0, y1: bs.length ? hmax(bs, h0, h1, nb) * 1.12 : 1, xl: `bootstrap ${p.stat === 'corr' ? 'correlation' : p.stat}${p.unit ? ' (' + p.unit + ')' : ''}`, yl: 'density' });
+  const al = (1 - Mf.C / 100) / 2, lo = s.length ? quant(s, al) : NaN, hi = s.length ? quant(s, 1 - al) : NaN;
+  if (s.length >= 100) mk('rect', { x: F.X(lo), y: 220, width: F.X(hi) - F.X(lo), height: 200, style: 'fill:var(--bs);fill-opacity:.12' }, svg);
+  if (bs.length) hist(svg, F, bs, h0, h1, nb, '--bs', .55);
+  mk('line', { x1: F.X(th), y1: 220, x2: F.X(th), y2: 420, style: 'stroke:var(--ink);stroke-width:2.2' }, svg);
+  const R = [`Original ${p.stat === 'corr' ? 'correlation' : p.stat}: <b>${f3(th)}</b>${p.unit ? ' ' + p.unit : ''} (n = ${n}). Resamples so far: <b>${gn(bs.length)}</b>.`];
+  if (bs.length > 1){ R.push(`Bootstrap SE <span class="kbs">${f3(sdv(bs))}</span>; bias estimate (average − original) ${f3(mean(bs) - th)}.` + (s.length >= 100 ? ` ${num(Mf.C)}% percentile interval: <span class="kbs">${f2(lo)} to ${f2(hi)}</span>.` : ' (Add at least 100 resamples for an interval.)'));
+    if (p.stat === 'mean'){ const sd = sdv(d), tc = tcrit(n - 1); R.push(`Formula for comparison: s/√n = ${f3(sd / Math.sqrt(n))}; 95% t-interval ${f2(th - tc * sd / Math.sqrt(n))} to ${f2(th + tc * sd / Math.sqrt(n))}.`); }
+    if (p.stat === 'median') R.push(`Distinct bootstrap medians: only ${new Set(bs.map(v => v.toFixed(3))).size}.`); }
+  $('mOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aM = anim(Mf, 'mPlay', () => drawM(), 1800);
+$('mPlay').onclick = () => { if (Mf.anim) aM.stop(); else if (readM()) playM(); };
+$('mAdd').onclick = () => { aM.stop(); if (readM()){ bulkM(Mf.B); Mf.e = 1; drawM(); } };
+$('mClear').onclick = () => { aM.stop(); Mf.bs = []; Mf.cur = null; Mf.e = 1; drawM(); };
+hookInputs(['mB', 'mC'], () => { aM.stop(); if (readM()){ Mf.e = 1; drawM(); } });
+setInterval(() => { if (Mf.cur && !Mf.anim && Mf.e >= 1 && !Mf.cur.added){ Mf.cur.added = true; Mf.bs.push(Mf.cur.stat); drawM(); } }, 120);   // once a resample has been drawn in full, add its statistic
+
+/* =====================================================================
+   3. SAMPLING DISTRIBUTIONS: TRUE VS BOOTSTRAP (shared by §2 and §6)
+   ===================================================================== */
+const POP = {
+  skew: { draw: r => lognorm(r, 25, .5), name: 'skewed commute-like times (median 25)', true: { mean: 25 * Math.exp(.125), median: 25 } },
+  normal: { draw: r => 100 + 15 * nrm(r), name: 'normal, mean 100, SD 15', true: { mean: 100, median: 100 } },
+  unif: { draw: r => 10 * r(), name: 'uniform from 0 to 10', true: { max: 10, mean: 5 } },
+  cauchy: { draw: r => Math.tan(Math.PI * (r() - .5)), name: 'Cauchy (heavy tails, no mean)', true: { median: 0, mean: NaN } }
+};
+const SF2 = { mean, median, max: a => Math.max(...a) };
+function makeCmp(o){ const r = rng(o.seed * 977 + o.i * 13), P = POP[o.pop], f = SF2[o.stat];
+  o.x = [...Array(o.n)].map(() => P.draw(r)); o.th = f(o.x);
+  o.truth = [...Array(2000)].map(() => f([...Array(o.n)].map(() => P.draw(r))));
+  o.boot = [...Array(2000)].map(() => f(resample(r, o.x))); }
+function drawCmp(svg, o, out){
+  svg.innerHTML = ''; const P = POP[o.pop], tv = P.true[o.stat], t = ease(o.e), k = Math.max(1, Math.round(t * 2000));
+  const tr = o.truth.slice(0, k), bs = o.boot.slice(0, k), all = sortN(o.truth.concat(o.boot));
+  let lo = quant(all, .005), hi = quant(all, .995); if (o.stat === 'max') hi = Math.max(hi, 10); [lo, hi] = pad(lo, hi, .06);
+  const nb = 60, ym = Math.max(hmax(o.truth, lo, hi, nb), hmax(o.boot, lo, hi, nb)) * 1.1;
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 270, x0: lo, x1: hi, y0: 0, y1: ym, xl: `${o.stat} of a sample of ${o.n}`, yl: 'density' });
+  hist(svg, F, tr, lo, hi, nb, '--tru', .45, ym); hist(svg, F, bs, lo, hi, nb, '--bs', .45, ym);
+  if (isFinite(tv) && tv >= lo && tv <= hi) mk('line', { x1: F.X(tv), y1: 20, x2: F.X(tv), y2: 290, style: 'stroke:var(--tru);stroke-width:2.2;stroke-dasharray:6 4' }, svg);
+  if (o.th >= lo && o.th <= hi) mk('line', { x1: F.X(o.th), y1: 20, x2: F.X(o.th), y2: 290, style: 'stroke:var(--bs);stroke-width:2.4' }, svg);
+  const st = sdv(o.truth), sb = sdv(o.boot), R = [`Population: ${P.name}. This sample’s ${o.stat}: <span class="kbs">${f3(o.th)}</span>${isFinite(tv) ? ` (true ${o.stat} ${f3(tv)})` : ''}.`];
+  if (o.pop === 'cauchy') R.push(`True spread (middle 50% of the sampling distribution): <span class="ktru">${f3(quant(sortN(o.truth), .75) - quant(sortN(o.truth), .25))}</span>; bootstrap: <span class="kbs">${f3(quant(sortN(o.boot), .75) - quant(sortN(o.boot), .25))}</span>. The SDs (${f3(st)} vs ${f3(sb)}) are meaningless here: there is no finite variance. Press New sample: the bootstrap spread jumps around.`);
+  else R.push(`True SE <span class="ktru">${f3(st)}</span> vs bootstrap SE <span class="kbs">${f3(sb)}</span>: ratio ${f2(sb / st)}.`);
+  if (o.stat === 'max'){ const atMax = o.boot.filter(v => v === o.th).length / o.boot.length; R.push(`<span class="kbad">${f1(100 * atMax)}% of resamples have exactly the sample’s maximum</span> (theory ≈ ${f1(100 * (1 - (1 - 1 / o.n) ** o.n))}%), and none can exceed it; the truth is a smooth curve just below 10.`); }
+  if (o.n <= 5) R.push(`With n = ${o.n} the bootstrap can only rearrange ${o.n} values: ${new Set(o.boot.map(v => v.toFixed(6))).size} distinct results.`);
+  out.innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+function cmpCard(id, presets, pre){                       // wire up one comparison card
+  const o = { i: 0, e: 1, anim: null, seed: 1 }, mark = buttons(pre + 'Presets', presets, i => set(i));
+  function set(i){ const p = presets[i]; o.i = i; mark(i); Object.assign(o, { pop: p.pop, stat: p.stat }); $(pre + 'N').value = p.n; $(pre + 'Desc').textContent = p.desc; if (read()) a.play(); }
+  function read(){ const n = parseNum($(pre + 'N').value); if (isNaN(n) || !isInt(n) || n < 2 || n > 1000){ $(pre + 'Err').textContent = 'The sample size must be a whole number from 2 to 1,000.'; return false; } $(pre + 'Err').textContent = ''; o.n = n; makeCmp(o); return true; }
+  const a = anim(o, pre + 'Play', () => drawCmp($(pre + 'Svg'), o, $(pre + 'Out')), 1800);
+  $(pre + 'Play').onclick = () => { if (o.anim) a.stop(); else if (read()) a.play(); };
+  $(pre + 'New').onclick = () => { a.stop(); o.seed++; if (read()) a.play(); };
+  hookInputs([pre + 'N'], () => { mark(-1); a.stop(); $(pre + 'Desc').textContent = `Custom sample size (${POP[o.pop].name}, ${o.stat}).`; if (read()){ o.e = 1; drawCmp($(pre + 'Svg'), o, $(pre + 'Out')); } });
+  return set;
+}
+const setT = cmpCard('tr', [
+  { name: 'Mean, n = 30', pop: 'skew', stat: 'mean', n: 30, desc: 'Skewed data, 30 values: the bootstrap spread is usually within about a quarter of the true spread, but centered on this sample’s mean. Press New sample a few times.' },
+  { name: 'Median, n = 30', pop: 'skew', stat: 'median', n: 30, desc: 'The median’s bootstrap distribution is spiky (only data values can be medians), but its spread is about right.' },
+  { name: 'Mean, n = 8', pop: 'skew', stat: 'mean', n: 8, desc: 'Only 8 values: the bootstrap often misjudges the spread, because the sample rarely shows the long right tail. Try New sample several times.' },
+  { name: 'Mean, n = 200', pop: 'skew', stat: 'mean', n: 200, desc: 'With 200 values the two distributions nearly match in shape and spread; only the centers differ.' },
+  { name: 'Normal data, n = 20', pop: 'normal', stat: 'mean', n: 20, desc: 'Well-behaved normal data: an easy case.' }
+], 't');
+const setF = cmpCard('fl', [
+  { name: 'The maximum', pop: 'unif', stat: 'max', n: 20, desc: 'The bootstrap of the maximum: about two-thirds of resamples repeat the sample maximum exactly. The true distribution is nothing like that spike.' },
+  { name: 'A sample of 4', pop: 'skew', stat: 'mean', n: 4, desc: 'Four values give only a handful of possible resample means, and no hint of the tail.' },
+  { name: 'Heavy tails (Cauchy)', pop: 'cauchy', stat: 'mean', n: 50, desc: 'The Cauchy distribution has no mean or variance. The sample mean never settles down, and the bootstrap of it is erratic.' },
+  { name: 'A case that works', pop: 'normal', stat: 'mean', n: 50, desc: 'For contrast: a smooth statistic, well-behaved data, a decent sample size.' }
+], 'f');
+
+/* =====================================================================
+   4. INTERVAL COVERAGE
+   ===================================================================== */
+const VP = [
+  { name: 'Mean, n = 10, skewed', v: [10, 400], stat: 'mean', desc: 'Small skewed samples: every method covers well under 95% (around 85–87% here).' },
+  { name: 'Mean, n = 40, skewed', v: [40, 400], stat: 'mean', desc: 'Four times the data: coverage moves closer to 95%.' },
+  { name: 'SD, n = 20, skewed', v: [20, 400], stat: 'sd', desc: 'The standard deviation of skewed data is hard: every method covers only about 70–77%.' },
+  { name: 'Median, n = 25', v: [25, 400], stat: 'median', desc: 'For the median the normal and percentile intervals come close to 95%, but the basic interval does badly.' },
+  { name: 'Mean, normal data, n = 10', v: [10, 400], stat: 'mean', pop: 'normal', desc: 'Even symmetric normal data give only about 90% with 10 values: the bootstrap uses 1.96 where small samples need a t value.' }
+];
+const VM = [['normal', 'normal'], ['pct', 'percentile'], ['basic', 'basic'], ['bca', 'BCa']];
+const Vf = { i: 0, e: 1, anim: null, seed: 1, meth: 'pct' };
+const markV = buttons('vPresets', VP, i => setV(i));
+const vmB = VM.map(([k, s]) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = s; b.onclick = () => { Vf.meth = k; vmB.forEach((x, j) => x.classList.toggle('on', VM[j][0] === k)); Vf.e = 1; if (Vf.res) drawV(); }; $('vMeth').appendChild(b); return b; });
+vmB[1].classList.add('on');
+function setV(i){ const p = VP[i]; Vf.i = i; markV(i); Vf.stat = p.stat; Vf.pop = p.pop || 'skew'; [$('vN').value, $('vB').value] = p.v; $('vDesc').textContent = p.desc; if (readV()) aV.play(); }
+function readV(){ const n = parseNum($('vN').value), B = parseNum($('vB').value);
+  let m = ''; if (isNaN(n) || isNaN(B)) m = 'Fill in every box with a number.'; else if (!isInt(n) || n < 5 || n > 200) m = 'Sample size: a whole number from 5 to 200.'; else if (!isInt(B) || B < 50 || B > 2000) m = 'Resamples: a whole number from 50 to 2,000.'; else if (n * B > 80000) m = 'Keep n × B at most 80,000 so the page stays quick (200 samples are simulated).';
+  $('vErr').textContent = m; if (m) return false; Vf.n = n; Vf.B = B; runV(); return true; }
+function runV(){                                          // 200 samples × B resamples × four interval methods
+  const r = rng(Vf.seed * 541 + Vf.i), P = POP[Vf.pop], f = { mean, median, sd: sdv }[Vf.stat], z = 1.96;
+  const tv = Vf.stat === 'sd' ? (Vf.pop === 'skew' ? 25 * Math.exp(.125) * Math.sqrt(Math.exp(.25) - 1) : 15) : P.true[Vf.stat];
+  Vf.tv = tv; Vf.res = [];
+  for (let s = 0; s < 200; s++){
+    const x = [...Array(Vf.n)].map(() => P.draw(r)), th = f(x), bs = sortN([...Array(Vf.B)].map(() => f(resample(r, x)))), se = sdv(bs);
+    const q = p => quant(bs, p), jk = x.map((_, k) => f(x.filter((_, j) => j !== k))), jm = mean(jk);
+    let num3 = 0, den = 0; jk.forEach(v => { num3 += (jm - v) ** 3; den += (jm - v) ** 2; }); const a = den ? num3 / (6 * den ** 1.5) : 0;
+    const below = bs.filter(v => v < th).length / bs.length, z0 = zq(Math.min(.999, Math.max(.001, below)));
+    const adj = zz => Phi(z0 + (z0 + zz) / (1 - a * (z0 + zz)));
+    Vf.res.push({ th, normal: [th - z * se, th + z * se], pct: [q(.025), q(.975)], basic: [2 * th - q(.975), 2 * th - q(.025)], bca: [q(adj(-z)), q(adj(z))] });
+  }
+}
+function drawV(){
+  const svg = $('vSvg'); svg.innerHTML = ''; const R = Vf.res, M = Vf.meth, show = Math.max(1, Math.round(Vf.e * 60)), iv = R.slice(0, 60).map(o => o[M]);
+  const all = sortN(iv.flat().concat([Vf.tv])), [lo, hi] = pad(quant(all, 0), quant(all, 1), .04);
+  const F = frame(svg, { x: 60, y: 16, w: 810, h: 340, x0: lo, x1: hi, y0: 0, y1: 61, xl: `${Vf.stat === 'sd' ? 'standard deviation' : Vf.stat}: ${VM.find(q => q[0] === M)[1]} intervals for 60 of the 200 samples`, yl: 'sample', yf: () => '' });
+  mk('line', { x1: F.X(Vf.tv), y1: 16, x2: F.X(Vf.tv), y2: 356, style: 'stroke:var(--ink);stroke-width:1.8;stroke-dasharray:6 4' }, svg);
+  iv.slice(0, show).forEach(([a, b], k) => { const miss = Vf.tv < a || Vf.tv > b; mk('line', { x1: F.X(a), y1: F.Y(60 - k), x2: F.X(b), y2: F.Y(60 - k), style: `stroke:var(${miss ? '--bad' : '--bs'});stroke-width:3;stroke-linecap:round` }, svg);
+    mk('circle', { cx: F.X(R[k].th), cy: F.Y(60 - k), r: 2.2, style: 'fill:var(--ink)' }, svg); });
+  const cov = m => 100 * R.filter(o => o[m][0] <= Vf.tv && Vf.tv <= o[m][1]).length / R.length, wid = m => mean(R.map(o => o[m][1] - o[m][0]));
+  $('vOut').innerHTML = `<div class="ro-line">True ${Vf.stat === 'sd' ? 'SD' : Vf.stat} ${f3(Vf.tv)}; n = ${Vf.n}, B = ${Vf.B}. Coverage of 95% intervals over 200 samples (aim: 95%):</div><div class="ro-line">` +
+    VM.map(([m, s]) => `${m === M ? '<b>' : ''}${s}: ${f1(cov(m))}%${m === M ? '</b>' : ''} (average width ${f2(wid(m))})`).join(' · ') + `</div><div class="ro-line">With 200 samples, coverage itself is uncertain by about ±3 points.</div>`;
+}
+const aV = anim(Vf, 'vPlay', () => drawV(), 2200);
+$('vPlay').onclick = () => { if (Vf.anim) aV.stop(); else if (readV()) aV.play(); };
+$('vNew').onclick = () => { aV.stop(); Vf.seed++; if (readV()) aV.play(); };
+hookInputs(['vN', 'vB'], () => { markV(-1); aV.stop(); $('vDesc').textContent = 'Custom values.'; if (readV()){ Vf.e = 1; drawV(); } });
+
+/* =====================================================================
+   5. THE PERMUTATION TEST
+   ===================================================================== */
+const PLANT_A = [22.8, 14.6, 18.2, 12.4, 14.8, 12.6, 19.1, 14.9, 21.1, 20.6], PLANT_B = [23.3, 13.9, 21.8, 23.8, 24.5, 17.9, 22.1, 20.1, 20.8, 28.2];
+const PP = [
+  { name: 'Two fertilizers', fixed: [PLANT_A, PLANT_B], v: [4, 10, 1000], desc: 'The plants from the text: B grew 4.53 cm more on average. About 2% of shuffles give a difference that large: p ≈ 0.02.' },
+  { name: 'No real difference', v: [0, 10, 1000], desc: 'Both groups come from the same population: the observed difference sits comfortably inside the shuffled ones.' },
+  { name: 'Tiny groups: 4 and 4', v: [4, 4, 1000], desc: 'With 4 plants per group there are only 70 ways to split them, so the readout also gives the exact p-value from all 70.' },
+  { name: 'One giant plant', fixed: [PLANT_A, PLANT_B.slice(0, 9).concat([60])], v: [4, 10, 1000], desc: 'One B plant grew 60 cm, pushing the difference in means to 7.7 cm. The t-test, upset by the outlier, gives p ≈ 0.08; the permutation test still needs no normality. Switch to the difference in medians, which barely notices the giant.' }
+];
+const Pf = { i: 0, e: 1, anim: null, seed: 1, st: 'mean', perm: [] };
+const markP = buttons('pPresets', PP, i => setP(i));
+const psB = [['mean', 'difference in means'], ['median', 'difference in medians']].map(([k, s]) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = s; b.onclick = () => { Pf.st = k; psB.forEach((x, j) => x.classList.toggle('on', ['mean', 'median'][j] === k)); Pf.perm = []; if (readP()){ bulkP(1000); Pf.e = 1; drawP(); } }; $('pStat').appendChild(b); return b; });
+psB[0].classList.add('on');
+function setP(i){ const p = PP[i]; Pf.i = i; Pf.fixed = p.fixed || null; markP(i); [$('pE').value, $('pN').value, $('pB').value] = p.v; $('pDesc').textContent = p.desc; Pf.perm = []; if (readP()){ bulkP(200); playP(); } }
+function readP(){ const [e, n, B] = ['pE', 'pN', 'pB'].map(id => parseNum($(id).value));
+  let m = ''; if ([e, n, B].some(isNaN)) m = 'Fill in every box with a number.'; else if (Math.abs(e) > 30) m = 'Keep the effect between −30 and 30 cm.'; else if (!isInt(n) || n < 2 || n > 50) m = 'Plants per group: a whole number from 2 to 50.'; else if (!isInt(B) || B < 1 || B > 20000) m = 'Shuffles per click: a whole number from 1 to 20,000.';
+  $('pErr').textContent = m; if (m) return false; Pf.B = B;
+  if (Pf.fixed){ [Pf.A, Pf.Bv] = Pf.fixed; }
+  else { const r = rng(Pf.seed * 13 + Pf.i * 7); Pf.A = [...Array(n)].map(() => Math.round((18 + 4 * nrm(r)) * 10) / 10); Pf.Bv = [...Array(n)].map(() => Math.round((18 + e + 4 * nrm(r)) * 10) / 10); }
+  Pf.all = Pf.A.concat(Pf.Bv); Pf.r = Pf.r || rng(99); Pf.obs = statP(Pf.A, Pf.Bv); return true; }
+const statP = (a, b) => Pf.st === 'mean' ? mean(b) - mean(a) : median(b) - median(a);
+function shuffleIdx(r, n){ const ix = [...Array(n)].map((_, k) => k); for (let k = n - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); [ix[k], ix[j]] = [ix[j], ix[k]]; } return ix; }
+function oneP(){ const n = Pf.A.length, ix = shuffleIdx(Pf.r, 2 * n); return { ix, d: statP(ix.slice(0, n).map(k => Pf.all[k]), ix.slice(n).map(k => Pf.all[k])) }; }
+function bulkP(B){ for (let b = 0; b < B; b++) Pf.perm.push(oneP().d); if (Pf.perm.length > 50000) Pf.perm = Pf.perm.slice(-50000); }
+function playP(){ Pf.cur = oneP(); aP.play(); }
+function exactP(){ const n = Pf.A.length, N = 2 * n; if (n > 6) return null; let tot = 0, ext = 0;
+  const rec = (start, chosen) => { if (chosen.length === n){ const s = new Set(chosen), a = chosen.map(k => Pf.all[k]), b = Pf.all.filter((_, k) => !s.has(k)); tot++; if (Math.abs(statP(a, b)) >= Math.abs(Pf.obs) - 1e-9) ext++; return; } for (let k = start; k < N; k++) rec(k + 1, chosen.concat([k])); };
+  rec(0, []); return [ext, tot]; }
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const n = Pf.A.length, all = Pf.all, [lo, hi] = pad(Math.min(...all), Math.max(...all), .06), t = ease(Pf.e);
+  const F = frame(svg, { x: 60, y: 14, w: 810, h: 130, x0: lo, x1: hi, y0: 0, y1: 2, xl: 'growth (cm)', yl: '', yf: () => '' });
+  tx(svg, 66, 40, 'labelled A', { style: 'font-size:12px;fill:var(--muted)' }); tx(svg, 66, 104, 'labelled B', { style: 'font-size:12px;fill:var(--muted)' });
+  const rowOf = k => k < n ? 0 : 1, newRow = k => Pf.cur ? (Pf.cur.ix.indexOf(k) < n ? 0 : 1) : rowOf(k);
+  all.forEach((v, k) => { const y0 = rowOf(k) ? 112 : 50, y1 = newRow(k) ? 112 : 50, y = y0 + (y1 - y0) * t + ((k * 37) % 13 - 6);
+    mk('circle', { cx: F.X(v), cy: y, r: 5, style: `fill:var(${k < n ? '--gA' : '--gB'});fill-opacity:.85` }, svg); });
+  const ps = Pf.perm, ext = Math.max(Math.abs(Pf.obs), ...ps.map(Math.abs), .5) * 1.1, nb = 50;
+  const H = frame(svg, { x: 60, y: 190, w: 810, h: 200, x0: -ext, x1: ext, y0: 0, y1: ps.length ? hmax(ps, -ext, ext, nb) * 1.12 : 1, xl: `shuffled difference, B − A (${Pf.st === 'mean' ? 'means' : 'medians'}, cm)`, yl: 'density' });
+  if (ps.length){ const w = 2 * ext / nb, c = new Array(nb).fill(0); ps.forEach(v => { const k = Math.min(nb - 1, Math.max(0, Math.floor((v + ext) / w))); c[k]++; });   // one histogram; bins in the tails beyond ±observed are red
+    c.forEach((v, k) => { if (!v) return; const x0 = -ext + k * w, mid = x0 + w / 2, d = v / (ps.length * w), tail = Math.abs(mid) >= Math.abs(Pf.obs);
+      mk('rect', { x: H.X(x0) + .5, y: H.Y(d), width: H.X(x0 + w) - H.X(x0) - 1, height: H.Y(0) - H.Y(d), style: `fill:var(${tail ? '--bad' : '--axis'});fill-opacity:${tail ? .85 : .55}` }, svg); }); }
+  [Pf.obs, -Pf.obs].forEach((v, j) => mk('line', { x1: H.X(v), y1: 190, x2: H.X(v), y2: 390, style: `stroke:var(--ink);stroke-width:${j ? 1.4 : 2.4};${j ? 'stroke-dasharray:5 4' : ''}` }, svg));
+  tx(svg, H.X(Pf.obs) + (Pf.obs >= 0 ? 6 : -6), 206, `observed ${f2(Pf.obs)}`, { 'text-anchor': Pf.obs >= 0 ? 'start' : 'end', style: 'font-size:12.5px' });
+  const k = ps.filter(v => Math.abs(v) >= Math.abs(Pf.obs) - 1e-9).length, R = [`Observed: mean A ${f2(mean(Pf.A))}, mean B ${f2(mean(Pf.Bv))}; difference in ${Pf.st}s (B − A) = <b>${f2(Pf.obs)}</b> cm.`];
+  if (ps.length) R.push(`${gn(ps.length)} shuffles; ${gn(k)} at least as far from 0: <b>p ≈ ${f3(k / ps.length)}</b>${Pf.cur && Pf.e < 1 ? '' : (Pf.cur ? ` · this shuffle gave ${f2(Pf.cur.d)}` : '')}.`);
+  const ex = exactP(); if (ex) R.push(`Exact test: all ${ex[1]} ways to split the ${2 * n} plants; ${ex[0]} are at least as extreme, so p = ${ex[0]}/${ex[1]} = <b>${f3(ex[0] / ex[1])}</b>.`);
+  if (Pf.st === 'mean' && n >= 3){ const sa = sdv(Pf.A), sb = sdv(Pf.Bv), sp = Math.sqrt(((n - 1) * sa * sa + (n - 1) * sb * sb) / (2 * n - 2)), tt = Pf.obs / (sp * Math.sqrt(2 / n)); R.push(`The two-sample t-test for comparison: t = ${f2(tt)}, p = ${f3(2 * (1 - (1 - .5 * ibeta((2 * n - 2) / 2, .5, (2 * n - 2) / (2 * n - 2 + tt * tt)))))}.`); }
+  $('pOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aP = anim(Pf, 'pPlay', () => drawP(), 1400);
+$('pPlay').onclick = () => { if (Pf.anim) aP.stop(); else if (readP()) playP(); };
+$('pAdd').onclick = () => { aP.stop(); if (readP()){ bulkP(Pf.B); Pf.e = 1; drawP(); } };
+hookInputs(['pE', 'pN', 'pB'], () => { markP(-1); aP.stop(); Pf.fixed = null; Pf.perm = []; Pf.cur = null; $('pDesc').textContent = 'Custom values (simulated plants).'; if (readP()){ bulkP(1000); Pf.e = 1; drawP(); } });
+setInterval(() => { if (Pf.cur && !Pf.anim && Pf.e >= 1 && !Pf.cur.added){ Pf.cur.added = true; Pf.perm.push(Pf.cur.d); drawP(); } }, 120);   // a finished animated shuffle joins the histogram
+
+/* =====================================================================
+   6. BLOCK BOOTSTRAP
+   ===================================================================== */
+const KP = [
+  { name: 'Ordinary bootstrap (L = 1)', v: [.7, 1, 200], desc: 'Resampling single days: the memory is destroyed and the bootstrap SE comes out far too small, under 60% of the truth.' },
+  { name: 'Blocks of 10 days', v: [.7, 10, 200], desc: 'Blocks of 10 keep much of the memory: the bootstrap SE climbs to about three-quarters of the true SE.' },
+  { name: 'Blocks of 40 days', v: [.7, 40, 200], desc: 'Very long blocks keep the memory but leave few distinct blocks: the estimate gets noisy and starts to fall again.' },
+  { name: 'No memory (φ = 0)', v: [0, 10, 200], desc: 'Independent days: any block length works, and the ordinary bootstrap is fine.' },
+  { name: 'Long memory (φ = 0.95)', v: [.95, 20, 200], desc: 'Very persistent anomalies: even long blocks fall short, because 200 days hold little independent information.' }
+];
+const Kf = { i: 0, e: 1, anim: null, seed: 1 };
+const markK = buttons('kPresets', KP, i => setK(i));
+function setK(i){ const p = KP[i]; Kf.i = i; markK(i); [$('kP').value, $('kL').value, $('kN').value] = p.v; $('kDesc').textContent = p.desc; if (readK()) aK.play(); }
+function arS(r, n, ph){ let a = nrm(r) / Math.sqrt(1 - ph * ph || 1); const y = []; for (let t = 0; t < n; t++){ a = ph * a + nrm(r); y.push(a); } return y; }
+function blockRes(r, y, L){ const n = y.length, out = [], starts = []; while (out.length < n){ const s = Math.floor(r() * (n - L + 1)); starts.push(s); for (let k = 0; k < L && out.length < n; k++) out.push(y[s + k]); } return { out, starts }; }
+function readK(){ const [ph, L, n] = ['kP', 'kL', 'kN'].map(id => parseNum($(id).value));
+  let m = ''; if ([ph, L, n].some(isNaN)) m = 'Fill in every box with a number.'; else if (ph < 0 || ph > .98) m = 'Keep φ from 0 to 0.98.'; else if (!isInt(n) || n < 30 || n > 1000) m = 'Days: a whole number from 30 to 1,000.'; else if (!isInt(L) || L < 1 || L > n / 2) m = 'Block length: a whole number from 1 to half the series.';
+  $('kErr').textContent = m; if (m) return false;
+  const changed = ph !== Kf.ph || n !== Kf.n || Kf.seedU !== Kf.seed; Object.assign(Kf, { ph, L, n });
+  if (changed){ Kf.seedU = Kf.seed; const r = rng(Kf.seed * 71 + 3); Kf.y = arS(r, n, ph);
+    Kf.trueSE = sdv([...Array(1000)].map(() => mean(arS(r, n, ph))));       // the real SE, from 1,000 fresh series
+    Kf.Ls = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 60].filter(l => l <= n / 2); Kf.seL = Kf.Ls.map(l => sdv([...Array(300)].map(() => mean(blockRes(r, Kf.y, l).out)))); }
+  Kf.res = blockRes(rng(Kf.seed * 3 + L), Kf.y, L); Kf.seCur = sdv([...Array(400)].map(() => mean(blockRes(Kf.r2 = Kf.r2 || rng(5), Kf.y, L).out))); return true; }
+function drawK(){
+  const svg = $('kSvg'); svg.innerHTML = ''; const { y, n, L, res } = Kf, [lo, hi] = pad(Math.min(...y), Math.max(...y), .06), nbl = res.starts.length, show = Math.max(1, Math.ceil(Kf.e * nbl));
+  const A = frame(svg, { x: 60, y: 14, w: 810, h: 120, x0: 0, x1: n, y0: lo, y1: hi, xl: 'day', yl: 'anomaly (°C)' });
+  res.starts.slice(0, show).forEach((s, j) => mk('rect', { x: A.X(s), y: 14, width: Math.max(1.5, A.X(s + L) - A.X(s)), height: 120, style: `fill:var(${j % 2 ? '--b2' : '--b1'});fill-opacity:.16` }, svg));
+  mk('polyline', { points: y.map((v, t) => `${A.X(t).toFixed(1)},${A.Y(v).toFixed(1)}`).join(' '), style: 'fill:none;stroke:var(--pt);stroke-width:1.2' }, svg);
+  const B = frame(svg, { x: 60, y: 176, w: 810, h: 120, x0: 0, x1: n, y0: lo, y1: hi, xl: 'resampled day', yl: 'resample' });
+  let pos = 0; res.starts.slice(0, show).forEach((s, j) => { const seg = []; for (let k = 0; k < L && pos < n; k++, pos++) seg.push(`${B.X(pos).toFixed(1)},${B.Y(y[s + k]).toFixed(1)}`); mk('polyline', { points: seg.join(' '), style: `fill:none;stroke:var(${j % 2 ? '--b2' : '--b1'});stroke-width:1.6` }, svg); });
+  const ym = Math.max(Kf.trueSE, ...Kf.seL) * 1.25, C = frame(svg, { x: 60, y: 340, w: 810, h: 140, x0: 0, x1: Math.max(...Kf.Ls) + 2, y0: 0, y1: ym, xl: 'block length L', yl: 'SE of the mean' });
+  mk('line', { x1: 60, y1: C.Y(Kf.trueSE), x2: 870, y2: C.Y(Kf.trueSE), style: 'stroke:var(--tru);stroke-width:2.2;stroke-dasharray:6 4' }, svg);
+  mk('polyline', { points: Kf.Ls.map((l, j) => `${C.X(l)},${C.Y(Kf.seL[j])}`).join(' '), style: 'fill:none;stroke:var(--bs);stroke-width:2.2' }, svg);
+  Kf.Ls.forEach((l, j) => mk('circle', { cx: C.X(l), cy: C.Y(Kf.seL[j]), r: 3.5, style: 'fill:var(--bs)' }, svg));
+  mk('circle', { cx: C.X(L), cy: C.Y(Kf.seCur), r: 7, style: 'fill:none;stroke:var(--bs);stroke-width:2.5' }, svg);
+  const R = [`True SE of the mean (from 1,000 fresh series): <span class="ktru">${f3(Kf.trueSE)}</span>. Ordinary bootstrap (L = 1): ${f3(Kf.seL[0])} (${f1(100 * Kf.seL[0] / Kf.trueSE)}% of the truth). Blocks of ${L}: <span class="kbs">${f3(Kf.seCur)}</span> (${f1(100 * Kf.seCur / Kf.trueSE)}%).`];
+  R.push(`This resample uses ${nbl} block${nbl > 1 ? 's' : ''} of ${L} day${L > 1 ? 's' : ''}. Rule-of-thumb length n<sup>1/3</sup> ≈ ${f1(Math.cbrt(n))}. For an AR(1) series the true SE is about σ<sub>y</sub>√((1 + φ)/(1 − φ))/√n, ${f1(Math.sqrt((1 + Kf.ph) / (1 - Kf.ph)))} times the independent-data value.`);
+  $('kOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aK = anim(Kf, 'kPlay', () => drawK(), 2400);
+$('kPlay').onclick = () => { if (Kf.anim) aK.stop(); else if (readK()) aK.play(); };
+$('kNew').onclick = () => { aK.stop(); Kf.seed++; if (readK()) aK.play(); };
+hookInputs(['kP', 'kL', 'kN'], () => { markK(-1); aK.stop(); $('kDesc').textContent = 'Custom values.'; if (readK()){ Kf.e = 1; drawK(); } });
+
+/* =====================================================================
+   7. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { valid: 'A valid bootstrap sample?', pct: 'Percentile interval', perm: 'Permutation p-value', works: 'Will the bootstrap work?', tool: 'Which tool?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qValid(){ const n = pick([5, 6]), d = shuffle([3, 5, 7, 8, 11, 12, 14, 18, 21]).slice(0, n).sort((a, b) => a - b), fmt = a => '{' + a.join(', ') + '}';
+  const r = rng(rint(1, 99999)); let ok; do { ok = d.map(() => d[Math.floor(r() * n)]); } while (new Set(ok).size === n);
+  const outside = [4, 6, 9, 10, 13, 15, 16, 17, 19, 20].find(v => !d.includes(v)), bad1 = ok.slice(0, n - 1), bad2 = ok.slice(); bad2[rint(0, n - 1)] = outside, bad3 = ok.concat([d[0]]);
+  qMC(`The data are ${fmt(d)}. Which of these could be a bootstrap resample?`, fmt(ok), [[fmt(bad1), `A resample has the same size as the data: ${n} values, not ${n - 1}.`], [fmt(bad2), `${outside} isn’t in the data; a resample only reuses the original values.`], [fmt(bad3), `That has ${n + 1} values; a resample has exactly ${n}.`]],
+    `Same size (${n}), drawn from the data, with repeats allowed.`); }
+function qPct(){ const base = pick([20, 40, 100]), sp = base * .1, v = { 25: base - 2 * sp, 50: base - 1.6 * sp, 500: base, 950: base + 1.7 * sp, 975: base + 2.1 * sp }, F = x => num(Math.round(x * 10) / 10);
+  qMC(`You sort B = 1,000 bootstrap medians. The 25th smallest is ${F(v[25])}, the 50th is ${F(v[50])}, the 500th is ${F(v[500])}, the 950th is ${F(v[950])} and the 975th is ${F(v[975])}. What is the 95% percentile interval?`, `${F(v[25])} to ${F(v[975])}`,
+    [[`${F(v[50])} to ${F(v[950])}`, 'Those cut off 5% at each end: a 90% interval.'], [`${F(v[25])} to ${F(v[950])}`, 'Cut 2.5% from each end: the upper end is the 975th value, not the 950th.'], [`${F(v[500] - 1.96 * sp)} to ${F(v[500] + 1.96 * sp)}`, 'That is a symmetric normal-style interval; the percentile interval reads the sorted values directly.']],
+    `Drop 2.5% (25 values) from each end: the 25th and 975th values.`); }
+function qPerm(){ const B = pick([1000, 5000, 10000]), k = pick([12, 30, 45, 80, 240, 610]) * B / 1000, p = k / B;
+  qMC(`A permutation test with ${gn(B)} shuffles finds ${gn(k)} with a difference at least as far from 0 as the observed one. What is the (two-sided) p-value?`, f3(p),
+    [[f3(1 - p), 'That is the share of shuffles less extreme than the observed one.'], [f3(p / 2), 'The count already includes both tails (“at least as far from 0”); don’t halve it.'], [f3(k / 100), `Divide by the number of shuffles, ${gn(B)}.`]], `${gn(k)}/${gn(B)} = ${f3(p)}.`); }
+const WORK = [
+  ['A 95% interval for the median commute time from 80 commuters.', 'It works well', 'The median is a smooth enough statistic and 80 values represent the population well.'],
+  ['An interval for the mean of 60 skewed reaction times.', 'It works well', 'The mean of a decent sample bootstraps well, even when the data are skewed.'],
+  ['An interval for the largest rainfall in 30 years of records, to estimate the all-time maximum.', 'It fails: the statistic depends on an extreme value', 'A resample can never exceed the sample maximum.'],
+  ['An interval for the mean daily air pollution from 365 consecutive days, resampling single days.', 'It fails: the data aren’t independent', 'Consecutive days are correlated; use a block bootstrap.'],
+  ['An interval for a mean from a sample of 3 people.', 'It fails: the sample is too small', 'Three values can’t represent the population; the bootstrap will badly understate the uncertainty.'],
+  ['The standard error of a correlation from 100 (height, arm span) pairs, resampling whole pairs.', 'It works well', 'Resampling whole cases keeps the pairing; 100 pairs are plenty.']
+];
+function qWorks(){ const [s, ok, why] = pick(WORK), opts = ['It works well', 'It fails: the statistic depends on an extreme value', 'It fails: the data aren’t independent', 'It fails: the sample is too small'];
+  const msg = { 'It works well': 'There is a real problem here.', 'It fails: the statistic depends on an extreme value': 'The statistic here isn’t set by an extreme value.', 'It fails: the data aren’t independent': 'Nothing here makes the observations dependent.', 'It fails: the sample is too small': 'The sample is large enough.' };
+  qMC(`Will an ordinary bootstrap work? <i>${s}</i>`, ok, opts.filter(o => o !== ok).map(o => [o, msg[o]]), why); }
+const TOOL = [
+  ['You want a 95% interval for the 90th percentile of delivery times.', 'Bootstrap', 'An interval for a statistic with no easy formula: bootstrap it.'],
+  ['You want to test whether two teaching methods give different average scores, with classes randomly assigned.', 'Permutation test', 'Testing “no difference” between randomized groups: shuffle the labels.'],
+  ['You want a standard error for the average of 3 years of daily temperatures.', 'Block bootstrap', 'The days are correlated: resample blocks.'],
+  ['You want to estimate how well a model will predict new data.', 'Cross-validation', 'Prediction error on unseen data is what cross-validation measures.'],
+  ['You want the standard error of a median income from a random sample of 500 households.', 'Bootstrap', 'A standard error for a median: bootstrap.'],
+  ['You want a p-value for whether a drug changed blood pressure more than a placebo in a randomized trial of 12 patients.', 'Permutation test', 'A small randomized comparison: an exact permutation test needs no normality.']
+];
+function qTool(){ const [s, ok, why] = pick(TOOL), opts = ['Bootstrap', 'Permutation test', 'Block bootstrap', 'Cross-validation'];
+  const msg = { 'Bootstrap': 'The ordinary bootstrap measures uncertainty of a statistic from independent data; that isn’t the task here.', 'Permutation test': 'A permutation test tests “no difference”; it doesn’t give an interval or a prediction error.', 'Block bootstrap': 'Blocks are only needed for dependent (time-ordered) data.', 'Cross-validation': 'Cross-validation estimates prediction error, not uncertainty or a p-value.' };
+  qMC(`Which tool fits? <i>${s}</i>`, ok, opts.filter(o => o !== ok).map(o => [o, msg[o]]), why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['valid', 'pct', 'perm', 'works', 'tool']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ valid: qValid, pct: qPct, perm: qPerm, works: qWorks, tool: qTool })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   8. START
+   ===================================================================== */
+setM(0); setT(0); setV(0); setP(0); setF(0); setK(0);
+qNew();
+</script>
+</body></html>
