@@ -186,7 +186,7 @@ window.MM_TOC = [
     { id: '10.U.5', title: 'Bayesian Inference', built: true, url: 'https://claude.ai/artifact/AnefxMC7mQMfjXoif1KJRJ' },
     { id: '10.M.1', title: 'Multiple Regression and Generalized Linear Models', built: true, url: 'https://claude.ai/artifact/EGnVpJpTuMC7JW6EnuDYyg' },
     { id: '10.M.2', title: 'Experimental Design and A/B Testing', built: true, url: 'https://claude.ai/artifact/GMb1wuCiT4u4WvtbpcZ75y' },
-    { id: '10.M.3', title: 'Time Series' },
+    { id: '10.M.3', title: 'Time Series', built: true, url: 'https://claude.ai/artifact/5ggkCfZFh6bdmsYhw3rp8x' },
     { id: '10.M.4', title: 'The Bootstrap and Resampling' },
   ]},
   { ch: 11, title: 'Optimization', pages: [
