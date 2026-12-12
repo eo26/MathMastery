@@ -1,0 +1,695 @@
+<style>
+/* ===================== Page-specific styles (10.U.4) ===================== */
+/* Data points ink-grey; your line orange; the least-squares line blue; residual squares follow their line's colour.
+   Bands: confidence blue, prediction purple. Influential / flagged points red; the true line (when known) dashed ink. */
+:root{ --pt:#5F5E5A; --mine:#E0702E; --ls:#3B7DD8; --band:#3B7DD8; --pred:#7F77DD; --flag:#D8443A; --good:#1D9E75; --axis:#8A8577; }
+@media (prefers-color-scheme:dark){ :root{ --pt:#C9C7BF; --mine:#F29A62; --ls:#7FB0F0; --band:#7FB0F0; --pred:#AFA9EC; --flag:#F07B72; --good:#5DCAA5; --axis:#9A968A; } }
+.kmine{color:var(--mine);font-weight:700}.kls{color:var(--ls);font-weight:700}.kpred{color:var(--pred);font-weight:700}.kflag{color:var(--flag);font-weight:700}.kgood{color:var(--good);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--ls);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.choice button svg{display:block;width:180px;height:auto}
+.ro-line{margin:2px 0}
+.hide{display:none !important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Undergraduate</span>
+  <span class="pid">10.U.4</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Linear Regression</h1>
+  <p class="dek">Draw the straight line that best predicts one quantity from another, measure how good it is, test whether the relationship is real, and learn when the line is lying to you.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Fit the <b>least-squares line</b> by minimizing squared <b>residuals</b>, and read its <b>slope</b> and <b>intercept</b>.</li>
+      <li>Measure fit with <b>R²</b>, and see why extreme values show <b>regression to the mean</b>.</li>
+      <li>Test the slope, build confidence and <b>prediction intervals</b>, and avoid <b>extrapolation</b>.</li>
+      <li>Diagnose bad fits with <b>residual plots</b>, find <b>influential points</b>, straighten curves with <b>transformations</b>, and keep <b>correlation</b> apart from <b>causation</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The best straight line</h2>
+  <p>In the 1880s Francis Galton measured the heights of about 900 adult children and their parents. Tall parents tended to have tall children, but not quite as tall: the children’s heights were pulled back toward the average. He called the line through his data a line of “regression”, and the name stuck for every method that predicts one variable from another.</p>
+  <p>We predict a <b>response</b> <i>y</i> from an <b>explanatory variable</b> <i>x</i> with a line ŷ = <i>a</i> + <i>bx</i>. Each data point misses the line by its <b>residual</b> <i>e</i> = <i>y</i> − ŷ: positive above the line, negative below. The <b>least-squares line</b>, introduced by Adrien-Marie Legendre in 1805 and Carl Friedrich Gauss, is the line that makes the sum of squared residuals, SSE = Σ<i>e</i>², as small as possible. Squaring treats misses above and below alike, punishes big misses more, and leads to a unique answer with a clean formula (found by setting two derivatives to zero, 8.U):</p>
+  <div class="box2"><b>slope</b> <i>b</i> = Σ(<i>x</i> − <i>x̄</i>)(<i>y</i> − <i>ȳ</i>) / Σ(<i>x</i> − <i>x̄</i>)² = <i>r</i> · <i>s<sub>y</sub></i>/<i>s<sub>x</sub></i>, &nbsp; <b>intercept</b> <i>a</i> = <i>ȳ</i> − <i>b x̄</i>.</div>
+  <p>The line always passes through the point of averages (<i>x̄</i>, <i>ȳ</i>), and its residuals add to zero. The slope is the predicted change in <i>y</i> for each one-unit increase in <i>x</i>, on average: “each extra hour of study goes with about 4 more points on the exam”. The intercept is the prediction at <i>x</i> = 0, which often has no meaning (no one is 0 cm tall), so it is just there to place the line.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ls">
+    <div class="card-h"><span class="tag">Explore</span><h3>The least-squares fitter</h3>
+      <span class="sub">Type an intercept <i>a</i> and slope <i>b</i> for <span class="kmine">your line</span>; each residual is drawn with its square, so the total shaded area is the SSE. Press Play to slide your line to the <span class="kls">least-squares line</span> and watch the squares shrink to the smallest possible total. (Data are made up to resemble each setting.)</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span>intercept <i>a</i></span><input id="lA" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--mine)"></label>
+      <label class="field"><span>slope <i>b</i></span><input id="lB" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--mine)"></label>
+      <button class="primary" id="lPlay">Play</button><button id="lReset">Reset</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>data points</span></span>
+      <span><i class="sw" style="background:var(--mine)"></i><span>your line and its squared residuals</span></span>
+      <span><i class="sw" style="background:var(--ls)"></i><span>the least-squares line</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>How good is the line? R² and correlation</h2>
+  <p>Before using <i>x</i> at all, the best prediction for every <i>y</i> is <i>ȳ</i>, with total squared error SST = Σ(<i>y</i> − <i>ȳ</i>)². The line cuts this to SSE. The fraction of the variation the line accounts for is</p>
+  <div class="box2"><b>R²</b> = 1 − SSE/SST, &nbsp; and for a straight line, R² = <i>r</i>², the square of the <b>correlation</b> (10.B.4).</div>
+  <p>R² = 0.64 is often read as “x explains 64% of the variation in y”. That is a statement about prediction, not about cause, and R² has limits. A high R² doesn’t prove the relationship is straight (a curve can score 0.9), and a low R² doesn’t mean the slope is unimportant: income has a real but modest link with education, with lots of other variation. Correlation is also symmetric while regression isn’t: predicting <i>y</i> from <i>x</i> and <i>x</i> from <i>y</i> give two different lines.</p>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Regression to the mean</h2>
+  <p>Write the regression line in standard units: <i>z</i>ŷ = <i>r</i> · <i>z<sub>x</sub></i>. Since |<i>r</i>| &lt; 1, the prediction is always <i>closer to average</i>, in standard units, than the starting value. That is Galton’s regression: a father 2 SD taller than average is predicted to have a son only about 1 SD taller. Nothing pulls people toward the middle. Extreme values are partly genuine and partly luck, and luck doesn’t repeat.</p>
+  <p>This effect fools people constantly. The best rookies in a sport often have a weaker second season (the “sophomore slump”); students with the worst test scores improve on a retest even if nothing is done for them; patients who join a study when their symptoms are at their worst tend to feel better anyway. Any program applied to people selected for being extreme will seem to work, which is why proper studies need a <b>control group</b> selected the same way.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Regression to the mean</h3>
+      <span class="sub">600 people take a test twice. Each score is true ability plus luck; the correlation <i>r</i> is the share of the score’s variance that comes from ability. Pick a group by its first score; press Play to see where that same group lands the second time, compared with the dashed line where nobody changes.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field"><span>correlation <i>r</i></span><input id="mR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>group size (%)</span><input id="mP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--flag)"></label>
+      <button id="mTop" class="preset">top group</button><button id="mBot" class="preset">bottom group</button>
+      <button class="primary" id="mPlay">Play</button><button id="mReset">New people</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 440" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>everyone</span></span>
+      <span><i class="sw" style="background:var(--flag)"></i><span>the selected group</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>no change (second = first)</span></span>
+      <span><i class="sw" style="background:var(--ls)"></i><span>regression line: slope r</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Is the slope real? Inference</h2>
+  <p>To test and estimate, we treat the data as a sample from a model: <i>y</i> = β₀ + β₁<i>x</i> + ε, where the errors ε are independent, roughly normal, with mean 0 and the same SD σ at every <i>x</i> (the conditions are sometimes remembered as LINE: Linear, Independent, Normal, Equal variance). The fitted <i>b</i> is an estimate of the true slope β₁ and has a sampling distribution (10.U.1):</p>
+  <div class="box2">SE(<i>b</i>) = <i>s</i> / √Σ(<i>x</i> − <i>x̄</i>)², &nbsp; <i>s</i> = √(SSE/(<i>n</i> − 2)); &nbsp; test H₀: β₁ = 0 with <i>t</i> = <i>b</i>/SE(<i>b</i>), <i>n</i> − 2 df; &nbsp; interval <i>b</i> ± <i>t</i>* SE(<i>b</i>).</div>
+  <p>The slope is more precise with less noise, more data, and <i>x</i> values spread out more widely. Two kinds of interval answer different questions at a given <i>x</i>₀. A <b>confidence interval for the mean response</b> asks where the average <i>y</i> of everyone with <i>x</i> = <i>x</i>₀ lies; it narrows toward zero width as <i>n</i> grows. A <b>prediction interval</b> asks where one new individual’s <i>y</i> will fall; it can never be narrower than the scatter σ itself. Both widen away from <i>x̄</i>, and outside the range of the data the model has no support at all: predicting beyond it is <b>extrapolation</b>, the most common way regressions go wrong.</p>
+<pre class="py">from scipy import stats                         # linregress fits a least-squares line and tests its slope
+hours = [1, 2, 3, 4, 5, 6, 7, 8]                # hours studied by 8 students
+score = [55, 61, 60, 68, 72, 74, 83, 85]        # their exam scores
+r = stats.linregress(hours, score)              # fit score = a + b·hours
+print(r.intercept, r.slope)                     # a ≈ 50.14, b ≈ 4.36 points per hour
+print(r.rvalue ** 2)                            # R² ≈ 0.968: the line accounts for about 97% of the variation
+print(r.stderr, r.pvalue)                       # SE(b) ≈ 0.32; p ≈ 0.00001 for H₀: slope = 0
+t = stats.t.ppf(0.975, df=len(hours) - 2)       # t* with n − 2 = 6 degrees of freedom: 2.447
+print(r.slope - t * r.stderr, r.slope + t * r.stderr)   # 95% interval for the slope: about 3.57 to 5.15
+print(r.intercept + r.slope * 6.5)              # predicted score after 6.5 hours: about 78.5</pre>
+</section>
+<section class="wide">
+  <div class="card" id="in">
+    <div class="card-h"><span class="tag">Explore</span><h3>Inference on the slope</h3>
+      <span class="sub">Here the true line (dashed) is known. Press Play to draw a new sample and fit it, with its 95% <span class="kls">confidence band</span> for the mean and wider <span class="kpred">prediction band</span> for individuals. Earlier fits stay as faint lines; the histogram on the right collects their slopes. Type the sample size, the noise σ and the true slope β₁.</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>n</i></span><input id="iN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>noise σ</span><input id="iS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>true slope β₁</span><input id="iB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="iPlay">Play</button><button id="i100">+100 samples</button><button id="iReset">Clear</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>true line</span></span>
+      <span><i class="sw" style="background:var(--ls)"></i><span>this sample’s fit and 95% confidence band</span></span>
+      <span><i class="sw" style="background:var(--pred)"></i><span>95% prediction band</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>earlier fits</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Diagnostics: residuals, influence and transformations</h2>
+  <p>A line can be fitted to any data, so always look at the <b>residual plot</b>: residuals against <i>x</i> (or against ŷ). If the model is right, it is a shapeless horizontal band around 0. A curve in the residuals means the relationship isn’t straight; a fan that widens means the spread grows with <i>x</i> (unequal variance), which makes the standard errors wrong; isolated points far from the band are <b>outliers</b>.</p>
+  <p>Not all unusual points matter equally. A point with an extreme <i>x</i> has high <b>leverage</b>, <i>h</i> = 1/<i>n</i> + (<i>x</i> − <i>x̄</i>)²/Σ(<i>x</i> − <i>x̄</i>)²: like a long lever, it can swing the line toward itself. A point is <b>influential</b> if removing it changes the fit a lot, which needs both leverage and a large residual. <b>Cook’s distance</b> combines the two; values above about 4/<i>n</i> deserve a look, and above 1 are a red flag. Never delete a point just because it is inconvenient, but do report how much it matters.</p>
+  <p>Curved relationships can often be straightened by a <b>transformation</b>. Stopping distance grows with the square of speed (braking energy ∝ speed²), so √distance is nearly straight in speed. Exponential growth becomes a line on a log scale. And many patterns in biology follow power laws <i>y</i> = <i>cx<sup>k</sup></i>, which become straight lines on a <b>log–log</b> plot, log <i>y</i> = log <i>c</i> + <i>k</i> log <i>x</i>, with the exponent <i>k</i> as the slope; across mammals, brain mass grows roughly like body mass to the power ¾.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Residual diagnostics</h3>
+      <span class="sub">Top: the data and the fitted line. Bottom: the residuals. Choose a data set and read its residual plot; try the transformations, and remove the most influential point (largest Cook’s distance, ringed in red) to see how much it was steering the line.</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <span id="dY"></span><span id="dX"></span>
+      <button id="dRem">Remove the most influential point</button>
+      <label class="field"><span>or remove point #</span><input id="dK" type="text" inputmode="decimal" autocomplete="off" placeholder="none"></label>
+      <button class="primary" id="dPlay">Play</button><button id="dReset">Reset</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 470" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ls)"></i><span>fitted line</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>fit with every point (after one is removed)</span></span>
+      <span><i class="sw" style="background:var(--flag)"></i><span>the most influential point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Correlation is not causation</h2>
+  <p>A regression slope describes how <i>y</i> and <i>x</i> move together in the data you have. It doesn’t say that changing <i>x</i> would change <i>y</i>. Ice-cream sales and drownings rise and fall together because both follow hot weather, a <b>confounding</b> (or lurking) variable. Teams with bigger payrolls win more games, but winning also brings in the revenue that pays for stars, so cause may run both ways (<b>reverse causation</b>). A trend can even flip when a confounder is accounted for (Simpson’s paradox, 9.B). Multiple regression (10.M.1) can adjust for confounders you measured, but only a <b>randomized experiment</b> (10.M.2), where chance alone decides who gets the treatment, breaks the link with confounders you didn’t think of.</p>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Extrapolation</h4><p>A line fitted for 0–10 hours of study predicts 140% after 20 hours. The model is only checked where there are data.</p></div>
+    <div class="t"><h4>High R² means a good model</h4><p>A curve can have R² = 0.95 and still be wrong for a straight line; check the residual plot.</p></div>
+    <div class="t"><h4>Regression fallacy</h4><p>Extreme groups drift toward average on their own. Without a control group, any treatment looks effective.</p></div>
+    <div class="t"><h4>Ignoring influential points</h4><p>One point with extreme <i>x</i> can set the slope. Fit with and without it.</p></div>
+    <div class="t"><h4>Swapping x and y</h4><p>Regressing <i>x</i> on <i>y</i> gives a different line; the regression of <i>y</i> on <i>x</i> is for predicting <i>y</i>.</p></div>
+    <div class="t"><h4>Causal language</h4><p>“Each hour of study <i>causes</i> 4 points” needs an experiment. Observational slopes say “is associated with”.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \hat y = a + bx,\qquad b = \frac{S_{xy}}{S_{xx}} = r\,\frac{s_y}{s_x},\qquad a = \bar y - b\bar x,\qquad S_{xx} = \sum (x_i - \bar x)^2,\ S_{xy} = \sum (x_i - \bar x)(y_i - \bar y) \]</div>
+  <div class="math">\[ e_i = y_i - \hat y_i,\quad \sum e_i = 0,\qquad \text{SST} = \text{SSR} + \text{SSE},\qquad R^2 = 1 - \frac{\text{SSE}}{\text{SST}} = r^2 \]</div>
+  <div class="math">\[ y = \beta_0 + \beta_1 x + \varepsilon,\ \varepsilon \sim N(0, \sigma^2);\qquad s = \sqrt{\frac{\text{SSE}}{n-2}},\quad \operatorname{SE}(b) = \frac{s}{\sqrt{S_{xx}}},\quad t = \frac{b}{\operatorname{SE}(b)} \sim t_{n-2} \]</div>
+  <div class="math">\[ \hat y_0 \pm t^*\, s\sqrt{\frac1n + \frac{(x_0 - \bar x)^2}{S_{xx}}}\ \ (\text{mean response}),\qquad \hat y_0 \pm t^*\, s\sqrt{1 + \frac1n + \frac{(x_0 - \bar x)^2}{S_{xx}}}\ \ (\text{prediction}) \]</div>
+  <div class="math">\[ h_i = \frac1n + \frac{(x_i - \bar x)^2}{S_{xx}},\qquad D_i = \frac{e_i^2}{2 s^2}\cdot\frac{h_i}{(1 - h_i)^2};\qquad z_{\hat y} = r\, z_x \]</div>
+  <div class="math">\[ y = c\,x^k \iff \log y = \log c + k\log x \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.U.5 fits the same models the Bayesian way, with uncertainty about the slope expressed as a probability distribution.</li>
+    <li><b>Later in this book:</b> multiple regression and generalized linear models (10.M.1) use many explanatory variables, written with matrices (Chapter 7: least squares is a projection); time series (10.M.3) handle errors that aren’t independent; machine learning (Chapter 15) starts from regression.</li>
+    <li><b>In the world:</b> growth charts for children (Galton’s heights again); pricing models; dose–response curves in medicine; sports analytics comparing payroll with wins; calibration lines in every laboratory instrument.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Response / explanatory variable</b><i>y</i>, the one predicted; <i>x</i>, the one used to predict.</div>
+    <div class="term"><b>Residual</b><i>e</i> = <i>y</i> − ŷ, how far a point is from the line.</div>
+    <div class="term"><b>Least-squares line</b>The line minimizing the sum of squared residuals.</div>
+    <div class="term"><b>Slope</b>Predicted change in <i>y</i> per unit of <i>x</i>, on average.</div>
+    <div class="term"><b>Intercept</b>The prediction at <i>x</i> = 0.</div>
+    <div class="term"><b>SSE / SST</b>Squared error around the line / around <i>ȳ</i>.</div>
+    <div class="term"><b>R²</b>Share of the variation in <i>y</i> the line accounts for.</div>
+    <div class="term"><b>Correlation r</b>Strength and direction of a straight-line relationship (10.B.4).</div>
+    <div class="term"><b>Regression to the mean</b>Extreme first values are followed by less extreme ones.</div>
+    <div class="term"><b>Control group</b>A comparison group selected the same way but not treated.</div>
+    <div class="term"><b>Standard error of the slope</b><i>s</i>/√<i>S<sub>xx</sub></i>.</div>
+    <div class="term"><b>Confidence interval (mean response)</b>Where the average <i>y</i> at <i>x</i>₀ lies.</div>
+    <div class="term"><b>Prediction interval</b>Where one new individual’s <i>y</i> will fall.</div>
+    <div class="term"><b>Extrapolation</b>Predicting outside the range of the data.</div>
+    <div class="term"><b>Residual plot</b>Residuals against <i>x</i>: should be a patternless band.</div>
+    <div class="term"><b>Outlier</b>A point far from the pattern.</div>
+    <div class="term"><b>Leverage</b>How far a point’s <i>x</i> is from the others; its power to move the line.</div>
+    <div class="term"><b>Influential point</b>One whose removal changes the fit a lot.</div>
+    <div class="term"><b>Cook’s distance</b>A combined measure of residual size and leverage.</div>
+    <div class="term"><b>Transformation</b>Re-expressing a variable (√, log) to straighten a curve.</div>
+    <div class="term"><b>Log–log plot</b>Both axes logged; power laws become straight lines.</div>
+    <div class="term"><b>Confounding variable</b>A third variable driving both <i>x</i> and <i>y</i>.</div>
+    <div class="term"><b>Reverse causation</b><i>y</i> causing <i>x</i> rather than the other way round.</div>
+    <div class="term"><b>Causation</b>Changing <i>x</i> changes <i>y</i>; established by randomized experiments.</div>
+    <div class="term"><b>Randomized experiment</b>Chance decides who is treated, breaking links with confounders.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Four kinds of questions: computing a line from summary statistics, interpreting slope, intercept and R², reading residual plots, and predicting (with an eye out for extrapolation).</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.U.4 · Prerequisites: 10.B.4 (scatter plots and correlation), 10.U.2 (confidence intervals), 10.U.3 (hypothesis testing) · Leads to: 10.U.5 (Bayesian inference), 10.M.1 (multiple regression and GLMs), 10.M.3 (time series)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+/* --- the data sets (made up, but shaped like the real thing) --- */
+const DS = {
+  galton: { xl: 'mid-parent height (in)', yl: 'adult child’s height (in)', make: () => { const r = rng(11), P = []; for (let i = 0; i < 60; i++){ const m = 68.3 + 1.8 * nrm(r); P.push([m, 68.1 + .65 * (m - 68.3) + 2.2 * nrm(r)]); } return P; } },
+  study: { xl: 'hours studied', yl: 'exam score', make: () => { const r = rng(7), P = []; for (let i = 0; i < 30; i++){ const h = Math.round(r() * 100) / 10; P.push([h, Math.min(100, 52 + 4.1 * h + 7 * nrm(r))]); } return P; } },
+  speed: { xl: 'speed (km/h)', yl: 'stopping distance (m)', make: () => { const r = rng(5), P = []; for (let i = 0; i < 30; i++){ const v = 20 + 100 * r(); P.push([v, (v / 3.6 * 1.5 + v * v / 178) * (1 + .07 * nrm(r))]); } return P; } },
+  payroll: { xl: 'team payroll ($ millions)', yl: 'wins in a season', make: () => { const r = rng(3), P = []; for (let i = 0; i < 30; i++){ const p = 60 + 190 * r(); P.push([p, Math.round(66 + .09 * p + 11 * nrm(r))]); } return P; } },
+  fan: { xl: 'household income ($ thousands)', yl: 'dining out ($ hundreds a year)', make: () => { const r = rng(9), P = []; for (let i = 0; i < 40; i++){ const x = 20 + 180 * r(); P.push([x, Math.max(1, .25 * x + .1 * x * nrm(r))]); } return P; } },
+  outlier: { xl: 'hours studied', yl: 'exam score', make: () => { const P = DS.study.make(); P.push([5, 99]); return P; } },
+  leverage: { xl: 'hours studied', yl: 'exam score', make: () => { const P = DS.study.make(); P.push([25, 45]); return P; } },
+  brain: { xl: 'body mass (kg)', yl: 'brain mass (g)', make: () => { const r = rng(21), P = []; for (let i = 0; i < 40; i++){ const m = 10 ** (-1.5 + 5 * r()); P.push([m, 11 * m ** .75 * Math.exp(.35 * nrm(r))]); } return P; } }
+};
+
+/* =====================================================================
+   2. THE LEAST-SQUARES FITTER
+   ===================================================================== */
+const LP = [
+  { name: 'Galton’s heights', d: 'galton', desc: 'Your line starts flat at the average child height: predicting everyone gets the mean. Its SSE is the total variation, SST.' },
+  { name: 'Study hours and scores', d: 'study', desc: 'A strong straight-line pattern: the least-squares line removes most of the squared error.' },
+  { name: 'Payroll and wins', d: 'payroll', desc: 'A weak relationship: even the best line leaves big squares. R² is modest.' },
+  { name: 'Speed and stopping distance', d: 'speed', desc: 'The best straight line still misses in a pattern: low at both ends, high in the middle. A curve would do better (§5).' }
+];
+const Lf = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LP, i => setL(i));
+function setL(i){ const p = LP[i]; Lf.i = i; markL(i); Lf.D = DS[p.d]; Lf.P = Lf.D.make(); Lf.F = fit(Lf.P); $('lA').value = sig(Lf.F.yb, 3); $('lB').value = 0; $('lDesc').textContent = p.desc; if (readL()) aL.play(); }
+function readL(){ const a = parseNum($('lA').value), b = parseNum($('lB').value); if (isNaN(a) || isNaN(b)){ $('lErr').textContent = 'Type numbers for the intercept a and slope b.'; return false; } $('lErr').textContent = ''; Lf.a = a; Lf.b = b; return true; }
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const { P, F, D, e } = Lf, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .15);
+  const { X, Y } = frame(svg, { x: 60, y: 24, w: 800, h: 340, x0, x1, y0, y1, xl: D.xl, yl: D.yl });
+  const t = ease(e), a = Lf.a + (F.a - Lf.a) * t, b = Lf.b + (F.b - Lf.b) * t;
+  const clip = mk('clipPath', { id: 'lsClip' }, mk('defs', {}, svg)); mk('rect', { x: 60, y: 24, width: 800, height: 340 }, clip);
+  const g = mk('g', { 'clip-path': 'url(#lsClip)' }, svg);
+  let SSE = 0;
+  P.forEach(([x, y]) => { const yh = a + b * x, r = y - yh; SSE += r * r; const px = X(x), side = Math.abs(Y(y) - Y(yh)), left = px + side > 860;
+    mk('rect', { x: left ? px - side : px, y: Math.min(Y(y), Y(yh)), width: side, height: side, fill: e >= 1 ? 'var(--ls)' : 'var(--mine)', opacity: .14 }, g);
+    mk('line', { x1: px, y1: Y(y), x2: px, y2: Y(yh), stroke: e >= 1 ? 'var(--ls)' : 'var(--mine)', 'stroke-width': 1.2 }, g); });
+  if (e < 1) mk('line', { x1: X(x0), y1: Y(F.a + F.b * x0), x2: X(x1), y2: Y(F.a + F.b * x1), stroke: 'var(--ls)', 'stroke-width': 1.2, 'stroke-dasharray': '5 4', opacity: .6 }, g);
+  mk('line', { x1: X(x0), y1: Y(a + b * x0), x2: X(x1), y2: Y(a + b * x1), stroke: e >= 1 ? 'var(--ls)' : 'var(--mine)', 'stroke-width': 2.6 }, g);
+  P.forEach(([x, y]) => mk('circle', { cx: X(x), cy: Y(y), r: 3.6, fill: 'var(--pt)' }, g));
+  mk('circle', { cx: X(F.xb), cy: Y(F.yb), r: 6, fill: 'none', stroke: 'var(--ls)', 'stroke-width': 2 }, g);
+  tx(svg, X(F.xb) + 8, Y(F.yb) - 8, '(x̄, ȳ)', { style: 'fill:var(--ls);font-size:12px;font-weight:700' });
+  const mySSE = P.reduce((s, [x, y]) => s + (y - Lf.a - Lf.b * x) ** 2, 0), R = [];
+  R.push(`<span class="kmine">Your line</span> ŷ = ${sig(Lf.a)} + ${sig(Lf.b)}x: SSE = ${sig(mySSE)}${Math.abs(Lf.b) < 1e-12 && Math.abs(Lf.a - F.yb) < .05 * Math.abs(F.yb) + .5 ? ' (about SST, since it predicts ȳ for everyone)' : ''}.`);
+  R.push(`<span class="kls">Least-squares line</span> ŷ = ${sig(F.a)} + ${sig(F.b)}x: SSE = ${sig(F.SSE)}, the smallest possible. SST = ${sig(F.Syy)}, so R² = 1 − ${sig(F.SSE)}/${sig(F.Syy)} = <b>${F.R2.toFixed(3)}</b> (r = ${F.r.toFixed(3)}).`);
+  R.push(`Slope: each extra unit of ${D.xl.split(' (')[0]} goes with about ${sig(F.b, 3)} more ${D.yl.split(' (')[0].replace('adult child’s ', '')} on average.`);
+  $('lOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aL = anim(Lf, 'lPlay', drawL, 2600);
+hookInputs(['lA', 'lB'], () => { aL.stop(); if (readL()){ Lf.e = 0; drawL(); } });
+$('lPlay').onclick = () => { if (Lf.anim){ aL.stop(); return; } if (readL()) aL.play(); };
+$('lReset').onclick = () => { aL.stop(); if (readL()){ Lf.e = 0; drawL(); } };
+
+/* =====================================================================
+   3. REGRESSION TO THE MEAN
+   ===================================================================== */
+const MP = [
+  { name: 'Test and retest: top 10%', r: .7, pct: 10, top: true, xl: 'first test score', yl: 'second test score', desc: 'Scores are 70% ability, 30% luck. The top 10% on the first test still score above average next time, but less so.' },
+  { name: 'Bottom 10% get “tutoring”', r: .7, pct: 10, top: false, xl: 'score before tutoring', yl: 'score after (tutoring does nothing)', desc: 'The weakest students are given a program that has no effect at all. They “improve” anyway: that is regression to the mean.' },
+  { name: 'Best rookies: second season', r: .4, pct: 10, top: true, xl: 'rookie season rating', yl: 'second season rating', desc: 'Performance in one season is only partly skill (r = 0.4). The stars of year one fall back sharply: the “sophomore slump”.' },
+  { name: 'Galton: tallest parents', r: .5, pct: 10, top: true, xl: 'parents’ height (standard score × 15 + 100)', yl: 'child’s height (same scale)', desc: 'Children of the tallest parents are tall, but closer to average than their parents.' },
+  { name: 'Pure luck (r = 0)', r: 0, pct: 10, top: true, xl: 'first coin-flip score', yl: 'second score', desc: 'When scores are pure luck, the top group falls all the way back to the average.' },
+  { name: 'Perfect measurement (r = 1)', r: 1, pct: 10, top: true, xl: 'first measurement', yl: 'second measurement', desc: 'No luck at all: the second score equals the first, and there is no regression to the mean.' }
+];
+const Rm = { i: 0, top: true, seed: 1, e: 1, anim: null };
+const markM = buttons('mPresets', MP, i => setM(i));
+const markMT = () => { $('mTop').classList.toggle('on', Rm.top); $('mBot').classList.toggle('on', !Rm.top); };
+function setM(i){ const p = MP[i]; Rm.i = i; markM(i); $('mR').value = p.r; $('mP').value = p.pct; Rm.top = p.top; markMT(); Rm.xl = p.xl; Rm.yl = p.yl; $('mDesc').textContent = p.desc; if (readM()) aM.play(); }
+function readM(){ const r = parseNum($('mR').value), pct = parseNum($('mP').value), err = m => { $('mErr').textContent = m; return false; };
+  if (isNaN(r) || r < 0 || r > 1) return err('Correlation r: a number from 0 to 1.');
+  if (isNaN(pct) || pct < 1 || pct > 50) return err('Group size: a percentage from 1 to 50.');
+  $('mErr').textContent = ''; Rm.r = r; Rm.pct = pct; makeM(); return true; }
+function makeM(){ const R = rng(100 + Rm.seed), sT = 15 * Math.sqrt(Rm.r), sE = 15 * Math.sqrt(1 - Rm.r); Rm.pts = []; for (let i = 0; i < 600; i++){ const T = 100 + sT * nrm(R); Rm.pts.push([T + sE * nrm(R), T + sE * nrm(R)]); }
+  const s = Rm.pts.map(p => p[0]).sort((a, b) => a - b), k = Math.max(1, Math.round(600 * Rm.pct / 100)); Rm.cut = Rm.top ? s[600 - k] : s[k - 1]; }
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const e = Rm.e, t = ease(clamp01((e - .2) / .8));
+  const { X, Y } = frame(svg, { x: 70, y: 20, w: 520, h: 380, x0: 40, x1: 160, y0: 40, y1: 160, xl: Rm.xl, yl: Rm.yl });
+  const sel = p => Rm.top ? p[0] >= Rm.cut : p[0] <= Rm.cut;
+  mk('line', { x1: X(40), y1: Y(40), x2: X(160), y2: Y(160), stroke: 'var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' }, svg);
+  const F = fit(Rm.pts);
+  mk('line', { x1: X(40), y1: Y(F.a + F.b * 40), x2: X(160), y2: Y(F.a + F.b * 160), stroke: 'var(--ls)', 'stroke-width': 2 }, svg);
+  Rm.pts.forEach(p => { if (!sel(p)) mk('circle', { cx: X(p[0]), cy: Y(Math.max(40, Math.min(160, p[1]))), r: 2.3, fill: 'var(--pt)', opacity: .35 }, svg); });
+  const S = Rm.pts.filter(sel); S.forEach(p => { const y = p[0] + (p[1] - p[0]) * t; mk('circle', { cx: X(p[0]), cy: Y(Math.max(40, Math.min(160, y))), r: 3, fill: 'var(--flag)', opacity: .8 }, svg); });
+  const m1 = S.reduce((s, p) => s + p[0], 0) / S.length, m2 = S.reduce((s, p) => s + p[1], 0) / S.length, m2t = m1 + (m2 - m1) * t;
+  // the summary bars on the right
+  const BX = 650, BY = v => Y(v);
+  mk('line', { x1: 640, y1: Y(100), x2: 880, y2: Y(100), stroke: 'var(--ink)', 'stroke-dasharray': '3 3' }, svg); tx(svg, 880, Y(100) - 5, 'average 100', { 'text-anchor': 'end', style: 'font-size:11px' });
+  [[BX, m1, 'first'], [BX + 120, m2t, 'second']].forEach(([x, v, l]) => { mk('rect', { x, y: Math.min(BY(v), BY(100)), width: 80, height: Math.abs(BY(v) - BY(100)), fill: 'var(--flag)', opacity: .55 }, svg);
+    tx(svg, x + 40, v > 100 ? BY(v) - 8 : BY(v) + 18, num(Math.round(v * 10) / 10), { 'text-anchor': 'middle', style: 'font-weight:700;fill:var(--flag)' }); tx(svg, x + 40, 418, `${l} test`, { 'text-anchor': 'middle', style: 'font-size:12px' }); });
+  tx(svg, BX + 100, 34, `${Rm.top ? 'top' : 'bottom'} ${num(Rm.pct)}% on the first test`, { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:700;fill:var(--flag)' });
+  const R = [];
+  R.push(`The selected group averaged <b>${num(Math.round(m1 * 10) / 10)}</b> the first time and <b>${num(Math.round(m2 * 10) / 10)}</b> the second: ${Math.abs(m2 - 100) < Math.abs(m1 - 100) - .5 ? `back toward 100 by ${num(Math.round(Math.abs(m1 - m2) * 10) / 10)} points, though nothing was done to them` : 'no change: with no luck in the scores, there is nothing to regress'}.`);
+  R.push(`Prediction: second − 100 ≈ r × (first − 100) = ${num(Rm.r)} × ${num(Math.round((m1 - 100) * 10) / 10)} = ${num(Math.round(Rm.r * (m1 - 100) * 10) / 10)}. The fitted slope here is ${num(Number(F.b.toFixed(2)))}; the dashed line (slope 1) is where nobody would move.`);
+  $('mOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aM = anim(Rm, 'mPlay', drawM, 2600);
+hookInputs(['mR', 'mP'], () => { aM.stop(); markM(-1); $('mDesc').textContent = 'Custom settings.'; if (readM()){ Rm.e = 1; drawM(); } });
+$('mTop').onclick = () => { Rm.top = true; markMT(); aM.stop(); if (readM()) aM.play(); };
+$('mBot').onclick = () => { Rm.top = false; markMT(); aM.stop(); if (readM()) aM.play(); };
+$('mPlay').onclick = () => { if (Rm.anim){ aM.stop(); return; } if (readM()) aM.play(); };
+$('mReset').onclick = () => { aM.stop(); Rm.seed++; if (readM()) aM.play(); };
+
+/* =====================================================================
+   4. INFERENCE ON THE SLOPE
+   ===================================================================== */
+const IP = [
+  { name: 'Study hours (β₁ = 4)', v: [20, 8, 4], b0: 52, xr: [0, 10], xl: 'hours studied', yl: 'exam score', desc: 'True line: score = 52 + 4 × hours, with scatter σ = 8. A sample of 20 students estimates the slope to within about ±2.' },
+  { name: 'No relationship (β₁ = 0)', v: [20, 8, 0], b0: 72, xr: [0, 10], xl: 'shoe size − 35', yl: 'exam score', desc: 'Nothing links x and y. Fitted slopes scatter around 0; about 5% of samples still give p < 0.05.' },
+  { name: 'Small, noisy sample', v: [8, 15, 4], b0: 52, xr: [0, 10], xl: 'hours studied', yl: 'exam score', desc: 'Only 8 students and lots of scatter: wide bands, and the slope interval often includes 0.' },
+  { name: 'Big sample', v: [300, 8, 4], b0: 52, xr: [0, 10], xl: 'hours studied', yl: 'exam score', desc: '300 students: the confidence band hugs the true line, but the prediction band stays wide. Individuals still vary by about ±2σ.' },
+  { name: 'Payroll and wins', v: [30, 8, .09], b0: 66, xr: [60, 250], xl: 'team payroll ($ millions)', yl: 'wins', desc: 'A real but weak effect: about 9 more wins per $100 million. One season of 30 teams pins it down only roughly.' }
+];
+const Is = { i: 0, e: 1, anim: null, slopes: [], lines: [], hit: 0 };
+const markI = buttons('iPresets', IP, i => setI(i));
+function setI(i){ const p = IP[i]; Is.i = i; markI(i); ['iN', 'iS', 'iB'].forEach((id, k) => $(id).value = p.v[k]); $('iDesc').textContent = p.desc; Is.slopes = []; Is.lines = []; Is.hit = 0; if (readI()){ newSample(); aI.play(); } }
+function readI(){ const [n, s, b] = ['iN', 'iS', 'iB'].map(id => parseNum($(id).value)), err = m => { $('iErr').textContent = m; return false; };
+  if ([n, s, b].some(isNaN)) return err('Fill in all three boxes with numbers.');
+  if (!isInt(n) || n < 4 || n > 2000) return err('n: a whole number from 4 to 2,000.');
+  if (!(s > 0) || s > 100) return err('Noise σ: a positive number up to 100.');
+  if (Math.abs(b) > 100) return err('Keep the true slope between −100 and 100.');
+  if (n !== Is.n || s !== Is.s || b !== Is.b){ Is.slopes = []; Is.lines = []; Is.hit = 0; }
+  $('iErr').textContent = ''; Object.assign(Is, { n, s, b }); return true; }
+function drawSample(){ const p = IP[Is.i], [lo, hi] = p.xr, P = []; for (let j = 0; j < Is.n; j++){ const x = lo + (hi - lo) * (j + .5) / Is.n; P.push([x, p.b0 + Is.b * x + Is.s * nrm(Math.random)]); } return P; }
+function record(F){ const se = F.s / Math.sqrt(F.Sxx), tc = tcrit(F.n - 2); Is.slopes.push(F.b); Is.lines.push([F.a, F.b]); if (Is.lines.length > 100) Is.lines.shift(); if (Math.abs(F.b - Is.b) <= tc * se) Is.hit++; }
+function newSample(){ Is.P = drawSample(); Is.F = fit(Is.P); record(Is.F); }
+function drawI(){
+  const svg = $('iSvg'); svg.innerHTML = ''; const p = IP[Is.i], { P, F, e } = Is, [lo, hi] = p.xr;
+  const lineY = x => p.b0 + Is.b * x, ys = [lineY(lo), lineY(hi)], spread = 3 * Is.s, [y0, y1] = [Math.min(...ys) - spread, Math.max(...ys) + spread];
+  const { X, Y } = frame(svg, { x: 60, y: 24, w: 500, h: 330, x0: lo - (hi - lo) * .05, x1: hi + (hi - lo) * .05, y0, y1, xl: p.xl, yl: p.yl });
+  const clip = mk('clipPath', { id: 'inClip' }, mk('defs', {}, svg)); mk('rect', { x: 60, y: 24, width: 500, height: 330 }, clip); const g = mk('g', { 'clip-path': 'url(#inClip)' }, svg);
+  Is.lines.slice(0, -1).forEach(([a, b]) => mk('line', { x1: X(lo), y1: Y(a + b * lo), x2: X(hi), y2: Y(a + b * hi), stroke: 'var(--axis)', 'stroke-width': 1, opacity: .25 }, g));
+  const tc = tcrit(F.n - 2), band = (k) => { const up = [], dn = []; for (let j = 0; j <= 60; j++){ const x = lo + (hi - lo) * j / 60, yh = F.a + F.b * x, h = tc * F.s * Math.sqrt(k + 1 / F.n + (x - F.xb) ** 2 / F.Sxx); up.push(`${X(x).toFixed(1)},${Y(yh + h).toFixed(1)}`); dn.unshift(`${X(x).toFixed(1)},${Y(yh - h).toFixed(1)}`); } return up.concat(dn).join(' '); };
+  const t1 = clamp01(e / .45), t2 = clamp01((e - .45) / .55);
+  if (t2 > 0){ mk('polygon', { points: band(1), fill: 'var(--pred)', opacity: .12 * t2, stroke: 'var(--pred)', 'stroke-dasharray': '4 3' }, g); mk('polygon', { points: band(0), fill: 'var(--band)', opacity: .25 * t2 }, g); }
+  mk('line', { x1: X(lo), y1: Y(lineY(lo)), x2: X(hi), y2: Y(lineY(hi)), stroke: 'var(--ink)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, g);
+  P.slice(0, Math.ceil(t1 * P.length)).forEach(([x, y]) => mk('circle', { cx: X(x), cy: Y(y), r: P.length > 100 ? 2 : 3.4, fill: 'var(--pt)', opacity: .8 }, g));
+  if (t2 > 0) mk('line', { x1: X(lo), y1: Y(F.a + F.b * lo), x2: X(hi), y2: Y(F.a + F.b * hi), stroke: 'var(--ls)', 'stroke-width': 2.6, opacity: t2 }, g);
+  // histogram of slopes
+  const se0 = Is.s / Math.sqrt(F.Sxx), hl = Is.b - 4 * se0, hh = Is.b + 4 * se0, B = 24, w = (hh - hl) / B, cnt = new Array(B).fill(0);
+  Is.slopes.forEach(v => { const k = Math.floor((v - hl) / w); if (k >= 0 && k < B) cnt[k]++; });
+  const mx = Math.max(1, ...cnt), HX = v => 600 + (v - hl) / (hh - hl) * 270, HY = c => 330 - c / mx * 250;
+  tx(svg, 600, 40, `slopes of ${gn(Is.slopes.length)} sample${Is.slopes.length > 1 ? 's' : ''}`, { style: 'font-size:12px;font-weight:700' });
+  cnt.forEach((c, k) => { if (c) mk('rect', { x: HX(hl + k * w) + .5, y: HY(c), width: 270 / B - 1, height: 330 - HY(c), fill: 'var(--ls)', opacity: .6 }, svg); });
+  if (Is.slopes.length >= 30){ const pts = []; for (let j = 0; j <= 80; j++){ const v = hl + (hh - hl) * j / 80; pts.push(`${HX(v).toFixed(1)},${HY(Is.slopes.length * w * Math.exp(-(((v - Is.b) / se0) ** 2) / 2) / (se0 * Math.sqrt(2 * Math.PI))).toFixed(1)}`); } mk('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--good)', 'stroke-width': 1.6 }, svg); }
+  mk('line', { x1: 600, y1: 330, x2: 870, y2: 330, stroke: 'var(--axis)' }, svg);
+  mk('line', { x1: HX(Is.b), y1: 60, x2: HX(Is.b), y2: 330, stroke: 'var(--ink)', 'stroke-dasharray': '4 3' }, svg); tx(svg, HX(Is.b), 346, `β₁ = ${num(Is.b)}`, { 'text-anchor': 'middle', style: 'font-size:11.5px;font-weight:700' });
+  if (F.b >= hl && F.b <= hh) mk('circle', { cx: HX(F.b), cy: 334, r: 4.5, fill: 'var(--ls)' }, svg);
+  tx(svg, 600, 370, `SD of slopes: theory σ/√Sxx = ${sig(se0, 3)}`, { style: 'font-size:11.5px;fill:var(--good)' });
+  const se = F.s / Math.sqrt(F.Sxx), tt = F.b / se, pv = 2 * tsf(Math.abs(tt), F.n - 2), R = [];
+  R.push(`This sample: ŷ = ${sig(F.a)} + ${sig(F.b)}x; s = ${sig(F.s, 3)}; SE(b) = ${sig(se, 3)}; t = ${tt.toFixed(2)} with ${F.n - 2} df, ${pv < .0001 ? 'p < 0.0001' : 'p = ' + pv.toFixed(4)}${pv <= .05 ? ' (significant at 5%)' : ' (not significant at 5%)'}.`);
+  R.push(`95% interval for the slope: ${sig(F.b - tc * se)} to ${sig(F.b + tc * se)}${Math.abs(F.b - Is.b) <= tc * se ? ' — it contains the true β₁' : ' — <span class="kflag">it misses the true β₁</span>'}. So far ${gn(Is.hit)} of ${gn(Is.slopes.length)} intervals (${(Is.hit / Is.slopes.length * 100).toFixed(0)}%) caught it.`);
+  $('iOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aI = anim(Is, 'iPlay', drawI, 2200);
+hookInputs(['iN', 'iS', 'iB'], () => { aI.stop(); markI(-1); $('iDesc').textContent = 'Custom settings.'; if (readI()){ newSample(); Is.e = 1; drawI(); } });
+$('iPlay').onclick = () => { if (Is.anim){ aI.stop(); return; } if (readI()){ newSample(); aI.play(); } };
+$('i100').onclick = () => { aI.stop(); if (!readI()) return; for (let j = 0; j < 100; j++){ const P = drawSample(), F = fit(P); record(F); if (j === 99){ Is.P = P; Is.F = F; } } Is.e = 1; drawI(); };
+$('iReset').onclick = () => { aI.stop(); Is.slopes = []; Is.lines = []; Is.hit = 0; if (readI()){ newSample(); Is.e = 1; drawI(); } };
+
+/* =====================================================================
+   5. RESIDUAL DIAGNOSTICS
+   ===================================================================== */
+const DP = [
+  { name: 'A good fit', d: 'study', ty: 'y', tx: 'x', desc: 'The residuals form a shapeless band around 0: the straight-line model looks fine.' },
+  { name: 'A curve: stopping distance', d: 'speed', ty: 'y', tx: 'x', desc: 'Residuals are positive at both ends and negative in the middle: a U shape means the relationship curves. Try √y.' },
+  { name: 'Fanning: income and dining out', d: 'fan', ty: 'y', tx: 'x', desc: 'The residuals spread out as income grows: unequal variance. Standard errors from the usual formula can’t be trusted. A log of y evens it out.' },
+  { name: 'An outlier', d: 'outlier', ty: 'y', tx: 'x', desc: 'One student scored 99 after 5 hours. A big residual, but with a middling x it has little leverage, so it barely moves the line.' },
+  { name: 'An influential point', d: 'leverage', ty: 'y', tx: 'x', desc: 'One student studied 25 hours and scored 45. Its x is far from the rest (high leverage) and it drags the whole line down. Remove it and compare.' },
+  { name: 'Brain and body mass', d: 'brain', ty: 'y', tx: 'x', desc: 'Mammals from 30 g to 3 tonnes: on ordinary axes the data are a smear in the corner. Log both: a straight line whose slope is the power, about ¾.' }
+];
+const TY = { y: ['y', v => v], sq: ['√y', v => Math.sqrt(v)], log: ['log₁₀ y', v => Math.log10(v)] }, TX = { x: ['x', v => v], log: ['log₁₀ x', v => Math.log10(v)] };
+const Dg = { i: 0, ty: 'y', tx: 'x', rem: null, e: 1, anim: null };
+const markD = buttons('dPresets', DP, i => setD(i));
+$('dY').innerHTML = Object.keys(TY).map(k => `<button class="preset" data-y="${k}">${TY[k][0]}</button>`).join(' ');
+$('dX').innerHTML = Object.keys(TX).map(k => `<button class="preset" data-x="${k}">${TX[k][0]}</button>`).join(' ');
+[...$('dY').children].forEach(b => b.onclick = () => { Dg.ty = b.dataset.y; markDT(); dg.stop(); Dg.rem = null; $('dK').value = ''; if (readD()) dg.play(); });
+[...$('dX').children].forEach(b => b.onclick = () => { Dg.tx = b.dataset.x; markDT(); dg.stop(); Dg.rem = null; $('dK').value = ''; if (readD()) dg.play(); });
+const markDT = () => { [...$('dY').children].forEach(b => b.classList.toggle('on', b.dataset.y === Dg.ty)); [...$('dX').children].forEach(b => b.classList.toggle('on', b.dataset.x === Dg.tx)); };
+function setD(i){ const p = DP[i]; Dg.i = i; markD(i); Dg.ty = p.ty; Dg.tx = p.tx; Dg.rem = null; $('dK').value = ''; markDT(); Dg.D = DS[p.d]; Dg.raw = Dg.D.make(); $('dDesc').textContent = p.desc; if (readD()) dg.play(); }
+function readD(){ const s = $('dK').value.trim(); let k = null; if (s){ k = parseNum(s); if (isNaN(k) || !isInt(k) || k < 1 || k > Dg.raw.length){ $('dErr').textContent = `Point #: a whole number from 1 to ${Dg.raw.length}, or leave it empty.`; return false; } } if (k !== null) Dg.rem = k - 1; $('dErr').textContent = '';
+  Dg.T = Dg.raw.map(([x, y]) => [TX[Dg.tx][1](x), TY[Dg.ty][1](y)]); return true; }
+function cooks(P, F){ return P.map(([x, y]) => { const h = 1 / F.n + (x - F.xb) ** 2 / F.Sxx, r = y - F.a - F.b * x; return r * r / (2 * F.s * F.s) * h / (1 - h) ** 2; }); }
+function drawD(){
+  const svg = $('dSvg'); svg.innerHTML = ''; const P = Dg.T, Fall = fit(P), D = cooks(P, Fall), imax = D.indexOf(Math.max(...D)), keep = P.filter((_, j) => j !== Dg.rem), F = Dg.rem === null ? Fall : fit(keep), e = Dg.e;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .12);
+  const xl = (Dg.tx === 'x' ? '' : 'log₁₀ ') + Dg.D.xl, yl = (Dg.ty === 'y' ? '' : Dg.ty === 'sq' ? '√ ' : 'log₁₀ ') + Dg.D.yl;
+  const { X, Y } = frame(svg, { x: 70, y: 22, w: 790, h: 220, x0, x1, y0, y1, xl, yl });
+  const t1 = clamp01(e / .4), t2 = clamp01((e - .4) / .6);
+  if (Dg.rem !== null) mk('line', { x1: X(x0), y1: Y(Fall.a + Fall.b * x0), x2: X(x1), y2: Y(Fall.a + Fall.b * x1), stroke: 'var(--axis)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, svg);
+  const clip = mk('clipPath', { id: 'rdClip' }, mk('defs', {}, svg)); mk('rect', { x: 70, y: 22, width: 790, height: 220 }, clip); const g = mk('g', { 'clip-path': 'url(#rdClip)' }, svg);
+  P.forEach(([x, y], j) => { if (j === Dg.rem){ mk('circle', { cx: X(x), cy: Y(y), r: 5, fill: 'none', stroke: 'var(--axis)', 'stroke-dasharray': '2 2' }, g); return; } mk('circle', { cx: X(x), cy: Y(y), r: 3.4, fill: 'var(--pt)', opacity: .8 }, g); });
+  if (t1 > 0) mk('line', { x1: X(x0), y1: Y(F.a + F.b * x0), x2: X(x0 + (x1 - x0) * t1), y2: Y(F.a + F.b * (x0 + (x1 - x0) * t1)), stroke: 'var(--ls)', 'stroke-width': 2.4 }, g);
+  if (D[imax] > 4 / P.length && Dg.rem !== imax){ mk('circle', { cx: X(P[imax][0]), cy: Y(P[imax][1]), r: 9, fill: 'none', stroke: 'var(--flag)', 'stroke-width': 2 }, svg); tx(svg, X(P[imax][0]) + 12, Y(P[imax][1]) - 8, `#${imax + 1}, Cook’s D = ${D[imax].toFixed(2)}`, { style: 'fill:var(--flag);font-size:11.5px;font-weight:700' }); }
+  // residual plot
+  const res = P.map(([x, y], j) => [x, y - F.a - F.b * x, j]).filter(r => r[2] !== Dg.rem), rm = Math.max(...res.map(r => Math.abs(r[1]))) * 1.15 || 1;
+  const fr = frame(svg, { x: 70, y: 300, w: 790, h: 130, x0, x1, y0: -rm, y1: rm, xl, yl: 'residual' });
+  mk('line', { x1: 70, y1: fr.Y(0), x2: 860, y2: fr.Y(0), stroke: 'var(--ink)', 'stroke-width': 1.2 }, svg);
+  res.slice(0, Math.ceil(t2 * res.length)).forEach(([x, r, j]) => mk('circle', { cx: fr.X(x), cy: fr.Y(r), r: 3.2, fill: j === imax && D[imax] > 4 / P.length ? 'var(--flag)' : 'var(--ls)', opacity: .8 }, svg));
+  const R = [], tyN = TY[Dg.ty][0], txN = TX[Dg.tx][0];
+  R.push(`Fit on (${txN}, ${tyN}): ŷ = ${sig(F.a)} + ${sig(F.b)}·${txN}, R² = ${F.R2.toFixed(3)}${Dg.rem !== null ? ` without point #${Dg.rem + 1} (with it: slope ${sig(Fall.b)}, R² = ${Fall.R2.toFixed(3)})` : ''}.`);
+  R.push(`Largest Cook’s distance: point #${imax + 1}, D = ${D[imax].toFixed(2)} (a look is warranted above 4/n = ${(4 / P.length).toFixed(2)}${D[imax] > 1 ? '; above 1: strongly influential' : ''}).`);
+  if (Dg.tx === 'log' && Dg.ty === 'log') R.push(`On log–log axes the slope is the exponent: brain mass grows like body mass to the power ${sig(F.b, 3)}, close to the ¾ used to make these data.`);
+  $('dOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const dg = anim(Dg, 'dPlay', drawD, 2400);
+hookInputs(['dK'], () => { dg.stop(); if (!$('dK').value.trim()){ Dg.rem = null; } if (readD()){ Dg.e = 1; drawD(); } });
+$('dRem').onclick = () => { dg.stop(); if (!readD()) return; const F = fit(Dg.T), D = cooks(Dg.T, F); Dg.rem = D.indexOf(Math.max(...D)); $('dK').value = Dg.rem + 1; dg.play(); };
+$('dPlay').onclick = () => { if (Dg.anim){ dg.stop(); return; } if (readD()) dg.play(); };
+$('dReset').onclick = () => { dg.stop(); Dg.rem = null; $('dK').value = ''; if (readD()){ Dg.e = 0; drawD(); } };
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { comp: 'Compute the line', interp: 'Interpret slope, intercept and R²', resid: 'Read the residual plot', pred: 'Predict, or extrapolate?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const r2 = v => num(Math.round(v * 100) / 100), eq = (a, b) => `ŷ = ${r2(a)} ${b < 0 ? '−' : '+'} ${r2(Math.abs(b))}x`;
+function qComp(){
+  const [cx, cy, xb, sx, yb, sy] = pick([['hours studied', 'exam score', 5, 2, 70, 10], ['height (cm)', 'weight (kg)', 170, 10, 70, 12], ['temperature (°C)', 'ice creams sold', 25, 5, 200, 40], ['payroll ($M)', 'wins', 150, 50, 81, 10]]);
+  const r = pick([.4, .5, .6, .75, .8]), b = r * sy / sx, a = yb - b * xb;
+  qMC(`For ${cx} (x) and ${cy} (y): x̄ = ${xb}, s<sub>x</sub> = ${sx}, ȳ = ${yb}, s<sub>y</sub> = ${sy}, r = ${r}. What is the least-squares line?`, eq(a, b),
+    [[eq(yb - r * sx / sy * xb, r * sx / sy), 'The slope is r × s<sub>y</sub>/s<sub>x</sub>, not s<sub>x</sub>/s<sub>y</sub>.'], [eq(yb - sy / sx * xb, sy / sx), 'You left out r: without it the line ignores how weak the relationship is.'], [eq(xb - b * yb, b), 'The intercept is ȳ − b x̄, not x̄ − b ȳ.'], [eq(yb, b), 'The intercept isn’t ȳ; the line passes through (x̄, ȳ), so a = ȳ − b x̄.']],
+    `b = r s<sub>y</sub>/s<sub>x</sub> = ${r} × ${sy}/${sx} = ${r2(b)}; a = ȳ − b x̄ = ${yb} − ${r2(b)} × ${xb} = ${r2(a)}.`);
+}
+const INTQ = [
+  ['A fitted line is ŷ = 52 + 4.1x, where x is hours studied and y is exam score. What does 4.1 mean?', 'Each extra hour of study goes with about 4.1 more points, on average', [['Each student scores 4.1 points per hour exactly', 'It is an average trend; individuals scatter around it.'], ['Studying causes 4.1 more points per hour', 'This is observational data; it shows association, not causation.'], ['A student who studies 0 hours scores 4.1', 'That would be the intercept, which is 52 here.']], 'The slope is the average change in ŷ per unit of x.'],
+  ['For ŷ = 52 + 4.1x (x = hours, y = score), what does 52 mean?', 'The predicted score for a student who studies 0 hours', [['The average score of all students', 'The average is ȳ; the line passes through (x̄, ȳ), not (0, 52) unless x̄ = 0.'], ['The maximum possible score', 'It is just the line’s height at x = 0.'], ['The score increase per hour', 'That is the slope.']], 'The intercept is the prediction at x = 0, meaningful here only if 0 hours is within the data.'],
+  ['A regression of weight on height has R² = 0.64. Which statement is correct?', 'The line accounts for 64% of the variation in weight', [['64% of people lie on the line', 'Hardly anyone lies exactly on the line.'], ['Height causes 64% of weight', 'R² is about prediction, not causation.'], ['The correlation is 0.64', 'r = √0.64 = 0.8 (with the slope’s sign).']], 'R² = 1 − SSE/SST, the share of variation in y accounted for by the line.'],
+  ['A study of 30 baseball teams finds R² = 0.16 between payroll and wins. Which conclusion fits?', 'Payroll goes with wins, but most of the variation in wins is due to other things', [['Payroll has no relationship with wins', 'A small R² can still come with a real, significant slope.'], ['Spending more money causes more wins', 'Observational data can’t show that (winning also raises revenue).'], ['The correlation is 0.016', 'r = √0.16 = 0.4.']], 'R² measures how much of the variation the line accounts for, not whether the slope exists.'],
+  ['The correlation between two variables is r = −0.9. What is R² for the regression line?', '0.81, and the slope is negative', [['−0.81', 'R² is a square, so it is never negative.'], ['0.9', 'Square r: 0.9² = 0.81.'], ['0.81, and the slope is positive', 'The slope has the same sign as r.']], 'R² = r² = 0.81; the sign of r gives the direction.']
+];
+function qInterp(){ const [s, ok, bad, why] = pick(INTQ); qMC(s, ok, bad, why); }
+function miniRes(kind, seed){                              // a small residual plot as an SVG string
+  const r = rng(seed); let s = '<svg viewBox="0 0 180 90" xmlns="http://www.w3.org/2000/svg"><line x1="5" y1="45" x2="175" y2="45" stroke="currentColor" stroke-opacity=".5"/>';
+  for (let i = 0; i < 26; i++){ const x = 8 + i * 6.4, u = i / 25; let y = 0;
+    if (kind === 'rand') y = 14 * nrm(r); if (kind === 'curve') y = 70 * (u - .5) ** 2 - 6 + 4 * nrm(r); if (kind === 'fan') y = (2 + 24 * u) * nrm(r); if (kind === 'out') y = (i === 13 ? 36 : 6 * nrm(r));
+    s += `<circle cx="${x.toFixed(1)}" cy="${(45 - Math.max(-40, Math.min(40, y))).toFixed(1)}" r="2.6" fill="var(--ls)"/>`; }
+  return s + '</svg>';
+}
+function qResid(){
+  const kinds = { rand: 'a shapeless band: the straight line fits', curve: 'a U-shaped curve: the relationship isn’t straight', fan: 'a fan: the spread grows with x', out: 'one point far from the rest: an outlier' };
+  const target = pick(Object.keys(kinds)), ask = { rand: 'Which residual plot shows a straight-line model that fits well?', curve: 'Which residual plot shows that the relationship is curved?', fan: 'Which residual plot shows unequal variance (spread growing with x)?', out: 'Which residual plot shows an outlier?' }[target];
+  const order = shuffle(Object.keys(kinds)), seed = rint(1, 9999);
+  $('qText').innerHTML = ask;
+  qChoices(order.map((k, j) => miniRes(k, seed + j)), order.indexOf(target), j => (order[j] !== target ? `That plot shows ${kinds[order[j]]}. ` : '') + `The answer shows ${kinds[target]}.`);
+}
+function qPred(){
+  const [cx, cy, a, b, lo, hi, u] = pick([['hours studied', 'exam score', 52, 4, 0, 10, ' points'], ['temperature (°C)', 'ice creams sold', 20, 8, 10, 35, ''], ['age of a child (years)', 'height (cm)', 80, 6, 2, 12, ' cm'], ['speed (km/h)', 'fuel use (L/100 km)', 4, .04, 40, 120, ' L']]);
+  if (Math.random() < .5){ const x = Math.round((lo + (hi - lo) * (.2 + .6 * Math.random())) * 2) / 2, y = a + b * x;
+    qMC(`A line fitted to data with ${cx} from ${lo} to ${hi} is ŷ = ${a} + ${b}x. What is the predicted ${cy} at x = ${x}?`, sig(y, 4) + u,
+      [[sig(a * x + b, 4) + u, 'You swapped a and b: ŷ = a + b x.'], [sig(a + b, 4) + u, 'Multiply the slope by x.'], [sig(b * x, 4) + u, 'Don’t forget the intercept.']], `ŷ = ${a} + ${b} × ${x} = ${sig(y, 4)}${u}, inside the range of the data.`); }
+  else { const x = hi * (cy === 'height (cm)' ? 3.5 : 2.5), y = a + b * x;
+    qMC(`A line fitted to data with ${cx} from ${lo} to ${hi} is ŷ = ${a} + ${b}x. What should you say about the prediction at x = ${sig(x, 3)}?`, `ŷ = ${sig(y, 4)}${u}, but it is an extrapolation and may be badly wrong`,
+      [[`ŷ = ${sig(y, 4)}${u}, a reliable prediction`, `x = ${sig(x, 3)} is far outside ${lo}–${hi}; nothing says the trend continues.`], ['No prediction is possible from a regression line', 'You can compute it; the issue is whether to trust it.'], [`ŷ = ${sig(a + b * hi, 4)}${u}, the value at the edge of the data`, 'The line doesn’t stop at the edge; but its value beyond the data is untested.']],
+      `The arithmetic is easy, but the data stop at ${hi}: ${cy === 'height (cm)' ? 'people stop growing' : 'the trend may bend, level off or reverse'}.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['comp', 'interp', 'resid', 'pred']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ comp: qComp, interp: qInterp, resid: qResid, pred: qPred })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setL(0); setM(0); setI(0); setD(1);
+qNew();
+</script>
+</body></html>
