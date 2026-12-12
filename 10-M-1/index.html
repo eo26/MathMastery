@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiple Regression and Generalized Linear Models</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (10.M.1) ===================== */
+/* Data ink-grey; fitted surfaces and lines blue; first predictor x₁ green, second x₂ orange; groups of a confounder in three hues;
+   logistic and Poisson fits purple; training data blue, test data red; a plain straight-line fit dashed grey. */
+:root{ --pt:#5F5E5A; --fit:#3B7DD8; --x1:#1D9E75; --x2:#E0702E; --g0:#D8443A; --g1:#C9A227; --g2:#1D9E75; --glm:#7F4FC9; --test:#D8443A; --axis:#8A8577; --up:#3B7DD8; --dn:#D8443A; }
+@media (prefers-color-scheme:dark){ :root{ --pt:#C9C7BF; --fit:#7FB0F0; --x1:#5DCAA5; --x2:#F29A62; --g0:#F07B72; --g1:#E8C860; --g2:#5DCAA5; --glm:#C4A6FF; --test:#F07B72; --axis:#9A968A; --up:#7FB0F0; --dn:#F07B72; } }
+.kfit{color:var(--fit);font-weight:700}.kx1{color:var(--x1);font-weight:700}.kx2{color:var(--x2);font-weight:700}.kglm{color:var(--glm);font-weight:700}.ktest{color:var(--test);font-weight:700}
+.kg0{color:var(--g0);font-weight:700}.kg1{color:var(--g1);font-weight:700}.kg2{color:var(--g2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+#pSvg{cursor:grab;touch-action:none}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--fit);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+table.glm{border-collapse:collapse;width:100%;font:14.5px/1.45 var(--sans);margin:10px 0}
+table.glm th,table.glm td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+table.glm th{background:var(--paper);font-weight:600}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 10 · Statistics › Masters</span>
+  <span class="pid">10.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 10 · Statistics</div>
+  <h1>Multiple Regression and Generalized Linear Models</h1>
+  <p class="dek">Predict from many variables at once, separate their effects, and stretch the same machinery to yes/no answers and counts.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Fit and read a <b>multiple regression</b>: each coefficient is an effect <i>holding the other variables fixed</i>; in matrix form, least squares is a <b>projection</b>.</li>
+      <li>Use <b>dummy variables</b> and <b>interactions</b>, adjust for a <b>confounder</b>, and recognize <b>multicollinearity</b>.</li>
+      <li>Choose models with <b>adjusted R²</b> and <b>AIC</b>, and fight <b>overfitting</b> with <b>ridge</b> and <b>lasso</b>.</li>
+      <li>Model yes/no outcomes with <b>logistic regression</b> and counts with <b>Poisson regression</b>: <b>generalized linear models</b> with a <b>link function</b>, fitted by maximum likelihood.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>More than one predictor</h2>
+  <p>Heavier cars use more fuel, and so do cars with more powerful engines. But heavy cars tend to have powerful engines, so a regression of fuel use on engine power alone (10.U.4) mixes the two effects: part of what looks like “power” is really “weight”. <b>Multiple regression</b> puts both in one model:</p>
+  <div class="box2">ŷ = <i>b</i>₀ + <span class="kx1"><i>b</i>₁<i>x</i>₁</span> + <span class="kx2"><i>b</i>₂<i>x</i>₂</span> + … + <i>b<sub>p</sub>x<sub>p</sub></i>, &nbsp; with the <i>b</i>’s chosen, as before, to minimize the sum of squared residuals.</div>
+  <p>With two predictors the fitted model is a flat plane over the (<i>x</i>₁, <i>x</i>₂) floor, and each residual is the vertical gap from a point to the plane. The <b>partial slope</b> <i>b</i>₁ is how much ŷ changes per unit of <i>x</i>₁ <i>holding x</i>₂ <i>fixed</i>: walk across the plane parallel to the <i>x</i>₁ axis and measure the rise. In made-up data for 200 cars (code in §6), fuel use rises 0.045 L/100 km per kW of engine power when power is used alone, but only 0.0065 when weight is in the model too: seven-eighths of the apparent power effect was weight. “Holding fixed” is a statistical adjustment, not an experiment; it only adjusts for the variables you put in.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pl">
+    <div class="card-h"><span class="tag">Explore</span><h3>The regression plane</h3>
+      <span class="sub">Each dot is one case, floating at height <i>y</i> above its (<span class="kx1"><i>x</i>₁</span>, <span class="kx2"><i>x</i>₂</span>) position. The <span class="kfit">blue mesh</span> is the least-squares surface; the sticks are residuals (blue above, red below). Drag the picture to turn it, or type the angles; Play spins it once. Look along an axis to see one partial slope. (Data are made up to resemble each setting.)</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <label class="field"><span>turn (degrees)</span><input id="pAz" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>tilt (degrees)</span><input id="pEl" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="pInt" class="preset">add the <span class="nt">x₁·x₂</span> interaction term</button>
+      <button class="primary" id="pPlay">Play</button><button id="pReset">Reset view</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 460" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--x1)"></i><span>predictor x₁ axis</span></span>
+      <span><i class="sw" style="background:var(--x2)"></i><span>predictor x₂ axis</span></span>
+      <span><i class="sw" style="background:var(--fit)"></i><span>fitted surface</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>data</span></span>
+      <span><i class="sw" style="background:var(--dn)"></i><span>point below the surface</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The matrix view, dummies and interactions</h2>
+  <p>Stack the data as a vector <b>y</b> (<i>n</i> responses) and a <b>design matrix</b> <i>X</i> whose rows are cases and whose columns are a column of 1s (for the intercept) and one column per predictor. The model is <b>y</b> = <i>X</i><b>β</b> + <b>ε</b>, and setting the derivatives of the squared error to zero gives the <b>normal equations</b>:</p>
+  <div class="box2"><i>X</i>ᵀ<i>X</i> <b>b</b> = <i>X</i>ᵀ<b>y</b> &nbsp;⇒&nbsp; <b>b</b> = (<i>X</i>ᵀ<i>X</i>)⁻¹<i>X</i>ᵀ<b>y</b>, &nbsp; ŷ = <i>H</i><b>y</b> with <i>H</i> = <i>X</i>(<i>X</i>ᵀ<i>X</i>)⁻¹<i>X</i>ᵀ.</div>
+  <p>Geometrically (Chapter 7), the columns of <i>X</i> span a flat subspace of ℝ<sup><i>n</i></sup>, and ŷ is the <b>projection</b> of <b>y</b> onto it: the closest point, with the residual vector perpendicular to every column. <i>H</i> is the projection (“hat”) matrix; its diagonal entries are the leverages of 10.U.4. If one column is a combination of others, <i>X</i>ᵀ<i>X</i> can’t be inverted and the coefficients aren’t determined, the extreme case of multicollinearity (§4).</p>
+  <p>A category enters as <b>dummy variables</b>: 0/1 columns, one per category except a <b>reference category</b>. A model for exam scores with hours studied and a dummy for “went to the review session” is two parallel lines, and the dummy’s coefficient is the vertical gap between them. Using one dummy for every category plus an intercept makes the columns add up to the 1s column: the “dummy trap”. An <b>interaction</b> term <i>x</i>₁<i>x</i>₂ lets the slope of one variable depend on the other: fertilizer may raise yields more in wet years than dry ones. With an interaction, “the effect of <i>x</i>₁” has no single value; it is <i>b</i>₁ + <i>b</i>₃<i>x</i>₂, and the plane becomes a twisted surface.</p>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Confounding and adjustment</h2>
+  <p>A <b>confounder</b> is a third variable linked both to the predictor and to the response. Leave it out and its effect leaks into the predictor’s slope; this <b>omitted-variable bias</b> is, for a linear model,</p>
+  <div class="box2">simple slope of <i>y</i> on <i>x</i> = true effect of <i>x</i> + (effect of <i>z</i>) × (slope of <i>z</i> on <i>x</i>).</div>
+  <p>Farmers tend to put more fertilizer on poor soil. Comparing fields, more fertilizer can then go with <i>lower</i> yields, even though fertilizer helps every field: the reversal is Simpson’s paradox (9.B). Adding soil quality to the model compares fields with the same soil, and the true positive effect reappears. Adjusting needs the confounder measured, and adjusting for the wrong kind of variable (one that is itself caused by <i>x</i>, such as a step on the way from <i>x</i> to <i>y</i>) can create bias instead of removing it. Only randomization (10.M.2) protects against confounders nobody measured.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Adjusting for a confounder</h3>
+      <span class="sub">Points are colored by the confounder <i>z</i> (three levels). The dashed line ignores <i>z</i>. Press Play to adjust: the fit becomes three parallel lines, one per level of <i>z</i>, with a common slope. Type the true effect of <i>x</i>, the effect of <i>z</i>, and how strongly <i>z</i> pushes <i>x</i> (the link κ).</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true effect of <i>x</i></span><input id="cBx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>effect of <i>z</i></span><input id="cBz" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>link <span class="nt">κ</span> (<i>z</i> → <i>x</i>)</span><input id="cK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cNew">New data</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--g0)"></i><span id="cL0">z low</span></span>
+      <span><i class="sw" style="background:var(--g1)"></i><span id="cL1">z middle</span></span>
+      <span><i class="sw" style="background:var(--g2)"></i><span id="cL2">z high</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>fit ignoring <i>z</i> (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Multicollinearity</h2>
+  <p>When predictors are strongly correlated, the data contain little information about each one <i>separately</i>: cars that are heavier are also more powerful, so there are few heavy weak cars or light strong ones to tell the two effects apart. The fit as a whole can be excellent while the individual coefficients swing wildly from sample to sample, sometimes with the wrong sign. This is <b>multicollinearity</b>. Its size is measured by the <b>variance inflation factor</b> VIF<sub><i>j</i></sub> = 1/(1 − <i>R<sub>j</sub></i>²), where <i>R<sub>j</sub></i>² comes from regressing <i>x<sub>j</sub></i> on the other predictors: the variance of <i>b<sub>j</sub></i> is VIF times what it would be with uncorrelated predictors. VIFs above about 10 are a common warning sign.</p>
+  <p>Collinearity doesn’t bias the coefficients and doesn’t hurt prediction within the range of the data. It only says the data can’t separate the variables. Remedies: collect data that break the correlation, combine the variables (for example, power per kg), drop one if the question allows, or regularize (§5).</p>
+</section>
+<section class="wide">
+  <div class="card" id="mc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Multicollinearity: wobbling coefficients</h3>
+      <span class="sub">The true model is <i>y</i> = <span class="kx1"><i>x</i>₁</span> + <span class="kx2"><i>x</i>₂</span> + noise, so both true coefficients are 1. Press Play to draw sample after sample and fit each. Left: one sample’s predictors. Right: each sample’s pair of estimates (<i>b</i>₁, <i>b</i>₂), with the 95% ellipse from theory. Type the correlation ρ between the predictors and the sample size <i>n</i>.</span></div>
+    <div class="row" id="vPresets"></div>
+    <div class="desc" id="vDesc"></div>
+    <div class="cin">
+      <label class="field"><span>correlation <span class="nt">ρ</span></span><input id="vR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>sample size <i>n</i></span><input id="vN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="vPlay">Play</button><button id="v100">+100 samples</button><button id="vReset">Clear</button>
+    </div>
+    <div class="err" id="vErr"></div>
+    <svg class="box" id="vSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="vOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>one sample’s (x₁, x₂)</span></span>
+      <span><i class="sw" style="background:var(--fit)"></i><span>estimates (b₁, b₂), one per sample</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>true (1, 1) and the 95% ellipse</span></span>
+      <span><i class="sw" style="background:var(--dn)"></i><span>a sample with a wrong-signed estimate</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Choosing a model, overfitting and regularization</h2>
+  <p>Adding a predictor never lowers R², even a column of random numbers, so R² can’t choose between models of different sizes. <b>Adjusted R²</b> = 1 − (1 − R²)(<i>n</i> − 1)/(<i>n</i> − <i>p</i> − 1) charges for each of the <i>p</i> predictors. <b>AIC</b>, Akaike’s information criterion, = 2<i>k</i> − 2 log <i>L̂</i> (with <i>k</i> parameters and maximized likelihood <i>L̂</i>) does the same for any likelihood-based model, GLMs included: lower is better, and only differences between models fitted to the same data mean anything.</p>
+  <p>The danger is <b>overfitting</b>: a flexible model fits the noise in its own data, so its <b>training error</b> keeps falling while its error on new data, the <b>test error</b>, rises. A polynomial with as many coefficients as data points passes through every point and predicts nonsense between them. The honest check is <b>cross-validation</b>: fit on part of the data, measure error on the part held out, and rotate.</p>
+  <p><b>Regularization</b> fights overfitting by penalizing large coefficients. <b>Ridge regression</b> minimizes SSE + λΣ<i>b<sub>j</sub></i>², shrinking every coefficient toward 0 (and it always has a solution, even with collinear predictors: (<i>X</i>ᵀ<i>X</i> + λ<i>I</i>)⁻¹ exists). The <b>lasso</b> minimizes SSE + λΣ|<i>b<sub>j</sub></i>|, which sets some coefficients exactly to 0 and so also selects variables. The penalty λ is chosen by cross-validation. Both are Bayesian in disguise (10.U.5): ridge is a normal prior on each coefficient, lasso a sharper-peaked Laplace prior.</p>
+</section>
+<section class="wide">
+  <div class="card" id="of">
+    <div class="card-h"><span class="tag">Explore</span><h3>Overfitting and regularization</h3>
+      <span class="sub">Fit a polynomial of degree <i>d</i> to 15 <span class="kfit">training points</span>; 100 <span class="ktest">test points</span> from the same source judge it. Right: training and test error for every degree, with the current penalty. Type the degree and log₁₀ λ, and pick no penalty, ridge or lasso. Play grows the degree from 1 to <i>d</i>.</span></div>
+    <div class="row" id="oPresets"></div>
+    <div class="desc" id="oDesc"></div>
+    <div class="cin">
+      <label class="field"><span>degree <i>d</i></span><input id="oD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <span id="oPen"></span>
+      <label class="field"><span>log₁₀ <span class="nt">λ</span></span><input id="oL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="oPlay">Play</button><button id="oNew">New data</button>
+    </div>
+    <div class="err" id="oErr"></div>
+    <svg class="box" id="oSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="oOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--fit)"></i><span>training points, fitted curve, training error</span></span>
+      <span><i class="sw" style="background:var(--test)"></i><span>test points and test error</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>the true curve (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Generalized linear models</h2>
+  <p>A straight line is the wrong shape for some responses. Pass or fail is 0 or 1, and a line predicts “probabilities” below 0 and above 1. Counts of birds can’t be negative, and their spread grows with their mean. A <b>generalized linear model</b> (GLM) keeps the linear part, η = <i>b</i>₀ + <i>b</i>₁<i>x</i>₁ + … (the <b>linear predictor</b>), and adds two pieces: a distribution for <i>y</i> suited to the response, and a <b>link function</b> <i>g</i> connecting the mean to η, <i>g</i>(μ) = η.</p>
+  <table class="glm">
+    <tr><th>Response</th><th>Distribution</th><th>Link <i>g</i>(μ)</th><th>A coefficient means</th></tr>
+    <tr><td>a measurement (fuel use, yield)</td><td>normal</td><td>identity: μ</td><td>change in the mean per unit of <i>x</i></td></tr>
+    <tr><td>yes/no (pass, disease)</td><td>Bernoulli / binomial</td><td><b>logit</b>: log(μ/(1 − μ))</td><td><i>e<sup>b</sup></i> = <b>odds ratio</b> per unit of <i>x</i></td></tr>
+    <tr><td>a count (birds, accidents)</td><td>Poisson</td><td>log: log μ</td><td><i>e<sup>b</sup></i> = <b>rate ratio</b> per unit of <i>x</i></td></tr>
+  </table>
+  <p>GLMs are fitted by <b>maximum likelihood</b>: choose the <i>b</i>’s that make the observed data most probable. There is usually no formula, so the computer climbs the log-likelihood with Newton’s method (8.U), which for GLMs is called iteratively reweighted least squares; it typically converges in under ten steps. The fit is measured by the <b>deviance</b>, 2 × (the log-likelihood of a perfect “saturated” model − that of the fitted model), which plays the role of SSE: comparing the deviance with and without a predictor gives a likelihood-ratio test, and for Poisson data the deviance should be about the residual degrees of freedom. A Poisson deviance far above that means <b>overdispersion</b>: the counts vary more than Poisson allows, standard errors are too small, and a quasi-Poisson or negative binomial model is needed.</p>
+  <p><b>Logistic regression</b> models log-odds as a line: an extra hour of study adds <i>b</i>₁ to the log-odds of passing, which multiplies the odds by <i>e</i><sup><i>b</i>₁</sup>. On the probability scale the curve is an S, steepest at 50%. If some value of <i>x</i> splits the passes and fails perfectly, the likelihood keeps rising as the S gets steeper, and the slope estimate runs off to infinity: <b>separation</b>, a sign that the data can’t pin down the slope (a penalty or a prior fixes it). <b>Poisson regression</b> models the log of the mean count as a line, so the effects multiply: 10% more forest cover multiplies the expected number of birds by <i>e</i><sup>10<i>b</i>₁</sup>.</p>
+<pre class="py">import numpy as np                                    # random numbers and exp
+import pandas as pd                                   # data frames: one column per variable
+import statsmodels.api as sm                          # model families (Poisson, binomial, ...)
+import statsmodels.formula.api as smf                 # R-style formulas such as 'fuel ~ weight + power'
+rng = np.random.default_rng(1)                        # seeded random numbers, so the output repeats
+n = 200                                               # 200 made-up cars, students and survey sites
+weight = rng.uniform(900, 2200, n)                    # car weight in kg
+power = 0.06 * weight + rng.normal(0, 20, n)          # engine power in kW: heavier cars have bigger engines
+fuel = 1.5 + 0.0035 * weight + 0.012 * power + rng.normal(0, 0.5, n)   # the true model (L/100 km) plus noise
+cars = pd.DataFrame(dict(weight=weight, power=power, fuel=fuel))       # put the columns in one table
+m = smf.ols('fuel ~ weight + power', data=cars).fit() # least squares with two predictors
+print(m.params)                                       # b0 ≈ 1.506, weight ≈ 0.0038, power ≈ 0.0065
+print(m.conf_int())                                   # 95% intervals; power's is wide (0.0027 to 0.0104): collinearity
+print(m.rsquared_adj, m.aic)                          # adjusted R² ≈ 0.904, AIC ≈ 292.5
+print(smf.ols('fuel ~ power', data=cars).fit().params['power'])   # power alone: 0.0447, it soaks up weight's effect
+hours = rng.uniform(0, 10, n)                         # hours studied by 200 students
+passed = (rng.random(n) < 1 / (1 + np.exp(-(-4 + 0.9 * hours)))).astype(int)   # pass 1 / fail 0; true log-odds −4 + 0.9·hours
+exams = pd.DataFrame(dict(hours=hours, passed=passed))   # the students' table
+lg = smf.logit('passed ~ hours', data=exams).fit(disp=0) # logistic regression by maximum likelihood
+print(lg.params, np.exp(lg.params['hours']))          # slope ≈ 1.026; odds ratio ≈ 2.79 per extra hour
+sites = pd.DataFrame(dict(forest=rng.uniform(0, 100, n)))           # forest cover (%) at 200 survey sites
+sites['birds'] = rng.poisson(np.exp(0.7 + 0.025 * sites.forest))    # bird counts; true log-rate 0.7 + 0.025·forest
+ps = smf.glm('birds ~ forest', data=sites, family=sm.families.Poisson()).fit()   # Poisson regression, log link
+print(ps.params, np.exp(10 * ps.params['forest']))    # slope ≈ 0.0245; rate ratio ≈ 1.277 per 10 points more forest
+print(ps.deviance, ps.df_resid)                       # deviance 192.6 on 198 df: about 1 per df, so no overdispersion</pre>
+</section>
+<section class="wide">
+  <div class="card" id="lg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Logistic regression</h3>
+      <span class="sub">Each dot is one person: at the top if the answer was yes (1), at the bottom if no (0). The open circles are the share of yeses in bands of <i>x</i>. Type a starting intercept <i>b</i>₀ and slope <i>b</i>₁ for <span style="color:var(--x2);font-weight:700">your S-curve</span>; press Play to let Newton’s method climb the likelihood, step by step, to the <span class="kglm">maximum-likelihood curve</span>.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span>intercept <i>b</i>₀</span><input id="lB0" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--x2)"></label>
+      <label class="field"><span>slope <i>b</i>₁</span><input id="lB1" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--x2)"></label>
+      <button class="primary" id="lPlay">Play</button><button id="lReset">Reset</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>people (yes at top, no at bottom)</span></span>
+      <span><i class="sw" style="background:transparent;border:2px solid var(--pt)"></i><span>share of yeses in a band</span></span>
+      <span><i class="sw" style="background:var(--x2)"></i><span>your starting curve</span></span>
+      <span><i class="sw" style="background:var(--glm)"></i><span>Newton’s current curve</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>a straight-line fit (dashed)</span></span>
+    </div>
+  </div>
+</section>
+<section class="wide">
+  <div class="card" id="po">
+    <div class="card-h"><span class="tag">Explore</span><h3>Poisson regression for counts</h3>
+      <span class="sub">Counts at survey sites. Press Play to draw new sites from the true model and fit it: the <span class="kglm">curve</span> is the fitted mean count, the band holds the middle 80% of counts that a Poisson distribution with that mean would give, and the dashed line is an ordinary straight-line fit. Type the true mean count at <i>x</i> = 0, the true rate ratio per 10 units of <i>x</i>, and the number of sites.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span>mean at <i>x</i> = 0</span><input id="sM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>rate ratio per 10</span><input id="sR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>sites <i>n</i></span><input id="sN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>sites</span></span>
+      <span><i class="sw" style="background:var(--glm)"></i><span>Poisson fit and its 80% band</span></span>
+      <span><i class="sw" style="background:var(--axis)"></i><span>straight-line fit (dashed)</span></span>
+      <span><i class="sw" style="background:var(--dn)"></i><span>counts outside the band</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“Holding fixed” as an experiment</h4><p>A coefficient adjusts only for the variables in the model. It is not what would happen if you changed <i>x</i>; unmeasured confounders still lurk.</p></div>
+    <div class="t"><h4>Reading coefficients under collinearity</h4><p>A non-significant coefficient beside a correlated partner doesn’t mean the variable doesn’t matter. Test them jointly.</p></div>
+    <div class="t"><h4>Choosing by R² or training error</h4><p>Both always improve with more terms. Use adjusted R², AIC or cross-validated error.</p></div>
+    <div class="t"><h4>Main effects with an interaction</h4><p>With <i>x</i>₁<i>x</i>₂ in the model, <i>b</i>₁ is the effect of <i>x</i>₁ only where <i>x</i>₂ = 0, which may be nowhere near the data.</p></div>
+    <div class="t"><h4>Odds ratio as a risk ratio</h4><p>Doubling the odds doesn’t double the probability: from 50% the odds go 1 → 2, a probability of 67%.</p></div>
+    <div class="t"><h4>Ignoring overdispersion</h4><p>Real counts often vary more than Poisson allows. Check the deviance against its degrees of freedom before trusting the standard errors.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \mathbf y = X\boldsymbol\beta + \boldsymbol\varepsilon,\quad \boldsymbol\varepsilon \sim N(\mathbf 0, \sigma^2 I);\qquad X^{\mathsf T}X\,\mathbf b = X^{\mathsf T}\mathbf y \;\Rightarrow\; \mathbf b = (X^{\mathsf T}X)^{-1}X^{\mathsf T}\mathbf y,\qquad \operatorname{Var}(\mathbf b) = \sigma^2 (X^{\mathsf T}X)^{-1} \]</div>
+  <div class="math">\[ \hat{\mathbf y} = H\mathbf y,\quad H = X(X^{\mathsf T}X)^{-1}X^{\mathsf T},\quad H^2 = H,\qquad X^{\mathsf T}(\mathbf y - \hat{\mathbf y}) = \mathbf 0 \]</div>
+  <div class="math">\[ \text{simple slope} = \beta_x + \beta_z\,\delta,\ \ \delta = \text{slope of } z \text{ on } x;\qquad \text{VIF}_j = \frac{1}{1 - R_j^2} \]</div>
+  <div class="math">\[ R^2_{\text{adj}} = 1 - (1 - R^2)\frac{n-1}{n-p-1},\qquad \text{AIC} = 2k - 2\log \hat L \]</div>
+  <div class="math">\[ \hat{\mathbf b}_{\text{ridge}} = (X^{\mathsf T}X + \lambda I)^{-1}X^{\mathsf T}\mathbf y,\qquad \hat{\mathbf b}_{\text{lasso}} = \arg\min_{\mathbf b}\ \|\mathbf y - X\mathbf b\|^2 + \lambda \sum_j |b_j| \]</div>
+  <div class="math">\[ g(\mu_i) = \eta_i = \mathbf x_i^{\mathsf T}\boldsymbol\beta;\qquad \text{logistic: } \log\frac{p}{1-p} = \eta,\ p = \frac{1}{1 + e^{-\eta}};\qquad \text{Poisson: } \log \mu = \eta,\ \mu = e^{\eta} \]</div>
+  <div class="math">\[ \ell(\boldsymbol\beta) = \sum_i \big[y_i \eta_i - \log(1 + e^{\eta_i})\big]\ \text{(logistic)},\qquad \boldsymbol\beta_{\text{new}} = \boldsymbol\beta + (X^{\mathsf T}WX)^{-1}X^{\mathsf T}(\mathbf y - \boldsymbol\mu),\ \ W = \operatorname{diag}\big(p_i(1-p_i)\big)\ \text{or}\ \operatorname{diag}(\mu_i) \]</div>
+  <div class="math">\[ D = 2\big[\ell_{\text{saturated}} - \ell(\hat{\boldsymbol\beta})\big],\qquad \text{Poisson: } D = 2\sum_i \Big[y_i \log\frac{y_i}{\hat\mu_i} - (y_i - \hat\mu_i)\Big] \]</div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 10.M.2 designs experiments so that “holding everything else fixed” is guaranteed by randomization instead of hoped for by adjustment.</li>
+    <li><b>Later in this book:</b> time series (10.M.3) model errors that aren’t independent; the bootstrap (10.M.4) gives standard errors without formulas; machine learning (Chapter 15) grows from logistic regression and regularization.</li>
+    <li><b>In the world:</b> car makers’ fuel-economy models; crop trials; medical risk scores built from age, smoking and blood pressure; wildlife surveys counting birds; spam filters and email and image classifiers of every kind.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Multiple regression</b>A linear model with several predictors.</div>
+    <div class="term"><b>Partial slope</b>The change in ŷ per unit of one predictor, holding the others fixed.</div>
+    <div class="term"><b>Design matrix</b><i>X</i>: a column of 1s and one column per predictor.</div>
+    <div class="term"><b>Normal equations</b><i>X</i>ᵀ<i>X</i><b>b</b> = <i>X</i>ᵀ<b>y</b>.</div>
+    <div class="term"><b>Projection</b>ŷ is the closest point to <b>y</b> in the span of <i>X</i>’s columns.</div>
+    <div class="term"><b>Hat matrix</b><i>H</i> = <i>X</i>(<i>X</i>ᵀ<i>X</i>)⁻¹<i>X</i>ᵀ, which puts the hat on <b>y</b>.</div>
+    <div class="term"><b>Dummy variable</b>A 0/1 column standing for one category.</div>
+    <div class="term"><b>Reference category</b>The category with no dummy; others are compared with it.</div>
+    <div class="term"><b>Interaction</b>A product term letting one variable’s slope depend on another.</div>
+    <div class="term"><b>Confounder</b>A variable linked to both the predictor and the response.</div>
+    <div class="term"><b>Omitted-variable bias</b>The error in a slope from leaving out a confounder.</div>
+    <div class="term"><b>Adjusting (controlling)</b>Including a variable so others are compared at equal values of it.</div>
+    <div class="term"><b>Multicollinearity</b>Strong correlation among predictors, which blurs their separate effects.</div>
+    <div class="term"><b>Variance inflation factor</b>1/(1 − <i>R<sub>j</sub></i>²): how much collinearity inflates Var(<i>b<sub>j</sub></i>).</div>
+    <div class="term"><b>Adjusted R²</b>R² penalized for the number of predictors.</div>
+    <div class="term"><b>AIC</b>2<i>k</i> − 2 log <i>L̂</i>; lower is better.</div>
+    <div class="term"><b>Overfitting</b>Fitting noise: low training error, high test error.</div>
+    <div class="term"><b>Training / test error</b>Error on the data used to fit / on new data.</div>
+    <div class="term"><b>Cross-validation</b>Estimating test error by fitting and testing on rotating parts of the data.</div>
+    <div class="term"><b>Regularization</b>Penalizing large coefficients to curb overfitting.</div>
+    <div class="term"><b>Ridge regression</b>Penalty λΣ<i>b<sub>j</sub></i>²: shrinks all coefficients.</div>
+    <div class="term"><b>Lasso</b>Penalty λΣ|<i>b<sub>j</sub></i>|: shrinks and sets some to exactly 0.</div>
+    <div class="term"><b>Generalized linear model</b>Linear predictor + a response distribution + a link function.</div>
+    <div class="term"><b>Linear predictor</b>η = <i>b</i>₀ + <i>b</i>₁<i>x</i>₁ + ….</div>
+    <div class="term"><b>Link function</b><i>g</i> with <i>g</i>(mean) = η: identity, logit, log.</div>
+    <div class="term"><b>Logistic regression</b>A GLM for yes/no outcomes with the logit link.</div>
+    <div class="term"><b>Logit</b>log(<i>p</i>/(1 − <i>p</i>)), the log-odds.</div>
+    <div class="term"><b>Odds ratio</b><i>e<sup>b</sup></i>: the factor the odds are multiplied by per unit of <i>x</i>.</div>
+    <div class="term"><b>Maximum likelihood</b>Choosing parameters that make the data most probable.</div>
+    <div class="term"><b>Deviance</b>2 × (saturated − fitted log-likelihood): the GLM’s SSE.</div>
+    <div class="term"><b>Separation</b>When <i>x</i> splits yes from no perfectly; the slope estimate diverges.</div>
+    <div class="term"><b>Poisson regression</b>A GLM for counts with the log link.</div>
+    <div class="term"><b>Rate ratio</b><i>e<sup>b</sup></i>: the factor the mean count is multiplied by per unit of <i>x</i>.</div>
+    <div class="term"><b>Overdispersion</b>More variation in counts than the Poisson model allows.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: interpreting a coefficient, predicting from a fitted equation, odds and rate ratios, choosing the right model, and spotting what has gone wrong.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">10.M.1 · Prerequisites: 10.U.4 (linear regression), 10.U.5 (Bayesian inference), Chapter 7 (matrices and projections) · Leads to: 10.M.2 (experimental design), 10.M.3 (time series), Chapter 15 (machine learning)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');                          // 3 significant figures, however small
+const lgt = e => 1 / (1 + Math.exp(-e));                                   // the logistic S-curve: log-odds → probability
+function solve(A, b){                                      // Gaussian elimination with partial pivoting: A x = b
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++){
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c] || 1e-300;
+    for (let r = 0; r < n; r++){ if (r === c) continue; const f = M[r][c] / d; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function ols(X, y, lam){                                   // least squares (ridge if lam > 0; the intercept column 0 is never penalized)
+  const p = X[0].length, A = [...Array(p)].map(() => new Array(p).fill(0)), v = new Array(p).fill(0);
+  X.forEach((r, i) => { for (let a = 0; a < p; a++){ v[a] += r[a] * y[i]; for (let c = 0; c < p; c++) A[a][c] += r[a] * r[c]; } });
+  for (let a = 1; a < p; a++) A[a][a] += (lam || 0) + 1e-10;
+  const b = solve(A, v), fit = X.map(r => r.reduce((s, x, j) => s + x * b[j], 0));
+  const yb = y.reduce((s, v) => s + v, 0) / y.length; let SSE = 0, SST = 0; y.forEach((v, i) => { SSE += (v - fit[i]) ** 2; SST += (v - yb) ** 2; });
+  return { b, fit, SSE, R2: 1 - SSE / SST, A };
+}
+function poisson(r, mu){ if (mu > 500) return Math.max(0, Math.round(mu + Math.sqrt(mu) * nrm(r))); const L = Math.exp(-mu); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }   // Knuth's method
+function gammaR(r, a){ if (a < 1) return gammaR(r, a + 1) * Math.pow(r(), 1 / a); const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d); for (;;){ let x, v; do { x = nrm(r); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = r(); if (u < 1 - .0331 * x ** 4 || Math.log(u) < .5 * x * x + d * (1 - v + Math.log(v))) return d * v; } }   // Marsaglia–Tsang
+function newton(x, y, fam, b0){                            // GLM fit by Newton / IRLS for one predictor; returns every iterate
+  let b = b0.slice(); const it = [b.slice()];
+  for (let k = 0; k < 25; k++){
+    let g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+    x.forEach((xi, i) => { const e = b[0] + b[1] * xi, m = fam === 'logit' ? lgt(e) : Math.exp(Math.min(e, 30)), w = fam === 'logit' ? m * (1 - m) : m;
+      g0 += y[i] - m; g1 += (y[i] - m) * xi; h00 += w; h01 += w * xi; h11 += w * xi * xi; });
+    const det = h00 * h11 - h01 * h01; if (!(Math.abs(det) > 1e-12)) break;
+    let d0 = (h11 * g0 - h01 * g1) / det, d1 = (h00 * g1 - h01 * g0) / det;
+    const l0 = llG(x, y, fam, b); for (let h = 0; h < 30 && llG(x, y, fam, [b[0] + d0, b[1] + d1]) < l0; h++){ d0 /= 2; d1 /= 2; }   // step halving: never let the likelihood go down
+    b = [b[0] + d0, b[1] + d1]; it.push(b.slice());
+    if (Math.abs(d0) + Math.abs(d1) < 1e-8 || Math.abs(b[1]) > 200) break;
+  }
+  return it;
+}
+function llG(x, y, fam, b){ if (fam === 'logit') return llLogit(x, y, b); let s = 0; x.forEach((xi, i) => { const e = Math.min(b[0] + b[1] * xi, 30); s += y[i] * e - Math.exp(e); }); return s; }   // log-likelihood (Poisson without the constant log y!)
+function llLogit(x, y, b){ let s = 0; x.forEach((xi, i) => { const e = b[0] + b[1] * xi; s += y[i] * e - (e > 30 ? e : Math.log1p(Math.exp(e))); }); return s; }   // logistic log-likelihood
+function legendre(x, d){ const P = [1, x]; for (let k = 1; k < d; k++) P.push(((2 * k + 1) * x * P[k] - k * P[k - 1]) / (k + 1)); return P.slice(0, d + 1); }   // P₀(x)…P_d(x), stable on [−1, 1]
+
+/* =====================================================================
+   2. THE REGRESSION PLANE (3D)
+   ===================================================================== */
+const PS = [
+  { name: 'Car fuel use', x1: 'weight (kg)', x2: 'engine power (kW)', y: 'fuel use (L/100 km)', make: r => { const P = []; for (let i = 0; i < 60; i++){ const w = 900 + 1300 * r(), p = .06 * w + 20 * nrm(r); P.push([w, p, 1.5 + .0035 * w + .012 * p + .5 * nrm(r)]); } return P; }, desc: 'Heavier cars burn more fuel, and so do more powerful ones. Weight and power are correlated, so turn the plane to compare each partial slope with the simple slopes in the readout.' },
+  { name: 'Crop yield', x1: 'fertilizer (kg/ha)', x2: 'rainfall (mm)', y: 'yield (t/ha)', make: r => { const P = []; for (let i = 0; i < 60; i++){ const f = 200 * r(), w = 300 + 600 * r(); P.push([f, w, 2 + .012 * f + .004 * w + .4 * nrm(r)]); } return P; }, desc: 'Two predictors that are unrelated to each other (fertilizer was assigned at random): the partial slopes match the simple slopes.' },
+  { name: 'Fertilizer needs rain', x1: 'fertilizer (kg/ha)', x2: 'rainfall (mm)', y: 'yield (t/ha)', make: r => { const P = []; for (let i = 0; i < 60; i++){ const f = 200 * r(), w = 300 + 600 * r(); P.push([f, w, 2 + .002 * f + .003 * w + .00003 * f * w + .35 * nrm(r)]); } return P; }, desc: 'Fertilizer helps much more in wet fields. A flat plane misses this; add the interaction term and the surface twists to fit.' },
+  { name: 'A dummy variable', x1: 'hours studied', x2: 'went to the review session (0 or 1)', y: 'exam score', make: r => { const P = []; for (let i = 0; i < 60; i++){ const h = 10 * r(), s = r() < .5 ? 1 : 0; P.push([h, s, 52 + 3.5 * h + 8 * s + 6 * nrm(r)]); } return P; }, desc: 'x₂ is 0 or 1, so the points sit on two edges of the floor. The plane is two parallel lines; b₂ is the gap between them.' }
+];
+const Pf = { i: 0, az: -55, el: 15, int: false, e: 1, anim: null };
+const markP = buttons('pPresets', PS, i => setP(i));
+function setP(i){ const p = PS[i]; Pf.i = i; markP(i); Pf.int = false; Pf.P = p.make(rng(31 + i)); $('pAz').value = -55; $('pEl').value = 15; $('pDesc').textContent = p.desc; fitP(); if (readP()) drawP(); }
+function fitP(){ const X = Pf.P.map(([a, b]) => Pf.int ? [1, a, b, a * b] : [1, a, b]); Pf.F = ols(X, Pf.P.map(q => q[2])); $('pInt').classList.toggle('on', Pf.int); }
+function readP(){ const az = parseNum($('pAz').value), el = parseNum($('pEl').value);
+  if (isNaN(az) || isNaN(el) || el < -90 || el > 90){ $('pErr').textContent = 'Type a turn angle, and a tilt from −90 to 90 degrees.'; return false; }
+  $('pErr').textContent = ''; Pf.az = az; Pf.el = el; return true; }
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const p = PS[Pf.i], P = Pf.P, b = Pf.F.b;
+  const az = (Pf.az + (Pf.anim ? 360 * ease(Pf.e) : 0)) * Math.PI / 180, el = Pf.el * Math.PI / 180;
+  const rg = j => { const v = P.map(q => q[j]); return pad(Math.min(...v), Math.max(...v), .05); };
+  const R = [rg(0), rg(1), rg(2)], nz = (v, j) => 2 * (v - R[j][0]) / (R[j][1] - R[j][0]) - 1;   // scale each variable to −1…1
+  const S = 140, cx = 450, cy = 245;
+  const proj = (u, v, w) => { const xr = u * Math.cos(az) - v * Math.sin(az), yr = u * Math.sin(az) + v * Math.cos(az);
+    return [cx + S * xr, cy - S * (w * Math.cos(el) + yr * Math.sin(el)), yr * Math.cos(el) - w * Math.sin(el)]; };   // screen x, screen y, depth (larger = farther); far things sit higher
+  const pred = (a, c) => b[0] + b[1] * a + b[2] * c + (Pf.int ? b[3] * a * c : 0);
+  const L = (a, c, s) => { const A = proj(...a), B = proj(...c); mk('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], style: s }, svg); };
+  for (const [a, c] of [[[-1, -1, -1], [1, -1, -1]], [[-1, -1, -1], [-1, 1, -1]], [[1, 1, -1], [1, -1, -1]], [[1, 1, -1], [-1, 1, -1]], [[-1, -1, -1], [-1, -1, 1]]]) L(a, c, 'stroke:var(--line2);stroke-width:1');
+  L([-1, -1, -1], [1, -1, -1], 'stroke:var(--x1);stroke-width:3'); L([-1, -1, -1], [-1, 1, -1], 'stroke:var(--x2);stroke-width:3'); L([-1, -1, -1], [-1, -1, 1], 'stroke:var(--ink);stroke-width:2');
+  const lab = (q, s, col, anchor) => { const A = proj(...q); tx(svg, A[0], A[1], s, { 'text-anchor': anchor || 'middle', style: `font-size:12.5px;fill:${col}` }); };
+  const rngT = j => `${gn(Math.round(R[j][0]))} to ${gn(Math.round(R[j][1]))}`;   // each axis title carries its range, so no labels crowd the corner
+  lab([0, -1.3, -1], `${p.x1}: ${rngT(0)}`, 'var(--x1)'); lab([-1.3, 0, -1], `${p.x2}: ${rngT(1)}`, 'var(--x2)'); lab([-1, -1, 1.14], `${p.y}: ${f2(R[2][0])} to ${f2(R[2][1])}`, 'var(--ink)');
+  const G = 10;                                             // the fitted surface as a mesh, clipped to the box height
+  for (let k = 0; k <= G; k++) for (const dir of [0, 1]){ let d = '';
+    for (let m = 0; m <= 40; m++){ const s = -1 + 2 * k / G, t = -1 + 2 * m / 40, u = dir ? s : t, v = dir ? t : s;
+      const a = R[0][0] + (u + 1) / 2 * (R[0][1] - R[0][0]), c = R[1][0] + (v + 1) / 2 * (R[1][1] - R[1][0]), w = Math.max(-1.15, Math.min(1.15, nz(pred(a, c), 2)));
+      const A = proj(u, v, w); d += (m ? 'L' : 'M') + A[0].toFixed(1) + ' ' + A[1].toFixed(1); }
+    mk('path', { d, style: 'fill:none;stroke:var(--fit);stroke-width:1;stroke-opacity:.55' }, svg); }
+  const pts = P.map(q => { const u = nz(q[0], 0), v = nz(q[1], 1), w = nz(q[2], 2), wf = nz(pred(q[0], q[1]), 2); return { A: proj(u, v, w), B: proj(u, v, wf), up: q[2] >= pred(q[0], q[1]) }; });
+  pts.sort((s, t) => t.A[2] - s.A[2]);                     // draw far points first
+  for (const q of pts){ mk('line', { x1: q.A[0], y1: q.A[1], x2: q.B[0], y2: q.B[1], style: `stroke:var(${q.up ? '--up' : '--dn'});stroke-width:1.4;stroke-opacity:.8` }, svg);
+    mk('circle', { cx: q.A[0], cy: q.A[1], r: 4.2, style: `fill:var(--pt);stroke:var(${q.up ? '--bg' : '--dn'});stroke-width:1.2` }, svg); }
+  const one = j => fit(P.map(q => [q[j], q[2]])).b;   // simple slope of y on one predictor
+  const eqn = `ŷ = ${sig(b[0], 4)} ${b[1] < 0 ? '−' : '+'} ${sg(Math.abs(b[1]))}·<span class="kx1">x₁</span> ${b[2] < 0 ? '−' : '+'} ${sg(Math.abs(b[2]))}·<span class="kx2">x₂</span>` + (Pf.int ? ` ${b[3] < 0 ? '−' : '+'} ${sg(Math.abs(b[3]))}·x₁x₂` : '');
+  const Rr = [`<span class="kfit">${eqn}</span> &nbsp; (R² = ${f3(Pf.F.R2)}, n = ${P.length})`];
+  if (!Pf.int){ Rr.push(`<span class="kx1">x₁</span> = ${p.x1}: alone, slope ${sg(one(0))}; holding x₂ fixed, ${sg(b[1])}.`); Rr.push(`<span class="kx2">x₂</span> = ${p.x2}: alone, slope ${sg(one(1))}; holding x₁ fixed, ${sg(b[2])}.`); }
+  else { const lo = R[1][0], hi = R[1][1]; Rr.push(`With the interaction, the slope for x₁ depends on x₂: b₁ + b₃·x₂ = ${sg(b[1] + b[3] * (lo + (hi - lo) * .1))} at x₂ ≈ ${num(Math.round(lo + (hi - lo) * .1))}, but ${sg(b[1] + b[3] * (lo + (hi - lo) * .9))} at x₂ ≈ ${num(Math.round(lo + (hi - lo) * .9))}.`); }
+  $('pOut').innerHTML = Rr.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aP = anim(Pf, 'pPlay', () => drawP(), 6000);
+$('pPlay').onclick = () => { if (Pf.anim) aP.stop(); else if (readP()) aP.play(); };
+$('pReset').onclick = () => { aP.stop(); $('pAz').value = -55; $('pEl').value = 15; if (readP()) drawP(); };
+$('pInt').onclick = () => { Pf.int = !Pf.int; fitP(); if (readP()) drawP(); };
+hookInputs(['pAz', 'pEl'], () => { aP.stop(); if (readP()) drawP(); });
+(() => { let drag = null; const svg = $('pSvg');               // drag to turn and tilt
+  svg.addEventListener('pointerdown', e => { aP.stop(); drag = [e.clientX, e.clientY, Pf.az, Pf.el]; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => { if (!drag) return; const az = Math.round(drag[2] - (e.clientX - drag[0]) * .5), el = Math.round(Math.max(-90, Math.min(90, drag[3] + (e.clientY - drag[1]) * .4)));
+    $('pAz').value = az; $('pEl').value = el; if (readP()) drawP(); });
+  svg.addEventListener('pointerup', () => drag = null); })();
+
+/* =====================================================================
+   3. ADJUSTING FOR A CONFOUNDER
+   ===================================================================== */
+const CP = [
+  { name: 'Fertilizer and soil', v: [.5, 1.5, 1], xl: 'fertilizer (100 kg/ha)', yl: 'yield (t/ha)', z: ['poor soil', 'average soil', 'rich soil'], desc: 'Poor soil gets more fertilizer, and rich soil yields more. Ignoring soil, fertilizer seems to hurt; within each soil type, it helps.' },
+  { name: 'Ice cream and drownings', v: [0, 2, -1], xl: 'ice-cream sales (thousands)', yl: 'drownings per month', z: ['cool month', 'warm month', 'hot month'], desc: 'Hot months bring both ice cream and swimming. Ice cream has no effect at all (true effect 0), but ignoring the weather it looks dangerous.' },
+  { name: 'Exercise and blood pressure', v: [-2, 6, 1], xl: 'exercise (hours/week)', yl: 'blood pressure (above a baseline)', z: ['under 40', '40–60', 'over 60'], desc: 'Older people exercise less and have higher blood pressure. Ignoring age exaggerates the benefit of exercise.' },
+  { name: 'No link: nothing to fix', v: [.5, 1.5, 0], xl: 'fertilizer (100 kg/ha)', yl: 'yield (t/ha)', z: ['poor soil', 'average soil', 'rich soil'], desc: 'Fertilizer is given at random, unrelated to soil (κ = 0). Adjusting barely changes the slope; it only tightens the fit.' }
+];
+const Cf = { i: 0, e: 1, anim: null, seed: 1 };
+const markC = buttons('cPresets', CP, i => setC(i));
+function setC(i){ const p = CP[i]; Cf.i = i; markC(i); Cf.lab = p; [$('cBx').value, $('cBz').value, $('cK').value] = p.v; $('cDesc').textContent = p.desc; p.z.forEach((s, j) => $('cL' + j).textContent = s); if (readC()) aC.play(); }
+function readC(){
+  const v = ['cBx', 'cBz', 'cK'].map(id => parseNum($(id).value));
+  if (v.some(isNaN)){ $('cErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (v.some(x => Math.abs(x) > 20)){ $('cErr').textContent = 'Keep every value between −20 and 20.'; return false; }
+  $('cErr').textContent = ''; [Cf.bx, Cf.bz, Cf.k] = v; makeC(); return true;
+}
+function makeC(){                                          // z = 0, 1, 2; x is pushed by z (κ), y depends on both
+  const r = rng(Cf.seed * 613 + 5); Cf.P = [];
+  for (let i = 0; i < 90; i++){ const z = i % 3, x = Math.max(.1, 5 + Cf.k * (1 - z) * 1.6 + .9 * nrm(r)); Cf.P.push([x, 4 + Cf.bx * x + Cf.bz * z + .9 * nrm(r), z]); }
+  Cf.naive = fit(Cf.P.map(q => [q[0], q[1]]));
+  Cf.adj = ols(Cf.P.map(q => [1, q[0], q[2]]), Cf.P.map(q => q[1])).b;   // adjusted model y = b0 + b1·x + b2·z: parallel lines, one per level of z
+  Cf.dz = fit(Cf.P.map(q => [q[0], q[2]]));              // slope of z on x, for the bias formula
+}
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const P = Cf.P, xs = P.map(q => q[0]), ys = P.map(q => q[1]), t = ease(Cf.e);
+  const [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .12);
+  const { X, Y } = frame(svg, { x: 60, y: 20, w: 800, h: 330, x0, x1, y0, y1, xl: Cf.lab.xl, yl: Cf.lab.yl });
+  const g = mk('g', { 'clip-path': 'url(#cClip)' }, svg); const c = mk('clipPath', { id: 'cClip' }, mk('defs', {}, svg)); mk('rect', { x: 60, y: 20, width: 800, height: 330 }, c);
+  for (const [x, y, z] of P) mk('circle', { cx: X(x), cy: Y(y), r: 4.5, style: `fill:var(--g${z});fill-opacity:.85` }, g);
+  const N = Cf.naive, A = Cf.adj;
+  mk('line', { x1: X(x0), y1: Y(N.a + N.b * x0), x2: X(x1), y2: Y(N.a + N.b * x1), style: 'stroke:var(--axis);stroke-width:2.4;stroke-dasharray:8 5' }, g);
+  for (let z = 0; z < 3; z++){                              // each group's adjusted line, sliding out of the naive line as t goes 0 → 1
+    const zx = P.filter(q => q[2] === z).map(q => q[0]), lo = Math.min(...zx), hi = Math.max(...zx), ic = A[0] + A[2] * z;
+    const f = x => (1 - t) * (N.a + N.b * x) + t * (ic + A[1] * x);
+    mk('line', { x1: X(lo), y1: Y(f(lo)), x2: X(hi), y2: Y(f(hi)), style: `stroke:var(--g${z});stroke-width:3;opacity:${.25 + .75 * t}` }, g);
+  }
+  const R = [`Ignoring <i>z</i>: slope <b>${f3(N.b)}</b> per unit of x. &nbsp; Adjusting for <i>z</i>: slope <b>${f3(A[1])}</b>. &nbsp; True effect of x: ${num(Cf.bx)}.`];
+  R.push(`Omitted-variable bias = (effect of z, ${f3(A[2])}) × (slope of z on x, ${f3(Cf.dz.b)}) = ${f3(A[2] * Cf.dz.b)}; and ${f3(A[1])} ${A[2] * Cf.dz.b < 0 ? '−' : '+'} ${f3(Math.abs(A[2] * Cf.dz.b))} = ${f3(A[1] + A[2] * Cf.dz.b)}, exactly the simple slope.`);
+  if (Math.sign(N.b) !== Math.sign(A[1]) && Math.abs(N.b) > .05 && Math.abs(A[1]) > .05) R.push('<b>The sign flipped</b>: Simpson’s paradox.');
+  $('cOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aC = anim(Cf, 'cPlay', () => drawC(), 2400);
+$('cPlay').onclick = () => { if (Cf.anim) aC.stop(); else if (readC()) aC.play(); };
+$('cNew').onclick = () => { aC.stop(); Cf.seed++; if (readC()) aC.play(); };
+hookInputs(['cBx', 'cBz', 'cK'], () => { markC(-1); aC.stop(); $('cDesc').textContent = 'Custom values.'; if (readC()){ Cf.e = 0; drawC(); } });
+
+/* =====================================================================
+   4. MULTICOLLINEARITY
+   ===================================================================== */
+const VP = [
+  { name: 'Unrelated predictors', v: [0, 30], desc: 'ρ = 0: the estimates form a round cloud around (1, 1). Each coefficient is pinned down separately.' },
+  { name: 'Moderate: ρ = 0.7', v: [.7, 30], desc: 'The cloud stretches along the line b₁ + b₂ = 2. VIF ≈ 2: standard errors about 1.4 times as large.' },
+  { name: 'Severe: ρ = 0.95', v: [.95, 30], desc: 'VIF ≈ 10. Individual coefficients swing widely, sometimes negative, yet their sum stays close to 2.' },
+  { name: 'Nearly identical: ρ = 0.995', v: [.995, 30], desc: 'VIF ≈ 100. The data can’t tell x₁ from x₂ at all; only the sum b₁ + b₂ is known.' },
+  { name: 'Severe but n = 300', v: [.95, 300], desc: 'Ten times as much data shrinks the cloud by about √10, but it is still a long thin ellipse.' },
+  { name: 'Negative: ρ = −0.9', v: [-.9, 30], desc: 'With negatively correlated predictors the estimates trade off the other way: b₁ − b₂ is the poorly known combination.' }
+];
+const Vf = { i: 0, e: 1, anim: null, B: [], seed: 1 };
+const markV = buttons('vPresets', VP, i => setV(i));
+function setV(i){ const p = VP[i]; Vf.i = i; markV(i); [$('vR').value, $('vN').value] = p.v; $('vDesc').textContent = p.desc; Vf.B = []; playV(); }
+function playV(){ if (!readV()) return; for (let j = 0; j < 40; j++) sampleV(); Vf.B = Vf.B.slice(-400); aV.play(); }
+function readV(){ const rho = parseNum($('vR').value), n = parseNum($('vN').value);
+  if (isNaN(rho) || isNaN(n)){ $('vErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (!(Math.abs(rho) < 1)){ $('vErr').textContent = 'The correlation ρ must be strictly between −1 and 1.'; return false; }
+  if (!isInt(n) || n < 5 || n > 2000){ $('vErr').textContent = 'The sample size must be a whole number from 5 to 2,000.'; return false; }
+  $('vErr').textContent = ''; if (rho !== Vf.rho || n !== Vf.n) Vf.B = []; Vf.rho = rho; Vf.n = n; return true; }
+function sampleV(){                                       // one sample: x₂ = ρx₁ + √(1−ρ²)·noise; y = x₁ + x₂ + noise; fit both slopes
+  const r = rng(Vf.seed++ * 7717 + 13), X = [], y = [], s = Math.sqrt(1 - Vf.rho ** 2);
+  for (let i = 0; i < Vf.n; i++){ const a = nrm(r), c = Vf.rho * a + s * nrm(r); X.push([1, a, c]); y.push(a + c + nrm(r)); }
+  const F = ols(X, y); Vf.last = X; Vf.B.push([F.b[1], F.b[2]]);
+}
+function drawV(){
+  const svg = $('vSvg'); svg.innerHTML = '';
+  const L = frame(svg, { x: 50, y: 20, w: 300, h: 330, x0: -3.5, x1: 3.5, y0: -3.5, y1: 3.5, xl: 'x₁', yl: 'x₂' });
+  if (Vf.last) for (const q of Vf.last) mk('circle', { cx: L.X(Math.max(-3.5, Math.min(3.5, q[1]))), cy: L.Y(Math.max(-3.5, Math.min(3.5, q[2]))), r: 3, style: 'fill:var(--pt);fill-opacity:.7' }, svg);
+  const se = 1 / Math.sqrt(Vf.n * (1 - Vf.rho ** 2)), lim = Math.max(1.2, Math.min(6, 3.2 * se));   // theory: Var(b) ≈ σ²/(n(1−ρ²)) · [[1, −ρ], [−ρ, 1]]
+  const Rt = frame(svg, { x: 470, y: 20, w: 400, h: 330, x0: 1 - lim, x1: 1 + lim, y0: 1 - lim * 330 / 400, y1: 1 + lim * 330 / 400, xl: 'estimate b₁', yl: 'estimate b₂' });
+  const g = mk('g', { 'clip-path': 'url(#vClip)' }, svg); const c = mk('clipPath', { id: 'vClip' }, mk('defs', {}, svg)); mk('rect', { x: 470, y: 20, width: 400, height: 330 }, c);
+  if (1 - lim < 0) mk('line', { x1: Rt.X(0), y1: 20, x2: Rt.X(0), y2: 350, style: 'stroke:var(--axis);stroke-width:1.2' }, g);
+  if (1 - lim * 330 / 400 < 0) mk('line', { x1: 470, y1: Rt.Y(0), x2: 870, y2: Rt.Y(0), style: 'stroke:var(--axis);stroke-width:1.2' }, g);
+  let d = ''; const k = Math.sqrt(5.991);                    // 95% ellipse: eigenvectors (1, ±1) with variances se²(1 ∓ ρ)
+  for (let j = 0; j <= 100; j++){ const t = 2 * Math.PI * j / 100, a = k * se * Math.sqrt(1 - Vf.rho) * Math.cos(t), b = k * se * Math.sqrt(1 + Vf.rho) * Math.sin(t);
+    const u = 1 + (a - b) / Math.SQRT2, v = 1 + (a + b) / Math.SQRT2; d += (j ? 'L' : 'M') + Rt.X(u).toFixed(1) + ' ' + Rt.Y(v).toFixed(1); }
+  mk('path', { d, style: 'fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  const B = Vf.B, show = Vf.anim ? Math.ceil(ease(Vf.e) * B.length) : B.length;
+  for (let j = 0; j < show; j++){ const [a, b] = B[j], bad = a < 0 || b < 0; mk('circle', { cx: Rt.X(a), cy: Rt.Y(b), r: 3.2, style: `fill:var(${bad ? '--dn' : '--fit'});fill-opacity:.7` }, g); }
+  mk('circle', { cx: Rt.X(1), cy: Rt.Y(1), r: 5.5, style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, svg);
+  const m = B.slice(0, show), vif = 1 / (1 - Vf.rho ** 2), R = [`ρ = ${num(Vf.rho)}, n = ${Vf.n}: <b>VIF = ${sig(vif, 3)}</b>, so each SE is √VIF = ${sig(Math.sqrt(vif), 3)} times what it would be with unrelated predictors (theory: SE(b₁) ≈ ${f3(se)}).`];
+  if (m.length){ const sd = v => { const mu = v.reduce((s, x) => s + x, 0) / v.length; return Math.sqrt(v.reduce((s, x) => s + (x - mu) ** 2, 0) / Math.max(1, v.length - 1)); };
+    R.push(`${m.length} sample${m.length === 1 ? '' : 's'}: SD of b₁ ${f3(sd(m.map(q => q[0])))}, SD of b₂ ${f3(sd(m.map(q => q[1])))}, but SD of b₁ ${Vf.rho < 0 ? '−' : '+'} b₂ only ${f3(sd(m.map(q => Vf.rho < 0 ? q[0] - q[1] : q[0] + q[1])))}. Wrong-signed estimates: ${m.filter(q => q[0] < 0 || q[1] < 0).length}.`); }
+  $('vOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aV = anim(Vf, 'vPlay', () => drawV(), 2500);
+$('vPlay').onclick = () => { if (Vf.anim) aV.stop(); else playV(); };
+$('v100').onclick = () => { aV.stop(); if (readV()){ for (let j = 0; j < 100; j++) sampleV(); Vf.B = Vf.B.slice(-400); Vf.e = 1; drawV(); } };
+$('vReset').onclick = () => { aV.stop(); Vf.B = []; Vf.last = null; if (readV()){ Vf.e = 1; drawV(); } };
+hookInputs(['vR', 'vN'], () => { markV(-1); aV.stop(); $('vDesc').textContent = 'Custom values.'; if (readV()){ Vf.e = 1; drawV(); } });
+
+/* =====================================================================
+   5. OVERFITTING AND REGULARIZATION
+   ===================================================================== */
+const OP = [
+  { name: 'Too simple: d = 1', v: [1, 'none', -3], desc: 'A straight line can’t follow the curve: both errors are high. That is underfitting.' },
+  { name: 'About right: d = 4', v: [4, 'none', -3], desc: 'A gentle curve follows the trend and ignores the noise: test error is near its lowest.' },
+  { name: 'Overfit: d = 12', v: [12, 'none', -3], desc: 'Thirteen coefficients for 15 points: the curve wiggles through the training data, and test error explodes.' },
+  { name: 'Same, with ridge', v: [12, 'ridge', 0], desc: 'Still degree 12, but ridge shrinks the coefficients: the wiggles calm down and test error drops back.' },
+  { name: 'Same, with lasso', v: [12, 'lasso', 0], desc: 'The lasso sets many coefficients exactly to 0, keeping only a few terms.' },
+  { name: 'Ridge far too strong', v: [12, 'ridge', 2], desc: 'With a huge penalty every coefficient is squeezed toward 0 and the fit flattens: underfitting again.' }
+];
+const Of = { i: 0, e: 1, anim: null, seed: 1, pen: 'none' };
+const truth = x => Math.sin(2.6 * x) + .6 * x * x;                       // the true curve on −1 … 1
+const markO = buttons('oPresets', OP, i => setO(i));
+const penB = ['none', 'ridge', 'lasso'].map(k => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = k === 'none' ? 'no penalty' : k; b.onclick = () => { Of.pen = k; markO(-1); $('oDesc').textContent = 'Custom values.'; markPen(); if (readO()) drawO(); }; $('oPen').appendChild(b); return b; });
+const markPen = () => penB.forEach((b, j) => b.classList.toggle('on', ['none', 'ridge', 'lasso'][j] === Of.pen));
+function setO(i){ const p = OP[i]; Of.i = i; markO(i); $('oD').value = p.v[0]; Of.pen = p.v[1]; $('oL').value = p.v[2]; markPen(); $('oDesc').textContent = p.desc; if (readO()) aO.play(); }
+function makeO(){ const r = rng(Of.seed * 9001 + 1); Of.tr = []; Of.te = [];
+  for (let i = 0; i < 15; i++){ const x = -1 + 2 * (i + .5) / 15 + .05 * nrm(r), xc = Math.max(-1, Math.min(1, x)); Of.tr.push([xc, truth(xc) + .3 * nrm(r)]); }
+  for (let i = 0; i < 100; i++){ const x = -1 + 2 * r(); Of.te.push([x, truth(x) + .3 * nrm(r)]); } }
+function readO(){ const d = parseNum($('oD').value), L = parseNum($('oL').value);
+  if (isNaN(d) || isNaN(L)){ $('oErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (!isInt(d) || d < 0 || d > 14){ $('oErr').textContent = 'The degree must be a whole number from 0 to 14.'; return false; }
+  if (L < -6 || L > 4){ $('oErr').textContent = 'Keep log₁₀ λ between −6 and 4.'; return false; }
+  $('oErr').textContent = ''; Of.d = d; Of.lam = Of.pen === 'none' ? 0 : 10 ** L; if (!Of.tr) makeO(); return true; }
+function fitO(d, pen, lam){                                // fit Legendre polynomial terms up to degree d; returns coefficients
+  const X = Of.tr.map(q => legendre(q[0], d)), y = Of.tr.map(q => q[1]);
+  if (pen !== 'lasso') return ols(X, y, pen === 'ridge' ? lam : 0).b;
+  const p = d + 1, b = new Array(p).fill(0), nn = X.length;  // lasso by coordinate descent (intercept unpenalized)
+  b[0] = y.reduce((s, v) => s + v, 0) / nn; const res = y.map(v => v - b[0]);
+  const cs = [...Array(p)].map((_, j) => X.reduce((s, r) => s + r[j] * r[j], 0));
+  for (let it = 0; it < 400; it++) for (let j = 0; j < p; j++){
+    let rho = 0; X.forEach((r, i) => rho += r[j] * (res[i] + r[j] * b[j]));
+    const nb = j === 0 ? rho / cs[j] : Math.sign(rho) * Math.max(0, Math.abs(rho) - lam / 2) / cs[j];
+    if (nb !== b[j]){ X.forEach((r, i) => res[i] -= r[j] * (nb - b[j])); b[j] = nb; } }
+  return b;
+}
+const predO = (b, x) => legendre(x, b.length - 1).reduce((s, v, j) => s + v * b[j], 0);
+const rmse = (b, D) => Math.sqrt(D.reduce((s, q) => s + (q[1] - predO(b, q[0])) ** 2, 0) / D.length);
+function drawO(){
+  const svg = $('oSvg'); svg.innerHTML = ''; const d = Of.anim ? Math.max(0, Math.round(ease(Of.e) * Of.d)) : Of.d, b = fitO(d, Of.pen, Of.lam);
+  const L = frame(svg, { x: 50, y: 20, w: 440, h: 310, x0: -1, x1: 1, y0: -2, y1: 2.6, xl: 'x', yl: 'y' });
+  const g = mk('g', { 'clip-path': 'url(#oClip)' }, svg); const c = mk('clipPath', { id: 'oClip' }, mk('defs', {}, svg)); mk('rect', { x: 50, y: 20, width: 440, height: 310 }, c);
+  for (const [x, y] of Of.te) mk('circle', { cx: L.X(x), cy: L.Y(y), r: 2.6, style: 'fill:var(--test);fill-opacity:.35' }, g);
+  let dt = '', df = ''; for (let j = 0; j <= 300; j++){ const x = -1 + 2 * j / 300; dt += (j ? 'L' : 'M') + L.X(x).toFixed(1) + ' ' + L.Y(truth(x)).toFixed(1); df += (j ? 'L' : 'M') + L.X(x).toFixed(1) + ' ' + L.Y(Math.max(-9, Math.min(9, predO(b, x)))).toFixed(1); }
+  mk('path', { d: dt, style: 'fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  mk('path', { d: df, style: 'fill:none;stroke:var(--fit);stroke-width:2.8' }, g);
+  for (const [x, y] of Of.tr) mk('circle', { cx: L.X(x), cy: L.Y(y), r: 4.6, style: 'fill:var(--fit);stroke:var(--bg);stroke-width:1.2' }, g);
+  const E = [...Array(15)].map((_, k) => { const bk = fitO(k, Of.pen, Of.lam); return [rmse(bk, Of.tr), rmse(bk, Of.te)]; });
+  const R = frame(svg, { x: 580, y: 20, w: 290, h: 310, x0: 0, x1: 14, y0: 0, y1: 1.2, xl: 'degree d', yl: 'RMS error' });
+  const gr = mk('g', { 'clip-path': 'url(#oClip2)' }, svg); const c2 = mk('clipPath', { id: 'oClip2' }, mk('defs', {}, svg)); mk('rect', { x: 580, y: 20, width: 290, height: 310 }, c2);
+  [0, 1].forEach(s => { mk('polyline', { points: E.map((q, k) => `${R.X(k).toFixed(1)},${R.Y(Math.min(5, q[s])).toFixed(1)}`).join(' '), style: `fill:none;stroke:var(${s ? '--test' : '--fit'});stroke-width:2.4` }, gr);
+    E.forEach((q, k) => mk('circle', { cx: R.X(k), cy: R.Y(Math.min(5, q[s])), r: k === d ? 5.5 : 2.6, style: `fill:var(${s ? '--test' : '--fit'})` }, gr)); });
+  mk('line', { x1: R.X(d), y1: 20, x2: R.X(d), y2: 330, style: 'stroke:var(--axis);stroke-width:1.2;stroke-dasharray:4 4' }, svg);
+  const nz = b.slice(1).filter(v => Math.abs(v) > 1e-6).length, best = E.reduce((m, q, k) => q[1] < E[m][1] ? k : m, 0);
+  const Rr = [`Degree <b>${d}</b>${Of.pen === 'none' ? ', no penalty' : `, ${Of.pen} with λ = ${sig(Of.lam, 3)}`}: training RMS error <span class="kfit">${f3(E[d][0])}</span>, test RMS error <span class="ktest">${f3(E[d][1])}</span> (the noise itself has SD 0.3).`];
+  Rr.push(`${nz} of ${d} non-constant coefficients are nonzero${Of.pen === 'lasso' ? ' (the lasso zeroed the rest)' : ''}; largest |coefficient| ${sig(Math.max(0, ...b.slice(1).map(Math.abs)), 3)}. Lowest test error here: degree ${best}.`);
+  if (E[d][1] > 1.2) Rr.push('Test error is off the top of the right-hand chart.');
+  $('oOut').innerHTML = Rr.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aO = anim(Of, 'oPlay', () => drawO(), () => 600 + 260 * Of.d);
+$('oPlay').onclick = () => { if (Of.anim) aO.stop(); else if (readO()) aO.play(); };
+$('oNew').onclick = () => { aO.stop(); Of.seed++; makeO(); if (readO()){ Of.e = 1; drawO(); } };
+hookInputs(['oD', 'oL'], () => { markO(-1); aO.stop(); $('oDesc').textContent = 'Custom values.'; if (readO()){ Of.e = 1; drawO(); } });
+
+/* =====================================================================
+   6. LOGISTIC REGRESSION
+   ===================================================================== */
+const LP = [
+  { name: 'Passing an exam', v: [0, 0], b: [-4, .9], x: [0, 10], n: 60, xl: 'hours studied', yl: 'passed (1) or failed (0)', desc: 'True log-odds −4 + 0.9 × hours. Newton starts from a flat 50% line and reaches the best S-curve in a few steps.' },
+  { name: 'Heart disease and age', v: [-1, 0], b: [-6, .1], x: [30, 80], n: 80, xl: 'age (years)', yl: 'heart disease (1) or not (0)', desc: 'True log-odds −6 + 0.1 × age: each 10 years multiply the odds by e ≈ 2.7.' },
+  { name: 'Passing, with a bad start', seed: 0, v: [3, -1], b: [-4, .9], x: [0, 10], n: 60, xl: 'hours studied', yl: 'passed (1) or failed (0)', desc: 'Start from a curve that points the wrong way. Newton’s method still climbs to the same maximum.' },
+  { name: 'No relationship', v: [0, 0], b: [0, 0], x: [0, 10], n: 60, xl: 'shoe size − 35', yl: 'passed (1) or failed (0)', desc: 'Passing has nothing to do with x: the fitted curve is nearly flat, and the odds ratio is near 1.' },
+  { name: 'Perfect separation', v: [0, 0], b: null, x: [0, 10], n: 40, xl: 'hours studied', yl: 'passed (1) or failed (0)', desc: 'Everyone under 5 hours failed and everyone over passed. The likelihood keeps rising as the S gets steeper: the slope estimate runs away.' }
+];
+const Lf = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LP, i => setL(i));
+function setL(i){ const p = LP[i]; Lf.i = i; markL(i); const r = rng(77 + (p.seed ?? i)); Lf.x = []; Lf.y = [];
+  for (let j = 0; j < p.n; j++){ const x = p.x[0] + (p.x[1] - p.x[0]) * r(); Lf.x.push(x); Lf.y.push(p.b ? (r() < lgt(p.b[0] + p.b[1] * x) ? 1 : 0) : (x > 5 ? 1 : 0)); }
+  [$('lB0').value, $('lB1').value] = p.v; $('lDesc').textContent = p.desc; if (readL()) aL.play(); }
+function readL(){ const b0 = parseNum($('lB0').value), b1 = parseNum($('lB1').value);
+  if (isNaN(b0) || isNaN(b1)){ $('lErr').textContent = 'Type numbers for the intercept b₀ and slope b₁.'; return false; }
+  if (Math.abs(b0) > 50 || Math.abs(b1) > 20){ $('lErr').textContent = 'Keep b₀ between −50 and 50 and b₁ between −20 and 20.'; return false; }
+  $('lErr').textContent = ''; Lf.st = [b0, b1]; Lf.it = newton(Lf.x, Lf.y, 'logit', Lf.st).slice(0, 13); return true; }
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const p = LP[Lf.i], [x0, x1] = p.x, K = Lf.it.length - 1, s = ease(Lf.e) * K, k = Math.floor(s), fr = s - k;
+  const b = k >= K ? Lf.it[K] : [0, 1].map(j => Lf.it[k][j] + (Lf.it[k + 1][j] - Lf.it[k][j]) * fr), step = Math.min(K, Math.round(s));
+  const { X, Y } = frame(svg, { x: 60, y: 24, w: 800, h: 290, x0, x1, y0: -.1, y1: 1.1, xl: p.xl, yl: p.yl });
+  const r = rng(5); Lf.x.forEach((x, i) => mk('circle', { cx: X(x), cy: Y(Lf.y[i] + (Lf.y[i] ? -1 : 1) * .045 * r()), r: 3.8, style: 'fill:var(--pt);fill-opacity:.6' }, svg));
+  for (let j = 0; j < 8; j++){ const lo = x0 + (x1 - x0) * j / 8, hi = lo + (x1 - x0) / 8, ys = Lf.y.filter((_, i) => Lf.x[i] >= lo && Lf.x[i] < hi);
+    if (ys.length) mk('circle', { cx: X((lo + hi) / 2), cy: Y(ys.reduce((a, c) => a + c, 0) / ys.length), r: 6, style: 'fill:none;stroke:var(--pt);stroke-width:2' }, svg); }
+  const F = fit(Lf.x.map((x, i) => [x, Lf.y[i]]));
+  mk('line', { x1: X(x0), y1: Y(F.a + F.b * x0), x2: X(x1), y2: Y(F.a + F.b * x1), style: 'stroke:var(--axis);stroke-width:2;stroke-dasharray:7 5' }, svg);
+  const S = (bb, st) => { let d = ''; for (let j = 0; j <= 300; j++){ const x = x0 + (x1 - x0) * j / 300; d += (j ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(lgt(bb[0] + bb[1] * x)).toFixed(1); } mk('path', { d, style: st }, svg); };
+  S(Lf.st, 'fill:none;stroke:var(--x2);stroke-width:2;stroke-dasharray:3 4'); S(b, 'fill:none;stroke:var(--glm);stroke-width:3');
+  const ll = llLogit(Lf.x, Lf.y, b), ybar = Lf.y.reduce((a, c) => a + c, 0) / Lf.y.length, ll0 = ybar > 0 && ybar < 1 ? Lf.y.length * (ybar * Math.log(ybar) + (1 - ybar) * Math.log(1 - ybar)) : 0;
+  const unit = p.x[1] > 20 ? 10 : 1, R = [`Newton step <b>${step}</b> of ${K}: <span class="kglm">log-odds = ${sig(b[0], 4)} ${b[1] < 0 ? '−' : '+'} ${sig(Math.abs(b[1]), 4)}·x</span>; log-likelihood <b>${f2(ll)}</b>, deviance −2ℓ = <b>${f2(-2 * ll)}</b> (null deviance, a flat curve: ${f2(-2 * ll0)}).`];
+  R.push(`Odds ratio per ${unit === 10 ? '10 units' : 'unit'} of x: e<sup>${unit === 10 ? '10' : ''}b₁</sup> = <b>${sig(Math.exp(unit * b[1]), 4)}</b>${Math.abs(b[1]) > 1e-6 ? `; the curve crosses 50% at x = −b₀/b₁ = ${sig(-b[0] / b[1], 4)}` : ''}. The straight line goes from ${f2(F.a + F.b * x0)} to ${f2(F.a + F.b * x1)}${F.a + F.b * x0 < 0 || F.a + F.b * x1 > 1 || F.a + F.b * x1 < 0 || F.a + F.b * x0 > 1 ? ', outside 0 to 1' : ''}.`);
+  if (!p.b) R.push(`<b>Separation:</b> each Newton step makes the slope steeper (now ${sig(b[1], 3)}) and the likelihood a little higher; there is no finite maximum.`);
+  $('lOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aL = anim(Lf, 'lPlay', () => drawL(), () => 700 * (Lf.it.length - 1) + 300);
+$('lPlay').onclick = () => { if (Lf.anim) aL.stop(); else if (readL()) aL.play(); };
+$('lReset').onclick = () => { aL.stop(); if (readL()){ Lf.e = 0; drawL(); } };
+hookInputs(['lB0', 'lB1'], () => { aL.stop(); if (readL()){ Lf.e = 0; drawL(); } });
+
+/* =====================================================================
+   7. POISSON REGRESSION
+   ===================================================================== */
+const SP = [
+  { name: 'Birds and forest cover', v: [2, 1.28, 80], od: 0, xl: 'forest cover (%)', yl: 'birds counted', desc: 'Each 10 points of forest multiply the expected count by 1.28. The curve bends upward; the straight line misses at both ends.' },
+  { name: 'Counts that decline', v: [30, .7, 80], od: 0, xl: 'distance from the river (×10 m)', yl: 'frogs counted', desc: 'Each 10 units multiply the count by 0.7. The straight-line fit dips below zero, predicting negative frogs; the Poisson curve can’t.' },
+  { name: 'Overdispersed counts', v: [2, 1.28, 80], od: 1, xl: 'forest cover (%)', yl: 'birds counted', desc: 'Same mean curve, but some sites are much richer than others for reasons not in the model. Many points fall outside the Poisson band, and the deviance is far above its degrees of freedom.' },
+  { name: 'No effect', v: [5, 1, 80], od: 0, xl: 'forest cover (%)', yl: 'birds counted', desc: 'A rate ratio of 1: forest cover doesn’t matter. The fitted curve is nearly flat.' }
+];
+const Sf = { i: 0, e: 1, anim: null, seed: 1 };
+const markS = buttons('sPresets', SP, i => setS(i));
+function setS(i){ const p = SP[i]; Sf.i = i; markS(i); Sf.od = p.od; [$('sM').value, $('sR').value, $('sN').value] = p.v; $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){ const m = parseNum($('sM').value), rr = parseNum($('sR').value), n = parseNum($('sN').value);
+  if ([m, rr, n].some(isNaN)){ $('sErr').textContent = 'Fill in every box with a number.'; return false; }
+  if (m <= 0 || m > 100){ $('sErr').textContent = 'The mean count at x = 0 must be above 0 (at most 100).'; return false; }
+  if (rr <= 0 || m * rr ** 10 > 300 || m * rr ** 10 < .01){ $('sErr').textContent = 'The rate ratio must be above 0, and keep the mean at x = 100 between 0.01 and 300.'; return false; }
+  if (!isInt(n) || n < 5 || n > 500){ $('sErr').textContent = 'The number of sites must be a whole number from 5 to 500.'; return false; }
+  $('sErr').textContent = ''; Object.assign(Sf, { m, rr, n }); makeS(); return true; }
+function makeS(){ const r = rng(Sf.seed * 4241 + Sf.i), b1 = Math.log(Sf.rr) / 10; Sf.x = []; Sf.y = [];
+  for (let i = 0; i < Sf.n; i++){ const x = 100 * r(), mu = Sf.m * Math.exp(b1 * x); Sf.x.push(x); Sf.y.push(poisson(r, Sf.od ? mu * gammaR(r, 1.5) / 1.5 : mu)); }
+  const ym = Math.log(Math.max(.5, Sf.y.reduce((a, c) => a + c, 0) / Sf.n)); Sf.it = newton(Sf.x, Sf.y, 'log', [ym, 0]); }
+function pq(mu, q){ let k = 0, p = Math.exp(-mu), c = p; while (c < q && k < 1000){ k++; p *= mu / k; c += p; } return k; }   // Poisson quantile
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const p = SP[Sf.i], K = Sf.it.length - 1, s = ease(Sf.e) * K, k = Math.floor(s), fr = s - k;
+  const b = k >= K ? Sf.it[K] : [0, 1].map(j => Sf.it[k][j] + (Sf.it[k + 1][j] - Sf.it[k][j]) * fr), mu = x => Math.exp(b[0] + b[1] * x);
+  const ymax = Math.max(5, ...Sf.y) * 1.1, F = fit(Sf.x.map((x, i) => [x, Sf.y[i]]));
+  const { X, Y } = frame(svg, { x: 60, y: 24, w: 800, h: 290, x0: 0, x1: 100, y0: Math.min(0, F.a, F.a + 100 * F.b) - .5, y1: ymax, xl: p.xl, yl: p.yl });
+  const g = mk('g', { 'clip-path': 'url(#sClip)' }, svg); const c = mk('clipPath', { id: 'sClip' }, mk('defs', {}, svg)); mk('rect', { x: 60, y: 24, width: 800, height: 290 }, c);
+  if (Sf.e >= 1){ const up = [], dn = []; for (let j = 0; j <= 100; j++){ const x = j, m = mu(x); up.push(`${X(x).toFixed(1)},${Y(pq(m, .9)).toFixed(1)}`); dn.push(`${X(x).toFixed(1)},${Y(pq(m, .1)).toFixed(1)}`); }
+    mk('polygon', { points: up.concat(dn.reverse()).join(' '), style: 'fill:var(--glm);fill-opacity:.13' }, g); }
+  if (Y(0) > 24 && Y(0) < 314) mk('line', { x1: 60, y1: Y(0), x2: 860, y2: Y(0), style: 'stroke:var(--ink);stroke-width:1.2' }, g);
+  let out = 0; Sf.x.forEach((x, i) => { const m = mu(x), o = Sf.e >= 1 && (Sf.y[i] < pq(m, .1) || Sf.y[i] > pq(m, .9)); if (o) out++; mk('circle', { cx: X(x), cy: Y(Sf.y[i]), r: 3.8, style: `fill:var(${o ? '--dn' : '--pt'});fill-opacity:.75` }, g); });
+  mk('line', { x1: X(0), y1: Y(F.a), x2: X(100), y2: Y(F.a + 100 * F.b), style: 'stroke:var(--axis);stroke-width:2;stroke-dasharray:7 5' }, g);
+  let d = ''; for (let j = 0; j <= 200; j++){ const x = j / 2; d += (j ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(mu(x)).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--glm);stroke-width:3' }, g);
+  let D = 0, chi = 0; Sf.x.forEach((x, i) => { const m = mu(x), y = Sf.y[i]; D += 2 * ((y > 0 ? y * Math.log(y / m) : 0) - (y - m)); chi += (y - m) ** 2 / m; });
+  const R = [`Newton step ${Math.min(K, Math.round(s))} of ${K}: <span class="kglm">log(mean) = ${sig(b[0], 4)} ${b[1] < 0 ? '−' : '+'} ${sig(Math.abs(b[1]), 4)}·x</span>. Rate ratio per 10 units: e<sup>10b₁</sup> = <b>${sig(Math.exp(10 * b[1]), 4)}</b> (true ${num(Sf.rr)}); mean count at x = 0: ${sig(Math.exp(b[0]), 3)} (true ${num(Sf.m)}).`];
+  if (Sf.e >= 1) R.push(`Deviance <b>${f2(D)}</b> on ${Sf.n - 2} degrees of freedom; Pearson dispersion χ²/df = <b>${f2(chi / (Sf.n - 2))}</b> ${chi / (Sf.n - 2) > 1.5 ? '(well above 1: <b>overdispersion</b>)' : '(close to 1, as Poisson expects)'}. ${out} of ${Sf.n} counts lie outside the 80% band (expect about ${Math.round(.2 * Sf.n)} or fewer).`);
+  if (F.a < 0 || F.a + 100 * F.b < 0) R.push(`The straight-line fit predicts <b>${f2(Math.min(F.a, F.a + 100 * F.b))}</b> at one end: a negative count.`);
+  $('sOut').innerHTML = R.map(s => `<div class="ro-line">${s}</div>`).join('');
+}
+const aS = anim(Sf, 'sPlay', () => drawS(), () => 600 * (Sf.it.length - 1) + 400);
+$('sPlay').onclick = () => { if (Sf.anim) aS.stop(); else { Sf.seed++; if (readS()) aS.play(); } };
+hookInputs(['sM', 'sR', 'sN'], () => { markS(-1); aS.stop(); $('sDesc').textContent = 'Custom values.'; if (readS()){ Sf.e = 1; drawS(); } });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { interp: 'Interpret a coefficient', pred: 'Predict from the fitted model', ratio: 'Odds and rate ratios', choose: 'Choose the model', spot: 'What has gone wrong?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qInterp(){
+  const T = [
+    () => { const b1 = pick([.003, .004, .005]), b2 = pick([.01, .012, .015]); return [`A model for fuel use (L/100 km) gives ŷ = 1.5 + ${b1}·weight (kg) + ${b2}·power (kW). What does ${b2} mean?`, `Among cars of the same weight, each extra kW goes with ${b2} L/100 km more fuel use, on average`,
+      [[`Each extra kW raises fuel use by ${b2} L/100 km, whatever else changes`, 'The coefficient holds weight fixed; if weight changes too, so does the prediction.'], [`Adding 1 kW to a car’s engine would cause ${b2} L/100 km more fuel use`, 'Observational data give association after adjustment, not a guaranteed causal effect.'], [`Power explains ${b2} of the variation in fuel use`, 'That would be an R²-type statement; a coefficient is a slope.']], 'A partial slope compares cases that are equal on the other predictors in the model.']; },
+    () => { const g = pick([6, 8, 10]); return [`Exam score = 52 + 3.5·hours + ${g}·review, where review = 1 if the student went to the review session and 0 if not. What does ${g} mean?`, `Students with the same hours who went to the review session scored ${g} points higher, on average`,
+      [[`Each review session adds ${g} points per hour studied`, 'That would be an interaction (hours × review); here the lines are parallel.'], [`The review session raised everyone’s score by exactly ${g}`, 'It is an average gap, and from observational data, not proof of cause.'], [`${g}% of students went to the review session`, 'A dummy’s coefficient is a difference in the mean response, not a share.']], 'A dummy variable’s coefficient is the vertical gap between two parallel lines.']; },
+    () => { const b1 = pick([.002, .003]), b3 = pick([.00003, .00004]); return [`Yield = 2 + ${b1}·fertilizer + 0.003·rain + ${b3}·fertilizer·rain. What is the effect of 1 more kg of fertilizer?`, `${b1} + ${b3}·rain: it depends on the rainfall`,
+      [[`${b1}, always`, 'With an interaction term, b₁ is the effect only where rain = 0.'], [`${b3}`, 'That is how much the fertilizer slope changes per mm of rain.'], [`${b1} + ${b3}`, 'Multiply the interaction coefficient by the rainfall.']], 'Differentiate with respect to fertilizer: b₁ + b₃·rain.']; },
+    () => [`A regression of “life satisfaction” scores on hours of sleep and hours of exercise has sleep coefficient 0.8 and exercise coefficient 0.3. Can you say sleep matters more than exercise?`, 'Not from these numbers alone: the coefficients are in units of different variables',
+      [['Yes: 0.8 is larger than 0.3', 'Hours of sleep and hours of exercise vary on very different scales; compare standardized coefficients or effects of realistic changes.'], ['Yes, if both are statistically significant', 'Significance is about certainty, not size.'], ['No: exercise matters more because it is easier to change', 'That is a judgement outside the model.']], 'Coefficient sizes depend on units; compare effects of comparable changes (for example, one SD of each).']
+  ];
+  const [s, ok, bad, why] = pick(T)(); qMC(s, ok, bad, why);
+}
+function qPred(){
+  if (Math.random() < .55){ const w = pick([1000, 1200, 1500, 1800]), p = pick([60, 80, 100, 150]), y = 1.5 + .0035 * w + .012 * p;
+    qMC(`Fuel use is modeled as ŷ = 1.5 + 0.0035·weight + 0.012·power (weight in kg, power in kW, ŷ in L/100 km). Predict fuel use for a ${gn(w)} kg car with ${p} kW.`, f2(y) + ' L/100 km',
+      [[f2(1.5 + .0035 * w) + ' L/100 km', 'Include the power term too.'], [f2(.0035 * w + .012 * p) + ' L/100 km', 'Don’t forget the intercept, 1.5.'], [f2(1.5 + .0035 * p + .012 * w) + ' L/100 km', 'You swapped the coefficients of weight and power.']],
+      `1.5 + 0.0035 × ${gn(w)} + 0.012 × ${p} = 1.5 + ${f3(.0035 * w)} + ${f3(.012 * p)} = ${f2(y)}.`); }
+  else { const [eta, pr] = pick([[-1.1, 25], [0, 50], [1.1, 75], [2.2, 90]]), b1 = pick([.5, 1]), x = pick([4, 6]), b0 = Math.round((eta - b1 * x) * 10) / 10, e = b0 + b1 * x, ans = Math.round(100 * lgt(e));
+    qMC(`A logistic model gives log-odds of passing = ${num(b0)} + ${b1}·hours. What is the predicted probability of passing after ${x} hours?`, ans + '%',
+      [[Math.round(100 * Math.min(1, Math.max(0, e))) + '%', 'That treats the log-odds as a probability; apply p = 1/(1 + e<sup>−η</sup>).'], [Math.round(100 * Math.exp(e)) + '%', `e<sup>η</sup> = ${f2(Math.exp(e))} is the odds, not the probability: p = odds/(1 + odds).`], [Math.round(100 * lgt(b0)) + '%', `That is the probability at 0 hours; use x = ${x}.`]],
+      `η = ${num(b0)} + ${b1} × ${x} = ${f2(e)}; odds e<sup>η</sup> = ${f2(Math.exp(e))}; p = odds/(1 + odds) = ${ans}%.`); }
+}
+function qRatio(){
+  if (Math.random() < .5){ const [b, orr] = pick([[.69, 2], [1.1, 3], [.41, 1.5], [-.69, .5]]), name = pick([['each extra hour of study', 'passing'], ['each extra year of age', 'heart disease']]);
+    qMC(`In a logistic regression, the coefficient for ${name[0]} is ${b}. What happens to the odds of ${name[1]}?`, `They are multiplied by about ${num(orr)}`,
+      [[`They go up by ${b}`, 'The coefficient adds to the log-odds; exponentiate to get the effect on the odds.'], [`The probability goes up by ${b}`, 'Logistic coefficients aren’t changes in probability.'], [`They are multiplied by ${b}`, `Multiply by e<sup>${b}</sup>, not by ${b}.`], [`The probability is multiplied by about ${num(orr)}`, 'That is the odds, not the probability; the two differ unless the probability is small.']],
+      `The odds ratio is e<sup>${b}</sup> ≈ ${num(orr)}.`); }
+  else { const [b, u, rr] = pick([[.025, 10, 1.28], [.02, 10, 1.22], [-.036, 10, .7], [.0693, 10, 2]]);
+    qMC(`In a Poisson regression of bird counts on forest cover (%), the coefficient is ${b}. By what factor does the expected count change for ${u} more points of forest cover?`, `×${num(rr)}`,
+      [[`×${num(Math.round(Math.exp(b) * 1000) / 1000)}`, `That is per 1 point; for ${u} points use e<sup>${u} × ${b}</sup>.`], [`+${num(Math.round(u * b * 1000) / 1000)} birds`, 'The log link makes effects multiplicative, not additive.'], [`×${num(Math.round(u * b * 1000) / 1000)}`, `Exponentiate: e<sup>${num(Math.round(u * b * 1000) / 1000)}</sup>.`]],
+      `Rate ratio = e<sup>${u} × ${b}</sup> = e<sup>${num(Math.round(u * b * 1000) / 1000)}</sup> ≈ ${num(rr)}.`); }
+}
+const CH = [
+  ['Whether each email is spam (yes or no), from the number of links and the sender’s domain', 'Logistic regression', 'The response is yes/no: a Bernoulli outcome with the logit link.'],
+  ['The number of potholes per kilometre of road, from traffic volume and road age', 'Poisson regression', 'The response is a count: Poisson with a log link (check for overdispersion).'],
+  ['A child’s height in cm, from age and parents’ heights', 'Multiple linear regression', 'The response is a continuous measurement: normal errors, identity link.'],
+  ['Whether a patient survives 5 years, from age, smoking and blood pressure', 'Logistic regression', 'Survived or not is yes/no.'],
+  ['The number of goals a team scores in a match, from its shots on target', 'Poisson regression', 'Goals are counts.'],
+  ['Crop yield in tonnes per hectare, from fertilizer and rainfall', 'Multiple linear regression', 'Yield is a continuous measurement.']
+];
+function qChoose(){ const [s, ok, why] = pick(CH), names = { 'Logistic regression': 'Logistic regression is for yes/no outcomes, and this response isn’t one.', 'Poisson regression': 'Poisson regression is for counts 0, 1, 2, …, and this response isn’t a count.', 'Multiple linear regression': 'A linear model treats the response as a continuous measurement, and here it can predict impossible values.' };
+  const all = ['Multiple linear regression', 'Logistic regression', 'Poisson regression', 'A regression of y on each predictor separately'];
+  const bad = all.filter(a => a !== ok).map(a => [a, a.startsWith('A regression') ? 'Separate regressions can’t adjust each predictor for the others.' : names[a]]);
+  qMC(`Which model fits this question? <i>${s}.</i>`, ok, bad, why); }
+const SPOT = [
+  () => { const r = pick([.96, .97, .98]); return [`Weight and power have correlation ${r}. In a model with both, neither coefficient is significant (p = 0.3 and 0.4), but together they give R² = 0.9 and a joint F-test p < 0.001.`, 'Multicollinearity'] },
+  () => [`Fuel use regressed on the number of cup holders has a positive slope. Adding car size to the model makes the cup-holder slope almost 0.`, 'Confounding'],
+  () => { const p = pick([20, 25, 30]); return [`A model with ${p} predictors fitted to ${p + 5} cases has training R² = 0.99, but on new data its predictions are worse than just using the mean.`, 'Overfitting'] },
+  () => [`A Poisson model of accident counts has deviance 410 on 98 degrees of freedom.`, 'Overdispersion'],
+  () => [`In a logistic regression, everyone with a dose above 40 mg responded and everyone below did not. The software reports a slope of 3,000 with a huge standard error.`, 'Separation']
+];
+const SPOTW = { Multicollinearity: 'The predictors are nearly copies of each other, so the data can’t separate their effects; test them jointly or combine them.', Confounding: 'Car size drives both cup holders and fuel use; adjusting for it removes the false link.', Overfitting: 'Too many parameters for the data: the model memorized noise.', Overdispersion: 'For Poisson data the deviance should be about the degrees of freedom; 410/98 ≈ 4 means far more variation than Poisson allows.', Separation: 'x splits the outcomes perfectly, so the likelihood has no finite maximum; use a penalty or a prior.' };
+const SPOTSIGN = { Multicollinearity: 'highly correlated predictors whose individual coefficients are unstable.', Confounding: 'a slope that changes a lot when another variable is added.', Overfitting: 'an excellent fit to the training data but poor predictions on new data.', Overdispersion: 'a count model whose deviance is far above its degrees of freedom.', Separation: 'a logistic slope that runs off to an enormous value.' };
+function qSpot(){ const [s, ok] = pick(SPOT)(), others = shuffle(Object.keys(SPOTW).filter(k => k !== ok)).slice(0, 3);
+  qMC(`What is the main problem? <i>${s}</i>`, ok, others.map(k => [k, `${k} would show up differently: ${SPOTSIGN[k]}`]), SPOTW[ok]); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['interp', 'pred', 'ratio', 'choose', 'spot']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ interp: qInterp, pred: qPred, ratio: qRatio, choose: qChoose, spot: qSpot })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setP(0); setC(0); setV(2); setO(2); setL(0); setS(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
