@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayes' Theorem</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (9.U.2) ===================== */
+/* The hypothesis H is blue and "not H" grey; the evidence E is orange; posteriors purple.
+   Three machines / urns / hypotheses: teal, gold, red. Spam red, good mail green. */
+:root{ --H:#3B7DD8; --nH:#B9B5AA; --E:#E0702E; --post:#7F4FC9; --m0:#1D9E75; --m1:#C9A227; --m2:#D8443A; --spam:#D8443A; --ham:#1D9E75; --axis:#8A8577; --pt:#5F5E5A; }
+@media (prefers-color-scheme:dark){ :root{ --H:#7FB0F0; --nH:#5F5E5A; --E:#F29A62; --post:#C4A6FF; --m0:#5DCAA5; --m1:#E8C860; --m2:#F07B72; --spam:#F07B72; --ham:#5DCAA5; --axis:#9A968A; --pt:#C9C7BF; } }
+.kH{color:var(--H);font-weight:700}.kE{color:var(--E);font-weight:700}.kpost{color:var(--post);font-weight:700}.km0{color:var(--m0);font-weight:700}.km1{color:var(--m1);font-weight:700}.km2{color:var(--m2);font-weight:700}.kspam{color:var(--spam);font-weight:700}.kham{color:var(--ham);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--post);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+.doors{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.doors button{min-width:64px;height:84px;font:600 16px var(--sans);border-radius:8px}
+.doors button.open{opacity:.55}
+.doors button.car{border-color:var(--m1);background:var(--paper)}
+.words{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Undergraduate</span>
+  <span class="pid">9.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Bayes’ Theorem</h1>
+  <p class="dek">Turn “how likely is the evidence, given the cause?” into “how likely is the cause, given the evidence?”</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Split a probability over a <b>partition</b> with the <b>law of total probability</b>.</li>
+      <li>Derive and use <b>Bayes’ theorem</b> with pictures: areas and <b>flipped tree diagrams</b>.</li>
+      <li>Update beliefs over many hypotheses, step by step, in any order.</li>
+      <li>Use <b>odds</b> and <b>likelihood ratios</b>, solve the Monty Hall puzzle, and build a <b>naive Bayes</b> spam filter.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Probability as area</h2>
+  <p>Draw all possibilities as a square of area 1. Tomorrow it rains with probability 0.3, so give rain a strip 0.3 wide and “dry” the other 0.7. Now the evidence: the forecast says rain. When it really rains, the forecast said so 80% of the time, so shade the bottom 80% of the rain strip; on dry days the forecast wrongly said rain 20% of the time, so shade 20% of the dry strip. Every shaded bit is a world in which the forecast says rain.</p>
+  <p>The forecast <i>did</i> say rain, so we now live somewhere in the shaded region; the rest of the square is ruled out. The shaded rain part has area 0.3 × 0.8 = 0.24; the shaded dry part, 0.7 × 0.2 = 0.14. So the chance of rain, <i>given</i> the forecast, is the rain share of the shaded region: 0.24/(0.24 + 0.14) ≈ 0.63. That is all of Bayes’ theorem.</p>
+  <div class="box2"><b>Bayes’ theorem:</b> &nbsp; P(<i>H</i> | <i>E</i>) = P(<i>E</i> | <i>H</i>) P(<i>H</i>) / P(<i>E</i>), &nbsp; where P(<i>E</i>) = P(<i>E</i> | <i>H</i>) P(<i>H</i>) + P(<i>E</i> | not <i>H</i>) P(not <i>H</i>).</div>
+  <p>It follows in one line from the definition of conditional probability (9.B.4): P(<i>H</i> and <i>E</i>) can be written as P(<i>E</i> | <i>H</i>) P(<i>H</i>) or as P(<i>H</i> | <i>E</i>) P(<i>E</i>); set them equal and divide. The names: P(<i>H</i>) is the <b>prior</b>, P(<i>E</i> | <i>H</i>) the <b>likelihood</b>, P(<i>H</i> | <i>E</i>) the <b>posterior</b>. Thomas Bayes worked out a version of the idea in the 1700s; Pierre-Simon Laplace stated it in general and used it widely.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sq">
+    <div class="card-h"><span class="tag">Explore</span><h3>The area square</h3>
+      <span class="sub">The square is everything that could happen: <span class="kH"><i>H</i></span> on the left, not <i>H</i> on the right; the <span class="kE">evidence <i>E</i></span> is shaded. Press Play: the unshaded worlds are crossed out, and the two shaded pieces slide together and stretch to fill the square. The <span class="kH">blue</span> share of the new square is P(<i>H</i> | <i>E</i>). Type the prior and the two likelihoods.</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>P(<i>H</i>)</span><input id="aP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--H)"></label>
+      <label class="field"><span>P(<i>E</i> | <i>H</i>)</span><input id="aL1" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <label class="field"><span>P(<i>E</i> | not <i>H</i>)</span><input id="aL0" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aReset">Reset</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--H)"></i><span id="aLH">H</span></span>
+      <span><i class="sw" style="background:var(--nH)"></i><span id="aLN">not H</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--E)"></i><span id="aLE">evidence E</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Total probability and the flipped tree</h2>
+  <p>Often there are more than two possible causes. A <b>partition</b> is a set of events that don’t overlap and together cover everything: exactly one of them happens. Your keys are at home (60%), at the office (30%) or in the car (10%). If you search each place, you find them there with probability 0.9, 0.7 and 0.95 respectively (the office is messy). The <b>law of total probability</b> adds up the chance of finding them over the partition:</p>
+  <div class="box2">P(<i>E</i>) = P(<i>E</i> | <i>H</i>₁)P(<i>H</i>₁) + P(<i>E</i> | <i>H</i>₂)P(<i>H</i>₂) + … &nbsp; = 0.9 × 0.6 + 0.7 × 0.3 + 0.95 × 0.1 = 0.845.</div>
+  <p>A <b>tree diagram</b> shows the same calculation: first branch on the cause, then on the evidence, and multiply along each path. Bayes’ theorem <b>flips the tree</b>: branch first on the evidence, then on the cause. A factory has three machines making 50%, 30% and 20% of its bolts, with defect rates 1%, 2% and 5%. Overall 0.5 × 0.01 + 0.3 × 0.02 + 0.2 × 0.05 = 2.1% of bolts are defective. Pick up a defective bolt: the chance it came from machine C is 0.010/0.021 ≈ 48%, even though C makes only 20% of the bolts. The flipped tree has the same path probabilities (the joint probabilities at the leaves) arranged the other way round.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>The tree and its flip</h3>
+      <span class="sub">Left: the forward tree, cause then evidence, with each path’s probability at its leaf. Press Play to build the <span class="kpost">flipped tree</span> on the right: evidence first, then the cause, with the posterior on each branch. Type the shares of the three causes and the chance of the evidence under each.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="tS0l">share A</span><input id="tS0" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--m0)"></label>
+      <label class="field"><span id="tS1l">share B</span><input id="tS1" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--m1)"></label>
+      <label class="field"><span id="tS2l">share C</span><input id="tS2" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--m2)"></label>
+      <label class="field"><span id="tD0l">P(E | A)</span><input id="tD0" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <label class="field"><span id="tD1l">P(E | B)</span><input id="tD1" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <label class="field"><span id="tD2l">P(E | C)</span><input id="tD2" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--m0)"></i><span id="tL0">A</span></span>
+      <span><i class="sw" style="background:var(--m1)"></i><span id="tL1">B</span></span>
+      <span><i class="sw" style="background:var(--m2)"></i><span id="tL2">C</span></span>
+      <span><i class="sw" style="background:var(--E)"></i><span>the evidence and its total probability</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Many hypotheses, many updates</h2>
+  <p>Bayes’ theorem works the same way for any number of hypotheses: multiply each prior by its likelihood, then rescale so the results add to 1. The rescaling is just division by P(<i>E</i>), the law of total probability again. In words: <b>posterior ∝ prior × likelihood</b>.</p>
+  <p>Evidence can arrive in pieces. After the first piece, the posterior becomes the prior for the next. If the pieces are independent given each hypothesis, the <b>order doesn’t matter</b>: the final answer only depends on the product of all the likelihoods. Five urns hold red and white balls in different proportions; a friend picks one secretly and draws balls one at a time, putting each back. Every red ball favors the red-rich urns; every white ball favors the others; an urn with no red balls is ruled out for good by a single red draw.</p>
+</section>
+<section class="wide">
+  <div class="card" id="un">
+    <div class="card-h"><span class="tag">Explore</span><h3>Which urn?</h3>
+      <span class="sub">Five urns hold 0%, 25%, 50%, 75% and 100% red balls; the bars show your belief in each, starting equal. A secret urn is chosen; each draw (with replacement) updates the <span class="kpost">beliefs</span>. Play draws the balls one by one. Type which urn is really used and how many draws; Shuffle order replays the same balls in another order.</span></div>
+    <div class="row" id="uPresets"></div>
+    <div class="desc" id="uDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true urn (1–5)</span><input id="uT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>draws</span><input id="uN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="uPlay">Play</button><button id="uShuf">Shuffle order</button><button id="uNew">New draws</button>
+    </div>
+    <div class="err" id="uErr"></div>
+    <svg class="box" id="uSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="uOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--post)"></i><span>belief in each urn now</span></span>
+      <span><i class="sw" style="background:var(--m2)"></i><span>red draw</span></span>
+      <span><i class="sw" style="background:var(--nH)"></i><span>white draw</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The Monty Hall problem</h2>
+  <p>A game show has three doors: a car behind one, goats behind the others. You pick door 1. The host, who knows where the car is and always opens a door with a goat, opens door 3. Should you switch to door 2? Most people say it doesn’t matter. It does: switching wins 2/3 of the time.</p>
+  <p>Bayes makes it precise. Before the host acts, each door has the car with probability 1/3. The host opening door 3 is the evidence. If the car is behind door 1, he could open door 2 or 3, so he opens door 3 with probability 1/2. If it is behind door 2, he <i>must</i> open door 3 (probability 1). If behind door 3, he never opens it (probability 0). Posterior ∝ prior × likelihood: (1/3 × 1/2, 1/3 × 1, 1/3 × 0), which rescales to (1/3, 2/3, 0). The host’s choice carried information about door 2, not about door 1. If the host <i>doesn’t</i> know and happens to open a goat door, the evidence is different and the answer becomes 1/2 each: the likelihoods, not just the outcome, decide.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mh">
+    <div class="card-h"><span class="tag">Explore</span><h3>Monty Hall</h3>
+      <span class="sub">Play a round: pick a door, watch the host open goat doors, then stick or switch. Play runs 1,000 games for each strategy. Type the number of doors; with more doors the host opens all but your door and one other.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <label class="field"><span>doors</span><input id="hN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="hStick">Stick</button><button id="hSwitch">Switch</button><button id="hNewG">New game</button><button class="primary" id="hPlay">Play</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <div class="doors" id="hDoors"></div>
+    <div id="hMsg" class="desc"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 230" style="margin-top:8px"></svg>
+    <div class="readout" id="hOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--H)"></i><span>stick: share of wins</span></span>
+      <span><i class="sw" style="background:var(--post)"></i><span>switch: share of wins</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>Bayes’ answer (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Odds and likelihood ratios</h2>
+  <p>Bayes’ theorem is simplest in <b>odds</b>. The odds of <i>H</i> are P(<i>H</i>)/P(not <i>H</i>): a probability of 0.2 is odds of 1 to 4, or 0.25. Divide Bayes’ theorem for <i>H</i> by the same for not <i>H</i> and P(<i>E</i>) cancels:</p>
+  <div class="box2"><b>posterior odds = prior odds × likelihood ratio</b>, &nbsp; where the likelihood ratio LR = P(<i>E</i> | <i>H</i>) / P(<i>E</i> | not <i>H</i>).</div>
+  <p>The likelihood ratio measures the strength of the evidence on its own: LR = 4 means the evidence is four times as likely if <i>H</i> is true. Several independent pieces of evidence just multiply their likelihood ratios, and taking logarithms turns multiplication into addition: each piece of evidence moves the <b>log-odds</b> by log LR, a step to the right if it favors <i>H</i>, to the left if it counts against. On a log-odds ruler, LR = 10 is always the same distance, whether you start at 1% or at 50%; what changes is how far that moves the probability.</p>
+</section>
+<section class="wide">
+  <div class="card" id="od">
+    <div class="card-h"><span class="tag">Explore</span><h3>The log-odds ruler</h3>
+      <span class="sub">The ruler is marked in probability but spaced by log-odds. Start at the <span class="kH">prior</span>; each piece of evidence is an arrow of length log LR (right if LR &gt; 1). Press Play to apply them in turn and land on the <span class="kpost">posterior</span>. Type the prior and three likelihood ratios (1 means no evidence).</span></div>
+    <div class="row" id="oPresets"></div>
+    <div class="desc" id="oDesc"></div>
+    <div class="cin">
+      <label class="field"><span>prior P(<i>H</i>)</span><input id="oP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--H)"></label>
+      <label class="field"><span id="oL1l">LR 1</span><input id="oL1" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <label class="field"><span id="oL2l">LR 2</span><input id="oL2" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <label class="field"><span id="oL3l">LR 3</span><input id="oL3" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--E)"></label>
+      <button class="primary" id="oPlay">Play</button>
+    </div>
+    <div class="err" id="oErr"></div>
+    <svg class="box" id="oSvg" viewBox="0 0 900 260" style="margin-top:8px"></svg>
+    <div class="readout" id="oOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--H)"></i><span>prior</span></span>
+      <span><i class="sw" style="background:var(--E)"></i><span>evidence arrows (length = log LR)</span></span>
+      <span><i class="sw" style="background:var(--post)"></i><span>posterior</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Naive Bayes: a spam filter</h2>
+  <p>A spam filter treats each word as a piece of evidence. From past mail it learns, for each word, how often it appears in spam and in good mail; the ratio is that word’s likelihood ratio. For a new email, it starts from the share of mail that is spam and multiplies the odds by the likelihood ratio of every word present (and of every listed word absent). This is a <b>naive Bayes classifier</b>. It is “naive” because multiplying assumes the words are <b>conditionally independent</b> given spam or not spam, which isn’t true: “winner” and “prize” travel together, so counting both overstates the evidence. The method works surprisingly well anyway, because it usually gets the <i>direction</i> right even when the probabilities are too extreme. Early spam filters in the late 1990s and early 2000s worked this way.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nb">
+    <div class="card-h"><span class="tag">Explore</span><h3>A naive Bayes spam filter</h3>
+      <span class="sub">Click words to put them in the email. Each word’s arrow is its log likelihood ratio (right = <span class="kspam">spammy</span>, left = <span class="kham">good-mail</span>), learned from made-up counts; the filter adds them to the prior’s log-odds. Type the share of all mail that is spam; Play adds the chosen words one at a time.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="words" id="nWords"></div>
+    <div class="cin">
+      <label class="field"><span>prior P(spam) (%)</span><input id="nP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="nAbs" class="preset">also count absent words</button>
+      <button class="primary" id="nPlay">Play</button>
+    </div>
+    <div class="err" id="nErr"></div>
+    <svg class="box" id="nSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="nOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--spam)"></i><span>evidence for spam</span></span>
+      <span><i class="sw" style="background:var(--ham)"></i><span>evidence for good mail</span></span>
+      <span><i class="sw" style="background:var(--post)"></i><span>result</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Flipping the conditional</h4><p>P(<i>E</i> | <i>H</i>) and P(<i>H</i> | <i>E</i>) can be wildly different: most professional basketball players are tall, but most tall people aren’t professional basketball players.</p></div>
+    <div class="t"><h4>Forgetting the prior</h4><p>Strong evidence for a rare hypothesis can still leave it unlikely. Multiply by the prior odds.</p></div>
+    <div class="t"><h4>A partition with gaps or overlaps</h4><p>Total probability needs causes that cover everything exactly once. Leave one out and P(<i>E</i>) is too small.</p></div>
+    <div class="t"><h4>Ignoring how the evidence was produced</h4><p>In Monty Hall, a host who knows and a host who guesses produce the same sight but different likelihoods, and different answers.</p></div>
+    <div class="t"><h4>Double-counting evidence</h4><p>Two pieces of evidence that say the same thing aren’t independent; multiplying both LRs overstates the case.</p></div>
+    <div class="t"><h4>Certainty is permanent</h4><p>A prior or likelihood of exactly 0 can never be undone by later evidence (as the empty urn shows). Use it only for the truly impossible.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ P(A \mid B) = \frac{P(A \cap B)}{P(B)} \;\Rightarrow\; P(A \cap B) = P(B \mid A)\,P(A) = P(A \mid B)\,P(B) \]</div>
+  <div class="math">\[ \text{Total probability: } H_1, \dots, H_k \text{ a partition} \;\Rightarrow\; P(E) = \sum_{i=1}^{k} P(E \mid H_i)\,P(H_i) \]</div>
+  <div class="math">\[ \text{Bayes: } P(H_j \mid E) = \frac{P(E \mid H_j)\,P(H_j)}{\sum_{i=1}^{k} P(E \mid H_i)\,P(H_i)} \;\propto\; P(E \mid H_j)\,P(H_j) \]</div>
+  <div class="math">\[ \frac{P(H \mid E)}{P(\lnot H \mid E)} = \frac{P(H)}{P(\lnot H)} \cdot \frac{P(E \mid H)}{P(E \mid \lnot H)},\qquad \log O(H \mid E_1, \dots, E_m) = \log O(H) + \sum_{j=1}^{m} \log \text{LR}_j \ \ (\text{conditionally independent } E_j) \]</div>
+  <div class="math">\[ \text{Monty Hall (pick 1, host opens 3): } P(\text{car } 2 \mid \text{opens } 3) = \frac{1 \cdot \tfrac13}{\tfrac12 \cdot \tfrac13 + 1 \cdot \tfrac13 + 0 \cdot \tfrac13} = \frac23 \]</div>
+<pre class="py">import numpy as np                                    # random numbers for the simulation
+rng = np.random.default_rng(0)                        # seeded, so the output repeats
+N = 1_000_000                                         # a million simulated bolts, then a million games
+machine = rng.choice(['A', 'B', 'C'], size=N, p=[.5, .3, .2])         # which machine made each bolt
+rate = np.where(machine == 'A', .01, np.where(machine == 'B', .02, .05))   # each bolt's defect rate
+defect = rng.random(N) &lt; rate                         # is the bolt defective?
+print(defect.mean())                                  # P(defective) ≈ 0.0210 (exact 0.021)
+print((machine[defect] == 'C').mean())                # P(C | defective) ≈ 0.480 (exact 0.476)
+car = rng.integers(0, 3, N)                           # where the car is, in each game
+pick = rng.integers(0, 3, N)                          # the player's first pick
+print((car == pick).mean(), (car != pick).mean())     # stick wins ≈ 0.333; switch wins ≈ 0.667</pre>
+  <p>The last line uses a shortcut: with a host who knows, switching wins exactly when the first pick was wrong.</p>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 9.U.3 builds the standard discrete distributions, whose probabilities become the likelihoods in Bayesian calculations.</li>
+    <li><b>Later in this book:</b> Bayesian inference (10.U.5) puts a prior on an unknown number, such as a success rate, and updates it with data; it also treats medical screening and the prosecutor’s fallacy in detail.</li>
+    <li><b>In the world:</b> spam filters; weather forecasts; search teams updating maps of where a lost ship might be; diagnosis; machine learning classifiers.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Bayes’ theorem</b>P(<i>H</i> | <i>E</i>) = P(<i>E</i> | <i>H</i>)P(<i>H</i>)/P(<i>E</i>).</div>
+    <div class="term"><b>Prior</b>The probability of a hypothesis before the evidence.</div>
+    <div class="term"><b>Likelihood</b>P(<i>E</i> | <i>H</i>): how well a hypothesis predicted the evidence.</div>
+    <div class="term"><b>Posterior</b>The probability of a hypothesis after the evidence.</div>
+    <div class="term"><b>Partition</b>Events that don’t overlap and together cover everything.</div>
+    <div class="term"><b>Law of total probability</b>P(<i>E</i>) = Σ P(<i>E</i> | <i>H<sub>i</sub></i>)P(<i>H<sub>i</sub></i>) over a partition.</div>
+    <div class="term"><b>Tree diagram</b>Branches for each stage, multiplied along paths.</div>
+    <div class="term"><b>Flipped tree</b>The same paths, branching first on the evidence.</div>
+    <div class="term"><b>Odds</b>P(<i>H</i>)/P(not <i>H</i>).</div>
+    <div class="term"><b>Likelihood ratio</b>P(<i>E</i> | <i>H</i>)/P(<i>E</i> | not <i>H</i>): the strength of the evidence.</div>
+    <div class="term"><b>Log-odds</b>The logarithm of the odds; evidence adds to it.</div>
+    <div class="term"><b>Conditionally independent</b>Independent once the hypothesis is known.</div>
+    <div class="term"><b>Naive Bayes classifier</b>Multiplying word-by-word likelihood ratios, assuming conditional independence.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: total probability from a tree, Bayes with three hypotheses, odds × likelihood ratio, spotting a flipped conditional, and a two-step update.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.U.2 · Prerequisites: 9.B.4 (conditional probability), 9.U.1 (random variables) · Leads to: 9.U.3 (discrete distributions), 10.U.5 (Bayesian inference)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const pc = v => f1(100 * v) + '%';
+const sg = v => String(Number(v.toPrecision(3)));
+function oddsTxt(p){ if (p <= 0) return '0'; if (p >= 1) return '∞'; const o = p / (1 - p); return o >= 1 ? `${sg(o)} to 1` : `1 to ${sg(1 / o)}`; }
+
+/* =====================================================================
+   2. THE AREA SQUARE
+   ===================================================================== */
+const AP = [
+  { name: 'Rain forecast', v: [.3, .8, .2], L: ['rain', 'dry', 'forecast says rain'], desc: 'Rain on 30% of days; the forecast says rain on 80% of rainy days and on 20% of dry ones. Given a rain forecast, rain is about 63% likely.' },
+  { name: 'Machine C and a defect', v: [.2, .05, .01375], L: ['made by C', 'made by A or B', 'defective'], desc: 'Machine C makes 20% of the bolts and 5% of its bolts are defective; machines A and B together average 1.375%. A defective bolt came from C with probability about 48%.' },
+  { name: 'Rare cause', v: [.02, .9, .1], L: ['H', 'not H', 'E'], desc: 'A 2% prior. The evidence is 9 times as likely under H, yet the posterior is only about 16%: the shaded not-H sliver is still bigger.' },
+  { name: 'Useless evidence', v: [.3, .5, .5], L: ['H', 'not H', 'E'], desc: 'The evidence is equally likely either way. The shaded region keeps the same proportions, so the posterior equals the prior.' },
+  { name: 'Conclusive evidence', v: [.3, .6, 0], L: ['H', 'not H', 'E'], desc: 'E never happens without H. Once E is seen, nothing of not H is left: the posterior is 1.' }
+];
+const Af = { i: 0, e: 1, anim: null, L: AP[0].L };
+const markA = buttons('aPresets', AP, i => setA(i));
+function setA(i){ const p = AP[i]; Af.i = i; markA(i); Af.L = p.L; [$('aP').value, $('aL1').value, $('aL0').value] = p.v; $('aDesc').textContent = p.desc; [$('aLH').textContent, $('aLN').textContent, $('aLE').textContent] = p.L; if (readA()) aA.play(); }
+function readA(){ const v = ['aP', 'aL1', 'aL0'].map(id => parseNum($(id).value));
+  let m = ''; if (v.some(isNaN)) m = 'Fill in every box with a number (a probability like 0.3 or 3/10).'; else if (v.some(x => x < 0 || x > 1)) m = 'Probabilities must be between 0 and 1.'; else if (v[0] * v[1] + (1 - v[0]) * v[2] === 0) m = 'With these numbers E can never happen, so there is nothing to condition on.';
+  $('aErr').textContent = m; if (m) return false; [Af.p, Af.l1, Af.l0] = v; return true; }
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const { p, l1, l0, L } = Af, e = Af.e, cut = clamp01(e / .35), mv = ease(clamp01((e - .35) / .65));
+  const X0 = 60, Y0 = 30, S = 330, a1 = p * l1, a0 = (1 - p) * l0, pe = a1 + a0, post = a1 / pe;
+  mk('rect', { x: X0, y: Y0, width: S * p, height: S, style: 'fill:var(--H);fill-opacity:.25' }, svg);
+  mk('rect', { x: X0 + S * p, y: Y0, width: S * (1 - p), height: S, style: 'fill:var(--nH);fill-opacity:.35' }, svg);
+  const e1 = [X0, Y0 + S * (1 - l1), S * p, S * l1], e0 = [X0 + S * p, Y0 + S * (1 - l0), S * (1 - p), S * l0];
+  [e1, e0].forEach((r, j) => mk('rect', { x: r[0], y: r[1], width: r[2], height: r[3], style: `fill:var(${j ? '--nH' : '--H'});fill-opacity:.75;stroke:var(--E);stroke-width:2.5` }, svg));
+  if (cut > 0) [[X0, Y0, S * p, S * (1 - l1)], [X0 + S * p, Y0, S * (1 - p), S * (1 - l0)]].forEach(r => { if (r[3] > 2){ mk('rect', { x: r[0], y: r[1], width: r[2], height: r[3], style: `fill:var(--bg);fill-opacity:${.7 * cut}` }, svg);
+    mk('path', { d: `M${r[0]} ${r[1]}L${r[0] + r[2]} ${r[1] + r[3]}M${r[0] + r[2]} ${r[1]}L${r[0]} ${r[1] + r[3]}`, style: `stroke:var(--axis);stroke-width:1.2;opacity:${cut}` }, svg); } });
+  mk('rect', { x: X0, y: Y0, width: S, height: S, style: 'fill:none;stroke:var(--ink);stroke-width:1.5' }, svg);
+  tx(svg, X0 + S * p / 2, Y0 - 8, `${L[0]}: ${f2(p)}`, { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--H)' });
+  tx(svg, X0 + S * (1 + p) / 2, Y0 - 8, `${L[1]}: ${f2(1 - p)}`, { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--muted)' });
+  if (S * l1 > 16 && S * p > 40) tx(svg, X0 + S * p / 2, Y0 + S - 8, f3(a1), { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--H);font-weight:700' });
+  if (S * l0 > 16) tx(svg, X0 + S * (1 + p) / 2, Y0 + S - 8, f3(a0), { 'text-anchor': 'middle', style: 'font-size:12.5px;font-weight:700' });
+  const X1 = 510, w1 = S * (mv ? 1 : 0);                  // the right square: the evidence region stretched to fill it
+  if (mv > 0){ const h = S * mv, top = Y0 + S - h, wH = S * post;
+    mk('rect', { x: X1, y: top, width: wH, height: h, style: 'fill:var(--H);fill-opacity:.75' }, svg);
+    mk('rect', { x: X1 + wH, y: top, width: S - wH, height: h, style: 'fill:var(--nH);fill-opacity:.75' }, svg);
+    mk('rect', { x: X1, y: top, width: S, height: h, style: 'fill:none;stroke:var(--E);stroke-width:2.5' }, svg);
+    if (mv > .95){ tx(svg, X1 + S / 2, Y0 - 8, `given ${L[2]}`, { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--E)' });
+      if (wH > 50) tx(svg, X1 + wH / 2, Y0 + S / 2, pc(post), { 'text-anchor': 'middle', style: 'font:700 18px var(--sans);fill:var(--bg)' });
+      if (S - wH > 50) tx(svg, X1 + wH + (S - wH) / 2, Y0 + S / 2, pc(1 - post), { 'text-anchor': 'middle', style: 'font:700 18px var(--sans);fill:var(--ink)' }); } }
+  mk('path', { d: `M${X0 + S + 25} ${Y0 + S / 2}l60 0m-10 -7l10 7l-10 7`, style: 'fill:none;stroke:var(--axis);stroke-width:2' }, svg);
+  const R = [`P(${L[2]}) = ${f2(p)} × ${f3(l1)} + ${f2(1 - p)} × ${f3(l0)} = ${f3(a1)} + ${f3(a0)} = <span class="kE">${f3(pe)}</span> (the total shaded area).`];
+  R.push(`P(${L[0]} | ${L[2]}) = ${f3(a1)} / ${f3(pe)} = <span class="kpost">${f3(post)}</span>, ${Math.abs(post - p) < 1e-9 ? 'the same as' : post > p ? 'up from' : 'down from'} the prior ${f2(p)}. Likelihood ratio ${l0 ? f2(l1 / l0) : '∞'}.`);
+  $('aOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aA = anim(Af, 'aPlay', () => drawA(), 2400);
+$('aPlay').onclick = () => { if (Af.anim) aA.stop(); else if (readA()) aA.play(); };
+$('aReset').onclick = () => { aA.stop(); if (readA()){ Af.e = 0; drawA(); } };
+hookInputs(['aP', 'aL1', 'aL0'], () => { markA(-1); aA.stop(); $('aDesc').textContent = 'Custom values.'; if (readA()){ Af.e = 0; drawA(); } });
+
+/* =====================================================================
+   3. THE TREE AND ITS FLIP
+   ===================================================================== */
+const TP = [
+  { name: 'Three machines', v: [.5, .3, .2, .01, .02, .05], L: ['A', 'B', 'C', 'defective', 'fine'], c: 'machine', desc: 'Shares 50/30/20, defect rates 1%, 2%, 5%. Machine C makes the fewest bolts but the most defective ones: 48% of them.' },
+  { name: 'Where are my keys?', v: [.6, .3, .1, .9, .7, .95], L: ['home', 'office', 'car', 'found', 'not found'], c: 'place', desc: 'Keys at home 60%, office 30%, car 10%; if you search the right place you find them with probability 0.9, 0.7 or 0.95. The flipped tree shows where they were, given you found them (or didn’t).' },
+  { name: 'Three coins', v: [1 / 3, 1 / 3, 1 / 3, .5, .75, 1], L: ['fair', 'biased', 'two-headed', 'heads', 'tails'], c: 'coin', desc: 'A fair coin, a 75% heads coin and a two-headed coin; one is picked at random and lands heads. The two-headed coin is now the favourite at 4/9.' },
+  { name: 'Equal defect rates', v: [.5, .3, .2, .02, .02, .02], L: ['A', 'B', 'C', 'defective', 'fine'], c: 'machine', desc: 'If every machine has the same defect rate, a defect tells you nothing: the flipped shares equal the original 50/30/20.' }
+];
+const Tf = { i: 0, e: 1, anim: null };
+const markT = buttons('tPresets', TP, i => setT(i));
+function setT(i){ const p = TP[i]; Tf.i = i; markT(i); Tf.L = p.L; ['tS0', 'tS1', 'tS2', 'tD0', 'tD1', 'tD2'].forEach((id, j) => $(id).value = j < 3 && p.v[j] === 1 / 3 ? '1/3' : p.v[j]);
+  [0, 1, 2].forEach(j => { $('tS' + j + 'l').textContent = `P(${p.L[j]})`; $('tD' + j + 'l').textContent = `P(${p.L[3]} | ${p.L[j]})`; $('tL' + j).textContent = p.L[j]; }); $('tDesc').textContent = p.desc; if (readT()) aT.play(); }
+function readT(){ const v = ['tS0', 'tS1', 'tS2', 'tD0', 'tD1', 'tD2'].map(id => parseNum($(id).value));
+  let m = ''; if (v.some(isNaN)) m = 'Fill in every box with a number.'; else if (v.some(x => x < 0 || x > 1)) m = 'Every probability must be between 0 and 1.'; else if (Math.abs(v[0] + v[1] + v[2] - 1) > .001) m = `The three shares must add to 1 (they add to ${f3(v[0] + v[1] + v[2])}): a partition covers everything exactly once.`; else if (v[0] * v[3] + v[1] * v[4] + v[2] * v[5] === 0) m = 'The evidence can never happen with these numbers.';
+  $('tErr').textContent = m; if (m) return false; Tf.s = v.slice(0, 3); Tf.d = v.slice(3); return true; }
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const { s, d, L } = Tf, e = Tf.e, J = [0, 1, 2].map(j => [s[j] * d[j], s[j] * (1 - d[j])]), pE = J.reduce((a, q) => a + q[0], 0), pN = 1 - pE;
+  const node = (x, y, t, c) => { mk('circle', { cx: x, cy: y, r: 4, style: `fill:var(${c || '--ink'})` }, svg); if (t) tx(svg, x + 4, y - 10, t, { style: `font-size:12.5px;fill:var(${c || '--ink'})` }); };   // labels sit above their node, clear of the lines
+  const edge = (x1, y1, x2, y2, t, c, op = 1) => { mk('line', { x1, y1, x2, y2, style: `stroke:var(${c});stroke-width:2.2;opacity:${op}` }, svg); if (t) tx(svg, (x1 + x2) / 2, (y1 + y2) / 2 - 5, t, { 'text-anchor': 'middle', style: `font-size:11.5px;fill:var(${c});opacity:${op}` }); };
+  tx(svg, 20, 20, 'forward: cause, then evidence', { style: 'font-size:12.5px;fill:var(--muted)' });
+  const ys = [80, 200, 320];
+  node(30, 200);
+  [0, 1, 2].forEach(j => { const c = `--m${j}`; edge(30, 200, 150, ys[j], f3(s[j]), c); node(150, ys[j], L[j], c);
+    edge(220, ys[j], 300, ys[j] - 30, f3(d[j]), '--E'); edge(220, ys[j], 300, ys[j] + 30, f3(1 - d[j]), '--axis');
+    mk('line', { x1: 150, y1: ys[j], x2: 220, y2: ys[j], style: `stroke:var(${c});stroke-width:2.2` }, svg);
+    tx(svg, 306, ys[j] - 26, `${L[3]}: ${sg(J[j][0])}`, { style: 'font-size:12px;fill:var(--E)' }); tx(svg, 306, ys[j] + 34, `${L[4]}: ${sg(J[j][1])}`, { style: 'font-size:12px;fill:var(--muted)' }); });
+  const op = clamp01((e - .2) / .4), op2 = clamp01((e - .55) / .45);
+  if (op > 0){ tx(svg, 500, 20, 'flipped: evidence, then cause', { style: `font-size:12.5px;fill:var(--muted);opacity:${op}` });
+    node(510, 200); const yE = 110, yN = 300;
+    edge(510, 200, 600, yE, f3(pE), '--E', op); edge(510, 200, 600, yN, f3(pN), '--axis', op);
+    tx(svg, 600, yE - 10, `${L[3]}`, { style: `font-size:12.5px;fill:var(--E);opacity:${op}` }); tx(svg, 600, yN - 10, `${L[4]}`, { style: `font-size:12.5px;fill:var(--muted);opacity:${op}` });
+    [[yE, 0, pE], [yN, 1, pN]].forEach(([y0, k, tot]) => [0, 1, 2].forEach(j => { const y = y0 + (j - 1) * 34, pr = tot ? J[j][k] / tot : 0;
+      edge(690, y0, 790, y, '', `--m${j}`, op2); tx(svg, 796, y + 4, `${L[j]}: ${tot ? f3(pr) : '—'}`, { style: `font-size:12.5px;fill:var(--m${j});opacity:${op2};font-weight:${k ? 400 : 700}` }); }));
+    mk('line', { x1: 600, y1: yE, x2: 690, y2: yE, style: `stroke:var(--E);stroke-width:2.2;opacity:${op}` }, svg); mk('line', { x1: 600, y1: yN, x2: 690, y2: yN, style: `stroke:var(--axis);stroke-width:2.2;opacity:${op}` }, svg); }
+  const R = [`Total probability: P(${L[3]}) = ${[0, 1, 2].map(j => `${f3(s[j])} × ${f3(d[j])}`).join(' + ')} = <span class="kE">${sg(pE)}</span>.`];
+  R.push(`Flipped: given ${L[3]}, ${[0, 1, 2].map(j => `<span class="km${j}">P(${L[j]}) = ${sg(J[j][0])}/${sg(pE)} = ${f3(J[j][0] / pE)}</span>`).join(' · ')}.`);
+  if (pN > 0) R.push(`Given ${L[4]}: ${[0, 1, 2].map(j => `${L[j]} ${f3(J[j][1] / pN)}`).join(', ')}.`);
+  $('tOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aT = anim(Tf, 'tPlay', () => drawT(), 2400);
+$('tPlay').onclick = () => { if (Tf.anim) aT.stop(); else if (readT()) aT.play(); };
+hookInputs(['tS0', 'tS1', 'tS2', 'tD0', 'tD1', 'tD2'], () => { markT(-1); aT.stop(); $('tDesc').textContent = 'Custom values.'; if (readT()){ Tf.e = 1; drawT(); } });
+
+/* =====================================================================
+   4. WHICH URN?
+   ===================================================================== */
+const URN = [0, .25, .5, .75, 1];
+const UP = [
+  { name: 'Urn 4 (75% red), 20 draws', v: [4, 20], desc: 'Beliefs wobble at first, then settle on urn 4. Urns 1 and 5 are ruled out as soon as both colours have appeared.' },
+  { name: 'Urn 3 (50% red), 20 draws', v: [3, 20], desc: 'A half-and-half urn: urns 2 and 4 stay plausible for a while, because a few draws can’t tell 50% from 25% or 75%.' },
+  { name: 'Urn 5 (all red), 8 draws', v: [5, 8], desc: 'Every draw is red: urn 5’s share doubles relative to urn 3’s each time, but urn 4 hangs on, since 8 reds from a 75% urn happen 10% of the time.' },
+  { name: 'Just 3 draws', v: [2, 3], desc: 'Three draws can’t say much; the beliefs stay spread out. Evidence accumulates.' }
+];
+const Uf = { i: 0, e: 1, anim: null, seed: 1 };
+const markU = buttons('uPresets', UP, i => setU(i));
+function setU(i){ const p = UP[i]; Uf.i = i; markU(i); [$('uT').value, $('uN').value] = p.v; $('uDesc').textContent = p.desc; Uf.order = null; if (readU()) aU.play(); }
+function readU(){ const t = parseNum($('uT').value), n = parseNum($('uN').value);
+  let m = ''; if (isNaN(t) || isNaN(n)) m = 'Fill in every box with a number.'; else if (!isInt(t) || t < 1 || t > 5) m = 'The true urn is a whole number from 1 to 5.'; else if (!isInt(n) || n < 1 || n > 100) m = 'Draws: a whole number from 1 to 100.';
+  $('uErr').textContent = m; if (m) return false;
+  if (t !== Uf.t || n !== Uf.n || !Uf.draws || Uf.seedU !== Uf.seed){ Uf.t = t; Uf.n = n; Uf.seedU = Uf.seed; const r = rng(Uf.seed * 17 + t * 5 + n); Uf.draws = [...Array(n)].map(() => r() < URN[t - 1] ? 1 : 0); } return true; }
+function postU(dr){ let w = URN.map(() => 1 / 5); for (const d of dr){ w = w.map((v, j) => v * (d ? URN[j] : 1 - URN[j])); const s = w.reduce((a, b) => a + b, 0); w = w.map(v => v / s); } return w; }   // update one draw at a time
+function drawU(){
+  const svg = $('uSvg'); svg.innerHTML = ''; const dr = Uf.draws, k = Math.round(Uf.e * dr.length), seen = dr.slice(0, k), w = postU(seen), N = dr.length;
+  tx(svg, 30, 26, `draws so far (${k} of ${N}):`, { style: 'font-size:12.5px;fill:var(--muted)' });
+  const per = Math.min(34, 840 / Math.max(N, 1)); seen.forEach((d, j) => mk('circle', { cx: 40 + j * per + per / 2 - 17 + 17, cy: 52, r: Math.min(12, per / 2 - 1), style: `fill:var(${d ? '--m2' : '--nH'});stroke:var(--line2)` }, svg));
+  const F = frame(svg, { x: 60, y: 90, w: 810, h: 250, x0: .5, x1: 5.5, y0: 0, y1: 1, xl: '', yl: 'belief', xf: v => '' });
+  w.forEach((v, j) => { const x = F.X(j + 1); mk('rect', { x: x - 50, y: F.Y(v), width: 100, height: F.Y(0) - F.Y(v), style: `fill:var(--post);fill-opacity:${j === Uf.t - 1 ? .9 : .55}` }, svg);
+    tx(svg, x, F.Y(v) - 6, pc(v), { 'text-anchor': 'middle', style: 'font-size:12.5px;font-weight:700' });
+    tx(svg, x, 362, `urn ${j + 1}: ${URN[j] * 100}% red`, { 'text-anchor': 'middle', style: `font-size:12.5px;${j === Uf.t - 1 ? 'font-weight:700' : ''}` }); });
+  const red = seen.filter(Boolean).length, w2 = URN.map(q => q ** red * (1 - q) ** (k - red) / 5), s2 = w2.reduce((a, b) => a + b, 0);
+  const R = [`${red} red and ${k - red} white so far. Most likely: <span class="kpost">urn ${w.indexOf(Math.max(...w)) + 1} (${pc(Math.max(...w))})</span>; the true urn is ${Uf.t}.`];
+  R.push(`One-shot check, using only the counts: P(urn j) ∝ (1/5) × q<sub>j</sub><sup>${red}</sup>(1 − q<sub>j</sub>)<sup>${k - red}</sup> gives ${w2.map(v => pc(v / s2)).join(', ')}: the same as updating draw by draw, in any order.`);
+  $('uOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aU = anim(Uf, 'uPlay', () => drawU(), () => Math.min(6000, 500 + 220 * Uf.n));
+$('uPlay').onclick = () => { if (Uf.anim) aU.stop(); else if (readU()) aU.play(); };
+$('uShuf').onclick = () => { aU.stop(); if (!readU()) return; Uf.draws = shuffle(Uf.draws.slice()); aU.play(); };
+$('uNew').onclick = () => { aU.stop(); Uf.seed++; if (readU()) aU.play(); };
+hookInputs(['uT', 'uN'], () => { markU(-1); aU.stop(); $('uDesc').textContent = 'Custom values.'; if (readU()){ Uf.e = 1; drawU(); } });
+
+/* =====================================================================
+   5. MONTY HALL
+   ===================================================================== */
+const HP = [
+  { name: 'Classic: 3 doors', v: [3], know: true, desc: 'The host knows where the car is and always opens a goat door. Switching wins 2/3 of the time.' },
+  { name: '10 doors', v: [10], know: true, desc: 'You pick 1 of 10; the host opens 8 goat doors, leaving one other. Switching wins 9 times in 10: your first pick was right only 1 time in 10.' },
+  { name: 'A host who guesses', v: [3], know: false, desc: 'The host opens a door at random. Games where he reveals the car are thrown out. In the rest, sticking and switching each win half the time.' }
+];
+const Hf = { i: 0, know: true, e: 1, anim: null, games: null, seed: 1 };
+const markH = buttons('hPresets', HP, i => setH(i));
+function setH(i){ const p = HP[i]; Hf.i = i; Hf.know = p.know; markH(i); $('hN').value = p.v[0]; $('hDesc').textContent = p.desc; if (readH()){ newGame(); simH(); aH.play(); } }
+function readH(){ const n = parseNum($('hN').value); if (isNaN(n) || !isInt(n) || n < 3 || n > 12){ $('hErr').textContent = 'Doors: a whole number from 3 to 12.'; return false; } $('hErr').textContent = ''; Hf.n = n; return true; }
+function hostOpens(r, n, car, pick){                      // which doors the host opens (all but the player’s and one other)
+  if (Hf.know){ const keep = car !== pick ? car : (() => { let d; do { d = Math.floor(r() * n); } while (d === pick); return d; })(); return [...Array(n).keys()].filter(d => d !== pick && d !== keep); }
+  const others = shuffle([...Array(n).keys()].filter(d => d !== pick)); return others.slice(0, n - 2); }
+function newGame(){ const r = Math.random; Hf.g = { car: Math.floor(r() * Hf.n), pick: null, open: [], done: false }; $('hMsg').textContent = 'Pick a door.'; renderDoors(); }
+function renderDoors(){ const g = Hf.g, box = $('hDoors'); box.innerHTML = '';
+  for (let d = 0; d < Hf.n; d++){ const b = document.createElement('button'), open = g.open.includes(d) || g.done; b.textContent = open ? (d === g.car ? '🚗' : '🐐') : String(d + 1);
+    if (d === g.pick) b.classList.add('on'); if (open) b.classList.add('open'); if (g.done && d === g.car) b.classList.add('car');
+    b.onclick = () => { if (g.pick !== null || g.done) return; g.pick = d; g.open = hostOpens(Math.random, Hf.n, g.car, d);
+      if (g.open.includes(g.car)){ $('hMsg').textContent = `The host opened door${g.open.length > 1 ? 's' : ''} ${g.open.map(x => x + 1).join(', ')} and revealed the car! This game doesn’t count; press New game.`; g.done = true; }
+      else { const other = [...Array(Hf.n).keys()].find(x => x !== d && !g.open.includes(x)); g.other = other; $('hMsg').textContent = `You picked door ${d + 1}. The host opened door${g.open.length > 1 ? 's' : ''} ${g.open.map(x => x + 1).join(', ')}: goat${g.open.length > 1 ? 's' : ''}. Stick with ${d + 1} or switch to ${other + 1}?`; }
+      renderDoors(); };
+    box.appendChild(b); } }
+function finish(sw){ const g = Hf.g; if (g.pick === null || g.done) return; const final = sw ? g.other : g.pick; g.done = true; $('hMsg').textContent = `You ${sw ? 'switched to' : 'stuck with'} door ${final + 1}: ${final === g.car ? 'you win the car!' : 'a goat. The car was behind door ' + (g.car + 1) + '.'}`; renderDoors(); }
+$('hStick').onclick = () => finish(false); $('hSwitch').onclick = () => finish(true); $('hNewG').onclick = () => { if (readH()) newGame(); };
+function simH(){ const r = rng(Hf.seed * 7 + Hf.n), res = { stick: [], sw: [] }; let thrown = 0;
+  for (let k = 0; k < 2000; k++){ const car = Math.floor(r() * Hf.n), pick = Math.floor(r() * Hf.n), open = hostOpens(r, Hf.n, car, pick);
+    if (open.includes(car)){ thrown++; continue; } const other = [...Array(Hf.n).keys()].find(x => x !== pick && !open.includes(x));
+    (k % 2 ? res.sw : res.stick).push(k % 2 ? other === car : pick === car); }
+  Hf.games = res; Hf.thrown = thrown; }
+function drawH(){
+  const svg = $('hSvg'); svg.innerHTML = ''; const G = Hf.games; if (!G) return; const n = Hf.n, t = ease(Hf.e), ks = Math.round(t * G.stick.length), kw = Math.round(t * G.sw.length);
+  const ws = G.stick.slice(0, ks).filter(Boolean).length / Math.max(1, ks), ww = G.sw.slice(0, kw).filter(Boolean).length / Math.max(1, kw);
+  const th = Hf.know ? [1 / n, (n - 1) / n] : [.5, .5], X = v => 200 + 640 * v;
+  [[0, 'stick', ws, ks, '--H', th[0]], [1, 'switch', ww, kw, '--post', th[1]]].forEach(([j, nm, v, k, c, tv]) => { const y = 50 + j * 80;
+    tx(svg, 30, y + 24, `${nm} (${gn(k)} games)`, { style: 'font-size:13px' });
+    mk('rect', { x: 200, y, width: 640, height: 40, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+    mk('rect', { x: 200, y, width: 640 * v, height: 40, style: `fill:var(${c});fill-opacity:.8` }, svg);
+    mk('line', { x1: X(tv), y1: y - 6, x2: X(tv), y2: y + 46, style: 'stroke:var(--ink);stroke-width:2;stroke-dasharray:5 4' }, svg);
+    tx(svg, Math.min(830, 200 + 640 * v + 8), y + 26, pc(v), { style: 'font-size:13px;font-weight:700' }); });
+  [0, .25, .5, .75, 1].forEach(v => tx(svg, X(v), 215, pc(v), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }));
+  const R = [Hf.know ? `Bayes: with ${n} doors and a host who knows, sticking wins 1/${n} = ${pc(1 / n)} and switching wins ${n - 1}/${n} = ${pc((n - 1) / n)}.` : `A guessing host revealed the car in ${Hf.thrown} of 2,000 games, which were thrown out. In the rest, each strategy wins about half the time: seeing goats tells you nothing extra about your own door once the host isn’t steering.`];
+  R.push(`Simulated: stick won ${pc(ws)}, switch won ${pc(ww)}.`);
+  $('hOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aH = anim(Hf, 'hPlay', () => drawH(), 2400);
+$('hPlay').onclick = () => { if (Hf.anim) aH.stop(); else if (readH()){ Hf.seed++; simH(); aH.play(); } };
+hookInputs(['hN'], () => { markH(-1); aH.stop(); $('hDesc').textContent = `Custom number of doors (${Hf.know ? 'the host knows' : 'the host guesses'}).`; if (readH()){ newGame(); simH(); Hf.e = 1; drawH(); } });
+
+/* =====================================================================
+   6. THE LOG-ODDS RULER
+   ===================================================================== */
+const OP = [
+  { name: 'Rain clues', v: [.3, 4, 3, .5], L: ['forecast says rain', 'dark clouds', 'pressure rising'], desc: 'Prior 30%. The forecast (LR 4) and dark clouds (LR 3) push toward rain; rising pressure (LR 0.5) pulls back. Posterior about 72%.' },
+  { name: 'Strong evidence, tiny prior', v: [.001, 100, 1, 1], L: ['strong clue', '—', '—'], desc: 'A 1-in-1,000 prior and evidence 100 times likelier under H: the posterior is still only about 9%.' },
+  { name: 'Evidence that cancels', v: [.5, 4, .25, 1], L: ['clue for', 'clue against', '—'], desc: 'LR 4 then LR 1/4: the arrows are equal and opposite, and you end where you started.' },
+  { name: 'Same arrow, different effect', v: [.5, 10, 1, 1], L: ['strong clue', '—', '—'], desc: 'From 50%, an LR of 10 reaches 91%. Try prior 0.01: the same arrow only reaches 9%. Equal steps in log-odds, unequal steps in probability.' }
+];
+const Of = { i: 0, e: 1, anim: null };
+const markO = buttons('oPresets', OP, i => setO(i));
+function setO(i){ const p = OP[i]; Of.i = i; markO(i); [$('oP').value, $('oL1').value, $('oL2').value, $('oL3').value] = p.v; p.L.forEach((s, j) => $('oL' + (j + 1) + 'l').textContent = s === '—' ? `LR ${j + 1}` : `LR: ${s}`); $('oDesc').textContent = p.desc; if (readO()) aO.play(); }
+function readO(){ const v = ['oP', 'oL1', 'oL2', 'oL3'].map(id => parseNum($(id).value));
+  let m = ''; if (v.some(isNaN)) m = 'Fill in every box with a number.'; else if (v[0] <= 0 || v[0] >= 1) m = 'The prior must be strictly between 0 and 1.'; else if (v.slice(1).some(x => x <= 0 || x > 1e6)) m = 'Likelihood ratios must be positive (type 1 for “no evidence”).';
+  $('oErr').textContent = m; if (m) return false; Of.p = v[0]; Of.lr = v.slice(1); return true; }
+const lgt = p => Math.log(p / (1 - p)), inv = l => 1 / (1 + Math.exp(-l));
+function ruler(svg, y, x0, x1, lo, hi){ const X = l => x0 + (l - lo) / (hi - lo) * (x1 - x0);
+  mk('line', { x1: x0, y1: y, x2: x1, y2: y, style: 'stroke:var(--ink);stroke-width:1.6' }, svg);
+  [.001, .01, .05, .1, .25, .5, .75, .9, .95, .99, .999].forEach(p => { const l = lgt(p); if (l < lo || l > hi) return; mk('line', { x1: X(l), y1: y - 6, x2: X(l), y2: y + 6, style: 'stroke:var(--ink);stroke-width:1.2' }, svg); tx(svg, X(l), y + 22, pc(p).replace('.0%', '%'), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }); });
+  return X; }
+function arrow(svg, xa, xb, y, c){ if (Math.abs(xb - xa) < 1) return; const dir = Math.sign(xb - xa); mk('path', { d: `M${xa} ${y}L${xb} ${y}M${xb - 8 * dir} ${y - 6}L${xb} ${y}L${xb - 8 * dir} ${y + 6}`, style: `fill:none;stroke:var(${c});stroke-width:3` }, svg); }
+function drawO(){
+  const svg = $('oSvg'); svg.innerHTML = ''; const l0 = lgt(Of.p), steps = Of.lr.map(Math.log), ends = [l0]; steps.forEach(s => ends.push(ends[ends.length - 1] + s));
+  const lo = Math.min(-7.2, ...ends) - .3, hi = Math.max(7.2, ...ends) + .3, X = ruler(svg, 200, 40, 860, lo, hi), sh = Of.e * 3;
+  mk('circle', { cx: X(l0), cy: 200, r: 7, style: 'fill:var(--H)' }, svg); tx(svg, X(l0), 186, 'prior', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--H)' });
+  steps.forEach((s, j) => { const fr = clamp01(sh - j); if (fr <= 0 || Math.abs(s) < 1e-9) return; const y = 50 + j * 38; arrow(svg, X(ends[j]), X(ends[j] + s * ease(fr)), y, '--E');
+    tx(svg, X(ends[j]) + (s > 0 ? -6 : 6), y + 4, `${$('oL' + (j + 1) + 'l').textContent} = ${num(Of.lr[j])}`, { 'text-anchor': s > 0 ? 'end' : 'start', style: 'font-size:12px;fill:var(--E)' });
+    mk('line', { x1: X(ends[j + 1]), y1: y + 8, x2: X(ends[j + 1]), y2: 192, style: `stroke:var(--axis);stroke-width:1;stroke-dasharray:3 3;opacity:${fr >= 1 ? 1 : 0}` }, svg); });
+  const cur = Math.min(3, Math.floor(sh)), lnow = sh >= 3 ? ends[3] : ends[cur] + (steps[cur] || 0) * ease(sh - cur);
+  mk('circle', { cx: X(lnow), cy: 200, r: 8, style: `fill:var(--post);fill-opacity:${Of.e >= 1 ? 1 : .6}` }, svg);
+  const post = inv(ends[3]), prod = Of.lr.reduce((a, b) => a * b, 1);
+  const R = [`Prior ${pc(Of.p)} = odds ${oddsTxt(Of.p)}. Likelihood ratios ${Of.lr.map(v => num(v)).join(' × ')} = <span class="kE">${sg(prod)}</span>.`];
+  R.push(`Posterior odds = ${sg(Of.p / (1 - Of.p))} × ${sg(prod)} = ${sg(Of.p / (1 - Of.p) * prod)}, so the posterior probability is <span class="kpost">${pc(post)}</span>. In log-odds: ${f2(l0)} + (${steps.map(f2).join(') + (')}) = ${f2(ends[3])}.`);
+  $('oOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aO = anim(Of, 'oPlay', () => drawO(), 3000);
+$('oPlay').onclick = () => { if (Of.anim) aO.stop(); else if (readO()) aO.play(); };
+hookInputs(['oP', 'oL1', 'oL2', 'oL3'], () => { markO(-1); aO.stop(); $('oDesc').textContent = 'Custom values.'; [1, 2, 3].forEach(j => $('oL' + j + 'l').textContent = `LR ${j}`); if (readO()){ Of.e = 1; drawO(); } });
+
+/* =====================================================================
+   7. THE NAIVE BAYES SPAM FILTER
+   ===================================================================== */
+const WORDS = [['free', .30, .03], ['winner', .12, .004], ['prize', .10, .004], ['click', .25, .05], ['meeting', .02, .15], ['homework', .005, .06], ['mom', .01, .08], ['tomorrow', .05, .20]];   // [word, P(word | spam), P(word | good mail)] from made-up counts
+const NP = [
+  { name: 'A friendly note', w: ['mom', 'tomorrow'], p: 40, desc: '“See you tomorrow — love, Mom”: both words are far more common in good mail.' },
+  { name: 'Obvious spam', w: ['free', 'winner', 'click'], p: 40, desc: 'Three spammy words multiply up to overwhelming odds.' },
+  { name: 'Winner and prize', w: ['winner', 'prize'], p: 40, desc: '“winner” and “prize” almost always appear together in spam, so counting both as independent evidence overstates the case: the naive assumption at work.' },
+  { name: 'Mixed signals', w: ['free', 'meeting', 'homework'], p: 40, desc: '“Free help with homework after the meeting?” One spammy word against two good-mail words.' }
+];
+const Nf = { i: 0, e: 1, anim: null, sel: new Set(), abs: false };
+const markN = buttons('nPresets', NP, i => setN(i));
+const wB = WORDS.map(([w]) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = w; b.onclick = () => { Nf.sel.has(w) ? Nf.sel.delete(w) : Nf.sel.add(w); markN(-1); $('nDesc').textContent = 'Your own email.'; markW(); if (readN()){ Nf.e = 1; drawN(); } }; $('nWords').appendChild(b); return b; });
+const markW = () => wB.forEach((b, j) => b.classList.toggle('on', Nf.sel.has(WORDS[j][0])));
+function setN(i){ const p = NP[i]; Nf.i = i; markN(i); Nf.sel = new Set(p.w); markW(); $('nP').value = p.p; $('nDesc').textContent = p.desc; if (readN()) aN.play(); }
+function readN(){ const p = parseNum($('nP').value); if (isNaN(p) || p <= 0 || p >= 100){ $('nErr').textContent = 'Type a spam share strictly between 0 and 100%.'; return false; } $('nErr').textContent = ''; Nf.p = p / 100; return true; }
+$('nAbs').onclick = () => { Nf.abs = !Nf.abs; $('nAbs').classList.toggle('on', Nf.abs); if (readN()){ Nf.e = 1; drawN(); } };
+function drawN(){
+  const svg = $('nSvg'); svg.innerHTML = ''; const ev = WORDS.filter(([w]) => Nf.sel.has(w)).map(([w, s, h]) => [w, Math.log(s / h)]).concat(Nf.abs ? WORDS.filter(([w]) => !Nf.sel.has(w)).map(([w, s, h]) => ['no “' + w + '”', Math.log((1 - s) / (1 - h))]) : []);
+  const l0 = lgt(Nf.p), ends = [l0]; ev.forEach(q => ends.push(ends[ends.length - 1] + q[1]));
+  const lo = Math.min(-9, ...ends) - .3, hi = Math.max(9, ...ends) + .3, X = ruler(svg, 255, 40, 860, lo, hi), sh = Nf.e * ev.length, rowH = Math.min(26, 200 / Math.max(1, ev.length));
+  mk('circle', { cx: X(l0), cy: 255, r: 7, style: 'fill:var(--H)' }, svg);
+  ev.forEach(([w, s], j) => { const fr = clamp01(sh - j); if (fr <= 0) return; const y = 20 + j * rowH; arrow(svg, X(ends[j]), X(ends[j] + s * ease(fr)), y, s > 0 ? '--spam' : '--ham');
+    tx(svg, X(ends[j]) + (s > 0 ? -6 : 6), y + 4, `${w} (LR ${sg(Math.exp(s))})`, { 'text-anchor': s > 0 ? 'end' : 'start', style: `font-size:11.5px;fill:var(${s > 0 ? '--spam' : '--ham'})` }); });
+  const k = Math.min(ev.length, Math.floor(sh)), lnow = sh >= ev.length ? ends[ev.length] : ends[k] + ev[k][1] * ease(sh - k);
+  mk('circle', { cx: X(lnow), cy: 255, r: 8, style: 'fill:var(--post)' }, svg); tx(svg, 40, 290, '← good mail', { style: 'font-size:12px;fill:var(--ham)' }); tx(svg, 860, 290, 'spam →', { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--spam)' });
+  const post = inv(ends[ends.length - 1]), R = [`Prior P(spam) = ${pc(Nf.p)}. Words counted: ${ev.length ? ev.map(q => q[0]).join(', ') : 'none'}.`];
+  R.push(`P(spam | these words) = <span class="kpost">${post > .9995 ? '> 99.9%' : post < .0005 ? '< 0.1%' : pc(post)}</span>: <b>${post >= .5 ? '<span class="kspam">spam folder</span>' : '<span class="kham">inbox</span>'}</b>.`);
+  if (Nf.sel.has('winner') && Nf.sel.has('prize')){ const both = .09 / .003; R.push(`Naive Bayes counts “winner” and “prize” as two independent clues: LR ${sg(.12 / .004)} × ${sg(.10 / .004)} = ${sg(.12 / .004 * .10 / .004)}. If in the training mail they nearly always appear together (both in 9% of spam, 0.3% of good mail), the real joint LR is only ${sg(both)}: the filter is ${sg(.12 / .004 * .10 / .004 / both)} times too sure.`); }
+  $('nOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aN = anim(Nf, 'nPlay', () => drawN(), () => 600 + 500 * Math.max(1, Nf.sel.size));
+$('nPlay').onclick = () => { if (Nf.anim) aN.stop(); else if (readN()) aN.play(); };
+hookInputs(['nP'], () => { markN(-1); aN.stop(); $('nDesc').textContent = 'Custom spam share.'; if (readN()){ Nf.e = 1; drawN(); } });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { total: 'Total probability', three: 'Three hypotheses', odds: 'Odds × likelihood ratio', flip: 'Which conditional?', two: 'Two-step update' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function setup3(){ const S = pick([[.5, .3, .2], [.6, .3, .1], [.4, .4, .2], [.7, .2, .1]]), D = shuffle([.01, .02, .04, .05, .1]).slice(0, 3); return [S, D]; }
+function qTotal(){ const [S, D] = setup3(), pE = S[0] * D[0] + S[1] * D[1] + S[2] * D[2];
+  qMC(`Machines A, B and C make ${S.map(v => v * 100 + '%').join(', ')} of a factory’s bolts; their defect rates are ${D.map(v => v * 100 + '%').join(', ')}. What share of all bolts is defective?`, pc(pE),
+    [[pc((D[0] + D[1] + D[2]) / 3), 'That averages the defect rates equally; weight each by its machine’s share.'], [pc(D[0] + D[1] + D[2]), 'Adding the rates ignores the shares; multiply each rate by its share first.'], [pc(S[0] * D[0]), 'That is only machine A’s defective bolts; add B’s and C’s.']],
+    `${S.map((s, j) => `${s} × ${D[j]}`).join(' + ')} = ${sg(pE)} = ${pc(pE)}.`); }
+function qThree(){ const [S, D] = setup3(), J = S.map((s, j) => s * D[j]), pE = J.reduce((a, b) => a + b, 0), k = rint(0, 2), nm = 'ABC'[k];
+  qMC(`Machines A, B and C make ${S.map(v => v * 100 + '%').join(', ')} of the bolts, with defect rates ${D.map(v => v * 100 + '%').join(', ')}. A bolt is defective. What is the probability it came from machine ${nm}?`, pc(J[k] / pE),
+    [[pc(S[k]), `That is ${nm}’s share of all bolts, the prior; the defect changes it.`], [pc(D[k]), `That is P(defective | ${nm}), the flipped conditional.`], [pc(D[k] / (D[0] + D[1] + D[2])), 'Weight each defect rate by the machine’s share before dividing.']],
+    `P(${nm} | defective) = ${S[k]} × ${D[k]} / ${sg(pE)} = ${sg(J[k])}/${sg(pE)} = ${pc(J[k] / pE)}.`); }
+function qOdds(){ const [p, lr] = pick([[.2, 4], [.1, 9], [.25, 3], [.5, 3], [.2, .5], [1 / 3, 2]]), o = p / (1 - p) * lr, post = o / (1 + o);
+  qMC(`The prior probability of a hypothesis is ${p === 1 / 3 ? '1/3' : p}, and a piece of evidence has likelihood ratio ${lr}. What is the posterior probability?`, pc(post),
+    [[pc(Math.min(1, p * lr)), 'Multiply the odds, not the probability, by the likelihood ratio.'], [pc(o), 'That is the posterior odds written as a percentage; convert: p = odds/(1 + odds).'], [pc(p), 'The evidence should change the prior unless LR = 1.']],
+    `Prior odds ${sg(p / (1 - p))}; × ${lr} = ${sg(o)}; probability ${sg(o)}/(1 + ${sg(o)}) = ${pc(post)}.`); }
+const FLIP = [
+  ['“80% of people with lung cancer were smokers.”', 'P(smoker | lung cancer)', ['P(lung cancer | smoker)', 'P(smoker and lung cancer)', 'P(lung cancer)']],
+  ['“Of the emails our filter flagged, 97% were spam.”', 'P(spam | flagged)', ['P(flagged | spam)', 'P(spam)', 'P(spam and flagged)']],
+  ['“When it rains, the forecast called for rain 80% of the time.”', 'P(forecast said rain | rain)', ['P(rain | forecast said rain)', 'P(rain)', 'P(rain and forecast said rain)']],
+  ['“A defective bolt has a 48% chance of coming from machine C.”', 'P(machine C | defective)', ['P(defective | machine C)', 'P(machine C)', 'P(defective)']],
+  ['“Most car crashes happen within 5 km of home.”', 'P(within 5 km of home | crash)', ['P(crash | within 5 km of home)', 'P(within 5 km of home)', 'P(crash)']]
+];
+function qFlip(){ const [s, ok, bad] = pick(FLIP), why = 'The condition is the group the percentage is taken within, which goes after the bar.';
+  qMC(`Which probability does this statement give? <i>${s}</i>`, ok, bad.map(b => [b, b.includes(' and ') ? 'A joint probability would be a share of everyone, not of one group.' : b.includes('|') ? 'That is the flipped conditional; read which group the percentage is taken within.' : 'That is an unconditional probability; the statement is about one group.']), why); }
+function qTwo(){ const [p, a, b] = pick([[.2, 3, 2], [.1, 4, 3], [.5, 2, .5], [.25, 6, .5], [.3, 2, 2]]), o0 = p / (1 - p), o1 = o0 * a, o2 = o1 * b, post = o2 / (1 + o2);
+  qMC(`Prior P(<i>H</i>) = ${p}. Two pieces of evidence arrive, independent given <i>H</i> and given not <i>H</i>, with likelihood ratios ${a} and ${b}. What is the final posterior probability?`, pc(post),
+    [[pc(o1 / (1 + o1)), 'That stops after the first piece; apply the second too.'], [pc(o0 * (a + b) / (1 + o0 * (a + b))), 'Independent likelihood ratios multiply, they don’t add.'], [pc(Math.min(1, p * a * b)), 'Multiply the odds, not the probability.']],
+    `Odds ${sg(o0)} × ${a} × ${b} = ${sg(o2)}, so P = ${pc(post)}. Applying the two in the other order gives the same answer.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['total', 'three', 'odds', 'flip', 'two']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ total: qTotal, three: qThree, odds: qOdds, flip: qFlip, two: qTwo })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setA(0); setT(0); setU(0); setH(0); setO(0); setN(1);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
