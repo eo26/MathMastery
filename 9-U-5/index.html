@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joint Distributions and Covariance</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (9.U.5) ===================== */
+/* X and its marginal green; Y and its marginal orange; joint probabilities purple; conditional (given X) gold;
+   positive covariance rectangles blue, negative red; simulated points grey; X + Y blue, X − Y purple. */
+:root{ --jx:#1D9E75; --jy:#E0702E; --joint:#7F4FC9; --cond:#C9A227; --pos:#3B7DD8; --neg:#D8443A; --pt:#5F5E5A; --sum:#3B7DD8; --dif:#7F4FC9; }
+@media (prefers-color-scheme:dark){ :root{ --jx:#5DCAA5; --jy:#F29A62; --joint:#C4A6FF; --cond:#E8C860; --pos:#7FB0F0; --neg:#F07B72; --pt:#C9C7BF; --sum:#7FB0F0; --dif:#C4A6FF; } }
+.kx{color:var(--jx);font-weight:700}.ky{color:var(--jy);font-weight:700}.kj{color:var(--joint);font-weight:700}.kc{color:var(--cond);font-weight:700}.kpos{color:var(--pos);font-weight:700}.kneg{color:var(--neg);font-weight:700}.ksum{color:var(--sum);font-weight:700}.kdif{color:var(--dif);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--joint);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+table.qt{border-collapse:collapse;font:15px var(--mono);margin:8px 0}
+table.qt td,table.qt th{border:1px solid var(--line2);padding:5px 12px;text-align:center}
+table.qt th{font:600 13px var(--sans);color:var(--muted);background:var(--bg)}
+table.qt td.m{color:var(--muted)}
+svg.mini{width:300px;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:6px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Undergraduate</span>
+  <span class="pid">9.U.5</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Joint Distributions and Covariance</h1>
+  <p class="dek">Two random quantities at once: how one tells you about the other, and one number for how they move together.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read a <b>joint distribution</b>: its <b>marginal distributions</b> in the margins and its <b>conditional distributions</b> row by row.</li>
+      <li>Test for <b>independence</b>, and see that the marginals alone don’t pin down the joint.</li>
+      <li>Measure linear association with <b>covariance</b> and the <b>correlation coefficient</b>, and see how units change one but not the other.</li>
+      <li>Find the <b>variance of a sum</b>, and use the <b>bivariate normal distribution</b> to predict one variable from another, with <b>regression to the mean</b>.</li>
+      <li>Avoid the classic traps: <b>uncorrelated</b> doesn’t mean independent, and correlation doesn’t mean causation.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Two random variables at once</h2>
+  <p>Roll two dice. You can ask about the first die, the second, their sum, the larger of the two. Each is a random variable, but they come from the same roll, so they are tied together. The <b>joint distribution</b> of two random variables <i>X</i> and <i>Y</i> gives the probability of every pair of values: P(<i>X</i> = <i>x</i> and <i>Y</i> = <i>y</i>). For whole-number variables it fits in a <b>joint probability table</b>, one row per value of <i>X</i>, one column per value of <i>Y</i>; all the cells together add to 1.</p>
+  <p>Add across a row and you get P(<i>X</i> = <i>x</i>), whatever <i>Y</i> did. Add down a column and you get P(<i>Y</i> = <i>y</i>). These totals are written in the margins of the table, which is why the distribution of one variable on its own is called its <b>marginal distribution</b>.</p>
+  <div class="box2">P(<i>X</i> = <i>x</i>) = Σ<sub><i>y</i></sub> P(<i>X</i> = <i>x</i>, <i>Y</i> = <i>y</i>) &nbsp;(a row total), &nbsp; P(<i>Y</i> = <i>y</i>) = Σ<sub><i>x</i></sub> P(<i>X</i> = <i>x</i>, <i>Y</i> = <i>y</i>) &nbsp;(a column total).</div>
+  <p>Now suppose you learn that <i>X</i> = 6. Only that row is still possible. Divide the row by its total, so it adds to 1 again, and you have the <b>conditional distribution</b> of <i>Y</i> given <i>X</i> = 6: P(<i>Y</i> = <i>y</i> | <i>X</i> = 6) = P(<i>X</i> = 6, <i>Y</i> = <i>y</i>) / P(<i>X</i> = 6). If every row, rescaled this way, looks the same as the marginal of <i>Y</i>, then learning <i>X</i> tells you nothing about <i>Y</i>: <i>X</i> and <i>Y</i> are <b>independent</b>. Equivalently, every cell equals its row total times its column total.</p>
+</section>
+<section class="wide">
+  <div class="card" id="jt">
+    <div class="card-h"><span class="tag">Explore</span><h3>The joint table and its margins</h3>
+      <span class="sub">Top: the <span class="kj">joint probabilities</span> (darker = more likely), with <span class="kx">P(X = x)</span> in the right margin and <span class="ky">P(Y = y)</span> in the bottom margin. Bottom: the chosen row rescaled into the <span class="kc">conditional distribution of Y given X</span>, against the <span class="ky">marginal of Y</span>. Type which value of <i>X</i> to condition on; Play rescales the row.</span></div>
+    <div class="row" id="jPresets"></div>
+    <div class="desc" id="jDesc"></div>
+    <div class="cin">
+      <label class="field"><span>given <i>X</i> =</span><input id="jX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="jPlay">Play</button><button id="jReset">Reset</button>
+    </div>
+    <div class="err" id="jErr"></div>
+    <svg class="box" id="jSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <svg class="box" id="jcSvg" viewBox="0 0 900 230" style="margin-top:10px"></svg>
+    <div class="readout" id="jOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--joint)"></i><span>joint probability P(X = x, Y = y)</span></span>
+      <span><i class="sw" style="background:var(--jx)"></i><span>marginal of X (row totals)</span></span>
+      <span><i class="sw" style="background:var(--jy)"></i><span>marginal of Y (column totals; dashed outline below)</span></span>
+      <span><i class="sw" style="background:var(--cond)"></i><span>the chosen row, and Y given X</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Same margins, different stories</h2>
+  <p>The margins don’t determine the table. Suppose it rains on 30% of days and you carry an umbrella on 40% of days. Those two facts say nothing about whether the umbrella days are the rainy days. If you carry it at random, P(rain and umbrella) = 0.3 × 0.4 = 0.12. If you always carry it when it rains, it is 0.3. If you never do, it is 0. All three tables have the same margins; only the joint distribution tells them apart.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Fixed margins, moving overlap</h3>
+      <span class="sub">The square is all days: its width is split by <span class="kx">rain</span> (P(A) = <i>p</i>), and each column is split by <span class="ky">umbrella</span>. The bars outside the square are the margins, which stay put. Type <i>p</i> = P(rain), <i>q</i> = P(umbrella) and the overlap <i>r</i> = P(rain and umbrella); Play sweeps <i>r</i> from its smallest to its largest possible value, then back to yours. (Numbers are made up.)</span></div>
+    <div class="row" id="smPresets"></div>
+    <div class="desc" id="smDesc"></div>
+    <div class="cin">
+      <label class="field"><span>P(rain) <i>p</i></span><input id="smP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>P(umbrella) <i>q</i></span><input id="smQ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>P(both) <i>r</i></span><input id="smR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="smPlay">Play</button><button id="smReset">Reset</button>
+    </div>
+    <div class="err" id="smErr"></div>
+    <svg class="box" id="smSvg" viewBox="0 0 900 350" style="margin-top:8px"></svg>
+    <div class="readout" id="smOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--jx)"></i><span>rain (A): margin P(A)</span></span>
+      <span><i class="sw" style="background:var(--jy)"></i><span>umbrella (B): margin P(B)</span></span>
+      <span><i class="sw" style="background:var(--joint)"></i><span>correlation meter, −1 to 1</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Continuous pairs: scatter plots and slices</h2>
+  <p>Heights and arm spans, study hours and test scores, temperature and ice cream sales can take any value, so instead of a table there is a <b>joint density</b> <i>f</i>(<i>x</i>, <i>y</i>): a surface over the plane whose volume over a region is the probability of landing there. With data, the picture of a joint distribution is a <b>scatter plot</b>: one dot per pair. Its marginals are the histograms of the <i>x</i> values and the <i>y</i> values on their own.</p>
+  <p>Conditioning on <i>X</i> = <i>x</i> becomes taking a thin vertical slice of the scatter and looking at the <i>y</i> values inside it. If the slices change as you move along, knowing <i>X</i> tells you about <i>Y</i>. The center of each slice, the <b>conditional mean</b> E[<i>Y</i> | <i>X</i> = <i>x</i>], traces the best prediction of <i>Y</i> from <i>X</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Scatter, margins and a moving slice</h3>
+      <span class="sub">A scatter plot with the <span class="kx">marginal histogram of X</span> on top and the <span class="ky">marginal of Y</span> on the right. The <span class="kc">gold slice</span> keeps only pairs with <i>x</i> near a value; its <span class="kc">y values</span> are drawn at the far right. Press Play to sweep the slice across and trace the conditional mean. Type the sample size, where the slice is and how wide. (Data are simulated.)</span></div>
+    <div class="row" id="scPresets"></div>
+    <div class="desc" id="scDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size</span><input id="scN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>slice at <i>x</i></span><input id="scC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>slice width</span><input id="scW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="scPlay">Play</button><button id="scNew">New sample</button>
+    </div>
+    <div class="err" id="scErr"></div>
+    <svg class="box" id="scSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="scOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>simulated pairs</span></span>
+      <span><i class="sw" style="background:var(--jx)"></i><span>marginal of X</span></span>
+      <span><i class="sw" style="background:var(--jy)"></i><span>marginal of Y, with its mean</span></span>
+      <span><i class="sw" style="background:var(--cond)"></i><span>the slice, Y within it, and the conditional mean</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Covariance and correlation</h2>
+  <p>One number to summarize “when <i>X</i> is above its mean, is <i>Y</i> usually above its mean too?” Mark the center (<i>x̄</i>, <i>ȳ</i>) and, for each point, draw the rectangle from the center to the point. Its signed area (<i>x</i> − <i>x̄</i>)(<i>y</i> − <i>ȳ</i>) is positive up-right and down-left of the center, negative up-left and down-right. The <b>covariance</b> is the average signed area: for a whole distribution, Cov(<i>X</i>, <i>Y</i>) = E[(<i>X</i> − μ<sub><i>X</i></sub>)(<i>Y</i> − μ<sub><i>Y</i></sub>)]; for a sample, add the areas and divide by <i>n</i> − 1.</p>
+  <p>Covariance carries units (hours × points, cm × cm), so its size depends on how you measure: switch from centimetres to metres and it shrinks 10,000-fold. Dividing by both standard deviations removes the units and gives the <b>correlation coefficient</b> <i>r</i> (or ρ for a distribution), always between −1 and 1: ±1 only when the points lie exactly on a line, 0 when the signed areas cancel. Variables with zero covariance are called <b>uncorrelated</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Covariance as signed rectangles</h3>
+      <span class="sub">Each point’s rectangle to the center: <span class="kpos">positive area</span> or <span class="kneg">negative area</span>. Play draws them one at a time and adds them up at the right. Type a change of units, <i>X</i> → <i>aX</i> + <i>c</i> and <i>Y</i> → <i>bY</i>: covariance scales by <i>a</i>·<i>b</i>, the shift <i>c</i> does nothing, and <i>r</i> keeps its size. (Data are made up.)</span></div>
+    <div class="row" id="cvPresets"></div>
+    <div class="desc" id="cvDesc"></div>
+    <div class="cin">
+      <label class="field"><span>multiply <i>X</i> by <i>a</i></span><input id="cvA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>then add <i>c</i></span><input id="cvC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>multiply <i>Y</i> by <i>b</i></span><input id="cvB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cvPlay">Play</button><button id="cvReset">Reset</button>
+    </div>
+    <div class="err" id="cvErr"></div>
+    <svg class="box" id="cvSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="cvOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pos)"></i><span>positive rectangles: (x − x̄)(y − ȳ) &gt; 0</span></span>
+      <span><i class="sw" style="background:var(--neg)"></i><span>negative rectangles</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>data points and the center (x̄, ȳ)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The variance of a sum</h2>
+  <p>Add two exam papers. If both papers have SD 10, is the total’s SD 20? Only if the papers move in perfect lockstep. Expanding the square gives the <b>variance of a sum</b>:</p>
+  <div class="box2">Var(<i>X</i> + <i>Y</i>) = Var(<i>X</i>) + Var(<i>Y</i>) + 2 Cov(<i>X</i>, <i>Y</i>), &nbsp; Var(<i>X</i> − <i>Y</i>) = Var(<i>X</i>) + Var(<i>Y</i>) − 2 Cov(<i>X</i>, <i>Y</i>).</div>
+  <p>Independent papers give Var = 100 + 100 = 200, SD 14.1: variances add, standard deviations don’t. Positive correlation makes the total spread more (good students do well on both), and makes the difference spread less. Negative correlation does the opposite; that is why a mix of things that move against each other is steadier than either one alone.</p>
+</section>
+<section class="wide">
+  <div class="card" id="vs">
+    <div class="card-h"><span class="tag">Explore</span><h3>How correlation widens or narrows a sum</h3>
+      <span class="sub">Left: simulated pairs, with the directions of <span class="ksum">X + Y</span> and <span class="kdif">X − Y</span>. Right: histograms of the <span class="ksum">sum</span> and the <span class="kdif">difference</span>, with their theory curves and, dashed, what independence (ρ = 0) would give. Type both SDs and the correlation; Play turns the correlation up from 0. (Data are simulated.)</span></div>
+    <div class="row" id="vsPresets"></div>
+    <div class="desc" id="vsDesc"></div>
+    <div class="cin">
+      <label class="field"><span>SD of <i>X</i> <span class="nt">σ<sub>X</sub></span></span><input id="vsSx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>SD of <i>Y</i> <span class="nt">σ<sub>Y</sub></span></span><input id="vsSy" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>correlation <span class="nt">ρ</span></span><input id="vsR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="vsPlay">Play</button><button id="vsReset">Reset</button>
+    </div>
+    <div class="err" id="vsErr"></div>
+    <svg class="box" id="vsSvg" viewBox="0 0 900 370" style="margin-top:8px"></svg>
+    <div class="readout" id="vsOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>simulated pairs (X, Y)</span></span>
+      <span><i class="sw" style="background:var(--sum)"></i><span>X + Y</span></span>
+      <span><i class="sw" style="background:var(--dif)"></i><span>X − Y</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>dashed: the same with ρ = 0</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>The bivariate normal and regression to the mean</h2>
+  <p>The most important joint density is the <b>bivariate normal distribution</b>. Each variable is normal on its own, and five numbers describe the pair: the two means, the two SDs, and the correlation ρ. Its <b>contours</b> (curves of equal density) are ellipses, round when ρ = 0 and squeezed along a tilted line as |ρ| grows. Every vertical slice is itself a normal curve, centered on a straight line:</p>
+  <div class="box2">E[<i>Y</i> | <i>X</i> = <i>x</i>] = μ<sub><i>Y</i></sub> + ρ (σ<sub><i>Y</i></sub>/σ<sub><i>X</i></sub>)(<i>x</i> − μ<sub><i>X</i></sub>), &nbsp; SD(<i>Y</i> | <i>X</i> = <i>x</i>) = σ<sub><i>Y</i></sub> √(1 − ρ²).</div>
+  <p>In standard units: if <i>x</i> is <i>z</i> SDs above its mean, the predicted <i>Y</i> is only ρ<i>z</i> SDs above its mean. Very tall fathers tend to have sons who are tall, but less extreme. This is <b>regression to the mean</b>, and it happens whenever |ρ| &lt; 1; no force pulls the sons back, it is the imperfect correlation. The line of conditional means is flatter than the ellipse’s long axis for the same reason.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bn">
+    <div class="card-h"><span class="tag">Explore</span><h3>Contours, slices and the regression line</h3>
+      <span class="sub">The <span class="kj">contour ellipses</span> enclose about 39%, 86% and 99% of the pairs. The <span class="kc">gold line</span> is E[<i>Y</i> | <i>X</i> = <i>x</i>]; the dashed grey line is the SD line, the ellipse’s diagonal. At the right: the <span class="kc">slice at X = x₀</span> against the <span class="ky">marginal of Y</span>. Type the five parameters and x₀; Play turns ρ up from 0.</span></div>
+    <div class="row" id="bnPresets"></div>
+    <div class="desc" id="bnDesc"></div>
+    <div class="cin">
+      <label class="field"><span>mean <span class="nt">μ<sub>X</sub></span></span><input id="bnMx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>SD <span class="nt">σ<sub>X</sub></span></span><input id="bnSx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>mean <span class="nt">μ<sub>Y</sub></span></span><input id="bnMy" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>SD <span class="nt">σ<sub>Y</sub></span></span><input id="bnSy" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>correlation <span class="nt">ρ</span></span><input id="bnR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>given <i>X</i> = <span class="nt">x₀</span></span><input id="bnX0" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bnPlay">Play</button><button id="bnReset">Reset</button>
+    </div>
+    <div class="err" id="bnErr"></div>
+    <svg class="box" id="bnSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="bnOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--joint)"></i><span>contours of the joint density, and simulated pairs</span></span>
+      <span><i class="sw" style="background:var(--cond)"></i><span>regression line E[Y | X = x] and the slice at x₀</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>SD line</span></span>
+      <span><i class="sw" style="background:var(--jy)"></i><span>marginal density of Y</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <p><b>Zero covariance is not independence.</b> Covariance only measures how well a straight line fits. Take <i>x</i> evenly spread from −3 to 3 and <i>y</i> = <i>x</i>²: <i>y</i> is completely determined by <i>x</i>, yet the rectangles on the left cancel those on the right and the covariance is exactly 0. Independence implies zero covariance; the reverse fails.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tz">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Uncorrelated, but not independent</h3>
+      <span class="sub">Both clouds have a correlation of about 0. On the left, a <span class="kc">slice</span> at any <i>x</i> pins <i>y</i> down; on the right, every slice looks the same. (Data are made up.)</span></div>
+    <svg class="box" id="tzSvg" viewBox="0 0 900 280" style="margin-top:8px"></svg>
+  </div>
+</section>
+<section class="prose">
+  <p><b>Correlation is not causation.</b> Across a summer, days with more ice cream sold also have more sunburns. Ice cream doesn’t cause sunburn: sunshine drives both. A hidden common cause like this is a <b>confounder</b> (or lurking variable). Correlation says the two move together; why they do needs an experiment or a careful argument (10.M.2).</p>
+</section>
+<section class="wide">
+  <div class="card" id="tc">
+    <div class="card-h"><span class="tag">Non-example</span><h3>A strong correlation with no causal link</h3>
+      <span class="sub">Left: what causes what. Right: ice cream sales against sunburns over 60 summer days, both generated from hours of sunshine and nothing else. (Data are simulated.)</span></div>
+    <svg class="box" id="tcSvg" viewBox="0 0 900 280" style="margin-top:8px"></svg>
+    <div class="readout" id="tcOut"></div>
+  </div>
+</section>
+<section class="prose">
+  <div class="traps">
+    <div class="t"><h4>Multiplying the margins without checking</h4><p>P(A and B) = P(A)·P(B) only for independent events. Rain and umbrellas aren’t.</p></div>
+    <div class="t"><h4>Dividing by the wrong total</h4><p>P(Y = y | X = x) divides by the row total P(X = x). Dividing by the column total gives P(X = x | Y = y).</p></div>
+    <div class="t"><h4>Comparing covariances across units</h4><p>A covariance of 4,000 in cm² is the same as 0.4 in m². Compare correlations, which have no units.</p></div>
+    <div class="t"><h4>Adding standard deviations</h4><p>SD(X + Y) = SD(X) + SD(Y) only when ρ = 1. Add variances, plus 2 Cov.</p></div>
+    <div class="t"><h4>Reading r as a slope</h4><p>r = 0.9 doesn’t mean Y rises 0.9 per unit of X; the slope is r·σ<sub>Y</sub>/σ<sub>X</sub>.</p></div>
+    <div class="t"><h4>Calling regression to the mean an effect</h4><p>The best scorers on one test usually score lower on the next, with no treatment at all. Compare with a control group before crediting anything.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ p(x,y) = P(X=x,\,Y=y),\qquad p_X(x) = \sum_y p(x,y),\qquad p(y\mid x) = \frac{p(x,y)}{p_X(x)} \]</div>
+  <div class="math">\[ P\big((X,Y)\in A\big) = \iint_A f(x,y)\,dx\,dy,\qquad f_X(x) = \int_{-\infty}^{\infty} f(x,y)\,dy,\qquad f(y\mid x) = \frac{f(x,y)}{f_X(x)} \]</div>
+  <div class="math">\[ X, Y \text{ independent} \iff p(x,y) = p_X(x)\,p_Y(y) \text{ for all } x, y \quad(\text{or } f(x,y) = f_X(x)\,f_Y(y)) \]</div>
+  <div class="math">\[ \operatorname{Cov}(X,Y) = E\big[(X-\mu_X)(Y-\mu_Y)\big] = E[XY] - \mu_X\mu_Y,\qquad \rho = \frac{\operatorname{Cov}(X,Y)}{\sigma_X\sigma_Y},\quad -1 \le \rho \le 1 \]</div>
+  <div class="math">\[ s_{xy} = \frac{1}{n-1}\sum_{i=1}^n (x_i-\bar x)(y_i-\bar y),\qquad r = \frac{s_{xy}}{s_x s_y},\qquad \operatorname{Cov}(aX+c,\ bY+d) = ab\,\operatorname{Cov}(X,Y) \]</div>
+  <div class="math">\[ \operatorname{Var}(X \pm Y) = \operatorname{Var}(X) + \operatorname{Var}(Y) \pm 2\operatorname{Cov}(X,Y),\qquad \Sigma = \begin{pmatrix} \sigma_X^2 & \rho\sigma_X\sigma_Y \\ \rho\sigma_X\sigma_Y & \sigma_Y^2 \end{pmatrix} \]</div>
+  <div class="math">\[ \text{Bivariate normal: } Y \mid X=x \;\sim\; N\!\left(\mu_Y + \rho\frac{\sigma_Y}{\sigma_X}(x-\mu_X),\ \ \sigma_Y^2(1-\rho^2)\right) \]</div>
+  <p>The matrix Σ is the <b>covariance matrix</b>: variances on the diagonal, the covariance off it. Its eigenvectors are the axes of the contour ellipses, the starting point of principal component analysis (7.M.1).</p>
+  <p>Python can check the dice results by brute force, and show the two facts that surprise people most: a perfectly dependent pair with zero correlation, and SDs that don’t add.</p>
+<pre class="py">import numpy as np                                       # arrays and random numbers
+rng = np.random.default_rng(1)                           # a seeded generator, so the run repeats exactly
+d1 = rng.integers(1, 7, 1_000_000)                       # a million rolls of the first die (1 to 6)
+d2 = rng.integers(1, 7, 1_000_000)                       # a million rolls of the second die
+S, M = d1 + d2, np.maximum(d1, d2)                       # the sum, and the larger of the two dice
+print(np.cov(S, M)[0, 1])                                # covariance of sum and max ≈ 2.92 (exactly 35/12)
+print(np.corrcoef(S, M)[0, 1])                           # correlation ≈ 0.86
+print(S[M == 6].mean())                                  # E[sum | max = 6] ≈ 9.27 (exactly 102/11), up from 7
+x = rng.uniform(-3, 3, 1_000_000)                        # x spread evenly over [−3, 3]
+print(np.corrcoef(x, x**2)[0, 1])                        # ≈ 0.00: y = x² depends completely on x, yet r ≈ 0
+X = rng.normal(70, 10, 1_000_000)                        # exam paper 1: mean 70, SD 10
+Y = 70 + 10*(0.6*(X - 70)/10 + 0.8*rng.normal(0, 1, 1_000_000))   # paper 2: SD 10, correlation 0.6 with paper 1
+print(np.std(X + Y), np.sqrt(100 + 100 + 2*0.6*10*10))  # SD of the total: ≈ 17.9 both ways, not 20
+print(np.std(X - Y), np.sqrt(100 + 100 - 2*0.6*10*10))  # SD of the difference: ≈ 8.94 both ways</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 9.U.6 uses moment generating functions to find the distribution of a sum of independent random variables in one step.</li>
+    <li><b>Later in this book:</b> the central limit theorem (9.U.7) is about sums of many independent variables; linear regression (10.U.4) is the line of conditional means, with slope Cov/Var; principal component analysis (7.M.1) finds the axes of the covariance ellipse.</li>
+    <li><b>In the world:</b> growth charts that predict adult height from a parent’s; weather models linking temperature and humidity; medical studies separating causes from confounders; quality control of parts measured in two dimensions.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Joint distribution</b>The probabilities of every pair of values of two random variables.</div>
+    <div class="term"><b>Joint probability table</b>A joint distribution laid out with one row per <i>x</i> and one column per <i>y</i>.</div>
+    <div class="term"><b>Marginal distribution</b>The distribution of one variable alone: the row or column totals.</div>
+    <div class="term"><b>Conditional distribution</b>The distribution of <i>Y</i> once <i>X</i> = <i>x</i> is known: the row, divided by its total.</div>
+    <div class="term"><b>Independence</b><i>X</i> and <i>Y</i> are independent when every joint probability is the product of the marginals.</div>
+    <div class="term"><b>Joint density</b><i>f</i>(<i>x</i>, <i>y</i>): volume under it over a region is the probability of landing there.</div>
+    <div class="term"><b>Scatter plot</b>One dot per observed pair; the data version of a joint distribution.</div>
+    <div class="term"><b>Conditional mean</b>E[<i>Y</i> | <i>X</i> = <i>x</i>]: the average of <i>Y</i> within the slice at <i>x</i>.</div>
+    <div class="term"><b>Covariance</b>The average of (<i>X</i> − μ<sub><i>X</i></sub>)(<i>Y</i> − μ<sub><i>Y</i></sub>): the mean signed rectangle. Has units.</div>
+    <div class="term"><b>Correlation coefficient</b>Covariance divided by both SDs: unit-free, between −1 and 1.</div>
+    <div class="term"><b>Uncorrelated</b>Having zero covariance. Weaker than independent.</div>
+    <div class="term"><b>Variance of a sum</b>Var(<i>X</i> + <i>Y</i>) = Var <i>X</i> + Var <i>Y</i> + 2 Cov(<i>X</i>, <i>Y</i>).</div>
+    <div class="term"><b>Bivariate normal distribution</b>The joint normal for two variables, set by two means, two SDs and ρ.</div>
+    <div class="term"><b>Contour</b>A curve of equal density; ellipses for the bivariate normal.</div>
+    <div class="term"><b>Regression to the mean</b>An extreme <i>x</i> predicts a less extreme <i>y</i>, by the factor ρ in standard units.</div>
+    <div class="term"><b>Confounder</b>A hidden common cause that makes two variables move together.</div>
+    <div class="term"><b>Covariance matrix</b>Σ: the variances on its diagonal, the covariances off it.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: marginals and conditionals from a joint table, independence, the sign of a covariance from a scatter plot, the variance of a sum, and the effect of changing units.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.U.5 · Prerequisites: 9.U.1 (random variables), 9.U.3 (discrete distributions), 9.U.4 (continuous distributions) · Leads to: 9.U.6 (moment generating functions), 9.U.7 (central limit theorem), 10.U.4 (linear regression)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');                       // 3 significant figures, real minus sign
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));   // normal density
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function stats2(xs, ys){                                    // sample means, SDs (n − 1), covariance and correlation of paired data
+  const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxx = 0, syy = 0, sxy = 0; xs.forEach((x, i) => { sxx += (x - mx) ** 2; syy += (ys[i] - my) ** 2; sxy += (x - mx) * (ys[i] - my); });
+  const sx = Math.sqrt(sxx / (n - 1)), sy = Math.sqrt(syy / (n - 1)), cov = sxy / (n - 1);
+  return { n, mx, my, sx, sy, cov, sxy, r: sx && sy ? cov / (sx * sy) : 0 };
+}
+const sds = v => Math.abs(Math.abs(v) - 1) < .005 ? 'SD' : 'SDs';                    // singular or plural
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+function counts(vals, lo, hi, k){ const c = new Array(k).fill(0); vals.forEach(v => { const j = Math.floor((v - lo) / (hi - lo) * k); if (j >= 0 && j < k) c[j]++; }); return c; }
+const fracStr = (a, b) => { if (a === 0) return '0'; const g = gcd(a, b); return `${a / g}/${b / g}`; };   // a/b in lowest terms
+
+/* =====================================================================
+   2. THE JOINT TABLE
+   ===================================================================== */
+const D36 = []; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) D36.push([a, b]);   // the 36 equally likely rolls of two dice
+function diceJoint(fx, fy){                                  // the joint table of X = fx(a, b) and Y = fy(a, b), in 36ths
+  const xs = [...new Set(D36.map(([a, b]) => fx(a, b)))].sort((p, q) => p - q), ys = [...new Set(D36.map(([a, b]) => fy(a, b)))].sort((p, q) => p - q);
+  const C = xs.map(() => ys.map(() => 0));
+  D36.forEach(([a, b]) => C[xs.indexOf(fx(a, b))][ys.indexOf(fy(a, b))]++);
+  return { xs, ys, C, den: 36, P: C.map(r => r.map(c => c / 36)) };
+}
+const RAIN = { xs: [0, 1, 2], ys: [0, 10, 20, 30], xlab: ['0 none', '1 light', '2 heavy'],          // made-up rain and umbrella table
+  P: [[.30, .15, .04, .01], [.05, .12, .10, .03], [.01, .03, .06, .10]] };
+const JP = [
+  { name: 'Two dice', t: diceJoint((a, b) => a, (a, b) => b), xn: 'first die', yn: 'second die', x0: 3, desc: 'X = the first die, Y = the second. Every cell is 1/36, so every row has the same shape as the bottom margin: knowing X tells you nothing about Y. Independent.' },
+  { name: 'Sum and maximum', t: diceJoint((a, b) => Math.max(a, b), (a, b) => a + b), xn: 'larger die', yn: 'sum', x0: 6, desc: 'X = the larger of the two dice, Y = their sum. Given a max of 6 the sum is at least 7; given a max of 1 it must be 2. Dependent.' },
+  { name: 'Minimum and maximum', t: diceJoint((a, b) => Math.min(a, b), (a, b) => Math.max(a, b)), xn: 'smaller die', yn: 'larger die', x0: 2, desc: 'X = the smaller die, Y = the larger. Half the table is empty, because the larger can never be below the smaller.' },
+  { name: 'First die and sum', t: diceJoint((a, b) => a, (a, b) => a + b), xn: 'first die', yn: 'sum', x0: 1, desc: 'X = the first die, Y = the sum. Each row is the same six cells shifted one place: the conditional mean of the sum is X + 3.5.' },
+  { name: 'Rain and umbrellas', t: RAIN, xn: 'rain', yn: 'umbrellas sold', x0: 2, desc: 'Made-up numbers. X = rain on a day (0 none, 1 light, 2 heavy), Y = umbrellas a shop sells. Heavy rain shifts sales up.' }
+];
+const Jf = { i: 0, e: 1, anim: null };
+const markJ = buttons('jPresets', JP, i => setJ(i));
+function setJ(i){ const p = JP[i]; Jf.i = i; markJ(i); $('jX').value = p.x0; $('jDesc').textContent = p.desc; if (readJ()) aJ.play(); }
+function readJ(){ const t = JP[Jf.i].t, x = parseNum($('jX').value); let e = '';
+  if (isNaN(x)) e = 'Type a value of X.'; else if (!t.xs.includes(x)) e = `X can only be ${t.xs.join(', ')} here.`;
+  $('jErr').textContent = e; if (e) return false; Jf.x0 = x; return true; }
+function jStr(t, p){ const k = t.den ? Math.round(p * t.den) : 0; return t.den ? (k ? `${k}/${t.den}` : '0') : f2(p); }      // a probability as 36ths (dice) or a decimal
+function drawJ(){
+  const p = JP[Jf.i], t = p.t, nr = t.xs.length, nc = t.ys.length, ri = t.xs.indexOf(Jf.x0);
+  const px = t.P.map(r => r.reduce((a, b) => a + b, 0)), py = t.ys.map((_, k) => t.P.reduce((a, r) => a + r[k], 0));
+  const mx = Math.max(...t.P.flat()), xlab = v => t.xlab ? t.xlab[t.xs.indexOf(v)] : String(v);
+  /* --- the table --- */
+  const svg = $('jSvg'); svg.innerHTML = '';
+  const gx = 160, gy = 56, gw = 560, ch = Math.min(34, 210 / nr), cw = gw / nc, gh = ch * nr;
+  tx(svg, gx + gw / 2, 18, `Y: ${p.yn}`, { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:600;fill:var(--jy)' });
+  tx(svg, gx - 12, 40, `X: ${p.xn}`, { 'text-anchor': 'end', style: 'font-size:13px;font-weight:600;fill:var(--jx)' });
+  t.ys.forEach((y, k) => tx(svg, gx + (k + .5) * cw, gy - 8, String(y), { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--jy)' }));
+  t.xs.forEach((x, i) => {
+    tx(svg, gx - 12, gy + (i + .5) * ch + 4, xlab(x), { 'text-anchor': 'end', style: 'font-size:12.5px;fill:var(--jx)' });
+    t.ys.forEach((y, k) => { const v = t.P[i][k];
+      mk('rect', { x: gx + k * cw, y: gy + i * ch, width: cw, height: ch, style: `fill:var(--joint);fill-opacity:${v ? .08 + .6 * v / mx : 0};stroke:var(--line2)` }, svg);
+      tx(svg, gx + (k + .5) * cw, gy + (i + .5) * ch + 4, jStr(t, v), { 'text-anchor': 'middle', style: `font-size:${nc > 8 ? 11.5 : 12.5}px;font-family:var(--mono);fill:${v ? 'var(--ink)' : 'var(--muted)'}` });
+    });
+    mk('rect', { x: gx + gw + 14, y: gy + i * ch, width: 76, height: ch, style: `fill:var(--jx);fill-opacity:${.1 + .45 * px[i] / Math.max(...px)};stroke:var(--line2)` }, svg);
+    tx(svg, gx + gw + 52, gy + (i + .5) * ch + 4, jStr(t, px[i]), { 'text-anchor': 'middle', style: 'font-size:12px;font-family:var(--mono)' });
+  });
+  tx(svg, gx + gw + 52, gy - 8, 'P(X = x)', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--jx)' });
+  const by = gy + gh + 12;
+  t.ys.forEach((y, k) => { mk('rect', { x: gx + k * cw, y: by, width: cw, height: 30, style: `fill:var(--jy);fill-opacity:${.1 + .45 * py[k] / Math.max(...py)};stroke:var(--line2)` }, svg);
+    tx(svg, gx + (k + .5) * cw, by + 19, jStr(t, py[k]), { 'text-anchor': 'middle', style: `font-size:${nc > 8 ? 11.5 : 12}px;font-family:var(--mono)` }); });
+  tx(svg, gx - 12, by + 19, 'P(Y = y)', { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--jy)' });
+  mk('rect', { x: gx + gw + 14, y: by, width: 76, height: 30, style: 'fill:none;stroke:var(--line2)' }, svg);
+  tx(svg, gx + gw + 52, by + 19, '1', { 'text-anchor': 'middle', style: 'font-size:12px;font-family:var(--mono)' });
+  mk('rect', { x: gx - 2, y: gy + ri * ch - 2, width: gw + 96, height: ch + 4, rx: 4, style: 'fill:none;stroke:var(--cond);stroke-width:3' }, svg);
+  /* --- the conditional distribution --- */
+  const c = $('jcSvg'); c.innerHTML = ''; const e = ease(Jf.e);
+  const cond = t.P[ri].map(v => v / px[ri]), shown = t.P[ri].map((v, k) => v + (cond[k] - v) * e);
+  const top = Math.max(...cond, ...py) * 1.15, X0 = 80, W = 790, Y0 = 186, H = 160, sw = W / nc, Yp = v => Y0 - v / top * H;
+  const st = niceStep(top / 4);
+  for (let v = 0; v <= top + 1e-9; v += st){ mk('line', { x1: X0, y1: Yp(v), x2: X0 + W, y2: Yp(v), stroke: 'var(--line)' }, c); tx(c, X0 - 6, Yp(v) + 4, f2(v), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  t.ys.forEach((y, k) => { const cx = X0 + (k + .5) * sw;
+    mk('rect', { x: cx - sw * .36, y: Yp(py[k]), width: sw * .72, height: Y0 - Yp(py[k]), style: 'fill:none;stroke:var(--jy);stroke-width:1.6;stroke-dasharray:5 3' }, c);
+    mk('rect', { x: cx - sw * .22, y: Yp(shown[k]), width: sw * .44, height: Y0 - Yp(shown[k]), style: 'fill:var(--cond);fill-opacity:.85' }, c);
+    if (e > .99 && cond[k] > 0) tx(c, cx, Yp(cond[k]) - 5, t.den ? fracStr(t.C[ri][k], t.C[ri].reduce((a, b) => a + b, 0)) : f2(cond[k]), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--cond)' });
+    tx(c, cx, Y0 + 16, String(y), { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--muted)' }); });
+  mk('line', { x1: X0, y1: Y0, x2: X0 + W, y2: Y0, stroke: 'var(--line2)' }, c);
+  tx(c, X0 + W, Y0 + 34, `Y: ${p.yn}`, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  tx(c, X0 + 4, 16, e > .99 ? `P(Y = y | X = ${xlab(Jf.x0)})` : `row X = ${xlab(Jf.x0)} being divided by its total`, { style: 'font-size:12px;fill:var(--cond)' });
+  /* --- readout --- */
+  const EY = t.ys.reduce((a, y, k) => a + y * py[k], 0), EYc = t.ys.reduce((a, y, k) => a + y * cond[k], 0);
+  const EX = t.xs.reduce((a, x, i) => a + x * px[i], 0);
+  let cov = 0, vx = 0, vy = 0; t.xs.forEach((x, i) => t.ys.forEach((y, k) => { cov += (x - EX) * (y - EY) * t.P[i][k]; }));
+  t.xs.forEach((x, i) => vx += (x - EX) ** 2 * px[i]); t.ys.forEach((y, k) => vy += (y - EY) ** 2 * py[k]);
+  let worst = null; t.xs.forEach((x, i) => t.ys.forEach((y, k) => { const d = Math.abs(t.P[i][k] - px[i] * py[k]); if (!worst || d > worst.d) worst = { d, i, k }; }));
+  const R = [`P(X = ${xlab(Jf.x0)}) = <span class="kx">${jStr(t, px[ri])}</span>${t.den ? ` ≈ ${f3(px[ri])}` : ''}, the row total. Dividing each cell of the row by it gives P(Y = y | X = ${xlab(Jf.x0)}); the gold bars add to 1.`,
+    `E[Y | X = ${xlab(Jf.x0)}] = <span class="kc">${f2(EYc)}</span>, against E[Y] = <span class="ky">${f2(EY)}</span> overall.`];
+  if (worst.d < 1e-9) R.push('Every cell equals its row total × its column total: X and Y are <b>independent</b>, and the covariance is 0.');
+  else { const { i, k } = worst; R.push(`Not independent: P(X = ${xlab(t.xs[i])}, Y = ${t.ys[k]}) = ${jStr(t, t.P[i][k])}, but P(X = ${xlab(t.xs[i])}) × P(Y = ${t.ys[k]}) = ${f3(px[i] * py[k])}. Covariance ${f3(cov)}, correlation ${f2(cov / Math.sqrt(vx * vy))}.`); }
+  $('jOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aJ = anim(Jf, 'jPlay', () => drawJ(), 1800);
+$('jPlay').onclick = () => { if (Jf.anim) aJ.stop(); else if (readJ()) aJ.play(); };
+$('jReset').onclick = () => { aJ.stop(); if (readJ()){ Jf.e = 0; drawJ(); } };
+hookInputs(['jX'], () => { aJ.stop(); if (readJ()){ Jf.e = 1; drawJ(); } });
+
+/* =====================================================================
+   3. SAME MARGINS, DIFFERENT JOINTS
+   ===================================================================== */
+const SMP = [
+  { name: 'Carried at random', v: [.3, .4, .12], desc: 'P(both) = 0.3 × 0.4 = 0.12: whether you carry the umbrella has nothing to do with rain. Independent, correlation 0.' },
+  { name: 'Usually when it rains', v: [.3, .4, .27], desc: 'You carry it on 90% of rainy days: strong positive association, with the same margins.' },
+  { name: 'Always when it rains', v: [.3, .4, .3], desc: 'Every rainy day is an umbrella day: the largest overlap the margins allow.' },
+  { name: 'Rarely together', v: [.3, .4, .03], desc: 'You forget it on rainy days: negative association.' },
+  { name: 'Never together', v: [.3, .4, 0], desc: 'The smallest possible overlap: never an umbrella on a rainy day.' }
+];
+const SMf = { i: 0, e: 1, anim: null };
+const markSM = buttons('smPresets', SMP, i => setSM(i));
+function setSM(i){ const p = SMP[i]; SMf.i = i; markSM(i); [$('smP').value, $('smQ').value, $('smR').value] = p.v; $('smDesc').textContent = p.desc; if (readSM()){ SMf.e = 1; drawSM(); } }
+function readSM(){ const [p, q, r] = ['smP', 'smQ', 'smR'].map(id => parseNum($(id).value)); let e = '';
+  if ([p, q, r].some(isNaN)) e = 'Fill in every box with a number.';
+  else if (p <= 0 || p >= 1 || q <= 0 || q >= 1) e = 'p and q must be between 0 and 1 (not 0 or 1 exactly).';
+  else { const lo = Math.max(0, p + q - 1), hi = Math.min(p, q);
+    if (r < lo - 1e-9 || r > hi + 1e-9) e = `With these margins, r must be between ${f3(lo)} and ${f3(hi)}: the overlap can’t exceed either margin, and can’t leave less than nothing outside them.`; }
+  $('smErr').textContent = e; if (e) return false; Object.assign(SMf, { p, q, r }); return true; }
+function drawSM(){
+  const svg = $('smSvg'); svg.innerHTML = ''; const { p, q } = SMf, lo = Math.max(0, p + q - 1), hi = Math.min(p, q), e = SMf.e;
+  const r = e >= 1 ? SMf.r : e < .6 ? lo + (hi - lo) * ease(e / .6) : hi + (SMf.r - hi) * ease((e - .6) / .4);   // lo → hi → typed
+  const X0 = 70, Y0 = 34, S = 260, wA = S * p, bA = p ? r / p : 0, bN = (q - r) / (1 - p);
+  // the mosaic: columns rain / no rain; each split into umbrella (top) and no umbrella
+  const cell = (x, y, w, h, fill, op, lab) => { mk('rect', { x, y, width: w, height: h, style: `fill:${fill};fill-opacity:${op};stroke:var(--paper);stroke-width:2` }, svg); if (lab && w > 34 && h > 18) tx(svg, x + w / 2, y + h / 2 + 4, lab, { 'text-anchor': 'middle', style: 'font-size:12px;font-family:var(--mono)' }); };
+  cell(X0, Y0, wA, S * bA, 'var(--jy)', .75, f3(r)); cell(X0, Y0 + S * bA, wA, S * (1 - bA), 'var(--jx)', .25, f3(p - r));
+  cell(X0 + wA, Y0, S - wA, S * bN, 'var(--jy)', .4, f3(q - r)); cell(X0 + wA, Y0 + S * bN, S - wA, S * (1 - bN), 'var(--line2)', .35, f3(1 - p - q + r));
+  tx(svg, X0 + wA / 2, Y0 - 8, 'rain', { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--jx)' });
+  tx(svg, X0 + wA + (S - wA) / 2, Y0 - 8, 'no rain', { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--muted)' });
+  // the margins: fixed bars below (rain) and to the right (umbrella)
+  mk('rect', { x: X0, y: Y0 + S + 12, width: wA, height: 14, style: 'fill:var(--jx)' }, svg);
+  mk('rect', { x: X0 + wA, y: Y0 + S + 12, width: S - wA, height: 14, style: 'fill:var(--line2);fill-opacity:.5' }, svg);
+  tx(svg, X0, Y0 + S + 42, `margin: P(rain) = ${f3(p)}`, { style: 'font-size:12px;fill:var(--jx)' });
+  mk('rect', { x: X0 + S + 12, y: Y0 + S * (1 - q), width: 14, height: S * q, style: 'fill:var(--jy)' }, svg);
+  mk('rect', { x: X0 + S + 12, y: Y0, width: 14, height: S * (1 - q), style: 'fill:var(--line2);fill-opacity:.5' }, svg);
+  tx(svg, X0 + S + 32, Y0 + S - 4, `margin: P(umbrella) = ${f3(q)}`, { style: 'font-size:12px;fill:var(--jy)' });
+  // the 2 × 2 table with margins
+  const TX = 512, TY = 50, cw = 88, rh = 34, rows = [['rain', r, p - r, p], ['no rain', q - r, 1 - p - q + r, 1 - p], ['total', q, 1 - q, 1]];
+  ['umbrella', 'none', 'total'].forEach((h, k) => tx(svg, TX + (k + 1.5) * cw, TY - 8, h, { 'text-anchor': 'middle', style: `font-size:12px;fill:${k === 0 ? 'var(--jy)' : 'var(--muted)'}` }));
+  rows.forEach((row, i) => { tx(svg, TX + cw - 8, TY + (i + .5) * rh + 4, row[0], { 'text-anchor': 'end', style: `font-size:12px;fill:${i === 0 ? 'var(--jx)' : 'var(--muted)'}` });
+    row.slice(1).forEach((v, k) => { const m = i === 2 || k === 2; mk('rect', { x: TX + (k + 1) * cw, y: TY + i * rh, width: cw, height: rh, style: `fill:${m ? 'var(--bg)' : 'var(--paper)'};stroke:var(--line2)` }, svg);
+      tx(svg, TX + (k + 1.5) * cw, TY + (i + .5) * rh + 4, f3(v), { 'text-anchor': 'middle', style: `font-size:12.5px;font-family:var(--mono);fill:${m ? 'var(--muted)' : 'var(--ink)'}` }); }); });
+  // the correlation meter
+  const phi = (r - p * q) / Math.sqrt(p * (1 - p) * q * (1 - q)), MX = 560, MW = 300, MY = 260, Mx = v => MX + (v + 1) / 2 * MW;
+  mk('line', { x1: MX, y1: MY, x2: MX + MW, y2: MY, style: 'stroke:var(--line2);stroke-width:6;stroke-linecap:round' }, svg);
+  [-1, 0, 1].forEach(v => tx(svg, Mx(v), MY + 22, num(v), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }));
+  mk('circle', { cx: Mx(phi), cy: MY, r: 8, style: 'fill:var(--joint)' }, svg);
+  tx(svg, MX, MY - 16, `correlation of the two yes/no variables: ${f2(phi)}`, { style: 'font-size:12.5px;fill:var(--joint)' });
+  const R = [`Same margins: P(rain) = ${f3(p)}, P(umbrella) = ${f3(q)}. Overlap P(rain and umbrella) = <b>${f3(r)}</b>, which can range from ${f3(lo)} to ${f3(hi)}.`,
+    `Independence would need ${f3(p)} × ${f3(q)} = ${f3(p * q)}. P(umbrella | rain) = ${f3(r)}/${f3(p)} = <span class="kc">${f3(r / p)}</span>, against P(umbrella | no rain) = ${f3(bN)}.`,
+    Math.abs(r - p * q) < 1e-9 ? 'The two rows match: independent.' : `${r > p * q ? 'More' : 'Less'} overlap than independence: ${r > p * q ? 'positive' : 'negative'} association (correlation ${f2(phi)}).`];
+  $('smOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const aSM = anim(SMf, 'smPlay', () => drawSM(), 3600);
+$('smPlay').onclick = () => { if (SMf.anim) aSM.stop(); else if (readSM()) aSM.play(); };
+$('smReset').onclick = () => { aSM.stop(); if (readSM()){ SMf.e = 1; drawSM(); } };
+hookInputs(['smP', 'smQ', 'smR'], () => { markSM(-1); aSM.stop(); $('smDesc').textContent = 'Custom values.'; if (readSM()){ SMf.e = 1; drawSM(); } });
+
+/* =====================================================================
+   4. SCATTER, MARGINS AND A MOVING SLICE
+   ===================================================================== */
+const SGEN = {                                              // simulated pairs for each preset (seeded)
+  arm: r => { const h = 170 + 9 * nrm(r); return [h, h + 3.5 * nrm(r)]; },
+  study: r => { const x = Math.min(12, Math.max(0, 5 + 2.5 * nrm(r))); return [x, Math.min(100, Math.max(0, 48 + 4.5 * x + 9 * nrm(r)))]; },
+  ice: r => { const t = 12 + 22 * r(); return [t, Math.max(0, 40 + 9 * (t - 12) + 30 * nrm(r))]; },
+  ind: r => [50 + 10 * nrm(r), 50 + 10 * nrm(r)],
+  sq: r => { const x = -3 + 6 * r(); return [x, x * x + .6 * nrm(r)]; }
+};
+const SCP = [
+  { name: 'Height and arm span', g: 'arm', xn: 'height (cm)', yn: 'arm span (cm)', v: [500, 185, 4], desc: 'Arm span is close to height: a slice of tall people has much longer arm spans than people overall, and a much narrower spread.' },
+  { name: 'Study hours and test score', g: 'study', xn: 'hours studied', yn: 'test score', v: [400, 8, 1.5], desc: 'More study, higher scores on average, but with plenty of scatter inside each slice.' },
+  { name: 'Temperature and ice cream', g: 'ice', xn: 'temperature (°C)', yn: 'cones sold', v: [400, 30, 3], desc: 'Hot days sell more: the slice’s center climbs as it moves right.' },
+  { name: 'Unrelated', g: 'ind', xn: 'X', yn: 'Y', v: [500, 60, 4], desc: 'Independent: every slice looks like Y overall. The conditional mean stays flat.' },
+  { name: 'y = x² (curved)', g: 'sq', xn: 'x', yn: 'y', v: [500, 2.5, .6], desc: 'Correlation about 0, yet each slice pins y down tightly. The conditional mean traces a U: uncorrelated is not independent.' }
+];
+const SCf = { i: 0, e: 1, anim: null, seed: 1, trace: false };
+const markSC = buttons('scPresets', SCP, i => setSC(i));
+function setSC(i){ const p = SCP[i]; SCf.i = i; markSC(i); [$('scN').value, $('scC').value, $('scW').value] = p.v; $('scDesc').textContent = p.desc; SCf.trace = false; if (readSC()){ SCf.e = 1; drawSC(); } }
+function readSC(){ const [n, c, w] = ['scN', 'scC', 'scW'].map(id => parseNum($(id).value)); let e = '';
+  if ([n, c, w].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 10 || n > 5000) e = 'Sample size: a whole number from 10 to 5000.'; else if (w <= 0) e = 'The slice width must be positive.';
+  $('scErr').textContent = e; if (e) return false;
+  const key = `${SCf.i}|${n}|${SCf.seed}`;
+  if (SCf.key !== key){ const r = rng(SCf.seed * 977 + SCf.i * 31 + 5), g = SGEN[SCP[SCf.i].g]; SCf.pts = Array.from({ length: n }, () => g(r)); SCf.key = key; }
+  Object.assign(SCf, { n, c, w }); return true; }
+function drawSC(){
+  const svg = $('scSvg'); svg.innerHTML = ''; const p = SCP[SCf.i], P = SCf.pts, xs = P.map(q => q[0]), ys = P.map(q => q[1]);
+  const [x0, x1] = pad(Math.min(...xs), Math.max(...xs), .05), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .06);
+  const F = frame(svg, { x: 70, y: 96, w: 470, h: 290, x0, x1, y0, y1, xl: p.xn, yl: p.yn });
+  // where the slice is now: sweeping during Play, else the typed position
+  const playing = SCf.e < 1, cNow = playing ? x0 + SCf.w / 2 + (x1 - x0 - SCf.w) * ease(SCf.e) : SCf.c, a = cNow - SCf.w / 2, b = cNow + SCf.w / 2;
+  const inS = q => q[0] >= a && q[0] <= b, sl = P.filter(inS), syv = sl.map(q => q[1]);
+  const g = clipG(svg, 'scClip', 70, 96, 470, 290);
+  mk('rect', { x: F.X(a), y: 96, width: Math.max(1, F.X(b) - F.X(a)), height: 290, style: 'fill:var(--cond);fill-opacity:.16' }, g);
+  const rr = P.length > 1500 ? 1.5 : P.length > 600 ? 2 : 2.6;
+  P.forEach(q => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: rr, style: inS(q) ? 'fill:var(--cond)' : 'fill:var(--pt);fill-opacity:.45' }, g));
+  // the conditional-mean trace
+  if (SCf.trace || playing){ const pts = []; for (let k = 0; k <= 60; k++){ const c = x0 + SCf.w / 2 + (x1 - x0 - SCf.w) * k / 60; if (playing && c > cNow) break; const s = P.filter(q => Math.abs(q[0] - c) <= SCf.w / 2); if (s.length >= 5) pts.push([c, mean(s.map(q => q[1]))]); }
+    if (pts.length > 1) mk('path', { d: pts.map((q, k) => (k ? 'L' : 'M') + F.X(q[0]).toFixed(1) + ' ' + F.Y(q[1]).toFixed(1)).join(''), style: 'fill:none;stroke:var(--cond);stroke-width:2.6;stroke-dasharray:7 4' }, g); }
+  if (syv.length) mk('circle', { cx: F.X(cNow), cy: F.Y(mean(syv)), r: 6, style: 'fill:var(--cond);stroke:var(--ink);stroke-width:1.5' }, g);
+  // marginal of X on top
+  const kx = 28, cx = counts(xs, x0, x1, kx), mxc = Math.max(...cx), bw = 470 / kx;
+  cx.forEach((v, j) => mk('rect', { x: 70 + j * bw + .5, y: 86 - 60 * v / mxc, width: bw - 1, height: 60 * v / mxc, style: 'fill:var(--jx);fill-opacity:.7' }, svg));
+  tx(svg, 74, 20, `marginal of X: ${p.xn}`, { style: 'font-size:11.5px;fill:var(--jx)' });
+  // marginal of Y and the slice's Y values, sharing the y axis
+  const ky = 26, bh = 290 / ky, cy = counts(ys, y0, y1, ky), myc = Math.max(...cy), cs = counts(syv, y0, y1, ky), msc = Math.max(1, ...cs);
+  cy.forEach((v, j) => mk('rect', { x: 556, y: 386 - (j + 1) * bh + .5, width: 84 * v / myc, height: bh - 1, style: 'fill:var(--jy);fill-opacity:.65' }, svg));
+  cs.forEach((v, j) => mk('rect', { x: 676, y: 386 - (j + 1) * bh + .5, width: 190 * v / msc, height: bh - 1, style: 'fill:var(--cond);fill-opacity:.85' }, svg));
+  const MY = mean(ys); mk('line', { x1: 552, y1: F.Y(MY), x2: 646, y2: F.Y(MY), style: 'stroke:var(--jy);stroke-width:2' }, svg);
+  if (syv.length) mk('line', { x1: 672, y1: F.Y(mean(syv)), x2: 872, y2: F.Y(mean(syv)), style: 'stroke:var(--cond);stroke-width:2.4' }, svg);
+  mk('line', { x1: 672, y1: F.Y(MY), x2: 872, y2: F.Y(MY), style: 'stroke:var(--jy);stroke-width:1.4;stroke-dasharray:5 4' }, svg);
+  tx(svg, 556, 88, 'all of Y', { style: 'font-size:11.5px;fill:var(--jy)' });
+  tx(svg, 676, 88, `Y in the slice (${syv.length})`, { style: 'font-size:11.5px;fill:var(--cond)' });
+  tx(svg, 676, 410, 'scaled to its own tallest bar', { style: 'font-size:11px;fill:var(--muted)' });
+  // readout
+  const s = stats2(xs, ys), R = [`${P.length} simulated pairs; correlation r = <b>${f2(s.r)}</b>.`];
+  if (syv.length < 5) R.push(`Only ${syv.length} pairs have x between ${sg(a)} and ${sg(b)}: too few to say much. Widen the slice or move it.`);
+  else { R.push(`All of Y: mean <span class="ky">${sg(s.my)}</span>, SD ${sg(s.sy)}. Y with x between ${sg(a)} and ${sg(b)} (${syv.length} pairs): mean <span class="kc">${sg(mean(syv))}</span>, SD ${sg(sdv(syv))}.`);
+    const shift = Math.abs(mean(syv) - s.my) / s.sy, narrow = sdv(syv) / s.sy;
+    if (Math.abs(s.r) < .15 && (shift > .5 || narrow < .6)) R.push('r is near 0, yet this slice’s Y values look nothing like Y overall: the variables are uncorrelated but <b>not independent</b>.');
+    else if (shift < .25 && narrow > .8) R.push('This slice looks like Y overall: knowing X tells you little about Y here.');
+    else R.push(`Knowing X moves Y’s center by ${f1(shift)} ${sds(shift)} and shrinks its spread to ${Math.round(100 * narrow)}% of the overall SD.`); }
+  if (playing) R.push('Sweeping the slice: the dashed gold line traces the conditional mean.');
+  $('scOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const aSC = anim(SCf, 'scPlay', () => { if (SCf.e >= 1) SCf.trace = true; drawSC(); }, 4500);
+$('scPlay').onclick = () => { if (SCf.anim){ aSC.stop(); SCf.e = 1; drawSC(); } else if (readSC()) aSC.play(); };
+$('scNew').onclick = () => { aSC.stop(); SCf.seed++; SCf.e = 1; if (readSC()) drawSC(); };
+hookInputs(['scN', 'scC', 'scW'], () => { markSC(-1); aSC.stop(); SCf.e = 1; $('scDesc').textContent = 'Custom values.'; if (readSC()) drawSC(); });
+
+/* =====================================================================
+   5. COVARIANCE AS SIGNED RECTANGLES
+   ===================================================================== */
+const CVD = {                                                // made-up small data sets
+  study: { x: [1, 2, 2, 3, 4, 5, 5, 6, 7, 8], y: [52, 55, 61, 58, 66, 70, 64, 75, 78, 85], xn: 'hours studied', yn: 'test score' },
+  ice: { x: [14, 16, 18, 20, 22, 24, 26, 28, 30, 32], y: [110, 135, 128, 160, 175, 190, 214, 230, 226, 262], xn: 'temperature', yn: 'cones sold' },
+  tv: { x: [0, 1, 1, 2, 3, 3, 4, 5, 6, 7], y: [88, 84, 90, 80, 76, 79, 70, 72, 63, 60], xn: 'hours of TV a day', yn: 'test score' },
+  ht: { x: [150, 158, 163, 167, 170, 174, 178, 183, 188, 192], y: [152, 157, 165, 166, 172, 176, 177, 186, 190, 195], xn: 'height', yn: 'arm span' },
+  sq: { x: [-3, -2, -1, 0, 1, 2, 3], y: [9, 4, 1, 0, 1, 4, 9], xn: 'x', yn: 'y = x²' }
+};
+const CVP = [
+  { name: 'Study hours and score', d: 'study', v: [1, 0, 1], u: ['hours', 'points'], desc: 'Most points sit up-right or down-left of the center: mostly blue, positive covariance.' },
+  { name: 'Temperature and ice cream', d: 'ice', v: [1, 0, 1], u: ['°C', 'cones'], desc: 'Temperature in °C against cones sold: strongly positive.' },
+  { name: 'The same, in °F', d: 'ice', v: [1.8, 32, 1], u: ['°F', 'cones'], desc: 'F = 1.8C + 32. Every rectangle gets 1.8 times wider: covariance × 1.8. The +32 moves the points and the center together, so it changes nothing. r is unchanged.' },
+  { name: 'TV and test score', d: 'tv', v: [1, 0, 1], u: ['hours', 'points'], desc: 'More TV, lower scores in these made-up numbers: mostly red, negative covariance.' },
+  { name: 'Heights in cm', d: 'ht', v: [1, 0, 1], u: ['cm', 'cm'], desc: 'Height against arm span, in centimetres: covariance in cm².' },
+  { name: 'Heights in metres', d: 'ht', v: [.01, 0, .01], u: ['m', 'm'], desc: 'The same people in metres: both sides of every rectangle shrink 100-fold, so the covariance shrinks 10,000-fold. r doesn’t move.' },
+  { name: 'y = x²', d: 'sq', v: [1, 0, 1], u: ['', ''], desc: 'A perfect curve: the blue rectangles on the right cancel the red ones on the left exactly. Covariance 0.' }
+];
+const CVf = { i: 0, e: 1, anim: null };
+const markCV = buttons('cvPresets', CVP, i => setCV(i));
+function setCV(i){ const p = CVP[i]; CVf.i = i; markCV(i); [$('cvA').value, $('cvC').value, $('cvB').value] = p.v; $('cvDesc').textContent = p.desc; if (readCV()) aCV.play(); }
+function readCV(){ const [a, c, b] = ['cvA', 'cvC', 'cvB'].map(id => parseNum($(id).value)); let e = '';
+  if ([a, c, b].some(isNaN)) e = 'Fill in every box with a number.'; else if (a === 0 || b === 0) e = 'a and b can’t be 0: that would erase a variable.';
+  $('cvErr').textContent = e; if (e) return false; Object.assign(CVf, { a, c, b }); return true; }
+function drawCV(){
+  const svg = $('cvSvg'); svg.innerHTML = ''; const p = CVP[CVf.i], D = CVD[p.d], { a, c, b } = CVf;
+  const xs = D.x.map(x => a * x + c), ys = D.y.map(y => b * y), n = xs.length, s = stats2(xs, ys), s0 = stats2(D.x, D.y);
+  const [x0, x1] = pad(Math.min(...xs), Math.max(...xs), .1), [y0, y1] = pad(Math.min(...ys), Math.max(...ys), .1);
+  const same = [a, c, b].every((v, k) => Math.abs(v - p.v[k]) < 1e-12) && CVf.custom !== true, U = same ? p.u : ['units of X', 'units of Y'];
+  const F = frame(svg, { x: 70, y: 20, w: 600, h: 320, x0, x1, y0, y1, xl: `${D.xn}${same && U[0] ? ' (' + U[0] + ')' : ''}`, yl: `${D.yn}${same && U[1] ? ' (' + U[1] + ')' : ''}`, xf: v => sg(v), yf: v => sg(v) });
+  const ord = xs.map((_, i) => i).sort((i, j) => xs[i] - xs[j]), shown = CVf.e * n;
+  let Sp = 0, Sn = 0;
+  ord.forEach((i, k) => { const f = clamp01(shown - k); if (f <= 0) return;
+    const dx = (xs[i] - s.mx) * f, dy = (ys[i] - s.my) * f, col = (xs[i] - s.mx) * (ys[i] - s.my) >= 0 ? 'var(--pos)' : 'var(--neg)';
+    const X1 = F.X(s.mx), Y1 = F.Y(s.my), X2 = F.X(s.mx + dx), Y2 = F.Y(s.my + dy);
+    mk('rect', { x: Math.min(X1, X2), y: Math.min(Y1, Y2), width: Math.abs(X2 - X1), height: Math.abs(Y2 - Y1), style: `fill:${col};fill-opacity:.16;stroke:${col};stroke-width:1.2` }, svg);
+    const full = (xs[i] - s.mx) * (ys[i] - s.my) * f; if (full >= 0) Sp += full; else Sn -= full; });
+  mk('line', { x1: F.X(s.mx), y1: 20, x2: F.X(s.mx), y2: 340, style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4' }, svg);
+  mk('line', { x1: 70, y1: F.Y(s.my), x2: 670, y2: F.Y(s.my), style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4' }, svg);
+  xs.forEach((x, i) => mk('circle', { cx: F.X(x), cy: F.Y(ys[i]), r: 4.5, style: 'fill:var(--ink)' }, svg));
+  mk('circle', { cx: F.X(s.mx), cy: F.Y(s.my), r: 6, style: 'fill:var(--paper);stroke:var(--ink);stroke-width:2' }, svg);
+  tx(svg, F.X(s.mx) + 8, F.Y(s.my) - 8, '(x̄, ȳ)', { style: 'font-size:12px' });
+  // the running totals: positive, negative, net
+  const BY = 316, BH = 230, bx = [720, 770, 820];
+  [[Sp, 'var(--pos)', '+ areas'], [Sn, 'var(--neg)', '− areas'], [Math.abs(Sp - Sn), Sp >= Sn ? 'var(--pos)' : 'var(--neg)', 'net']].forEach(([v, col, lab], k) => {
+    const hgt = BH * v / Math.max(Sp, Sn, 1e-12);
+    mk('rect', { x: bx[k], y: BY - hgt, width: 36, height: hgt, style: `fill:${col};fill-opacity:${k === 2 ? .9 : .5}` }, svg);
+    tx(svg, bx[k] + 18, BY + 16, lab, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' });
+    tx(svg, bx[k] + 18, BY - hgt - 6, sg(v), { 'text-anchor': 'middle', style: 'font-size:11px;font-family:var(--mono)' }); });
+  mk('line', { x1: 712, y1: BY, x2: 864, y2: BY, stroke: 'var(--line2)' }, svg);
+  tx(svg, 712, 32, 'sum of signed areas', { style: 'font-size:11.5px;fill:var(--muted)' });
+  // readout
+  const cu = same && U[0] ? ` ${U[0]} × ${U[1]}`.replace('cm × cm', 'cm²').replace('m × m', 'm²') : '';
+  const R = [`Center: x̄ = ${sg(s.mx)}, ȳ = ${sg(s.my)}. Each point’s rectangle has signed area (x − x̄)(y − ȳ).`,
+    `Sum of the ${n} areas = ${sg(s.sxy)}; covariance = ${sg(s.sxy)}/${n - 1} = <b>${sg(s.cov)}</b>${cu}.`,
+    `SDs: s<sub>x</sub> = ${sg(s.sx)}, s<sub>y</sub> = ${sg(s.sy)}; correlation r = ${sg(s.cov)}/(${sg(s.sx)} × ${sg(s.sy)}) = <b>${f3(s.r)}</b>, with no units.`];
+  if (Math.abs(a - 1) > 1e-12 || Math.abs(b - 1) > 1e-12 || c !== 0) R.push(`Against the original data: covariance × a·b = × ${sg(a * b)} (from ${sg(s0.cov)} to ${sg(s.cov)})${c !== 0 ? '; adding c changed nothing' : ''}; r ${Math.abs(s0.r) < 1e-9 ? 'stays 0' : a * b > 0 ? 'is unchanged' : 'flips sign'} (${f3(s0.r)} → ${f3(s.r)}).`);
+  if (Math.abs(s.cov) < 1e-9 * (1 + s.sx * s.sy)) R.push('The blue and red areas cancel: covariance 0, even though y is completely determined by x.');
+  $('cvOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const aCV = anim(CVf, 'cvPlay', () => drawCV(), () => 380 * CVD[CVP[CVf.i].d].x.length);
+$('cvPlay').onclick = () => { if (CVf.anim){ aCV.stop(); CVf.e = 1; drawCV(); } else if (readCV()) aCV.play(); };
+$('cvReset').onclick = () => { aCV.stop(); if (readCV()){ CVf.e = 0; drawCV(); } };
+hookInputs(['cvA', 'cvC', 'cvB'], () => { markCV(-1); CVf.custom = true; aCV.stop(); $('cvDesc').textContent = 'Custom change of units (the data are those of the last preset).'; if (readCV()){ CVf.e = 1; drawCV(); } });
+['cvPresets'].forEach(id => $(id).addEventListener('click', () => { CVf.custom = false; }, true));
+
+/* =====================================================================
+   6. THE VARIANCE OF A SUM
+   ===================================================================== */
+const VSP = [
+  { name: 'Two exam papers', v: [10, 10, .6], m: [65, 65], xn: 'paper 1', yn: 'paper 2', desc: 'Good students do well on both: ρ = 0.6. The total’s SD is √320 ≈ 17.9: more than independent papers (14.1), less than 20.' },
+  { name: 'Independent', v: [10, 10, 0], m: [65, 65], xn: 'X', yn: 'Y', desc: 'ρ = 0: variances add, 100 + 100 = 200, SD 14.1. The sum and the difference spread the same.' },
+  { name: 'Perfectly together', v: [10, 10, 1], m: [65, 65], xn: 'X', yn: 'Y', desc: 'ρ = 1: the points lie on a rising line and the SDs add: 20. The difference never varies.' },
+  { name: 'Left and right foot', v: [1.5, 1.5, .95], m: [26, 26], xn: 'left foot (cm)', yn: 'right foot (cm)', desc: 'Made-up foot lengths with ρ = 0.95: the difference between your two feet varies far less than either foot.' },
+  { name: 'Homework and games', v: [30, 20, -.8], m: [90, 60], xn: 'homework (min)', yn: 'games (min)', desc: 'Made-up minutes in an evening: more of one means less of the other, ρ = −0.8. The total is steadier than either part.' },
+  { name: 'Exact opposites', v: [10, 10, -1], m: [65, 65], xn: 'X', yn: 'Y', desc: 'ρ = −1 with equal SDs: every pair has the same total. Var(X + Y) = 100 + 100 − 200 = 0.' }
+];
+const VSf = { i: 0, e: 1, anim: null };
+const VZ = (() => { const r = rng(4242); return Array.from({ length: 800 }, () => [nrm(r), nrm(r)]); })();   // fixed standard normal draws
+const markVS = buttons('vsPresets', VSP, i => setVS(i));
+function setVS(i){ const p = VSP[i]; VSf.i = i; markVS(i); [$('vsSx').value, $('vsSy').value, $('vsR').value] = p.v; $('vsDesc').textContent = p.desc; if (readVS()) aVS.play(); }
+function readVS(){ const [sx, sy, r] = ['vsSx', 'vsSy', 'vsR'].map(id => parseNum($(id).value)); let e = '';
+  if ([sx, sy, r].some(isNaN)) e = 'Fill in every box with a number.'; else if (sx <= 0 || sy <= 0) e = 'Standard deviations must be positive.'; else if (r < -1 || r > 1) e = 'A correlation is between −1 and 1.';
+  $('vsErr').textContent = e; if (e) return false; Object.assign(VSf, { sx, sy, r }); return true; }
+function drawVS(){
+  const svg = $('vsSvg'); svg.innerHTML = ''; const p = VSP[VSf.i], { sx, sy } = VSf, [mx, my] = VSf.custom ? [0, 0] : p.m, r = VSf.r * ease(VSf.e), q = Math.sqrt(Math.max(0, 1 - r * r));
+  const pts = VZ.map(([a, b]) => [mx + sx * a, my + sy * (r * a + q * b)]);
+  // the scatter, on equal scales
+  const L = 3.6 * Math.max(sx, sy), F = frame(svg, { x: 60, y: 20, w: 300, h: 300, x0: mx - L, x1: mx + L, y0: my - L, y1: my + L, xl: VSf.custom ? 'X' : p.xn, yl: VSf.custom ? 'Y' : p.yn, xf: v => sg(v), yf: v => sg(v) });
+  const g = clipG(svg, 'vsClip', 60, 20, 300, 300);
+  pts.forEach(([x, y]) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: 1.8, style: 'fill:var(--pt);fill-opacity:.5' }, g));
+  mk('line', { x1: F.X(mx - L), y1: F.Y(my - L), x2: F.X(mx + L), y2: F.Y(my + L), style: 'stroke:var(--sum);stroke-width:2;stroke-dasharray:6 4' }, g);
+  mk('line', { x1: F.X(mx - L), y1: F.Y(my + L), x2: F.X(mx + L), y2: F.Y(my - L), style: 'stroke:var(--dif);stroke-width:2;stroke-dasharray:6 4' }, g);
+  tx(svg, F.X(mx + L * .62), F.Y(my + L * .78), 'X + Y grows', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--sum)' });
+  tx(svg, F.X(mx + L * .62), F.Y(my - L * .82), 'X − Y grows', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--dif)' });
+  // histograms of the sum and the difference, with theory curves
+  const vS = sx * sx + sy * sy + 2 * r * sx * sy, vD = sx * sx + sy * sy - 2 * r * sx * sy, v0 = sx * sx + sy * sy, H = 3.8 * (sx + sy);
+  [[pts.map(([x, y]) => x + y), mx + my, vS, 'var(--sum)', 'X + Y', 20], [pts.map(([x, y]) => x - y), mx - my, vD, 'var(--dif)', 'X − Y', 196]].forEach(([vals, m, v, col, lab, top]) => {
+    const k = 40, lo = m - H, hi = m + H, c = counts(vals, lo, hi, k), bw = (hi - lo) / k, sd = Math.sqrt(Math.max(0, v));
+    const cap = 2.5 * npdf(m, m, Math.sqrt(v0)), ymax = Math.min(cap, Math.max(npdf(m, m, Math.sqrt(v0)), sd > 0 ? npdf(m, m, sd) : cap, ...c.map(n => n / (vals.length * bw)))) * 1.1;   // spikes are capped and clipped
+    const G = frame(svg, { x: 430, y: top, w: 440, h: 130, x0: lo, x1: hi, y0: 0, y1: ymax, xf: v => sg(v), yf: () => '' });
+    const gg = clipG(svg, 'vsC' + top, 430, top, 440, 130);
+    c.forEach((n, j) => { const h = n / (vals.length * bw); mk('rect', { x: G.X(lo + j * bw) + .5, y: G.Y(h), width: Math.max(0, G.X(lo + bw) - G.X(lo) - 1), height: G.Y(0) - G.Y(h), style: `fill:${col};fill-opacity:.4` }, gg); });
+    const curve = (s, st) => { let d = ''; for (let i = 0; i <= 200; i++){ const x = lo + (hi - lo) * i / 200; d += (i ? 'L' : 'M') + G.X(x).toFixed(1) + ' ' + G.Y(npdf(x, m, s)).toFixed(1); } mk('path', { d, style: st }, gg); };
+    curve(Math.sqrt(v0), 'fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4');
+    if (sd > 1e-6) curve(sd, `fill:none;stroke:${col};stroke-width:2.4`);
+    else mk('line', { x1: G.X(m), y1: top, x2: G.X(m), y2: top + 130, style: `stroke:${col};stroke-width:3` }, gg);
+    tx(svg, 436, top + 16, `${lab}: SD ${sg(sd)}`, { style: `font-size:12.5px;font-weight:600;fill:${col}` });
+  });
+  const sim = stats2(pts.map(([x, y]) => x + y), pts.map(([x, y]) => x - y));
+  const R = [`Var(X + Y) = σ<sub>X</sub>² + σ<sub>Y</sub>² + 2ρσ<sub>X</sub>σ<sub>Y</sub> = ${sg(sx * sx)} + ${sg(sy * sy)} + 2(${f2(r)})(${sg(sx)})(${sg(sy)}) = <span class="ksum">${sg(Math.max(0, vS))}</span>, SD ${sg(Math.sqrt(Math.max(0, vS)))}. Independent would give SD ${sg(Math.sqrt(v0))}; adding the SDs (${sg(sx + sy)}) is right only when ρ = 1.`,
+    `Var(X − Y) = ${sg(sx * sx)} + ${sg(sy * sy)} − 2(${f2(r)})(${sg(sx)})(${sg(sy)}) = <span class="kdif">${sg(Math.max(0, vD))}</span>, SD ${sg(Math.sqrt(Math.max(0, vD)))}.`,
+    `Simulated (800 pairs): SD of X + Y = ${sg(sim.sx)}, SD of X − Y = ${sg(sim.sy)}.`];
+  if (VSf.e < 1) R.unshift(`Turning the correlation up: ρ = ${f2(r)} so far.`);
+  if (Math.sqrt(Math.max(0, vS)) < 1e-6 * (sx + sy)) R.push('X + Y never varies: every pair adds up to the same total.');
+  if (Math.sqrt(Math.max(0, vD)) < 1e-6 * (sx + sy)) R.push('X − Y never varies: Y is always X shifted by a constant.');
+  $('vsOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const aVS = anim(VSf, 'vsPlay', () => drawVS(), 2600);
+$('vsPlay').onclick = () => { if (VSf.anim) aVS.stop(); else if (readVS()) aVS.play(); };
+$('vsReset').onclick = () => { aVS.stop(); if (readVS()){ VSf.e = 0; drawVS(); } };
+hookInputs(['vsSx', 'vsSy', 'vsR'], () => { markVS(-1); VSf.custom = true; aVS.stop(); $('vsDesc').textContent = 'Custom values (centered at 0).'; if (readVS()){ VSf.e = 1; drawVS(); } });
+$('vsPresets').addEventListener('click', () => { VSf.custom = false; }, true);
+
+/* =====================================================================
+   7. THE BIVARIATE NORMAL
+   ===================================================================== */
+const BNP = [
+  { name: 'Fathers and sons', v: [175, 7, 175, 7, .5, 189], xn: 'father’s height (cm)', yn: 'son’s height (cm)', desc: 'Made-up but realistic: both N(175, 7²), ρ = 0.5. A father 14 cm above average (z = 2) predicts a son only 7 cm above (z = 1).' },
+  { name: 'Height and arm span', v: [170, 9, 170, 9.5, .93, 185], xn: 'height (cm)', yn: 'arm span (cm)', desc: 'A tight ellipse: ρ = 0.93. The slice at 185 cm is narrow, and the regression line nearly matches the SD line.' },
+  { name: 'Independent', v: [0, 1, 0, 1, 0, 1.5], xn: 'X', yn: 'Y', desc: 'ρ = 0: round contours, a flat regression line, and every slice is the marginal of Y.' },
+  { name: 'TV and test score', v: [3, 1.5, 70, 10, -.6, 6], xn: 'hours of TV a day', yn: 'test score', desc: 'Made-up parameters with ρ = −0.6: the ellipse tilts down; 6 hours of TV (z = 2) predicts a score 1.2 SDs below average.' },
+  { name: 'Almost a line', v: [0, 1, 0, 1, .98, 1.5], xn: 'X', yn: 'Y', desc: 'ρ = 0.98: the slice is very narrow, SD √(1 − 0.98²) ≈ 0.2. As ρ → 1 the ellipse collapses onto a line.' }
+];
+const BNf = { i: 0, e: 1, anim: null };
+const BZ = (() => { const r = rng(777); return Array.from({ length: 400 }, () => [nrm(r), nrm(r)]); })();
+const markBN = buttons('bnPresets', BNP, i => setBN(i));
+function setBN(i){ const p = BNP[i]; BNf.i = i; BNf.custom = false; markBN(i); ['bnMx', 'bnSx', 'bnMy', 'bnSy', 'bnR', 'bnX0'].forEach((id, k) => $(id).value = p.v[k]); $('bnDesc').textContent = p.desc; if (readBN()) aBN.play(); }
+function readBN(){ const v = ['bnMx', 'bnSx', 'bnMy', 'bnSy', 'bnR', 'bnX0'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v[1] <= 0 || v[3] <= 0) e = 'The SDs must be positive.'; else if (v[4] <= -1 || v[4] >= 1) e = 'ρ must be strictly between −1 and 1: at ±1 the pairs lie on a line and there is no density to draw.';
+  $('bnErr').textContent = e; if (e) return false; [BNf.mx, BNf.sx, BNf.my, BNf.sy, BNf.r, BNf.x0] = v; return true; }
+function drawBN(){
+  const svg = $('bnSvg'); svg.innerHTML = ''; const p = BNP[BNf.i], { mx, sx, my, sy, x0 } = BNf, r = BNf.r * ease(BNf.e), q = Math.sqrt(1 - r * r);
+  const F = frame(svg, { x: 70, y: 20, w: 520, h: 330, x0: mx - 3.6 * sx, x1: mx + 3.6 * sx, y0: my - 3.6 * sy, y1: my + 3.6 * sy, xl: BNf.custom ? 'X' : p.xn, yl: BNf.custom ? 'Y' : p.yn, xf: v => sg(v), yf: v => sg(v) });
+  const g = clipG(svg, 'bnClip', 70, 20, 520, 330);
+  // contour ellipses at Mahalanobis radius k: they hold 1 − e^(−k²/2) of the pairs (39%, 86%, 99%)
+  [3, 2, 1].forEach((k, j) => { let d = ''; for (let i = 0; i <= 120; i++){ const t = 2 * Math.PI * i / 120, x = mx + sx * k * Math.cos(t), y = my + sy * k * (r * Math.cos(t) + q * Math.sin(t)); d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1); }
+    mk('path', { d: d + 'Z', style: `fill:var(--joint);fill-opacity:${.07 + .07 * j};stroke:var(--joint);stroke-width:1.4` }, g); });
+  BZ.forEach(([a, b]) => mk('circle', { cx: F.X(mx + sx * a), cy: F.Y(my + sy * (r * a + q * b)), r: 1.6, style: 'fill:var(--joint);fill-opacity:.35' }, g));
+  // SD line, regression line, slice
+  const lineY = (sl, x) => my + sl * (x - mx), xa = mx - 3.6 * sx, xb = mx + 3.6 * sx, slR = r * sy / sx, slS = (r >= 0 ? 1 : -1) * sy / sx;
+  if (Math.abs(r) > 1e-3) mk('line', { x1: F.X(xa), y1: F.Y(lineY(slS, xa)), x2: F.X(xb), y2: F.Y(lineY(slS, xb)), style: 'stroke:var(--muted);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  mk('line', { x1: F.X(xa), y1: F.Y(lineY(slR, xa)), x2: F.X(xb), y2: F.Y(lineY(slR, xb)), style: 'stroke:var(--cond);stroke-width:2.6' }, g);
+  const cm = lineY(slR, x0), cs = sy * q;
+  mk('line', { x1: F.X(x0), y1: 20, x2: F.X(x0), y2: 350, style: 'stroke:var(--cond);stroke-width:1.6;stroke-dasharray:3 3' }, g);
+  mk('circle', { cx: F.X(x0), cy: F.Y(cm), r: 6, style: 'fill:var(--cond);stroke:var(--ink);stroke-width:1.5' }, g);
+  if (x0 > mx + 3.6 * sx || x0 < mx - 3.6 * sx) tx(svg, 580, 40, 'x₀ is off the chart →', { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--cond)' });
+  // the side panel: marginal of Y and Y given X = x0, sharing the y axis
+  const PX = 610, PW = 250, peak = npdf(cm, cm, cs), Pm = npdf(my, my, sy), sc = PW / Math.max(peak, Pm) * .92;
+  mk('line', { x1: PX, y1: 20, x2: PX, y2: 350, stroke: 'var(--line2)' }, svg);
+  const side = (m, s, st, fill) => { let d = `M${PX} ${F.Y(my - 3.6 * sy).toFixed(1)}`; for (let i = 0; i <= 240; i++){ const y = my - 3.6 * sy + 7.2 * sy * i / 240; d += `L${(PX + sc * npdf(y, m, s)).toFixed(1)} ${F.Y(y).toFixed(1)}`; } if (fill) d += `L${PX} ${F.Y(my + 3.6 * sy).toFixed(1)}Z`; mk('path', { d, style: st }, svg); };
+  side(cm, cs, 'fill:var(--cond);fill-opacity:.35;stroke:var(--cond);stroke-width:2.2', true);
+  side(my, sy, 'fill:none;stroke:var(--jy);stroke-width:1.8;stroke-dasharray:6 4', false);
+  tx(svg, PX + 70, 36, `Y given X = ${sg(x0)}`, { style: 'font-size:12px;fill:var(--cond)' });
+  tx(svg, PX + 70, 54, 'Y overall', { style: 'font-size:12px;fill:var(--jy)' });
+  // readout
+  const z = (x0 - mx) / sx, R = [`Given X = ${sg(x0)} (z = ${f2(z)}): E[Y | X = x₀] = μ<sub>Y</sub> + ρ(σ<sub>Y</sub>/σ<sub>X</sub>)(x₀ − μ<sub>X</sub>) = ${sg(my)} + ${r < 0 ? '(' + f2(r) + ')' : f2(r)} × (${sg(sy)}/${sg(sx)}) × ${x0 < mx ? '(' + sg(x0 - mx) + ')' : sg(x0 - mx)} = <span class="kc">${sg(cm)}</span>.`,
+    `SD(Y | X = x₀) = σ<sub>Y</sub>√(1 − ρ²) = ${sg(sy)} × ${f3(q)} = <span class="kc">${sg(cs)}</span>, against σ<sub>Y</sub> = ${sg(sy)} overall.`];
+  if (Math.abs(z) > .05 && Math.abs(r) > .01 && Math.abs(r) < .995) R.push(`Regression to the mean: x₀ is ${f2(Math.abs(z))} ${sds(z)} ${z > 0 ? 'above' : 'below'} its mean, but the predicted Y is only ${f2(Math.abs(r * z))} ${sds(r * z)} ${r * z > 0 ? 'above' : 'below'} its mean (ρ × z).`);
+  if (Math.abs(r) <= .01) R.push('With ρ = 0, knowing X changes nothing: the slice is the marginal of Y.');
+  if (BNf.e < 1) R.unshift(`Turning the correlation up: ρ = ${f2(r)} so far.`);
+  $('bnOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const aBN = anim(BNf, 'bnPlay', () => drawBN(), 2600);
+$('bnPlay').onclick = () => { if (BNf.anim) aBN.stop(); else if (readBN()) aBN.play(); };
+$('bnReset').onclick = () => { aBN.stop(); if (readBN()){ BNf.e = 0; drawBN(); } };
+hookInputs(['bnMx', 'bnSx', 'bnMy', 'bnSy', 'bnR', 'bnX0'], () => { markBN(-1); BNf.custom = true; aBN.stop(); $('bnDesc').textContent = 'Custom values.'; if (readBN()){ BNf.e = 1; drawBN(); } });
+
+/* =====================================================================
+   8. THE TRAP FIGURES
+   ===================================================================== */
+function drawTZ(){
+  const svg = $('tzSvg'); svg.innerHTML = '';
+  const r1 = rng(91), A = Array.from({ length: 120 }, () => { const x = -3 + 6 * r1(); return [x, x * x + .3 * nrm(r1)]; });
+  const r2 = rng(92), B = Array.from({ length: 120 }, () => [-3 + 6 * r2(), 4.5 + 2.4 * nrm(r2)]);
+  { const t = stats2(B.map(q => q[0]), B.map(q => q[1])), sl = t.cov / (t.sx * t.sx); B.forEach(q => q[1] -= sl * (q[0] - t.mx)); }   // remove the small chance tilt, so r is 0
+  [[A, 60, 'y = x² plus a little noise'], [B, 510, 'y unrelated to x']].forEach(([P, x, lab]) => {
+    const F = frame(svg, { x, y: 30, w: 340, h: 210, x0: -3.3, x1: 3.3, y0: -2, y1: 10.5 });
+    const g = clipG(svg, 'tz' + x, x, 30, 340, 210);
+    mk('rect', { x: F.X(1.6), y: 30, width: F.X(2.4) - F.X(1.6), height: 210, style: 'fill:var(--cond);fill-opacity:.18' }, g);
+    P.forEach(([a, b]) => mk('circle', { cx: F.X(a), cy: F.Y(b), r: 2.8, style: a >= 1.6 && a <= 2.4 ? 'fill:var(--cond)' : 'fill:var(--pt);fill-opacity:.55' }, g));
+    const s = stats2(P.map(q => q[0]), P.map(q => q[1]));
+    tx(svg, x + 6, 22, `${lab}: r = ${f2(s.r)}`, { style: 'font-size:12.5px;font-weight:600' });
+  });
+}
+function drawTC(){
+  const svg = $('tcSvg'); svg.innerHTML = '';
+  const node = (x, y, w, lab, col) => { mk('rect', { x: x - w / 2, y: y - 20, width: w, height: 40, rx: 8, style: `fill:var(--paper);stroke:${col};stroke-width:2` }, svg); tx(svg, x, y + 5, lab, { 'text-anchor': 'middle', style: `font-size:13px;fill:${col}` }); };
+  const arrow = (x1, y1, x2, y2) => { mk('line', { x1, y1, x2, y2, style: 'stroke:var(--ink);stroke-width:2' }, svg); const a = Math.atan2(y2 - y1, x2 - x1); mk('path', { d: `M${x2} ${y2}L${x2 - 10 * Math.cos(a - .4)} ${y2 - 10 * Math.sin(a - .4)}L${x2 - 10 * Math.cos(a + .4)} ${y2 - 10 * Math.sin(a + .4)}Z`, style: 'fill:var(--ink)' }, svg); };
+  node(200, 60, 170, 'hours of sunshine', 'var(--cond)'); node(90, 210, 150, 'ice cream sales', 'var(--jx)'); node(310, 210, 130, 'sunburns', 'var(--jy)');
+  arrow(170, 80, 105, 188); arrow(230, 80, 295, 188);
+  mk('line', { x1: 168, y1: 210, x2: 243, y2: 210, style: 'stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4' }, svg);
+  tx(svg, 205, 240, 'correlated, but no arrow', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--bad)' });
+  tx(svg, 200, 126, 'causes both', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--muted)' });
+  const r = rng(55), P = Array.from({ length: 60 }, () => { const s = 2 + 10 * r(); return [Math.round(60 + 18 * s + 14 * nrm(r)), Math.max(0, Math.round(1 + 1.4 * s + 1.4 * nrm(r)))]; });
+  const xs = P.map(q => q[0]), ys = P.map(q => q[1]), [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys));
+  const F = frame(svg, { x: 500, y: 20, w: 370, h: 210, x0, x1, y0, y1, xl: 'ice cream cones sold', yl: 'sunburn cases' });
+  P.forEach(([a, b]) => mk('circle', { cx: F.X(a), cy: F.Y(b), r: 3, style: 'fill:var(--pt);fill-opacity:.7' }, svg));
+  const s = stats2(xs, ys);
+  $('tcOut').innerHTML = `Correlation r = <b>${f2(s.r)}</b> across these simulated days, though neither variable affects the other: both were generated from sunshine alone. Comparing only days with the same sunshine would remove most of it.`;
+}
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { marg: 'Marginals and conditionals', indep: 'Independence', sign: 'The sign of a covariance', vsum: 'The variance of a sum', resc: 'Changing units' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){                        // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function tableHTML(rows, rl, cl, bare){                           // a small joint table with margins, as HTML
+  const rs = rows.map(r => r.reduce((a, b) => a + b, 0)), cs = rows[0].map((_, k) => rows.reduce((a, r) => a + r[k], 0));
+  if (bare) return `<table class="qt"><tr><th></th>${cl.map(c => `<th>${c}</th>`).join('')}</tr>` + rows.map((r, i) => `<tr><th>${rl[i]}</th>${r.map(v => `<td>${f2(v)}</td>`).join('')}</tr>`).join('') + '</table>';
+  let h = `<table class="qt"><tr><th></th>${cl.map(c => `<th>${c}</th>`).join('')}<th>total</th></tr>`;
+  rows.forEach((r, i) => h += `<tr><th>${rl[i]}</th>${r.map(v => `<td>${f2(v)}</td>`).join('')}<td class="m">${f2(rs[i])}</td></tr>`);
+  return h + `<tr><th>total</th>${cs.map(v => `<td class="m">${f2(v)}</td>`).join('')}<td class="m">1</td></tr></table>`;
+}
+function qMarg(){
+  const c = [1, 1, 1, 1, 1, 1]; for (let k = 0; k < 14; k++) c[rint(0, 5)]++;            // six cells in twentieths, each at least 1/20
+  const P = [c.slice(0, 3).map(v => v / 20), c.slice(3).map(v => v / 20)], i = rint(0, 1), k = rint(0, 2);
+  const rs = P.map(r => r.reduce((a, b) => a + b, 0)), cs = [0, 1, 2].map(j => P[0][j] + P[1][j]), tbl = tableHTML(P, ['X = 1', 'X = 2'], ['Y = 0', 'Y = 1', 'Y = 2']);
+  if (Math.random() < .4) qMC(`The joint distribution of X and Y is below.${tableHTML(P, ['X = 1', 'X = 2'], ['Y = 0', 'Y = 1', 'Y = 2'], true)}What is P(X = ${i + 1})?`, f2(rs[i]),
+      [[f2(P[i][k]), `That is one cell, P(X = ${i + 1} and Y = ${k}); add across the whole row.`], [f2(cs[k]), 'That adds a column, which gives P(Y = y); P(X = x) adds across a row.'], [f2(rs[1 - i]), `That is the other row, P(X = ${2 - i}).`], [f2(rs[i] / 3), 'Add the row; don’t average it.']],
+      `Add across the row: ${P[i].map(f2).join(' + ')} = ${f2(rs[i])}.`);
+  else { const ans = P[i][k] / rs[i];
+    qMC(`The joint distribution of X and Y is below.${tbl}What is P(Y = ${k} | X = ${i + 1})?`, f3(ans),
+      [[f3(P[i][k]), `That is the joint probability P(X = ${i + 1}, Y = ${k}); divide it by the row total P(X = ${i + 1}).`], [f3(P[i][k] / cs[k]), `You divided by the column total: that is P(X = ${i + 1} | Y = ${k}).`], [f3(rs[i] * cs[k]), 'That is P(X)·P(Y), the joint probability independence would give, not a conditional probability.'], [f3(cs[k]), 'That is P(Y = ' + k + ') overall, ignoring what X is.']],
+      `Only the row X = ${i + 1} is possible: ${f2(P[i][k])}/${f2(rs[i])} = ${f3(ans)}.`); }
+}
+function qIndep(){
+  const p = pick([.2, .3, .4, .5, .6]), q = pick([.2, .4, .5, .6]);
+  if (Math.random() < .5){ const ans = p * q;
+    qMC(`P(A) = ${p} and P(B) = ${q}. If A and B are independent, what is P(A and B)?`, f3(ans),
+      [[f3((p + q) / 2), 'Independence multiplies the margins; it doesn’t average them.'], [f3(Math.min(p, q)), 'That is the largest possible overlap, when one event sits inside the other.'], [f3(p * (1 - q)), 'That is P(A and not B).'], [f3(p + q), 'Adding gives (roughly) P(A or B), not the overlap.']],
+      `For independent events, P(A and B) = P(A)·P(B) = ${p} × ${q} = ${f3(ans)}.`); return; }
+  const indep = Math.random() < .5, d = indep ? 0 : pick([-1, 1]) * Math.min(.06, p * q - .01, (1 - p) * (1 - q) - .01, p * (1 - q) - .01, (1 - p) * q - .01);
+  const T = [[p * q + d, p * (1 - q) - d], [(1 - p) * q - d, (1 - p) * (1 - q) + d]];
+  const Y = 'Yes: every cell is row total × column total', N = 'No: P(A and B) ≠ P(A)·P(B)', E = 'No: the four cells aren’t equal', C = 'Can’t tell from one table';
+  const ok = indep ? Y : N;
+  qMC(`Here is a joint table for events A and B.${tableHTML(T, ['A', 'not A'], ['B', 'not B'])}Are A and B independent?`, ok,
+    [[indep ? N : Y, indep ? `Check: ${f2(p)} × ${f2(q)} = ${f3(p * q)}, exactly the top-left cell.` : `Check the top-left cell: ${f3(T[0][0])}, but ${f2(p)} × ${f2(q)} = ${f3(p * q)}.`], [E, 'Independence doesn’t need equal cells; it needs each cell to equal its row total times its column total.'], [C, 'A joint table is the whole distribution: it settles the question.']],
+    indep ? `P(A)·P(B) = ${f2(p)} × ${f2(q)} = ${f3(p * q)} = P(A and B), and the other cells match too.` : `P(A and B) = ${f3(T[0][0])}, but P(A)·P(B) = ${f2(p)} × ${f2(q)} = ${f3(p * q)}: ${d > 0 ? 'A and B happen together more often than independence allows' : 'A and B happen together less often than independence allows'}.`,
+    [Y, N, E, C]);
+}
+function qSign(){
+  const kind = pick(['pos', 'pos', 'neg', 'neg', 'none', 'curve']), wk = Math.random() < .5;
+  let P, s, tries = 0;
+  do { const r = rng(rint(1, 1e6)), rho = kind === 'pos' ? (wk ? .55 : .85) : kind === 'neg' ? (wk ? -.55 : -.85) : 0;
+    P = Array.from({ length: 40 }, () => { const a = nrm(r), b = nrm(r); return kind === 'curve' ? [a, a * a + .25 * b] : [a, rho * a + Math.sqrt(1 - rho * rho) * b]; });
+    s = stats2(P.map(q => q[0]), P.map(q => q[1])); tries++;
+  } while (tries < 200 && (kind === 'pos' ? s.r < .35 : kind === 'neg' ? s.r > -.35 : kind === 'none' ? Math.abs(s.r) > .08 : Math.abs(s.r) > .08));
+  const xs = P.map(q => q[0]), ys = P.map(q => q[1]), [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys));
+  const X = v => 20 + (v - x0) / (x1 - x0) * 260, Y = v => 200 - (v - y0) / (y1 - y0) * 180;
+  const pts = P.map(([a, b]) => `<circle cx="${X(a).toFixed(1)}" cy="${Y(b).toFixed(1)}" r="3.5" style="fill:var(--pt);fill-opacity:.75"/>`).join('');
+  const svg = `<svg class="mini" viewBox="0 0 300 220"><rect x="20" y="20" width="260" height="180" style="fill:none;stroke:var(--line2)"/>${pts}<text x="280" y="214" class="lab" text-anchor="end" style="font-size:11px;fill:var(--muted)">X →</text></svg>`;
+  const ans = kind === 'pos' ? 'Positive' : kind === 'neg' ? 'Negative' : 'About zero';
+  const M = { Positive: 'Positive covariance needs the cloud to rise from left to right, so most points sit up-right or down-left of the center.', Negative: 'Negative covariance needs the cloud to fall from left to right.', 'About zero': 'The cloud has a clear tilt, so the signed rectangles don’t cancel.' };
+  const why = kind === 'curve' ? 'The points clearly follow a U, but the rising right half and the falling left half cancel: covariance about 0. Zero covariance doesn’t mean independent.' : kind === 'none' ? 'No tilt: rectangles up-right/down-left and up-left/down-right balance out.' : `The cloud ${kind === 'pos' ? 'rises' : 'falls'} from left to right (sample r = ${f2(s.r)}).`;
+  qMC(`Here is a scatter plot of 40 pairs.${svg}What is the sign of the covariance of X and Y?`, ans, ['Positive', 'Negative', 'About zero'].filter(o => o !== ans).map(o => [o, kind === 'curve' && o !== 'About zero' ? 'Covariance measures a straight-line tilt; this U has none overall.' : M[o]]), why, ['Positive', 'Negative', 'About zero']);
+}
+function qVsum(){
+  if (Math.random() < .35){ const [a, b, c] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]);
+    qMC(`X and Y are independent, with SD(X) = ${a} and SD(Y) = ${b}. What is SD(X + Y)?`, String(c),
+      [[String(a + b), 'Standard deviations don’t add; variances do (when the covariance is 0).'], [String(c * c), `That is the variance, ${a}² + ${b}²; take its square root.`], [String(b - a), 'Subtracting SDs has no basis: add the variances.']],
+      `Var(X + Y) = ${a}² + ${b}² = ${c * c}, so SD = √${c * c} = ${c}.`); return; }
+  const A = pick([9, 16, 25, 36, 49]), B = pick([4, 16, 25, 64]), cmax = Math.floor(Math.sqrt(A * B)) - 1, c = pick([-1, 1]) * rint(2, Math.min(12, cmax)), minus = Math.random() < .5, ans = A + B + (minus ? -2 : 2) * c;
+  qMC(`Var(X) = ${A}, Var(Y) = ${B} and Cov(X, Y) = ${num(c)}. What is Var(X ${minus ? '−' : '+'} Y)?`, num(ans),
+    [[num(A + B), 'That leaves out the covariance term; it only works for uncorrelated variables.'], [num(A + B + (minus ? -1 : 1) * c), 'The covariance term is 2 Cov(X, Y), not Cov(X, Y).'], [num(A + B + (minus ? 2 : -2) * c), `Check the sign: Var(X ${minus ? '−' : '+'} Y) has ${minus ? '−' : '+'}2 Cov.`], [num(A - B), 'Variances never subtract: Var(−Y) = Var(Y).']],
+    `Var(X ${minus ? '−' : '+'} Y) = ${A} + ${B} ${minus ? '−' : '+'} 2(${num(c)}) = ${num(ans)}.`);
+}
+function qResc(){
+  const k = rint(0, 2);
+  if (k === 0){ const c = pick([20, 40, 50, 100]);
+    qMC(`Temperature C (in °C) and daily ice cream sales S have Cov(C, S) = ${c}. Switching to °F, F = 1.8C + 32. What is Cov(F, S)?`, num(1.8 * c),
+      [[num(c), 'Covariance has units: stretching C by 1.8 stretches every rectangle by 1.8.'], [num(1.8 * c + 32), 'Adding 32 moves every value and the mean together, so no deviation changes; only the 1.8 matters.'], [num(1.8 * 1.8 * c), 'Only one variable is rescaled, once: the factor is 1.8, not 1.8².']],
+      `Cov(aX + c, Y) = a·Cov(X, Y) = 1.8 × ${c} = ${num(1.8 * c)}.`); }
+  else if (k === 1){ const c = pick([40, 60, 90]), ans = c / 1e4;
+    qMC(`Heights and arm spans measured in centimetres have a covariance of ${c} cm². What is the covariance in metres (m²)?`, num(ans),
+      [[num(c / 100), 'Both variables shrink 100-fold, so the covariance shrinks by 100 × 100.'], [num(c), 'Covariance depends on units; the correlation is the one that doesn’t.'], [num(c * 1e4), 'Metres are bigger units, so the numbers get smaller, not bigger.']],
+      `Cov(X/100, Y/100) = ${c}/(100 × 100) = ${num(ans)} m².`); }
+  else { const r = pick([.4, .6, .8, -.5, -.7]), a = pick([2, 3, 10, -2, -3]), b = pick([2, 5, .5, -4]), c = pick([5, 32, -10]), ans = Math.sign(a * b) * r;
+    qMC(`Corr(X, Y) = ${num(r)}. What is Corr(${num(a)}X + ${c < 0 ? '(' + num(c) + ')' : c}, ${num(b)}Y)?`, f2(ans),
+      [[f2(a * b * r), 'Correlation has no units: rescaling can’t change its size, only (for a negative factor) its sign.'], [f2(-ans), `Count the negative factors: ${a * b > 0 ? 'none, or two that cancel' : 'exactly one'}${a * b > 0 ? '' : ', so the sign flips'}.`], [f2(a * r), 'Rescaling doesn’t multiply the correlation.'], [f2(r + c / 100), 'Adding a constant does nothing to a correlation.']],
+      `Corr(aX + c, bY) = sign(ab)·Corr(X, Y) = ${a * b > 0 ? '+' : '−'}${num(Math.abs(r))} = ${f2(ans)}.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['marg', 'indep', 'sign', 'vsum', 'resc']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ marg: qMarg, indep: qIndep, sign: qSign, vsum: qVsum, resc: qResc })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setJ(1); setSM(1); setSC(0); setCV(0); setVS(0); setBN(0); drawTZ(); drawTC();
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
