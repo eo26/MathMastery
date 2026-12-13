@@ -1,0 +1,857 @@
+<style>
+/* ===================== Page-specific styles (9.U.6) ===================== */
+/* Probabilities (pmf bars, densities) orange; the MGF purple; the tangent (first moment) gold; the curvature parabola blue;
+   X green and Y teal-blue in sums; the normal reference grey; divergence red. */
+:root{ --pmf:#E0702E; --mgf:#7F4FC9; --tan:#C9A227; --par:#3B7DD8; --jx:#1D9E75; --jy:#3B7DD8; --ref:#8A8577; --bad2:#D8443A; --t1:#B9A6E6; --t2:#8E77D4; }
+@media (prefers-color-scheme:dark){ :root{ --pmf:#F29A62; --mgf:#C4A6FF; --tan:#E8C860; --par:#7FB0F0; --jx:#5DCAA5; --jy:#7FB0F0; --ref:#9A968A; --bad2:#F07B72; --t1:#5B4A8F; --t2:#8C74C9; } }
+.kpmf{color:var(--pmf);font-weight:700}.kmgf{color:var(--mgf);font-weight:700}.ktan{color:var(--tan);font-weight:700}.kpar{color:var(--par);font-weight:700}.kx{color:var(--jx);font-weight:700}.ky{color:var(--jy);font-weight:700}.kref{color:var(--ref);font-weight:700}.kbad{color:var(--bad2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--mgf);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+table.qt{border-collapse:collapse;font:15px var(--mono);margin:8px 0}
+table.qt td,table.qt th{border:1px solid var(--line2);padding:5px 12px;text-align:center}
+table.qt th{font:600 13px var(--sans);color:var(--muted);background:var(--bg)}
+table.mt{border-collapse:collapse;font:14px var(--sans);margin:10px 0;width:100%}
+table.mt td,table.mt th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.mt th{color:var(--muted);font-weight:600;background:var(--bg)}
+.hid{display:none!important}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Undergraduate</span>
+  <span class="pid">9.U.6</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Moment Generating Functions</h1>
+  <p class="dek">One curve that stores every moment of a distribution, and turns adding random variables into multiplying functions.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Build the <b>moment generating function</b> M(<i>t</i>) = E[e<sup><i>tX</i></sup>] as a weighted sum of exponential curves.</li>
+      <li>Read the <b>moments</b> off it: the slope at <i>t</i> = 0 is the mean, the bend gives E[<i>X</i>²] and the variance.</li>
+      <li>Find the distribution of a sum of independent variables by multiplying MGFs, the shortcut around a <b>convolution</b>.</li>
+      <li>Recognize the binomial, Poisson, exponential and normal from their MGFs (the <b>uniqueness theorem</b>), and know when an MGF doesn’t exist.</li>
+      <li>Watch standardized sums’ MGFs approach e<sup><i>t</i>²/2</sup>: a preview of the central limit theorem.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Moments, and one function that stores them all</h2>
+  <p>The mean E[<i>X</i>] and E[<i>X</i>²] (which gives the variance) are the first two of a whole list: E[<i>X</i>³] measures lopsidedness, E[<i>X</i>⁴] how heavy the tails are. E[<i>X</i><sup><i>k</i></sup>] is called the <i>k</i>-th <b>moment</b> of <i>X</i>. Computing them one by one is tedious. A single function can hold all of them at once:</p>
+  <div class="box2">M(<i>t</i>) = E[e<sup><i>tX</i></sup>] = Σ<sub><i>x</i></sub> P(<i>X</i> = <i>x</i>) e<sup><i>tx</i></sup> &nbsp;(or ∫ e<sup><i>tx</i></sup> <i>f</i>(<i>x</i>) d<i>x</i> for a density).</div>
+  <p>For a die this is (e<sup><i>t</i></sup> + e<sup>2<i>t</i></sup> + … + e<sup>6<i>t</i></sup>)/6: one exponential curve per face, each weighted by its probability, added up. Here <i>t</i> is just a dial, not a time or a probability. At <i>t</i> = 0 every curve equals 1, so M(0) is the total probability, 1. Why exponentials? Because e<sup><i>tx</i></sup> = 1 + <i>tx</i> + <i>t</i>²<i>x</i>²/2 + <i>t</i>³<i>x</i>³/6 + …, its average is 1 + <i>t</i>·E[<i>X</i>] + <i>t</i>²·E[<i>X</i>²]/2 + …: every moment is a coefficient of the power series.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Building an MGF, one face at a time</h3>
+      <span class="sub">Left: the <span class="kpmf">probabilities</span> P(<i>X</i> = <i>x</i>). Right: each value contributes a curve P(<i>X</i> = <i>x</i>)·e<sup><i>tx</i></sup>, stacked in alternating shades; their total is the <span class="kmgf">MGF</span>. Play adds the curves one at a time. Type the distribution’s parameters and a value of <i>t</i> to evaluate.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field" id="bAf"><span id="bAl">a</span><input id="bA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="bBf"><span id="bBl">b</span><input id="bB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>evaluate at <i>t</i></span><input id="bT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button><button id="bReset">Reset</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pmf)"></i><span>P(X = x)</span></span>
+      <span><i class="sw" style="background:var(--t2)"></i><span>one term P(X = x)·e^(tx) (alternating shades)</span></span>
+      <span><i class="sw" style="background:var(--mgf)"></i><span>the MGF M(t), their sum</span></span>
+      <span><i class="sw" style="background:var(--tan)"></i><span>the value at your t</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Reading the moments off the curve</h2>
+  <p>Differentiate the power series and set <i>t</i> = 0: everything but one term vanishes. The <b>slope</b> of M at 0 is the mean, and the second derivative (how much the curve bends there) is E[<i>X</i>²]:</p>
+  <div class="box2">M′(0) = E[<i>X</i>], &nbsp; M″(0) = E[<i>X</i>²], &nbsp; M<sup>(<i>k</i>)</sup>(0) = E[<i>X</i><sup><i>k</i></sup>], &nbsp; Var(<i>X</i>) = M″(0) − M′(0)².</div>
+  <p>This is where the name comes from: differentiating <i>generates</i> the moments. It works only at <i>t</i> = 0. Elsewhere the derivatives are E[<i>X</i>e<sup><i>tX</i></sup>] and E[<i>X</i>²e<sup><i>tX</i></sup>], which are not moments.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Slope and bend at t = 0</h3>
+      <span class="sub">The <span class="kmgf">MGF</span> near 0, with its <span class="ktan">tangent line</span> (slope M′) and its best-fitting <span class="kpar">parabola</span> (curvature M″) at the point you choose. Play draws the tangent, then the parabola. Type the parameters, where to touch the curve, and how wide a window of <i>t</i> to show.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field" id="mAf"><span id="mAl">a</span><input id="mA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="mBf"><span id="mBl">b</span><input id="mB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>touch at <i>t</i>₀</span><input id="mT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>window ± <i>h</i></span><input id="mH" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mReset">Reset</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mgf)"></i><span>M(t)</span></span>
+      <span><i class="sw" style="background:var(--tan)"></i><span>tangent: slope M′(t₀)</span></span>
+      <span><i class="sw" style="background:var(--par)"></i><span>parabola: curvature M″(t₀)</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>where M blows up (if it does)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Sums of independent variables: multiply</h2>
+  <p>The distribution of a sum is hard work. For two dice, P(sum = 7) adds six products; in general you slide one distribution across the other and add up overlaps, a <b>convolution</b>. The MGF makes it easy. If <i>X</i> and <i>Y</i> are independent, e<sup><i>t</i>(<i>X</i>+<i>Y</i>)</sup> = e<sup><i>tX</i></sup>·e<sup><i>tY</i></sup> and the expectation of a product of independent things is the product of expectations:</p>
+  <div class="box2">M<sub><i>X</i>+<i>Y</i></sub>(<i>t</i>) = M<sub><i>X</i></sub>(<i>t</i>) · M<sub><i>Y</i></sub>(<i>t</i>) &nbsp; for independent <i>X</i> and <i>Y</i>.</div>
+  <p>Poisson(2) goals plus an independent Poisson(3): e<sup>2(e<sup><i>t</i></sup>−1)</sup>·e<sup>3(e<sup><i>t</i></sup>−1)</sup> = e<sup>5(e<sup><i>t</i></sup>−1)</sup>, which is the Poisson(5) MGF, so the total is Poisson(5). Without independence the rule fails: a die added to <i>itself</i> is 2<i>X</i>, whose MGF is M(2<i>t</i>), not M(<i>t</i>)².</p>
+</section>
+<section class="wide">
+  <div class="card" id="su">
+    <div class="card-h"><span class="tag">Explore</span><h3>Convolution on the left, multiplication on the right</h3>
+      <span class="sub">Left: <span class="kx">X</span>, <span class="ky">Y</span> and their sum. Play builds the sum’s distribution the slow way: a copy of Y’s bars for each value of X, shifted by x and scaled by P(X = x). Right: <span class="kx">M<sub>X</sub></span>, <span class="ky">M<sub>Y</sub></span>, their <span class="kmgf">product</span>, and dots for the MGF of the sum’s actual distribution. Type a parameter for each and a value of <i>t</i>.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="sAl">X</span><input id="sA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="sBf"><span id="sBl">Y</span><input id="sB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>evaluate at <i>t</i></span><input id="sT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button><button id="sReset">Reset</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--jx)"></i><span>X and its MGF</span></span>
+      <span><i class="sw" style="background:var(--jy)"></i><span>Y and its MGF</span></span>
+      <span><i class="sw" style="background:var(--mgf)"></i><span>X + Y, and the product of the MGFs</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>dots: the MGF of the actual sum</span></span>
+    </div>
+  </div>
+</section>
+<section class="prose">
+  <p>Adding MGFs is a different operation. ½M<sub><i>X</i></sub>(<i>t</i>) + ½M<sub><i>Y</i></sub>(<i>t</i>) is the MGF of a <b>mixture</b>: flip a coin, then report <i>X</i> or <i>Y</i>. It is a weighted average of the two distributions, not their sum.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mx">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Adding MGFs versus multiplying them</h3>
+      <span class="sub"><i>X</i> is a die (1 to 6) and <i>Y</i> is a die plus 6 (7 to 12). Left: the distribution whose MGF is ½M<sub><i>X</i></sub> + ½M<sub><i>Y</i></sub>. Right: the one whose MGF is M<sub><i>X</i></sub>·M<sub><i>Y</i></sub>.</span></div>
+    <svg class="box" id="mxSvg" viewBox="0 0 900 260" style="margin-top:8px"></svg>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>An MGF is a fingerprint</h2>
+  <p>The <b>uniqueness theorem</b>: if two random variables have the same MGF on some interval around <i>t</i> = 0, they have the same distribution. So once you recognize an MGF, you know the distribution. These four are worth knowing by sight:</p>
+  <table class="mt">
+    <tr><th>Distribution</th><th>MGF M(<i>t</i>)</th><th>Mean</th><th>Variance</th></tr>
+    <tr><td>Binomial(<i>n</i>, <i>p</i>): heads in <i>n</i> flips</td><td>(1 − <i>p</i> + <i>p</i>e<sup><i>t</i></sup>)<sup><i>n</i></sup></td><td><i>np</i></td><td><i>np</i>(1 − <i>p</i>)</td></tr>
+    <tr><td>Poisson(λ): goals, calls, typos</td><td>e<sup>λ(e<sup><i>t</i></sup> − 1)</sup></td><td>λ</td><td>λ</td></tr>
+    <tr><td>Exponential with mean β: waiting times</td><td>1/(1 − β<i>t</i>), for <i>t</i> &lt; 1/β</td><td>β</td><td>β²</td></tr>
+    <tr><td>Normal N(μ, σ²)</td><td>e<sup>μ<i>t</i> + σ²<i>t</i>²/2</sup></td><td>μ</td><td>σ²</td></tr>
+  </table>
+  <p>The binomial row is the Bernoulli MGF 1 − <i>p</i> + <i>p</i>e<sup><i>t</i></sup> raised to the <i>n</i>: a binomial is a sum of <i>n</i> independent coin flips. Uniqueness needs the whole function, though, not a few of its moments. A distribution can share its mean, variance and even more moments with the normal and still look nothing like it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fm">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Same first moments, different distributions</h3>
+      <span class="sub">The <span class="kref">standard normal</span>, a <span class="kpmf">three-point distribution</span> (−√3, 0, √3 with probabilities 1/6, 2/3, 1/6) and a <span class="ky">±1 coin</span>. All have mean 0 and variance 1; the first two also share E[X³] = 0 and E[X⁴] = 3. Their MGFs agree closely near 0 and then part ways.</span></div>
+    <svg class="box" id="fmSvg" viewBox="0 0 900 290" style="margin-top:8px"></svg>
+    <div class="readout" id="fmOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>When the MGF doesn’t exist</h2>
+  <p>E[e<sup><i>tX</i></sup>] is an infinite sum or integral, and it can be infinite. For the exponential with mean 1, the integrand e<sup><i>tx</i></sup>·e<sup>−<i>x</i></sup> = e<sup>−(1−<i>t</i>)<i>x</i></sup> dies away only while <i>t</i> &lt; 1; at <i>t</i> = 1 it is flat and the area grows forever. That is fine: the MGF only has to exist on some interval around 0. But <b>heavy-tailed</b> distributions, whose tails shrink like a power of <i>x</i>, fail for every <i>t</i> &gt; 0, because e<sup><i>tx</i></sup> eventually beats any power. They have no MGF at all (the <b>characteristic function</b> E[e<sup><i>itX</i></sup>], which always exists, is the tool for them).</p>
+</section>
+<section class="wide">
+  <div class="card" id="ex">
+    <div class="card-h"><span class="tag">Explore</span><h3>Does the area settle down?</h3>
+      <span class="sub">The <span class="kpmf">density</span> <i>f</i>(<i>x</i>) and the <span class="kmgf">integrand</span> e<sup><i>tx</i></sup><i>f</i>(<i>x</i>), whose area from the left up to <i>x</i> = <i>L</i> approximates M(<i>t</i>). Play pushes <i>L</i> out from near the start to your value: watch whether the area levels off. Type <i>t</i> and <i>L</i>.</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>t</i></span><input id="eT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>up to <i>L</i></span><input id="eL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ePlay">Play</button><button id="eReset">Reset</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pmf)"></i><span>density f(x)</span></span>
+      <span><i class="sw" style="background:var(--mgf)"></i><span>integrand e^(tx)·f(x) and its area so far</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>off the chart: still rising</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Toward the normal</h2>
+  <p>Add <i>n</i> independent copies of <i>X</i> (mean μ, SD σ) and standardize: <i>Z</i> = (sum − <i>n</i>μ)/(σ√<i>n</i>). Its MGF is e<sup>−<i>t</i>μ√<i>n</i>/σ</sup>·M<sub><i>X</i></sub>(<i>t</i>/(σ√<i>n</i>))<sup><i>n</i></sup>. Expand M<sub><i>X</i></sub> to second order and the mean cancels, the variance gives <i>t</i>²/2, and the rest shrinks as <i>n</i> grows: the MGF tends to e<sup><i>t</i>²/2</sup>, the standard normal’s. By uniqueness (in its limit form), the distribution of <i>Z</i> tends to N(0, 1), whatever <i>X</i> was. That is the central limit theorem, proved properly in 9.U.7.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Standardized sums and their MGFs</h3>
+      <span class="sub">Left: the distribution of the standardized sum of <i>n</i> copies, against the <span class="kref">standard normal</span> (dashed). Right: its <span class="kmgf">MGF</span> against <span class="kref">e<sup><i>t</i>²/2</sup></span>. Play counts <i>n</i> up from 1. Type <i>n</i> and the parameter of the building block.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>copies <i>n</i></span><input id="cN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" id="cPf"><span id="cPl">p</span><input id="cP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cReset">Reset</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pmf)"></i><span>distribution of the standardized sum</span></span>
+      <span><i class="sw" style="background:var(--mgf)"></i><span>its MGF</span></span>
+      <span><i class="sw" style="background:var(--ref)"></i><span>dashed: standard normal and e^(t²/2)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Multiplying without independence</h4><p>M<sub>X+Y</sub> = M<sub>X</sub>M<sub>Y</sub> needs independent X and Y. A die plus itself has MGF M(2t), not M(t)².</p></div>
+    <div class="t"><h4>Adding MGFs to add variables</h4><p>A sum of MGFs (with weights adding to 1) is a mixture: choose one variable at random. To add variables, multiply.</p></div>
+    <div class="t"><h4>Differentiating at the wrong t</h4><p>Moments are derivatives at t = 0. M′(1) is E[Xe<sup>X</sup>], not the mean.</p></div>
+    <div class="t"><h4>Variance as M″(0)</h4><p>M″(0) is E[X²]. Subtract the squared mean: Var = M″(0) − M′(0)².</p></div>
+    <div class="t"><h4>Assuming every distribution has an MGF</h4><p>Heavy-tailed ones don’t. Check that E[e<sup>tX</sup>] is finite for t near 0 before using it.</p></div>
+    <div class="t"><h4>Matching a few moments</h4><p>Equal means and variances (or even four moments) don’t make two distributions the same. Uniqueness needs the MGF on a whole interval.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ M_X(t) = E\big[e^{tX}\big] = \sum_x e^{tx}\,p(x) \quad\text{or}\quad \int_{-\infty}^{\infty} e^{tx} f(x)\,dx,\qquad M_X(0) = 1 \]</div>
+  <div class="math">\[ M_X(t) = \sum_{k=0}^{\infty} \frac{E[X^k]}{k!}\,t^k,\qquad M_X^{(k)}(0) = E[X^k],\qquad \operatorname{Var}(X) = M_X''(0) - M_X'(0)^2 \]</div>
+  <div class="math">\[ M_{aX+b}(t) = e^{bt} M_X(at),\qquad X, Y \text{ independent} \Rightarrow M_{X+Y}(t) = M_X(t)\,M_Y(t) \]</div>
+  <div class="math">\[ \text{Binomial: } (1-p+pe^t)^n,\quad \text{Poisson: } e^{\lambda(e^t-1)},\quad \text{Exponential: } \frac{1}{1-\beta t}\ (t < 1/\beta),\quad N(\mu,\sigma^2):\ e^{\mu t + \sigma^2 t^2/2} \]</div>
+  <div class="math">\[ \text{Uniqueness: } M_X = M_Y \text{ on } (-\varepsilon, \varepsilon) \Rightarrow X \overset{d}{=} Y;\qquad M_{Z_n}(t) \to e^{t^2/2} \Rightarrow Z_n \to N(0,1) \text{ in distribution} \]</div>
+  <p>Python’s symbolic algebra library does the differentiating and multiplying exactly, which is handy for checking homework:</p>
+<pre class="py">import sympy as sp                                         # symbolic (exact) algebra
+t = sp.symbols('t')                                        # the MGF's dial t
+M_die = sum(sp.exp(k*t) for k in range(1, 7)) / 6          # a fair die: (e^t + ... + e^6t)/6
+m1 = sp.diff(M_die, t).subs(t, 0)                          # first derivative at t = 0: the mean
+m2 = sp.diff(M_die, t, 2).subs(t, 0)                       # second derivative at t = 0: E[X²]
+print(m1, m2, m2 - m1**2)                                  # 7/2, 91/6 and the variance 35/12
+M_sum = sp.exp(2*(sp.exp(t) - 1)) * sp.exp(3*(sp.exp(t) - 1))   # Poisson(2) MGF times Poisson(3) MGF
+print(sp.simplify(M_sum))                                  # exp(5*exp(t) - 5): the Poisson(5) MGF
+M_norm = sp.exp(t**2 / 2)                                  # standard normal MGF
+M_3pt = sp.Rational(2, 3) + sp.cosh(sp.sqrt(3)*t) / 3      # the three-point distribution −√3, 0, √3
+print(sp.series(M_norm, t, 0, 8))                          # 1 + t²/2 + t⁴/8 + t⁶/48 + ...
+print(sp.series(M_3pt, t, 0, 8))                           # 1 + t²/2 + t⁴/8 + t⁶/80 + ...: same until t⁶</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 9.U.7 proves the law of large numbers and the central limit theorem; the MGF argument of section 6 is one of its proofs.</li>
+    <li><b>Later in this book:</b> sums of independent normals and gammas give the chi-square and t distributions behind confidence intervals and tests (10.U.2, 10.U.3); characteristic functions, the always-existing version, appear in graduate probability.</li>
+    <li><b>In the world:</b> total insurance claims and total queue lengths are sums of independent pieces; MGF bounds (Chernoff bounds) put limits on how often such totals run far above average, used in network and computer science.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Moment</b>E[<i>X</i><sup><i>k</i></sup>], the <i>k</i>-th moment. The first is the mean.</div>
+    <div class="term"><b>Moment generating function</b>M(<i>t</i>) = E[e<sup><i>tX</i></sup>]: a curve whose derivatives at 0 are the moments.</div>
+    <div class="term"><b>Power series</b>An infinite polynomial Σ <i>c<sub>k</sub></i> <i>t<sup>k</sup></i>; the MGF’s coefficients are E[<i>X</i><sup><i>k</i></sup>]/<i>k</i>!.</div>
+    <div class="term"><b>Convolution</b>Combining two distributions into the distribution of their sum by adding shifted, scaled copies.</div>
+    <div class="term"><b>Mixture</b>A distribution made by first choosing one of several distributions at random; its MGF is the weighted sum.</div>
+    <div class="term"><b>Uniqueness theorem</b>Equal MGFs near 0 mean equal distributions.</div>
+    <div class="term"><b>Heavy tails</b>Tails that shrink only like a power of <i>x</i>; these have no MGF.</div>
+    <div class="term"><b>Characteristic function</b>E[e<sup><i>itX</i></sup>], with <i>i</i> = √−1: a cousin of the MGF that always exists.</div>
+    <div class="term"><b>Standardized sum</b>(sum − <i>n</i>μ)/(σ√<i>n</i>): a sum rescaled to mean 0 and SD 1.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: means and variances from an MGF, recognizing a distribution, the MGF of a sum, the MGF of <i>aX</i> + <i>b</i>, and writing a small MGF.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.U.6 · Prerequisites: 9.U.3 (discrete distributions), 9.U.4 (continuous distributions), 9.U.5 (independence), 8.U (derivatives, Taylor series) · Leads to: 9.U.7 (central limit theorem), 10.U.2 (confidence intervals)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');                         // 3 significant figures, real minus sign
+const sg4 = v => String(Number(v.toPrecision(4))).replace('-', '−');
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const ex = s => `e<sup>${s}</sup>`;                                              // e to a power, as HTML
+function path(F, f, t0, t1, n){ let d = '', on = false; for (let i = 0; i <= (n || 240); i++){ const t = t0 + (t1 - t0) * i / (n || 240), v = f(t); if (!isFinite(v)){ on = false; continue; } d += (on ? 'L' : 'M') + F.X(t).toFixed(1) + ' ' + F.Y(v).toFixed(1); on = true; } return d; }
+
+/* --- discrete distributions as {xs, ps}, with their MGF and its derivatives --- */
+function DD(xs, ps, name, form){ const o = { xs, ps, name, form, disc: true };
+  o.M = t => xs.reduce((s, x, i) => s + ps[i] * Math.exp(t * x), 0);
+  o.M1 = t => xs.reduce((s, x, i) => s + ps[i] * x * Math.exp(t * x), 0);
+  o.M2 = t => xs.reduce((s, x, i) => s + ps[i] * x * x * Math.exp(t * x), 0);
+  o.mean = o.M1(0); o.v = o.M2(0) - o.mean ** 2; return o; }
+function binomP(n, p){ const ps = []; for (let k = 0; k <= n; k++) ps.push(Math.exp(lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1)) * (p ** k) * ((1 - p) ** (n - k))); return ps; }
+const FAM = {
+  die: s => DD(range(1, s), range(1, s).map(() => 1 / s), `a fair ${s}-sided die`, `(${ex('t')} + ${ex('2t')} + … + ${ex(s + 't')})/${s}`),
+  binom: (n, p) => DD(range(0, n), binomP(n, p), n === 1 ? `a coin with P(heads) = ${sg(p)}` : `Binomial(${n}, ${sg(p)})`, `(${sg(1 - p)} + ${sg(p)}${ex('t')})${n > 1 ? `<sup>${n}</sup>` : ''}`),
+  pois: l => { const K = Math.ceil(l + 10 * Math.sqrt(l) + 10), xs = range(0, K), ps = xs.map(k => Math.exp(-l + k * Math.log(l) - lgam(k + 1))); return DD(xs, ps, `Poisson(${sg(l)})`, ex(`${sg(l)}(e<sup>t</sup> − 1)`)); },
+  cnst: c => DD([c], [1], `the constant ${sg(c)}`, ex(`${sg(c)}t`))
+};
+const CONT = {                                              // continuous families: exact M, M′, M″ and where M exists (t < tmax)
+  expo: b => ({ name: `exponential with mean ${sg(b)}`, form: `1/(1 − ${sg(b)}t)`, tmax: 1 / b, M: t => t < 1 / b ? 1 / (1 - b * t) : Infinity, M1: t => b / (1 - b * t) ** 2, M2: t => 2 * b * b / (1 - b * t) ** 3, mean: b, v: b * b }),
+  norm: (m, s) => ({ name: `N(${sg(m)}, ${sg(s)}²)`, form: ex(`${sg(m)}t + ${sg(s * s / 2)}t²`), tmax: Infinity, M: t => Math.exp(m * t + s * s * t * t / 2), M1: t => (m + s * s * t) * Math.exp(m * t + s * s * t * t / 2), M2: t => ((m + s * s * t) ** 2 + s * s) * Math.exp(m * t + s * s * t * t / 2), mean: m, v: s * s })
+};
+
+/* =====================================================================
+   2. BUILDING AN MGF
+   ===================================================================== */
+const BP = [
+  { name: 'Fair die', f: 'die', v: [6], t: .3, desc: 'Six curves e^(tx)/6, for x = 1 to 6. Each one starts at 1/6 when t = 0, so the total starts at 1.' },
+  { name: 'Fair coin', f: 'binom', v: [1, .5], t: .3, desc: 'X = 1 for heads, 0 for tails: M(t) = 0.5 + 0.5e^t, a flat line plus one exponential.' },
+  { name: 'Biased coin', f: 'binom', v: [1, .2], t: .3, desc: 'P(heads) = 0.2: the e^t curve gets weight 0.2. M(t) = 0.8 + 0.2e^t.' },
+  { name: 'Four coin flips', f: 'binom', v: [4, .5], t: .3, desc: 'Heads in 4 fair flips: five curves with weights 1, 4, 6, 4, 1 sixteenths. Their total is (0.5 + 0.5e^t)⁴.' },
+  { name: 'Poisson goals', f: 'pois', v: [2], t: .3, desc: 'Goals in a match, Poisson with mean 2 (made-up rate). Infinitely many curves, but the far ones are tiny; they add up to e^(2(e^t − 1)).' },
+  { name: 'A constant', f: 'cnst', v: [3], t: .3, desc: 'X = 3 always: one curve, e^(3t). Its slope at 0 is 3, its mean.' }
+];
+const LAB = { die: ['sides s', null], binom: ['flips n', 'P(heads) p'], pois: ['rate λ', null], cnst: ['value c', null] };
+function famCheck(f, a, b){                                  // validate a family's parameters; returns an error message or ''
+  if (isNaN(a) || (LAB[f][1] && isNaN(b))) return 'Fill in every box with a number.';
+  if (f === 'die' && (!isInt(a) || a < 1 || a > 12)) return 'Sides: a whole number from 1 to 12.';
+  if (f === 'binom' && (!isInt(a) || a < 1 || a > 12)) return 'Flips: a whole number from 1 to 12.';
+  if (f === 'binom' && (b < 0 || b > 1)) return 'p is a probability: between 0 and 1.';
+  if (f === 'pois' && (a <= 0 || a > 8)) return 'λ must be positive (up to 8 here).';
+  if (f === 'cnst' && Math.abs(a) > 4) return 'Keep c between −4 and 4 so the curve fits.';
+  return ''; }
+const symLab = s => s.replace(/ ([a-z])$/, ' <i>$1</i>').replace(/([λσμβ])/g, '<span class="nt">$1</span>');   // italic symbol letters that keep their case
+function setLabels(pre, f){ const L = LAB[f] || f; $(pre + 'Al').innerHTML = symLab(L[0]); if (L[1]){ $(pre + 'Bf').classList.remove('hid'); $(pre + 'Bl').innerHTML = symLab(L[1]); } else $(pre + 'Bf').classList.add('hid'); }
+const Bf = { i: 0, e: 1, anim: null };
+const markB = buttons('bPresets', BP, i => setB(i));
+function setB(i){ const p = BP[i]; Bf.i = i; markB(i); setLabels('b', p.f); $('bA').value = p.v[0]; $('bB').value = p.v[1] ?? ''; $('bT').value = p.t; $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function readB(){ const f = BP[Bf.i].f, a = parseNum($('bA').value), b = parseNum($('bB').value), t = parseNum($('bT').value);
+  let e = famCheck(f, a, b); if (!e && isNaN(t)) e = 'Type a value of t.'; else if (!e && Math.abs(t) > .4) e = 't must be between −0.4 and 0.4 on this chart.';
+  $('bErr').textContent = e; if (e) return false; Bf.D = FAM[f](a, b); Bf.t = t; return true; }
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const D = Bf.D, t0 = Bf.t, keep = D.ps.map((p, i) => p > 1e-4 || i < 2), xs = D.xs.filter((_, i) => keep[i]), ps = D.ps.filter((_, i) => keep[i]);
+  // left: the probabilities
+  const lo = Math.min(...xs) - .7, hi = Math.max(...xs) + .7, F = frame(svg, { x: 50, y: 30, w: 290, h: 280, x0: Math.min(lo, -.5), x1: Math.max(hi, .5), y0: 0, y1: Math.max(...ps) * 1.18, xl: 'x', yl: 'P(X = x)' });
+  const K = xs.length, shown = Bf.e * K, bw = Math.min(26, 240 / K);
+  xs.forEach((x, i) => { const on = i < shown && i >= shown - 1; mk('rect', { x: F.X(x) - bw / 2, y: F.Y(ps[i]), width: bw, height: F.Y(0) - F.Y(ps[i]), style: `fill:var(--pmf);fill-opacity:${i < shown ? .85 : .3};${on ? 'stroke:var(--tan);stroke-width:3' : ''}` }, svg); });
+  // right: the stacked curves on t in [−0.6, 0.6]
+  const T0 = -.4, T1 = .4, top = D.M(T1) * 1.08, G = frame(svg, { x: 420, y: 30, w: 450, h: 280, x0: T0, x1: T1, y0: 0, y1: top, xl: 't', yl: 'M(t) = Σ P(X = x)·e^(tx)' });
+  const g = clipG(svg, 'bClip', 420, 30, 450, 280);
+  const part = (j, t) => { let s = 0; for (let i = 0; i < j; i++) s += ps[i] * Math.exp(t * xs[i]); return s; };   // the first j terms
+  for (let j = 0; j < Math.ceil(shown); j++){ const fr = clamp01(shown - j);   // term j, growing in as it is added
+    let d = ''; for (let k = 0; k <= 120; k++){ const t = T0 + (T1 - T0) * k / 120; d += (k ? 'L' : 'M') + G.X(t).toFixed(1) + ' ' + G.Y(part(j, t) + fr * ps[j] * Math.exp(t * xs[j])).toFixed(1); }
+    for (let k = 120; k >= 0; k--){ const t = T0 + (T1 - T0) * k / 120; d += 'L' + G.X(t).toFixed(1) + ' ' + G.Y(part(j, t)).toFixed(1); }
+    mk('path', { d: d + 'Z', style: `fill:var(${j % 2 ? '--t1' : '--t2'});fill-opacity:.75;stroke:var(--paper);stroke-width:.6` }, g); }
+  if (Bf.e >= 1) mk('path', { d: path(G, D.M, T0, T1), style: 'fill:none;stroke:var(--mgf);stroke-width:2.8' }, g);
+  mk('line', { x1: G.X(0), y1: 30, x2: G.X(0), y2: 310, style: 'stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3' }, svg);
+  mk('line', { x1: G.X(t0), y1: 30, x2: G.X(t0), y2: 310, style: 'stroke:var(--tan);stroke-width:1.8' }, g);
+  if (Bf.e >= 1){ mk('circle', { cx: G.X(t0), cy: G.Y(D.M(t0)), r: 6, style: 'fill:var(--tan);stroke:var(--ink);stroke-width:1.4' }, g); mk('circle', { cx: G.X(0), cy: G.Y(1), r: 5, style: 'fill:var(--mgf)' }, g); tx(svg, G.X(0) + 8, G.Y(1) - 8, 'M(0) = 1', { style: 'font-size:12px;fill:var(--mgf)' }); }
+  // readout
+  const terms = xs.slice(0, 4).map((x, i) => `${sg(ps[i])}·${ex(sg(t0 * x))}`).join(' + ') + (xs.length > 4 ? ' + …' : '');
+  const R = [`M(t) for ${D.name} = <span class="kmgf">${D.form}</span>.`,
+    `At t = ${sg(t0)}: ${terms} = <span class="ktan">${sg4(D.M(t0))}</span>.`,
+    `At t = 0 every e<sup>0</sup> is 1, so M(0) = the sum of the probabilities = 1. ${xs.length < 2 ? '' : t0 > 0 ? 'For t > 0 the large values of x get the biggest boost.' : t0 < 0 ? 'For t < 0 the small values of x get the biggest boost.' : ''}`];
+  if (Bf.e < 1) R.unshift(`Adding the curves: ${Math.ceil(shown)} of ${K} so far.`);
+  $('bOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aB = anim(Bf, 'bPlay', () => drawB(), () => Math.min(5000, 450 * (Bf.D ? Bf.D.xs.filter((_, i) => Bf.D.ps[i] > 1e-4 || i < 2).length : 6)));
+$('bPlay').onclick = () => { if (Bf.anim){ aB.stop(); Bf.e = 1; drawB(); } else if (readB()) aB.play(); };
+$('bReset').onclick = () => { aB.stop(); if (readB()){ Bf.e = 0; drawB(); } };
+hookInputs(['bA', 'bB', 'bT'], () => { markB(-1); aB.stop(); $('bDesc').textContent = 'Custom values.'; if (readB()){ Bf.e = 1; drawB(); } });
+
+/* =====================================================================
+   3. SLOPE AND BEND AT t = 0
+   ===================================================================== */
+const MP = [
+  { name: 'Fair die', f: 'die', v: [6], t: 0, h: .4, desc: 'Slope at 0: 3.5, the mean. Second derivative: 91/6 ≈ 15.17 = E[X²], so the variance is 15.17 − 3.5² ≈ 2.92.' },
+  { name: 'Four coin flips', f: 'binom', v: [4, .5], t: 0, h: .8, desc: 'Binomial(4, 0.5): slope np = 2, variance np(1 − p) = 1.' },
+  { name: 'Poisson goals', f: 'pois', v: [2], t: 0, h: .8, desc: 'Poisson(2): slope 2 and variance 2. Mean and variance are equal for every Poisson.' },
+  { name: 'Exponential wait', f: 'expo', v: [2], t: 0, h: .6, desc: 'Waits with mean 2 minutes: M(t) = 1/(1 − 2t) blows up at t = 0.5, but near 0 it is smooth: slope 2, variance 4.' },
+  { name: 'Normal', f: 'norm', v: [1, .5], t: 0, h: 1.5, desc: 'N(1, 0.5²): M(t) = e^(t + 0.125t²). Slope 1, and the bend gives E[X²] = 1.25, variance 0.25.' },
+  { name: 'Wrong place: t₀ = 0.5', f: 'die', v: [6], t: .5, h: .7, desc: 'The same die, touched at t = 0.5: the slope there is about 38.6, nowhere near the mean 3.5. Moments come from t = 0 only.' }
+];
+const MLAB = { die: ['sides s'], binom: ['flips n', 'P(heads) p'], pois: ['rate λ'], expo: ['mean β'], norm: ['mean μ', 'SD σ'] };
+const Mf = { i: 0, e: 1, anim: null };
+const markM = buttons('mPresets', MP, i => setM(i));
+function setM(i){ const p = MP[i]; Mf.i = i; markM(i); setLabels('m', MLAB[p.f]); $('mA').value = p.v[0]; $('mB').value = p.v[1] ?? ''; $('mT').value = p.t; $('mH').value = p.h; $('mDesc').textContent = p.desc; if (readM()) aM.play(); }
+function readM(){ const f = MP[Mf.i].f, [a, b, t, h] = ['mA', 'mB', 'mT', 'mH'].map(id => parseNum($(id).value)); let e = '';
+  if (f === 'expo' || f === 'norm'){ if (isNaN(a) || (f === 'norm' && isNaN(b))) e = 'Fill in every box with a number.'; else if (f === 'expo' && (a <= 0 || a > 10)) e = 'The mean β must be positive (up to 10).'; else if (f === 'norm' && (b <= 0 || Math.abs(a) > 10 || b > 5)) e = 'σ must be positive; keep |μ| ≤ 10 and σ ≤ 5.'; }
+  else e = famCheck(f, a, b);
+  if (!e && (isNaN(t) || isNaN(h))) e = 'Fill in every box with a number.'; else if (!e && (h <= 0 || h > 3)) e = 'The window h must be between 0 and 3.'; else if (!e && Math.abs(t) > h) e = 't₀ must lie inside the window, between −h and h.';
+  const D = !e ? (f === 'expo' ? CONT.expo(a) : f === 'norm' ? CONT.norm(a, b) : FAM[f](a, b)) : null;
+  if (!e && D.tmax && t >= D.tmax) e = `The MGF doesn’t exist at t₀ = ${sg(t)}: it is only finite for t < ${sg(D.tmax)}.`;
+  $('mErr').textContent = e; if (e) return false; Object.assign(Mf, { D, t, h }); return true; }
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const { D, t: t0, h } = Mf, T0 = -h, T1 = h, tcap = D.tmax ? Math.min(T1, D.tmax - .02 * (D.tmax - T0)) : T1;
+  let ymax = 0, ymin = Infinity; for (let i = 0; i <= 200; i++){ const t = T0 + (tcap - T0) * i / 200, v = D.M(t); if (isFinite(v)){ ymax = Math.max(ymax, v); ymin = Math.min(ymin, v); } }
+  ymax = Math.min(ymax, Math.max(4 * D.M(t0), 3)); const [y0, y1] = pad(Math.min(ymin, 0), ymax, .06);
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 270, x0: T0, x1: T1, y0, y1, xl: 't', yl: 'M(t)' });
+  const g = clipG(svg, 'mClip', 60, 20, 810, 270);
+  mk('line', { x1: F.X(0), y1: 20, x2: F.X(0), y2: 290, style: 'stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3' }, svg);
+  if (D.tmax && D.tmax < T1){ mk('line', { x1: F.X(D.tmax), y1: 20, x2: F.X(D.tmax), y2: 290, style: 'stroke:var(--bad2);stroke-width:2;stroke-dasharray:6 4' }, g); tx(svg, F.X(D.tmax) - 6, 40, `M(t) = ∞ from t = ${sg(D.tmax)}`, { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--bad2)' }); }
+  mk('path', { d: path(F, D.M, T0, tcap, 300), style: 'fill:none;stroke:var(--mgf);stroke-width:3' }, g);
+  const m0 = D.M(t0), m1 = D.M1(t0), m2 = D.M2(t0), e1 = clamp01(Mf.e / .5), e2 = clamp01((Mf.e - .5) / .5);
+  if (e1 > 0){ const w = (T1 - T0) * .45 * ease(e1); mk('line', { x1: F.X(t0 - w), y1: F.Y(m0 - m1 * w), x2: F.X(t0 + w), y2: F.Y(m0 + m1 * w), style: 'stroke:var(--tan);stroke-width:2.4' }, g); }
+  if (e2 > 0){ const w = (T1 - T0) * .45 * ease(e2); mk('path', { d: path(F, t => m0 + m1 * (t - t0) + m2 * (t - t0) ** 2 / 2, t0 - w, t0 + w), style: 'fill:none;stroke:var(--par);stroke-width:2.2;stroke-dasharray:7 4' }, g); }
+  mk('circle', { cx: F.X(t0), cy: F.Y(m0), r: 6, style: 'fill:var(--tan);stroke:var(--ink);stroke-width:1.4' }, g);
+  tx(svg, F.X(t0) + 9, F.Y(m0) + 18, `t₀ = ${sg(t0)}`, { style: 'font-size:12px' });
+  const R = [];
+  if (Math.abs(t0) < 1e-12){
+    R.push(`M(0) = 1. Slope M′(0) = <span class="ktan">${sg4(m1)}</span> = E[X], the mean. Second derivative M″(0) = <span class="kpar">${sg4(m2)}</span> = E[X²].`);
+    R.push(`Variance = M″(0) − M′(0)² = ${sg4(m2)} − ${sg4(m1)}² = <b>${sg4(m2 - m1 * m1)}</b> (formula for ${D.name}: mean ${sg4(D.mean)}, variance ${sg4(D.v)}).`);
+  } else {
+    R.push(`At t₀ = ${sg(t0)}: M = ${sg4(m0)}, slope M′ = <span class="ktan">${sg4(m1)}</span>, M″ = <span class="kpar">${sg4(m2)}</span>.`);
+    R.push(`These are E[X e<sup>${sg(t0)}X</sup>] and E[X² e<sup>${sg(t0)}X</sup>], <span class="kbad">not moments</span>. The mean is the slope at t = 0: ${sg4(D.mean)}; the variance is ${sg4(D.v)}.`);
+  }
+  if (Mf.e < 1) R.unshift(Mf.e < .5 ? 'Drawing the tangent line…' : 'Drawing the parabola…');
+  $('mOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aM = anim(Mf, 'mPlay', () => drawM(), 2600);
+$('mPlay').onclick = () => { if (Mf.anim){ aM.stop(); Mf.e = 1; drawM(); } else if (readM()) aM.play(); };
+$('mReset').onclick = () => { aM.stop(); if (readM()){ Mf.e = 0; drawM(); } };
+hookInputs(['mA', 'mB', 'mT', 'mH'], () => { markM(-1); aM.stop(); $('mDesc').textContent = 'Custom values.'; if (readM()){ Mf.e = 1; drawM(); } });
+
+/* =====================================================================
+   4. SUMS: CONVOLUTION AND MULTIPLICATION
+   ===================================================================== */
+const SFAM = { die: { lab: 'sides', make: a => FAM.die(a) }, coin: { lab: 'P(1)', make: a => FAM.binom(1, a) }, pois: { lab: 'λ', make: a => FAM.pois(a) }, bin: { lab: 'flips (p = 0.5)', make: a => FAM.binom(a, .5) } };
+const SP = [
+  { name: 'Two dice', fx: 'die', fy: 'die', v: [6, 6], desc: 'Six shifted copies of the second die, one per face of the first, stack into the triangle 1, 2, …, 6, …, 1 (in 36ths). And M(t)² matches its MGF.' },
+  { name: 'Die and a coin', fx: 'die', fy: 'coin', v: [6, .5], desc: 'A die plus a 0/1 coin: values 1 to 7. The product of the two MGFs is the MGF of the sum.' },
+  { name: 'Poisson 2 + Poisson 3', fx: 'pois', fy: 'pois', v: [2, 3], desc: 'Goals by two independent teams (made-up rates). e^(2(e^t − 1))·e^(3(e^t − 1)) = e^(5(e^t − 1)): the total is Poisson(5).' },
+  { name: 'Binomial 3 + Binomial 2', fx: 'bin', fy: 'bin', v: [3, 2], desc: '3 flips plus 2 more flips of a fair coin is 5 flips: (0.5 + 0.5e^t)³·(0.5 + 0.5e^t)² = (0.5 + 0.5e^t)⁵.' },
+  { name: 'A die plus itself', fx: 'die', fy: 'same', v: [6, 6], desc: 'Not independent: Y is the same roll as X, so X + Y = 2X lands only on even numbers. The product line misses the dots: M(t)² is the MGF of two separate dice, not of 2X.' }
+];
+const Sf = { i: 0, e: 1, anim: null };
+const markS = buttons('sPresets', SP, i => setS(i));
+function setS(i){ const p = SP[i]; Sf.i = i; markS(i); $('sAl').innerHTML = `X: ${SFAM[p.fx].lab.replace('λ', '<span class="nt">λ</span>')}`;
+  if (p.fy === 'same') $('sBf').classList.add('hid'); else { $('sBf').classList.remove('hid'); $('sBl').innerHTML = `Y: ${SFAM[p.fy].lab.replace('λ', '<span class="nt">λ</span>')}`; }
+  [$('sA').value, $('sB').value] = p.v; $('sT').value = .2; $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){ const p = SP[Sf.i], [a, b, t] = ['sA', 'sB', 'sT'].map(id => parseNum($(id).value)), chk = (f, v) => famCheck({ die: 'die', coin: 'binom', pois: 'pois', bin: 'binom' }[f], f === 'coin' ? 1 : v, f === 'coin' ? v : .5);
+  let e = chk(p.fx, a); if (!e && p.fy !== 'same') e = chk(p.fy, b);
+  if (!e && isNaN(t)) e = 'Type a value of t.'; else if (!e && Math.abs(t) > .4) e = 't must be between −0.4 and 0.4 on this chart.';
+  $('sErr').textContent = e; if (e) return false;
+  const X = SFAM[p.fx].make(a), Y = p.fy === 'same' ? X : SFAM[p.fy].make(b);
+  const lo = X.xs[0] + Y.xs[0], hi = X.xs[X.xs.length - 1] + Y.xs[Y.xs.length - 1], ps = new Array(hi - lo + 1).fill(0);
+  if (p.fy === 'same') X.xs.forEach((x, i) => ps[2 * x - lo] += X.ps[i]); else X.xs.forEach((x, i) => Y.xs.forEach((y, j) => ps[x + y - lo] += X.ps[i] * Y.ps[j]));
+  Object.assign(Sf, { X, Y, S: DD(range(lo, hi), ps, 'X + Y', ''), t, dep: p.fy === 'same' }); return true; }
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const { X, Y, S, t: t0, dep } = Sf;
+  const cut = D => { const k = D.xs.map((_, i) => i).filter(i => D.ps[i] > 1e-4); return [D.xs[k[0]], D.xs[k[k.length - 1]]]; };
+  const [sl, sh] = cut(S), xl = Math.min(cut(X)[0], cut(Y)[0], sl) - .8, xh = sh + .8;
+  const panel = (D, top, col, lab, partial) => { const F = frame(svg, { x: 50, y: top, w: 420, h: 100, x0: xl, x1: xh, y0: 0, y1: Math.max(...D.ps) * 1.25, yf: v => f2(v) }); const bw = Math.min(18, 360 / (xh - xl));
+    D.xs.forEach((x, i) => { if (D.ps[i] < 1e-6 || x < xl || x > xh) return; const v = partial ? partial[i] : D.ps[i]; mk('rect', { x: F.X(x) - bw / 2, y: F.Y(v), width: bw, height: F.Y(0) - F.Y(v), style: `fill:${col};fill-opacity:.8` }, svg); });
+    tx(svg, 56, top + 14, lab, { style: `font-size:12.5px;font-weight:600;fill:${col}` }); return F; };
+  panel(X, 14, 'var(--jx)', `X: ${X.name}`); panel(Y, 146, 'var(--jy)', dep ? 'Y: the same roll as X' : `Y: ${Y.name}`);
+  // the sum, built X-value by X-value during Play
+  const kx = X.xs.length, shown = Sf.e * kx, part = S.ps.map(() => 0);
+  X.xs.forEach((x, i) => { const f = clamp01(shown - i); if (f <= 0) return; if (dep) part[2 * x - S.xs[0]] += f * X.ps[i]; else Y.xs.forEach((y, j) => part[x + y - S.xs[0]] += f * X.ps[i] * Y.ps[j]); });
+  panel(S, 278, 'var(--mgf)', `X + Y${Sf.e < 1 ? ` (adding the copy for X = ${X.xs[Math.min(kx - 1, Math.floor(shown))]})` : ''}`, part);
+  // right: the MGFs on t in [−0.4, 0.4]
+  const T0 = -.4, T1 = .4, prod = t => X.M(t) * Y.M(t), top = Math.max(prod(T1), S.M(T1), X.M(T1), Y.M(T1), prod(T0), S.M(T0)) * 1.06;
+  const G = frame(svg, { x: 540, y: 14, w: 330, h: 364, x0: T0, x1: T1, y0: 0, y1: top, xl: 't', yl: 'MGFs' });
+  const g = clipG(svg, 'sClip', 540, 14, 330, 364);
+  mk('path', { d: path(G, X.M, T0, T1), style: 'fill:none;stroke:var(--jx);stroke-width:2' }, g);
+  mk('path', { d: path(G, Y.M, T0, T1), style: `fill:none;stroke:var(--jy);stroke-width:2;${dep ? 'stroke-dasharray:4 3' : ''}` }, g);
+  mk('path', { d: path(G, prod, T0, T1), style: 'fill:none;stroke:var(--mgf);stroke-width:3' }, g);
+  if (Sf.e >= 1) for (let k = 0; k <= 16; k++){ const t = T0 + (T1 - T0) * k / 16; mk('circle', { cx: G.X(t), cy: G.Y(S.M(t)), r: 3.6, style: 'fill:var(--ink)' }, g); }
+  mk('line', { x1: G.X(t0), y1: 14, x2: G.X(t0), y2: 378, style: 'stroke:var(--tan);stroke-width:1.6' }, g);
+  tx(svg, 548, 30, 'product M_X·M_Y', { style: 'font-size:12px;fill:var(--mgf)' });
+  const mx = X.M(t0), my = Y.M(t0), ms = S.M(t0), same = Math.abs(mx * my - ms) < 1e-9 * ms;
+  const R = [`At t = ${sg(t0)}: M<sub>X</sub> = <span class="kx">${sg4(mx)}</span>, M<sub>Y</sub> = <span class="ky">${sg4(my)}</span>, product = <span class="kmgf">${sg4(mx * my)}</span>; the MGF of the actual sum = <b>${sg4(ms)}</b>${same ? ' ✓ equal' : ' ✕ different'}.`];
+  if (dep) R.push(`X and Y aren’t independent (Y = X), so the product rule fails: the sum 2X has MGF M(2t) = ${sg4(X.M(2 * t0))}, while M(t)² = ${sg4(mx * my)} is the MGF of two separate dice.`);
+  else R.push(`Mean of the sum ${sg4(S.mean)} = ${sg4(X.mean)} + ${sg4(Y.mean)}; variance ${sg4(S.v)} = ${sg4(X.v)} + ${sg4(Y.v)} (independent, so variances add).`);
+  const p = SP[Sf.i]; if (p.fx === 'pois' && p.fy === 'pois') R.push(`The product is ${ex(`${sg(X.mean + Y.mean)}(e<sup>t</sup> − 1)`)}: X + Y is Poisson(${sg(X.mean + Y.mean)}).`);
+  if (p.fx === 'bin' && p.fy === 'bin') R.push(`The product is (0.5 + 0.5e<sup>t</sup>)<sup>${X.xs.length + Y.xs.length - 2}</sup>: X + Y is Binomial(${X.xs.length + Y.xs.length - 2}, 0.5).`);
+  if (Sf.e < 1) R.unshift(`Convolution: ${Math.min(kx, Math.floor(shown) + 1)} of ${kx} shifted copies added.`);
+  $('sOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aS = anim(Sf, 'sPlay', () => drawS(), () => Math.min(6000, 500 * (Sf.X ? Sf.X.xs.filter((_, i) => Sf.X.ps[i] > 1e-4).length : 6)));
+$('sPlay').onclick = () => { if (Sf.anim){ aS.stop(); Sf.e = 1; drawS(); } else if (readS()) aS.play(); };
+$('sReset').onclick = () => { aS.stop(); if (readS()){ Sf.e = 0; drawS(); } };
+hookInputs(['sA', 'sB', 'sT'], () => { aS.stop(); $('sDesc').textContent = 'Custom parameters.'; if (readS()){ Sf.e = 1; drawS(); } });
+
+/* =====================================================================
+   5. STATIC FIGURES: MIXTURE VERSUS SUM, AND FEW MOMENTS
+   ===================================================================== */
+function drawMX(){
+  const svg = $('mxSvg'); svg.innerHTML = '';
+  const mix = range(1, 12).map(() => 1 / 12), sum = range(8, 18).map(s => (6 - Math.abs(s - 13)) / 36);
+  [[range(1, 12), mix, 50, '½M_X + ½M_Y: flip a coin, then roll X or Y', 'var(--jy)'], [range(8, 18), sum, 500, 'M_X · M_Y: X + Y, from 8 to 18', 'var(--mgf)']].forEach(([xs, ps, x, lab, col]) => {
+    const F = frame(svg, { x, y: 34, w: 360, h: 180, x0: 0, x1: 19, y0: 0, y1: .2, xl: 'value', yf: v => f2(v) });
+    xs.forEach((v, i) => mk('rect', { x: F.X(v) - 7, y: F.Y(ps[i]), width: 14, height: F.Y(0) - F.Y(ps[i]), style: `fill:${col};fill-opacity:.8` }, svg));
+    tx(svg, x, 22, lab, { style: `font-size:12.5px;font-weight:600;fill:${col}` }); });
+}
+function drawFM(){
+  const svg = $('fmSvg'); svg.innerHTML = ''; const r3 = Math.sqrt(3);
+  const F = frame(svg, { x: 50, y: 30, w: 360, h: 210, x0: -3.2, x1: 3.2, y0: 0, y1: .75, xl: 'x' });
+  mk('path', { d: path(F, x => npdf(x, 0, 1), -3.2, 3.2), style: 'fill:none;stroke:var(--ref);stroke-width:2.4;stroke-dasharray:6 4' }, svg);
+  [[-r3, 1 / 6], [0, 2 / 3], [r3, 1 / 6]].forEach(([x, p]) => { mk('line', { x1: F.X(x) - 3, y1: F.Y(0), x2: F.X(x) - 3, y2: F.Y(p), style: 'stroke:var(--pmf);stroke-width:5' }, svg); });
+  [[-1, .5], [1, .5]].forEach(([x, p]) => mk('line', { x1: F.X(x) + 3, y1: F.Y(0), x2: F.X(x) + 3, y2: F.Y(p), style: 'stroke:var(--jy);stroke-width:5' }, svg));
+  tx(svg, 56, 20, 'Three distributions with mean 0 and variance 1', { style: 'font-size:12.5px;font-weight:600' });
+  const G = frame(svg, { x: 500, y: 30, w: 370, h: 210, x0: -2.5, x1: 2.5, y0: 0, y1: 13, xl: 't' }), g = clipG(svg, 'fmClip', 500, 30, 370, 210);
+  mk('path', { d: path(G, t => Math.exp(t * t / 2), -2.5, 2.5), style: 'fill:none;stroke:var(--ref);stroke-width:2.4;stroke-dasharray:6 4' }, g);
+  mk('path', { d: path(G, t => 2 / 3 + Math.cosh(r3 * t) / 3, -2.5, 2.5), style: 'fill:none;stroke:var(--pmf);stroke-width:2.4' }, g);
+  mk('path', { d: path(G, t => Math.cosh(t), -2.5, 2.5), style: 'fill:none;stroke:var(--jy);stroke-width:2.4' }, g);
+  tx(svg, 506, 20, 'Their MGFs: together near 0, apart further out', { style: 'font-size:12.5px;font-weight:600' });
+  const row = (n, a) => `<tr><td>${n}</td>${a.map(v => `<td>${v}</td>`).join('')}</tr>`;
+  $('fmOut').innerHTML = `<table class="mt" style="margin:0"><tr><th></th><th>E[X]</th><th>E[X²]</th><th>E[X³]</th><th>E[X⁴]</th><th>E[X⁶]</th><th>M(2)</th></tr>${row('<span class="kref">standard normal</span>', ['0', '1', '0', '3', '15', sg(Math.exp(2))])}${row('<span class="kpmf">three-point</span>', ['0', '1', '0', '3', '9', sg(2 / 3 + Math.cosh(2 * r3) / 3)])}${row('<span class="ky">±1 coin</span>', ['0', '1', '0', '1', '1', sg(Math.cosh(2))])}</table>`;
+}
+
+/* =====================================================================
+   6. DOES THE AREA SETTLE DOWN?
+   ===================================================================== */
+const EP = [
+  { name: 'Exponential, t = 0.5', f: 'expo', v: [.5, 20], desc: 'Exponential with mean 1. The integrand e^(−0.5x) dies away: the area settles at 1/(1 − 0.5) = 2.' },
+  { name: 'Exponential, t = 1', f: 'expo', v: [1, 20], desc: 'At t = 1 the integrand e^(tx)e^(−x) is flat at 1: the area up to L is just L, growing forever. M(1) = ∞.' },
+  { name: 'Exponential, t = −1', f: 'expo', v: [-1, 20], desc: 'Negative t always works for a variable that can’t be negative: area 1/(1 + 1) = 0.5.' },
+  { name: 'Normal, t = 1', f: 'norm', v: [1, 6], desc: 'Standard normal: the integrand is a bell shifted to x = 1, and the area settles at e^(1/2) ≈ 1.65. The normal’s MGF exists for every t.' },
+  { name: 'Heavy tail, t = 0.1', f: 'par', v: [.1, 400], desc: 'A power-law tail, density 3/x⁴ for x ≥ 1. For a while the integrand shrinks, then e^(0.1x) overtakes x⁴ and the area explodes. True for every t > 0.' }
+];
+const EDEN = {                                               // densities, their lower end, and the exact M(t) where finite
+  expo: { f: x => x < 0 ? 0 : Math.exp(-x), lo: () => 0, M: t => t < 1 ? 1 / (1 - t) : Infinity, name: 'exponential, mean 1' },
+  norm: { f: x => npdf(x, 0, 1), lo: L => -L, M: t => Math.exp(t * t / 2), name: 'standard normal' },
+  par: { f: x => x < 1 ? 0 : 3 / x ** 4, lo: () => 1, M: t => t <= 0 ? NaN : Infinity, name: 'power-law tail 3/x⁴' }
+};
+const Ef = { i: 0, e: 1, anim: null };
+const markE = buttons('ePresets', EP, i => setE(i));
+function setE(i){ const p = EP[i]; Ef.i = i; markE(i); [$('eT').value, $('eL').value] = p.v; $('eDesc').textContent = p.desc; if (readE()) aE.play(); }
+function readE(){ const f = EP[Ef.i].f, t = parseNum($('eT').value), L = parseNum($('eL').value); let e = '';
+  if (isNaN(t) || isNaN(L)) e = 'Fill in every box with a number.'; else if (Math.abs(t) > 3) e = 'Keep t between −3 and 3.';
+  else if (f === 'par' && (L <= 1.5 || L > 1000)) e = 'For this density, L must be between 1.5 and 1000.'; else if (f !== 'par' && (L <= .5 || L > 200)) e = 'L must be between 0.5 and 200.';
+  $('eErr').textContent = e; if (e) return false; Object.assign(Ef, { f, t, L }); return true; }
+function areaTo(D, t, lo, L){ const n = 4000, h = (L - lo) / n; let s = 0; for (let i = 0; i <= n; i++){ const x = lo + i * h, w = i === 0 || i === n ? .5 : 1; s += w * Math.exp(t * x) * D.f(x); } return s * h; }
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const D = EDEN[Ef.f], { t } = Ef, lo0 = D.lo(Ef.L), Lmin = Ef.f === 'par' ? 1.5 : Ef.f === 'norm' ? .5 : .5;
+  const L = Ef.e >= 1 ? Ef.L : Lmin + (Ef.L - Lmin) * ease(Ef.e), lo = D.lo(L);
+  const ig = x => Math.exp(t * x) * D.f(x), fmax = Ef.f === 'par' ? 3 : Ef.f === 'norm' ? npdf(0, 0, 1) : 1;
+  let imax = 0; for (let i = 0; i <= 400; i++){ const x = lo0 + (Ef.L - lo0) * i / 400; imax = Math.max(imax, ig(x)); }
+  const ytop = Math.min(Math.max(fmax, imax), 3 * Math.max(fmax, Math.min(imax, ig(lo0 + .001) || fmax))) * 1.1;
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 260, x0: lo0, x1: Ef.L, y0: 0, y1: ytop, xl: 'x', yf: v => sg(v), xf: v => sg(v) });
+  const g = clipG(svg, 'eClip', 60, 20, 810, 260);
+  let d = `M${F.X(lo).toFixed(1)} ${F.Y(0).toFixed(1)}`; for (let i = 0; i <= 400; i++){ const x = lo + (L - lo) * i / 400; d += `L${F.X(x).toFixed(1)} ${F.Y(Math.min(ig(x), ytop * 2)).toFixed(1)}`; }
+  mk('path', { d: d + `L${F.X(L).toFixed(1)} ${F.Y(0).toFixed(1)}Z`, style: 'fill:var(--mgf);fill-opacity:.3;stroke:var(--mgf);stroke-width:2.4' }, g);
+  mk('path', { d: path(F, D.f, lo0, Ef.L, 400), style: 'fill:none;stroke:var(--pmf);stroke-width:2;stroke-dasharray:6 4' }, g);
+  if (ig(L) > ytop){ mk('path', { d: `M${F.X(L) - 10} 40L${F.X(L)} 24L${F.X(L) + 10} 40Z`, style: 'fill:var(--bad2)' }, svg); tx(svg, F.X(L) - 14, 38, 'still rising', { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--bad2)' }); }
+  const A = areaTo(D, t, lo, L), Mt = D.M(t), fin = isFinite(Mt) && !isNaN(Mt);
+  const R = [`${D.name}, t = ${sg(t)}: area under e<sup>${t === 1 ? '' : t === -1 ? '−' : sg(t)}x</sup>f(x) up to x = ${sg(L)} is <span class="kmgf">${A > 1e6 ? A.toExponential(2).replace('e+', ' × 10^') : sg4(A)}</span>.`];
+  if (Ef.f === 'par' && t <= 0) R.push(`For t ≤ 0 the integrand is at most the density, so the area settles (at t = 0 it is 1). The trouble is every t > 0.`);
+  else if (fin) R.push(`As L grows the area settles at M(${sg(t)}) = <b>${sg4(Mt)}</b>. ${Math.abs(A - Mt) / Mt < .005 ? 'It is already there.' : 'Push L further to get there.'}`);
+  else R.push(`<span class="kbad">No finite limit</span>: the area grows without bound as L grows, so M(${sg(t)}) = ∞. ${Ef.f === 'expo' ? 'The exponential’s MGF exists only for t < 1.' : 'A power-law tail has no MGF at all: e^(tx) beats every power of x. (Its mean and variance are still finite.)'}`);
+  if (Ef.e < 1) R.unshift('Pushing L outward…');
+  $('eOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aE = anim(Ef, 'ePlay', () => drawE(), 3200);
+$('ePlay').onclick = () => { if (Ef.anim){ aE.stop(); Ef.e = 1; drawE(); } else if (readE()) aE.play(); };
+$('eReset').onclick = () => { aE.stop(); if (readE()){ Ef.e = 0; drawE(); } };
+hookInputs(['eT', 'eL'], () => { markE(-1); aE.stop(); $('eDesc').textContent = `Custom values, with the ${EDEN[EP[Ef.i].f].name} density of the last preset.`; if (readE()){ Ef.e = 1; drawE(); } });
+
+/* =====================================================================
+   7. TOWARD THE NORMAL
+   ===================================================================== */
+const CP = [
+  { name: 'Fair die', f: 'die', v: [12, 6], desc: 'The sum of 12 dice, standardized: the bars already hug the bell, and the MGF is almost e^(t²/2).' },
+  { name: 'Fair coin', f: 'coin', v: [20, .5], desc: 'Heads in 20 fair flips, standardized. Symmetric from the start, so it converges fast.' },
+  { name: 'Biased coin', f: 'coin', v: [20, .1], desc: 'P(heads) = 0.1: a lopsided start. At n = 20 the bars are still skewed and the MGF still leans; it needs a larger n.' },
+  { name: 'Exponential waits', f: 'expo', v: [10, 1], desc: 'The total of 10 exponential waits (mean 1), standardized: skewed right, slowly straightening. Its MGF only exists for t < √n.' }
+];
+const Cf = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CP, i => setC(i));
+const CLAB = { die: 'sides s', coin: 'P(heads) p', expo: 'mean β' };
+function setC(i){ const p = CP[i]; Cf.i = i; markC(i); $('cPl').innerHTML = symLab(CLAB[p.f]); [$('cN').value, $('cP').value] = p.v; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){ const f = CP[Cf.i].f, n = parseNum($('cN').value), a = parseNum($('cP').value); let e = '';
+  if (isNaN(n) || isNaN(a)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 1 || n > 60) e = 'n: a whole number from 1 to 60.';
+  else if (f === 'die' && (!isInt(a) || a < 2 || a > 12)) e = 'Sides: a whole number from 2 to 12.'; else if (f === 'coin' && (a <= 0 || a >= 1)) e = 'p must be strictly between 0 and 1.'; else if (f === 'expo' && (a <= 0 || a > 10)) e = 'β must be positive (up to 10).';
+  $('cErr').textContent = e; if (e) return false; Object.assign(Cf, { f, n, a }); return true; }
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const { f, a } = Cf, n = Cf.e >= 1 ? Cf.n : Math.max(1, Math.round(1 + (Cf.n - 1) * Cf.e));
+  const B = f === 'die' ? FAM.die(a) : f === 'coin' ? FAM.binom(1, a) : CONT.expo(a), mu = B.mean, sd = Math.sqrt(B.v), sc = sd * Math.sqrt(n);
+  const F = frame(svg, { x: 50, y: 20, w: 380, h: 260, x0: -4, x1: 4, y0: 0, y1: .62, xl: 'z = (sum − nμ)/(σ√n)', yl: 'density' });
+  const g = clipG(svg, 'cClip', 50, 20, 380, 260);
+  if (B.disc){ let ps = [1], lo = 0; for (let k = 0; k < n; k++){ const q = new Array(ps.length + B.xs.length - 1).fill(0); ps.forEach((u, i) => B.ps.forEach((v, j) => q[i + j] += u * v)); ps = q; lo += B.xs[0]; }   // n-fold convolution
+    const step = B.xs[1] - B.xs[0], wz = step / sc, bw = Math.max(1.5, Math.min(F.X(wz) - F.X(0) - 1, 40));
+    ps.forEach((p, i) => { const z = (lo + i * step - n * mu) / sc, h = p / wz; if (z < -4.2 || z > 4.2 || p < 1e-7) return; mk('rect', { x: F.X(z) - bw / 2, y: F.Y(h), width: bw, height: F.Y(0) - F.Y(h), style: 'fill:var(--pmf);fill-opacity:.7' }, g); }); }
+  else { const fz = z => { const s = n * mu + z * sc; return s <= 0 ? 0 : sc * Math.exp((n - 1) * Math.log(s) - s / a - lgam(n) - n * Math.log(a)); };   // gamma(n, β) density, standardized
+    let d = `M${F.X(-4)} ${F.Y(0)}`; for (let i = 0; i <= 300; i++){ const z = -4 + 8 * i / 300; d += `L${F.X(z).toFixed(1)} ${F.Y(Math.min(fz(z), .7)).toFixed(1)}`; } mk('path', { d: d + `L${F.X(4)} ${F.Y(0)}Z`, style: 'fill:var(--pmf);fill-opacity:.35;stroke:var(--pmf);stroke-width:2' }, g); }
+  mk('path', { d: path(F, z => npdf(z, 0, 1), -4, 4), style: 'fill:none;stroke:var(--ref);stroke-width:2.2;stroke-dasharray:6 4' }, g);
+  tx(svg, 56, 36, `n = ${n}`, { style: 'font-size:14px;font-weight:600' });
+  // right: MGFs
+  const MZ = t => { const u = t / sc; if (B.tmax && u >= B.tmax) return Infinity; return Math.exp(-t * n * mu / sc) * B.M(u) ** n; };
+  const G = frame(svg, { x: 500, y: 20, w: 370, h: 260, x0: -2, x1: 2, y0: 0, y1: 8, xl: 't', yl: 'M(t)' }), gg = clipG(svg, 'cClip2', 500, 20, 370, 260);
+  mk('path', { d: path(G, t => Math.exp(t * t / 2), -2, 2), style: 'fill:none;stroke:var(--ref);stroke-width:2.2;stroke-dasharray:6 4' }, gg);
+  mk('path', { d: path(G, t => Math.min(MZ(t), 50), -2, 2, 300), style: 'fill:none;stroke:var(--mgf);stroke-width:2.8' }, gg);
+  if (B.tmax){ const tm = sc * B.tmax + n * mu / sc * 0; if (tm < 2){ mk('line', { x1: G.X(tm), y1: 20, x2: G.X(tm), y2: 280, style: 'stroke:var(--bad2);stroke-width:1.6;stroke-dasharray:5 4' }, gg); tx(svg, G.X(tm) - 4, 40, `∞ from t = ${sg(tm)}`, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--bad2)' }); } }
+  let gap = 0; for (let i = 0; i <= 60; i++){ const t = -1.5 + 3 * i / 60, v = MZ(t); gap = isFinite(v) ? Math.max(gap, Math.abs(v - Math.exp(t * t / 2))) : Infinity; }
+  const m1 = MZ(1);
+  const R = [`n = ${n} copies of ${B.name} (mean ${sg(mu)}, SD ${sg(sd)}), standardized. M<sub>Z</sub>(1) = <span class="kmgf">${isFinite(m1) ? sg4(m1) : '∞'}</span>, against e<sup>1/2</sup> = 1.649 for the normal.`,
+    `Largest gap between the MGFs for t from −1.5 to 1.5: ${isFinite(gap) ? sg(gap) : '∞ (the MGF doesn’t exist over all of that range yet)'}.${isFinite(gap) && gap < .02 ? ' Nearly indistinguishable.' : ''}`];
+  if (Cf.e < 1) R.unshift('Counting n up…');
+  $('cOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(Cf, 'cPlay', () => drawC(), () => Math.min(6000, 1500 + 120 * (Cf.n || 10)));
+$('cPlay').onclick = () => { if (Cf.anim){ aC.stop(); Cf.e = 1; drawC(); } else if (readC()) aC.play(); };
+$('cReset').onclick = () => { aC.stop(); if (readC()){ Cf.e = 0; drawC(); } };
+hookInputs(['cN', 'cP'], () => { markC(-1); aC.stop(); $('cDesc').textContent = 'Custom values.'; if (readC()){ Cf.e = 1; drawC(); } });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { mv: 'Mean and variance from an MGF', rec: 'Recognize the distribution', sum: 'The MGF of a sum', aff: 'The MGF of aX + b', wr: 'Write the MGF' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const bform = (n, p) => `(${num(1 - p)} + ${num(p)}e<sup>t</sup>)<sup>${n}</sup>`;
+const pform = l => `e<sup>${num(l)}(e<sup>t</sup> − 1)</sup>`;
+const nform = (m, v) => `e<sup>${m ? (m === 1 ? '' : num(m)) + 't + ' : ''}${v === 2 ? '' : num(v / 2)}t²</sup>`;
+const eform = b => `1/(1 − ${num(b)}t)`;
+function qMv(){
+  const k = rint(0, 3), askV = Math.random() < .5;
+  if (k === 0){ const n = pick([4, 5, 10, 20]), p = pick([.2, .3, .5, .6]), m = n * p, v = n * p * (1 - p);
+    qMC(`M(t) = ${bform(n, p)}. What is ${askV ? 'Var(X)' : 'E[X]'}?`, num(askV ? v : m), askV ? [[num(m), 'That is the mean M′(0); the variance subtracts the squared mean from M″(0).'], [num(m * m + v), 'That is M″(0) = E[X²]; subtract E[X]².'], [num(n * p * p), 'The variance is np(1 − p), not np².']] : [[num(p), 'That is one flip’s mean; the power n multiplies it.'], [num(n * (1 - p)), 'The coefficient of e<sup>t</sup> is p: the mean is np.'], [num(v), 'That is the variance.']],
+      `This is Binomial(${n}, ${num(p)}): M′(0) = n·p·(1 − p + p)<sup>n−1</sup> = ${num(m)}${askV ? `, and Var = np(1 − p) = ${num(v)}` : ''}.`); }
+  else if (k === 1){ const l = pick([2, 3, 4, 1.5]);
+    qMC(`M(t) = ${pform(l)}. What is ${askV ? 'Var(X)' : 'E[X]'}?`, num(l), [[num(l * l), askV ? 'That is the square of the mean; for a Poisson, M″(0) − M′(0)² = λ.' : 'M′(t) = λe<sup>t</sup>M(t), which is λ at t = 0.'], [num(Math.sqrt(l)), 'That would be the SD, not the ' + (askV ? 'variance.' : 'mean.')], [num(l + l * l), 'That is M″(0) = E[X²]; subtract the squared mean.']],
+      `This is Poisson(${num(l)}): mean and variance are both λ = ${num(l)}.`); }
+  else if (k === 2){ const m = pick([2, 5, -1, 10]), v = pick([4, 9, 1, 16]);
+    qMC(`M(t) = ${nform(m, v)}. What is ${askV ? 'Var(X)' : 'E[X]'}?`, num(askV ? v : m), askV ? [[num(v / 2), 'The coefficient of t² is σ²/2, so σ² is twice it.'], [num(Math.sqrt(v)), 'That is σ, the SD.'], [num(v + m * m), 'That is E[X²] = σ² + μ².']] : [[num(v / 2), 'That is the t² coefficient; the mean is the coefficient of t.'], [num(v), 'That is the variance.'], ['0', 'The coefficient of t is not zero here.']],
+      `This is N(${num(m)}, ${num(v)}): the coefficient of t is μ = ${num(m)} and the coefficient of t² is σ²/2, so σ² = ${num(v)}.`); }
+  else { const b = pick([2, 3, 5, .5]);
+    qMC(`M(t) = ${eform(b)}, for t &lt; ${num(1 / b)}. What is ${askV ? 'Var(X)' : 'E[X]'}?`, num(askV ? b * b : b), askV ? [[num(b), 'That is the mean; the exponential’s variance is the mean squared.'], [num(2 * b * b), 'That is M″(0) = E[X²] = 2β²; subtract β².'], [num(1 / (b * b)), 'Here β is the mean, not the rate.']] : [[num(1 / b), 'β in 1/(1 − βt) is the mean itself, not a rate.'], [num(b * b), 'That is the variance.'], ['1', 'M(0) = 1 is the total probability, not the mean.']],
+      `M′(t) = β/(1 − βt)², so M′(0) = ${num(b)}${askV ? `; M″(0) = 2β² = ${num(2 * b * b)}, and Var = ${num(2 * b * b)} − ${num(b)}² = ${num(b * b)}` : ''}.`); }
+}
+function qRec(){
+  const n = pick([3, 5, 8]), p = pick([.2, .4, .7]), l = pick([2, 3, 6]), m = pick([1, 4]), v = pick([2, 9]), b = pick([2, 4]);
+  const C = [[bform(n, p), `Binomial(${n}, ${num(p)})`], [pform(l), `Poisson(${num(l)})`], [nform(m, v), `Normal N(${m}, ${v})`], [eform(b), `Exponential with mean ${b}`]], k = rint(0, 3), [form, ans] = C[k];
+  const twist = [[`Binomial(${n}, ${num(1 - p)})`, 'The coefficient of e<sup>t</sup> is p; the constant is 1 − p.'], [`Poisson(${num(l * l)})`, 'In e<sup>λ(e<sup>t</sup>−1)</sup>, the λ is the multiplier itself.'], [`Normal N(${m}, ${num(v / 2)})`, 'The t² coefficient is σ²/2: double it for the variance.'], [`Exponential with mean ${num(1 / b)}`, 'In 1/(1 − βt), β is the mean.']][k];
+  const other = shuffle(C.filter((_, j) => j !== k).map(c => [c[1], `That family’s MGF looks like ${c[0]}, a different shape.`]));
+  qMC(`Which distribution has the MGF ${form}?`, ans, [twist, ...other], `By uniqueness, matching the MGF identifies the distribution: ${form} is the ${ans} MGF.`);
+}
+function qSum(){
+  if (Math.random() < .5){ const a = rint(1, 4), b = rint(2, 5);
+    qMC(`X ~ Poisson(${a}) and Y ~ Poisson(${b}) are independent. What is the MGF of X + Y?`, pform(a + b),
+      [[pform(a * b), 'Multiplying the MGFs adds the exponents: λ’s add, they don’t multiply.'], [`${pform(a)} + ${pform(b)}`, 'Adding MGFs gives a mixture, not a sum. Multiply them.'], [`e<sup>${a + b}(e<sup>2t</sup> − 1)</sup>`, 'The sum’s MGF is evaluated at the same t, not at 2t.']],
+      `${pform(a)} · ${pform(b)} = ${pform(a + b)}: X + Y is Poisson(${a + b}).`); }
+  else { const m1 = rint(1, 5), m2 = rint(1, 5), v1 = pick([1, 4, 9]), v2 = pick([1, 4, 16]);
+    qMC(`X ~ N(${m1}, ${v1}) and Y ~ N(${m2}, ${v2}) are independent (variances given). What is the MGF of X + Y?`, nform(m1 + m2, v1 + v2),
+      [[nform(m1 + m2, (Math.sqrt(v1) + Math.sqrt(v2)) ** 2), 'SDs don’t add: for independent variables the variances add.'], [nform(m1 * m2, v1 * v2), 'Multiplying MGFs adds the exponents, so means and variances add.'], [`${nform(m1, v1)} + ${nform(m2, v2)}`, 'Adding MGFs gives a mixture; multiply them for a sum.']],
+      `Multiply: the exponents add, giving N(${m1 + m2}, ${v1 + v2}).`); }
+}
+function qAff(){
+  const a = pick([2, 3, -1]), b = pick([1, 3, 5]), K = rint(0, 1), base = K ? `(0.5 + 0.5e<sup>t</sup>)<sup>4</sup>` : pform(2), at = a === -1 ? '−t' : a + 't';
+  const sub = s => K ? `(0.5 + 0.5e<sup>${s}</sup>)<sup>4</sup>` : `e<sup>2(e<sup>${s}</sup> − 1)</sup>`;
+  const bt = b === 1 ? 't' : b + 't';
+  qMC(`M<sub>X</sub>(t) = ${base}. What is the MGF of ${a === -1 ? '−' : a}X + ${b}?`, `e<sup>${bt}</sup>${sub(at)}`,
+    [[`e<sup>${a === -1 ? '−t' : a + 't'}</sup>${sub(bt)}`, 'The two numbers are swapped: the shift b goes in e<sup>bt</sup> and the scale a multiplies t inside M.'], [`${b} + ${sub(at)}`, 'Adding a constant to X multiplies the MGF by e<sup>bt</sup>; it doesn’t add b.'], [`e<sup>${bt}</sup>${sub('t')}${a === -1 ? '' : `<sup>${a}</sup>`}`, a === -1 ? 'Multiplying by −1 replaces t by −t inside M.' : `Raising to the ${a} would be the MGF of ${a} independent copies added, not of ${a}X.`]],
+    `M<sub>aX+b</sub>(t) = E[e<sup>t(aX+b)</sup>] = e<sup>bt</sup>M<sub>X</sub>(at) = e<sup>${bt}</sup>${sub(at)}.`);
+}
+function qWr(){
+  const xs = shuffle([0, 1, 2, 3, 4]).slice(0, 3).sort((a, b) => a - b), c = [2, 3, 5].map(v => v + rint(0, 2)), T = c.reduce((s, v) => s + v, 0), q = c.map(v => v / T);
+  const ps = q.map((v, i) => i < 2 ? Math.round(v * 10) / 10 : 0); ps[2] = Math.round((1 - ps[0] - ps[1]) * 10) / 10; if (ps.some(v => v <= 0)) { ps[0] = .2; ps[1] = .5; ps[2] = .3; }
+  const term = (p, x) => x === 0 ? num(p) : `${num(p)}e<sup>${x === 1 ? '' : x}t</sup>`, ok = xs.map((x, i) => term(ps[i], x)).join(' + ');
+  const tbl = `<table class="qt"><tr><th>x</th>${xs.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>P(X = x)</th>${ps.map(p => `<td>${num(p)}</td>`).join('')}</tr></table>`;
+  qMC(`X has the distribution below. What is its MGF?${tbl}`, ok,
+    [[xs.map((x, i) => x === 0 ? `${num(ps[i])}` : `${num(x)}e<sup>${num(ps[i])}t</sup>`).join(' + '), 'The probability is the weight in front; the value x goes in the exponent.'], [xs.map((x, i) => `${num(ps[i])}e<sup>t</sup>`).join(' + ').replace(/(.*)/, m => m), 'Each value gets its own exponent e<sup>xt</sup>.'], [xs.map((x, i) => x === 0 ? '0' : `${num(ps[i] * x)}e<sup>${x === 1 ? '' : x}t</sup>`).join(' + ').replace(/^0 \+ /, ''), 'That is M′(t), the derivative: the extra factor x comes from differentiating.']],
+    `M(t) = Σ P(X = x)e<sup>tx</sup> = ${ok}. Check: at t = 0 it gives ${ps.map(num).join(' + ')} = 1.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['mv', 'rec', 'sum', 'aff', 'wr']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ mv: qMv, rec: qRec, sum: qSum, aff: qAff, wr: qWr })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setB(0); setM(0); setS(0); drawMX(); drawFM(); setE(0); setC(0);
+qNew();
+</script>
+</body></html>
