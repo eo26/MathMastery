@@ -1,0 +1,797 @@
+<style>
+/* ===================== Page-specific styles (9.U.7) ===================== */
+/* Individual paths grey; the true mean gold; the ±2 SE band and independent data blue; sample-mean histograms blue;
+   one value (the parent distribution) orange; the normal curve purple; dependence, heavy tails and failures red. */
+:root{ --path:#5F5E5A; --mu:#C9A227; --band:#3B7DD8; --hist:#3B7DD8; --one:#E0702E; --nrm:#7F4FC9; --bad2:#D8443A; --ball:#1D9E75; }
+@media (prefers-color-scheme:dark){ :root{ --path:#C9C7BF; --mu:#E8C860; --band:#7FB0F0; --hist:#7FB0F0; --one:#F29A62; --nrm:#C4A6FF; --bad2:#F07B72; --ball:#5DCAA5; } }
+.kmu{color:var(--mu);font-weight:700}.kband{color:var(--band);font-weight:700}.khist{color:var(--hist);font-weight:700}.kone{color:var(--one);font-weight:700}.knrm{color:var(--nrm);font-weight:700}.kbad{color:var(--bad2);font-weight:700}.kball{color:var(--ball);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--nrm);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Undergraduate</span>
+  <span class="pid">9.U.7</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>The Law of Large Numbers and the Central Limit Theorem</h1>
+  <p class="dek">Averages of many random values settle on the true mean, and the way they miss it always has the same bell shape.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See the <b>law of large numbers</b>: running averages settle on the mean, and why that doesn’t mean streaks “balance out” (the <b>gambler’s fallacy</b>).</li>
+      <li>Use the <b>standard error</b> σ/√<i>n</i>: the <b>square-root law</b> says four times the data halves the error.</li>
+      <li>Watch the <b>central limit theorem</b> turn the <b>sampling distribution</b> of the mean into a bell, from any starting shape, including on a <b>Galton board</b>.</li>
+      <li>Know when it fails: small samples of skewed data, dependent data, and heavy tails like the <b>Cauchy distribution</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Averages settle down</h2>
+  <p>Flip a fair coin 10 times and you might get 7 heads: 70%. Flip it 10,000 times and you will almost certainly get between 49% and 51%. The <b>law of large numbers</b> says this always happens: if <i>X</i><sub>1</sub>, <i>X</i><sub>2</sub>, … are <b>independent and identically distributed</b> (i.i.d.: separate draws from the same distribution) with mean μ, then the <b>sample mean</b> <i>X̄</i><sub><i>n</i></sub> = (<i>X</i><sub>1</sub> + … + <i>X<sub>n</sub></i>)/<i>n</i> gets closer and closer to μ as <i>n</i> grows.</p>
+  <p>How close? The average of <i>n</i> independent values has variance σ²/<i>n</i> (variances add, then dividing by <i>n</i> divides the variance by <i>n</i>²). So its SD, called the <b>standard error</b>, is σ/√<i>n</i>, and most running averages stay inside a funnel of ±2σ/√<i>n</i> around μ. This is how a casino with a small edge is certain to win over millions of bets, and why measuring something several times and averaging beats measuring it once.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ra">
+    <div class="card-h"><span class="tag">Explore</span><h3>Running averages</h3>
+      <span class="sub">Each grey line is one sequence of draws, showing the average so far after each draw (log scale across). The <span class="kmu">gold line</span> is the true mean μ; the <span class="kband">blue funnel</span> is μ ± 2σ/√<i>n</i>. Press Play to draw. Type how many draws and how many separate sequences. (Draws are simulated.)</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span>draws <i>n</i></span><input id="rN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>sequences</span><input id="rK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button><button id="rNew">New draws</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 350" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>running average of one sequence</span></span>
+      <span><i class="sw" style="background:var(--mu)"></i><span>true mean μ</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>μ ± 2 standard errors</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The gambler’s fallacy</h2>
+  <p>After five tails in a row, is heads “due”? No: the coin has no memory, and the next flip is still 50–50. The law of large numbers doesn’t work by correcting the past. The <i>proportion</i> of heads settles because the early surplus of tails is swamped by thousands of later flips, not repaid. In fact the <i>count</i> of heads minus tails usually drifts further from 0, about √<i>n</i> away, while the proportion converges. Believing a streak must be balanced is the <b>gambler’s fallacy</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="gf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Proportion settles, count difference doesn’t</h3>
+      <span class="sub">Several sequences of fair coin flips. Top: the <span class="kmu">proportion of heads</span> minus ½, shrinking toward 0. Bottom: the <span class="kbad">number of heads minus the number of tails</span>, which spreads out like ±√<i>n</i> (<span class="kband">blue</span>). Type the flips, the sequences, and a forced run of tails at the start. Play flips the coins. (Flips are simulated.)</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flips <i>n</i></span><input id="gN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>sequences</span><input id="gK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start with tails</span><input id="gS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="gPlay">Play</button><button id="gNew">New flips</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mu)"></i><span>proportion of heads − ½</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>heads − tails</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>typical range: ±2 SE for the proportion, ±√n for the count</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>The square-root law</h2>
+  <p>The standard error σ/√<i>n</i> shrinks, but slowly. To halve it you need four times the data; to cut it by 10, a hundred times. A poll of 1,000 voters has standard error √(0.5 × 0.5/1000) ≈ 0.016 for a 50–50 race, so its <b>margin of error</b>, about 2 standard errors, is about ±3 points. A poll of 4,000 gets you only to ±1.6 points. This <b>square-root law</b> is why precision is expensive.</p>
+  <p>It also needs independence. Readings that move together, like temperatures on consecutive days, carry less new information each: if each day is correlated ρ = 0.8 with the day before, 100 days are worth only about 12 independent ones, and the true standard error is almost three times what σ/√<i>n</i> claims.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sq">
+    <div class="card-h"><span class="tag">Explore</span><h3>Standard error against sample size</h3>
+      <span class="sub">Left: the <span class="kband">standard error σ/√n</span> for independent data, and the true standard error for <span class="kbad">dependent data</span> with day-to-day correlation ρ (log scales). Right: 400 simulated sample means of each kind. Play slides <i>n</i> up to your value. Type <i>n</i>, σ and ρ.</span></div>
+    <div class="row" id="qPresets"></div>
+    <div class="desc" id="qDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size <i>n</i></span><input id="qN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>SD <span class="nt">σ</span></span><input id="qS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>correlation <span class="nt">ρ</span></span><input id="qR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="qPlay">Play</button><button id="qReset">Reset</button>
+    </div>
+    <div class="err" id="qErr"></div>
+    <svg class="box" id="qSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="qOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--band)"></i><span>independent data</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>dependent data (each value correlated ρ with the one before)</span></span>
+      <span><i class="sw" style="background:var(--mu)"></i><span>your n</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The central limit theorem</h2>
+  <p>Take a sample of size <i>n</i>, compute its mean, and repeat many times. The means have their own distribution, the <b>sampling distribution</b> of the mean. The law of large numbers says it is centered on μ and narrows like σ/√<i>n</i>. The <b>central limit theorem</b> (CLT) says much more: its <i>shape</i> becomes normal, whatever shape the individual values had, as long as they are i.i.d. with a finite variance.</p>
+  <div class="box2"><i>X̄<sub>n</sub></i> is approximately N(μ, σ²/<i>n</i>) for large <i>n</i>; equivalently (<i>X̄<sub>n</sub></i> − μ)/(σ/√<i>n</i>) → N(0, 1).</div>
+  <p>How large is large? For roughly symmetric data, 10 or so; for strongly skewed data like waiting times, 30 or more; for heavy tails, maybe never. The proof in 9.U.6 used moment generating functions: the MGF of the standardized mean tends to e<sup><i>t</i>²/2</sup>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Sample means become a bell</h3>
+      <span class="sub">Left: the distribution of <span class="kone">one value</span>. Right: a histogram of many <span class="khist">sample means</span>, each from <i>n</i> values, against the <span class="knrm">CLT’s normal curve</span> N(μ, σ²/<i>n</i>). Play adds the samples. Type the sample size <i>n</i> and how many samples. (Data are simulated.)</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <label class="field"><span>sample size <i>n</i></span><input id="mN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>samples</span><input id="mM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mNew">New samples</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--one)"></i><span>one value</span></span>
+      <span><i class="sw" style="background:var(--hist)"></i><span>means of samples of size n</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>normal curve N(μ, σ²/n)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The Galton board</h2>
+  <p>A ball falls through rows of pegs and at each peg bounces left or right. Where it lands is the number of right-bounces: a sum of many small independent ±½ steps. Drop thousands of balls and the piles form a bell, the CLT built out of wood and nails. With <i>r</i> rows and right-bounce probability <i>p</i>, the slot is Binomial(<i>r</i>, <i>p</i>), with mean <i>rp</i> and SD √(<i>rp</i>(1 − <i>p</i>)).</p>
+</section>
+<section class="wide">
+  <div class="card" id="gb">
+    <div class="card-h"><span class="tag">Explore</span><h3>A Galton board</h3>
+      <span class="sub"><span class="kball">Balls</span> fall through the pegs and pile up in the slots below, against the <span class="knrm">normal curve</span> with the same mean and SD. Type the rows, the chance of bouncing right, and the number of balls; Play drops them. (Bounces are simulated.)</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>rows <i>r</i></span><input id="bR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>P(right) <i>p</i></span><input id="bP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>balls</span><input id="bN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button><button id="bNew">New balls</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 430" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>pegs</span></span>
+      <span><i class="sw" style="background:var(--ball)"></i><span>balls, falling and landed</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>normal curve, mean rp and SD √(rp(1 − p))</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Means, not individuals</h2>
+  <p>The CLT is about averages and sums. It says nothing about single values: waiting times stay skewed however many you collect; only their <i>average</i> becomes normal. Using a normal curve for one wait gives nonsense, as the chart shows.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mi">
+    <div class="card-h"><span class="tag">Non-example</span><h3>One wait versus the average of 30</h3>
+      <span class="sub">Bus waits are exponential with mean 10 minutes (a model, not data). <span class="kone">One wait</span> is skewed with a long tail; the <span class="khist">average of 30 waits</span> is close to a bell, much narrower, around the same mean.</span></div>
+    <svg class="box" id="miSvg" viewBox="0 0 900 290" style="margin-top:8px"></svg>
+    <div class="readout" id="miOut"></div>
+  </div>
+</section>
+<section class="prose">
+  <p>And the CLT needs a finite variance. The <b>Cauchy distribution</b>, a bell-like curve with very heavy tails, has no mean at all: the average of 1,000 Cauchy values has exactly the same distribution as a single one. The running-average and sample-mean explorers above both include it as a preset; its averages never settle.</p>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“It’s due”</h4><p>Independent trials don’t correct streaks. The proportion settles because later trials swamp the streak, not repay it.</p></div>
+    <div class="t"><h4>Dividing by n instead of √n</h4><p>The standard error is σ/√n. Four times the data halves it; it doesn’t quarter it.</p></div>
+    <div class="t"><h4>Ignoring dependence</h4><p>Correlated readings (consecutive days, students in one class) give fewer independent pieces of information than n, and σ/√n is too optimistic.</p></div>
+    <div class="t"><h4>Small samples of skewed data</h4><p>The mean of 3 waiting times is still skewed. The bell needs a big enough n.</p></div>
+    <div class="t"><h4>Applying the CLT to one value</h4><p>It describes means and sums. A single skewed value stays skewed.</p></div>
+    <div class="t"><h4>Assuming a finite variance</h4><p>Heavy-tailed data (Cauchy, some incomes and file sizes) can make averages wander forever.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ \bar X_n = \frac1n\sum_{i=1}^n X_i,\qquad E[\bar X_n] = \mu,\qquad \operatorname{Var}(\bar X_n) = \frac{\sigma^2}{n},\qquad \operatorname{SE} = \frac{\sigma}{\sqrt n} \]</div>
+  <div class="math">\[ \text{Chebyshev: } P\big(|\bar X_n - \mu| \ge \varepsilon\big) \le \frac{\sigma^2}{n\varepsilon^2} \to 0 \qquad(\text{the weak law of large numbers}) \]</div>
+  <div class="math">\[ \text{Strong law: } P\Big(\lim_{n\to\infty} \bar X_n = \mu\Big) = 1 \qquad(\text{needs only } E|X| < \infty) \]</div>
+  <div class="math">\[ \text{CLT: } \frac{\bar X_n - \mu}{\sigma/\sqrt n} \xrightarrow{d} N(0,1),\qquad P\big(\bar X_n \le x\big) \approx \Phi\!\left(\frac{x-\mu}{\sigma/\sqrt n}\right) \]</div>
+  <div class="math">\[ \text{Proportions: } \operatorname{SE}(\hat p) = \sqrt{\frac{p(1-p)}{n}};\qquad \text{AR(1) data with lag correlation } \rho:\ \operatorname{SE} \approx \frac{\sigma}{\sqrt n}\sqrt{\frac{1+\rho}{1-\rho}} \]</div>
+  <p>Simulation shows how good the CLT approximation is in a case you can also do exactly (the mean of exponential waits has a gamma distribution):</p>
+<pre class="py">import numpy as np                                           # arrays and random numbers
+from scipy import stats                                      # normal and gamma distributions
+rng = np.random.default_rng(7)                               # seeded, so the run repeats
+means = rng.exponential(10, size=(100_000, 30)).mean(axis=1) # 100,000 samples of 30 waits (mean 10), each averaged
+print(means.std(), 10 / np.sqrt(30))                         # SD of the means ≈ 1.82; standard error σ/√n ≈ 1.83
+print((means > 12).mean())                                   # simulated P(average wait > 12) ≈ 0.137
+print(1 - stats.norm.cdf(12, 10, 10 / np.sqrt(30)))          # CLT approximation ≈ 0.137
+print(stats.gamma.sf(12, a=30, scale=10 / 30))               # exact answer ≈ 0.138 (the average is gamma)
+print(stats.expon.sf(15, scale=10))                          # one wait over 15 minutes: ≈ 0.223
+print(stats.gamma.sf(15, a=30, scale=10 / 30))               # the average of 30 over 15: ≈ 0.0073
+print(1 - stats.norm.cdf(15, 10, 10 / np.sqrt(30)))          # CLT says ≈ 0.0031: less than half the exact value, this far into a skewed tail
+print(2 * np.sqrt(0.5 * 0.5 / 1000))                         # margin of error of a 1,000-person poll ≈ 0.032</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> the Masters tier of this chapter turns to conditional expectation and random processes; Chapter 10 starts statistics with sampling distributions (10.U.1).</li>
+    <li><b>Later in this book:</b> every confidence interval (10.U.2) and most hypothesis tests (10.U.3) are “estimate ± 2 standard errors” built on the CLT; the bootstrap (10.M.4) estimates sampling distributions by resampling; Monte Carlo methods rely on the law of large numbers.</li>
+    <li><b>In the world:</b> opinion polls and their margins of error; casinos and insurers relying on many independent bets; quality control charts; averaging repeated measurements in laboratories.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Independent and identically distributed</b>(i.i.d.) Separate draws from the same distribution.</div>
+    <div class="term"><b>Sample mean</b><i>X̄<sub>n</sub></i>: the average of <i>n</i> values.</div>
+    <div class="term"><b>Law of large numbers</b>The sample mean of i.i.d. values approaches the true mean as <i>n</i> grows.</div>
+    <div class="term"><b>Gambler’s fallacy</b>The false belief that past outcomes make independent future ones more or less likely.</div>
+    <div class="term"><b>Standard error</b>The SD of an estimate; for a mean, σ/√<i>n</i>.</div>
+    <div class="term"><b>Square-root law</b>Precision grows like √<i>n</i>: four times the data, half the error.</div>
+    <div class="term"><b>Margin of error</b>About 2 standard errors: the ± in a poll.</div>
+    <div class="term"><b>Sampling distribution</b>The distribution of a statistic (like the mean) over repeated samples.</div>
+    <div class="term"><b>Central limit theorem</b>Means of many i.i.d. values with finite variance are approximately normal.</div>
+    <div class="term"><b>Galton board</b>Pegs and falling balls whose landing slots form a binomial, nearly normal, pile.</div>
+    <div class="term"><b>Cauchy distribution</b>A heavy-tailed bell with no mean or variance; its averages never settle.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: standard errors, probabilities for a sample mean, the sample size you need, law-of-large-numbers reasoning, and when the CLT applies.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.U.7 · Prerequisites: 9.U.4 (the normal curve), 9.U.5 (variance of a sum), 9.U.6 (moment generating functions) · Leads to: 10.U.1 (sampling distributions), 10.U.2 (confidence intervals), 10.U.3 (hypothesis tests)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');
+const sg5 = v => String(Number(v.toPrecision(5))).replace('-', '−');
+const pc = v => f1(100 * v) + '%';
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+function Phi(z){ const t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2); return z >= 0 ? .5 * (1 + y) : .5 * (1 - y); }
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function path(F, f, a, b, n){ let d = '', on = false; for (let i = 0; i <= (n || 240); i++){ const x = a + (b - a) * i / (n || 240), v = f(x); if (!isFinite(v)){ on = false; continue; } d += (on ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(v).toFixed(1); on = true; } return d; }
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+function counts(vals, lo, hi, k){ const c = new Array(k).fill(0); vals.forEach(v => { const j = Math.floor((v - lo) / (hi - lo) * k); if (j >= 0 && j < k) c[j]++; }); return c; }
+function logAxis(svg, x, y, w, h, N, y0, y1, yl, xl){        // an x axis on a log scale from 1 to N, and a linear y axis
+  const lx = Math.log10(N), X = n => x + Math.log10(n) / lx * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  for (let p = 0; p <= Math.floor(lx); p++){ const n = 10 ** p; mk('line', { x1: X(n), y1: y, x2: X(n), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(n), y + h + 15, gn(n), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  const sy = niceStep((y1 - y0) / 5); for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, sg(Math.round(v / sy) * sy), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+/* --- the distributions used on this page: a sampler, the mean and the SD (NaN when they don't exist) --- */
+const DST = {
+  coin: { name: 'a fair coin (1 = heads, 0 = tails)', mu: .5, sd: .5, draw: r => r() < .5 ? 1 : 0, disc: true },
+  die: { name: 'a fair die', mu: 3.5, sd: Math.sqrt(35 / 12), draw: r => 1 + Math.floor(6 * r()), disc: true },
+  roul: { name: 'a $1 bet on red in European roulette (+1 or −1)', mu: -1 / 37, sd: Math.sqrt(1 - 1 / 1369), draw: r => r() < 18 / 37 ? 1 : -1, disc: true },
+  meas: { name: 'a measurement of a 20 g weight with error SD 0.5 g', mu: 20, sd: .5, draw: r => 20 + .5 * nrm(r) },
+  wait: { name: 'a waiting time, exponential with mean 10 min', mu: 10, sd: 10, draw: r => -10 * Math.log(1 - r()) },
+  hump: { name: 'a two-humped distribution (N(2, 0.5²) or N(8, 0.5²), half each)', mu: 5, sd: Math.sqrt(9.25), draw: r => (r() < .5 ? 2 : 8) + .5 * nrm(r) },
+  poll: { name: 'one voter (1 = supports, P = 0.52)', mu: .52, sd: Math.sqrt(.52 * .48), draw: r => r() < .52 ? 1 : 0, disc: true },
+  cauchy: { name: 'a standard Cauchy value', mu: NaN, sd: NaN, draw: r => Math.tan(Math.PI * (r() - .5)) }
+};
+
+/* =====================================================================
+   2. RUNNING AVERAGES
+   ===================================================================== */
+const RP = [
+  { name: 'Coin flips', d: 'coin', v: [2000, 8], desc: 'The proportion of heads: wild at first, then squeezed into the funnel around 0.5.' },
+  { name: 'Dice', d: 'die', v: [2000, 8], desc: 'Average roll of a die: settles on 3.5, a value no single roll can take.' },
+  { name: 'Casino bet', d: 'roul', v: [10000, 8], desc: '$1 on red in European roulette: you win $1 with probability 18/37, lose $1 with 19/37. Mean −1/37 ≈ −2.7 cents per bet; over many bets every player drifts down to it.' },
+  { name: 'Measurements', d: 'meas', v: [500, 8], desc: 'Weighing a 20 g weight on a scale with random error SD 0.5 g: averaging 100 readings cuts the error to 0.05 g.' },
+  { name: 'Cauchy values', d: 'cauchy', v: [10000, 8], desc: 'No mean exists: rare huge values keep yanking the averages around, however long you wait. No funnel can be drawn.' }
+];
+const Rf = { i: 0, e: 1, anim: null, seed: 1 };
+const markR = buttons('rPresets', RP, i => setR(i));
+function setR(i){ const p = RP[i]; Rf.i = i; markR(i); [$('rN').value, $('rK').value] = p.v; $('rDesc').textContent = p.desc; if (readR()) aR.play(); }
+function readR(){ const n = parseNum($('rN').value), k = parseNum($('rK').value); let e = '';
+  if (isNaN(n) || isNaN(k)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 10 || n > 20000) e = 'Draws: a whole number from 10 to 20,000.'; else if (!isInt(k) || k < 1 || k > 30) e = 'Sequences: a whole number from 1 to 30.';
+  $('rErr').textContent = e; if (e) return false;
+  const key = `${Rf.i}|${n}|${k}|${Rf.seed}`;
+  if (Rf.key !== key){ const D = DST[RP[Rf.i].d], r = rng(Rf.seed * 1013 + Rf.i * 17); Rf.paths = Array.from({ length: k }, () => { const a = new Float64Array(n); let s = 0; for (let j = 0; j < n; j++){ s += D.draw(r); a[j] = s / (j + 1); } return a; }); Rf.key = key; }
+  Object.assign(Rf, { n, k }); return true; }
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const D = DST[RP[Rf.i].d], { n } = Rf, cur = Math.max(1, Math.round(n ** Rf.e));
+  const heavy = isNaN(D.mu), [y0, y1] = heavy ? [-6, 6] : [D.mu - 1.7 * D.sd, D.mu + 1.7 * D.sd];
+  const F = logAxis(svg, 60, 20, 810, 270, n, y0, y1, 'running average', 'number of draws n (log scale)'), g = clipG(svg, 'rClip', 60, 20, 810, 270);
+  if (!heavy){ let d = ''; for (let i = 0; i <= 200; i++){ const m = n ** (i / 200); d += (i ? 'L' : 'M') + F.X(m).toFixed(1) + ' ' + F.Y(D.mu + 2 * D.sd / Math.sqrt(m)).toFixed(1); }
+    for (let i = 200; i >= 0; i--){ const m = n ** (i / 200); d += 'L' + F.X(m).toFixed(1) + ' ' + F.Y(D.mu - 2 * D.sd / Math.sqrt(m)).toFixed(1); }
+    mk('path', { d: d + 'Z', style: 'fill:var(--band);fill-opacity:.15;stroke:var(--band);stroke-width:1.2' }, g);
+    mk('line', { x1: 60, y1: F.Y(D.mu), x2: 870, y2: F.Y(D.mu), style: 'stroke:var(--mu);stroke-width:2.4' }, g); }
+  Rf.paths.forEach(a => { let d = '', last = 0; for (let i = 0; i <= 500; i++){ const j = Math.min(cur, Math.round(Math.max(1, cur ** (i / 500)))) - 1; if (j === last && i) continue; last = j; d += (i ? 'L' : 'M') + F.X(j + 1).toFixed(1) + ' ' + F.Y(Math.max(y0 - 5 * (y1 - y0), Math.min(y1 + 5 * (y1 - y0), a[j]))).toFixed(1); }
+    mk('path', { d, style: 'fill:none;stroke:var(--path);stroke-opacity:.6;stroke-width:1.4' }, g); });
+  const ends = Rf.paths.map(a => a[cur - 1]), lo = Math.min(...ends), hi = Math.max(...ends);
+  const R = [`After ${gn(cur)} draws of ${D.name}: the ${Rf.k} averages range from ${sg5(lo)} to ${sg5(hi)}.`];
+  if (heavy) R.push('<span class="kbad">No mean exists</span>, so there is nothing to settle on: each new extreme value can move the average as much as everything before it.');
+  else { const se = D.sd / Math.sqrt(cur), inside = ends.filter(v => Math.abs(v - D.mu) <= 2 * se).length;
+    R.push(`True mean μ = <span class="kmu">${sg(D.mu)}</span>; standard error σ/√n = ${sg(D.sd)}/√${gn(cur)} = <span class="kband">${sg(se)}</span>. ${inside} of ${Rf.k} averages are within ±2 SE (about 95% expected).`);
+    if (RP[Rf.i].d === 'roul') R.push(`Over ${gn(cur)} bets, a player’s expected loss is ${gn(cur)}/37 ≈ $${f2(cur / 37)}; the spread of results around it, ±2√n ≈ $${f1(2 * Math.sqrt(cur) * D.sd)}, grows more slowly than the loss.`); }
+  $('rOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aR = anim(Rf, 'rPlay', () => drawR(), 3600);
+$('rPlay').onclick = () => { if (Rf.anim){ aR.stop(); Rf.e = 1; drawR(); } else if (readR()) aR.play(); };
+$('rNew').onclick = () => { aR.stop(); Rf.seed++; Rf.e = 1; if (readR()) drawR(); };
+hookInputs(['rN', 'rK'], () => { markR(-1); aR.stop(); Rf.e = 1; $('rDesc').textContent = `Custom values (${DST[RP[Rf.i].d].name}).`; if (readR()) drawR(); });
+
+/* =====================================================================
+   3. THE GAMBLER'S FALLACY
+   ===================================================================== */
+const GP = [
+  { name: '1,000 flips', v: [1000, 6, 0], desc: 'The top lines squeeze toward 0; the bottom lines wander off, typically 30 or so away from 0 by the end.' },
+  { name: '10,000 flips', v: [10000, 6, 0], desc: 'Ten times more flips: the proportion is closer to ½, while the count difference is typically about 100 away from 0.' },
+  { name: 'After 5 tails', v: [2000, 12, 5], desc: 'Every sequence starts with 5 tails. The count stays about 5 behind on average: the deficit is never repaid. Yet the proportion still heads for ½.' },
+  { name: 'One sequence', v: [5000, 1, 0], desc: 'One coin, 5,000 flips: watch a single path wander.' }
+];
+const Gf = { i: 0, e: 1, anim: null, seed: 1 };
+const markG = buttons('gPresets', GP, i => setG(i));
+function setG(i){ const p = GP[i]; Gf.i = i; markG(i); [$('gN').value, $('gK').value, $('gS').value] = p.v; $('gDesc').textContent = p.desc; if (readG()) aG.play(); }
+function readG(){ const [n, k, s] = ['gN', 'gK', 'gS'].map(id => parseNum($(id).value)); let e = '';
+  if ([n, k, s].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 20 || n > 20000) e = 'Flips: a whole number from 20 to 20,000.'; else if (!isInt(k) || k < 1 || k > 12) e = 'Sequences: a whole number from 1 to 12.'; else if (!isInt(s) || s < 0 || s > 20 || s >= n) e = 'Starting tails: a whole number from 0 to 20.';
+  $('gErr').textContent = e; if (e) return false;
+  const key = `${n}|${k}|${s}|${Gf.seed}`;
+  if (Gf.key !== key){ const r = rng(Gf.seed * 7919 + 3); Gf.paths = Array.from({ length: k }, () => { const a = new Int32Array(n); let h = 0; for (let j = 0; j < n; j++){ if (j >= s && r() < .5) h++; a[j] = h; } return a; }); Gf.key = key; }
+  Object.assign(Gf, { n, k, s }); return true; }
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; const { n } = Gf, cur = Math.max(2, Math.round(2 + (n - 2) * Gf.e)), sq = Math.sqrt(n);
+  const F1 = frame(svg, { x: 60, y: 20, w: 810, h: 160, x0: 0, x1: n, y0: -.5, y1: .5, yl: 'proportion of heads − ½', xf: v => gn(v) });
+  const F2 = frame(svg, { x: 60, y: 226, w: 810, h: 160, x0: 0, x1: n, y0: -3.2 * sq, y1: 3.2 * sq, yl: 'heads − tails', xl: 'flips', xf: v => gn(v) });
+  const g1 = clipG(svg, 'gC1', 60, 20, 810, 160), g2 = clipG(svg, 'gC2', 60, 226, 810, 160);
+  const band = (F, g, f) => { let d = ''; for (let i = 1; i <= 200; i++){ const m = n * i / 200; d += (i > 1 ? 'L' : 'M') + F.X(m).toFixed(1) + ' ' + F.Y(f(m)).toFixed(1); } for (let i = 200; i >= 1; i--){ const m = n * i / 200; d += 'L' + F.X(m).toFixed(1) + ' ' + F.Y(-f(m)).toFixed(1); } mk('path', { d: d + 'Z', style: 'fill:var(--band);fill-opacity:.13;stroke:var(--band);stroke-width:1' }, g); };
+  band(F1, g1, m => 2 * .5 / Math.sqrt(m)); band(F2, g2, m => Math.sqrt(m));   // heads − tails is a sum of ±1 steps: SD √m
+  [F1, F2].forEach((F, j) => mk('line', { x1: 60, y1: F.Y(0), x2: 870, y2: F.Y(0), style: 'stroke:var(--ink);stroke-width:1' }, j ? g2 : g1));
+  const step = Math.max(1, Math.floor(cur / 600));
+  Gf.paths.forEach(a => { let d1 = '', d2 = ''; for (let j = 0; j < cur; j += step){ const h = a[j], m = j + 1; d1 += (j ? 'L' : 'M') + F1.X(m).toFixed(1) + ' ' + F1.Y(h / m - .5).toFixed(1); d2 += (j ? 'L' : 'M') + F2.X(m).toFixed(1) + ' ' + F2.Y(2 * h - m).toFixed(1); }
+    mk('path', { d: d1, style: 'fill:none;stroke:var(--mu);stroke-width:1.5;stroke-opacity:.85' }, g1); mk('path', { d: d2, style: 'fill:none;stroke:var(--bad2);stroke-width:1.5;stroke-opacity:.8' }, g2); });
+  const props = Gf.paths.map(a => a[cur - 1] / cur), diffs = Gf.paths.map(a => 2 * a[cur - 1] - cur);
+  const R = [`After ${gn(cur)} flips: proportions of heads ${props.map(v => f3(v)).join(', ')}: all within ${f3(Math.max(...props.map(v => Math.abs(v - .5))))} of ½.`,
+    `Heads minus tails: ${diffs.map(v => num(v)).join(', ')}. Typical size √n ≈ ${f1(Math.sqrt(cur))}: the count difference grows while the proportion shrinks toward ½.`];
+  if (Gf.s) R.push(`Each sequence began with ${Gf.s} tails. Average heads − tails across these ${Gf.k} sequences: ${f1(mean(diffs))} (chance alone moves this average by about ±${f1(Math.sqrt(cur) / Math.sqrt(Gf.k))}); the expected value is −${Gf.s}, because later flips are 50–50 and repay nothing. Yet ${Gf.s}/${gn(cur)} = ${f3(Gf.s / cur)} is a vanishing share.`);
+  $('gOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aG = anim(Gf, 'gPlay', () => drawG(), 3600);
+$('gPlay').onclick = () => { if (Gf.anim){ aG.stop(); Gf.e = 1; drawG(); } else if (readG()) aG.play(); };
+$('gNew').onclick = () => { aG.stop(); Gf.seed++; Gf.e = 1; if (readG()) drawG(); };
+hookInputs(['gN', 'gK', 'gS'], () => { markG(-1); aG.stop(); Gf.e = 1; $('gDesc').textContent = 'Custom values.'; if (readG()) drawG(); });
+
+/* =====================================================================
+   4. THE SQUARE-ROOT LAW AND DEPENDENT DATA
+   ===================================================================== */
+const QP = [
+  { name: 'Poll of 1,000', v: [1000, .5, 0], desc: 'A 50–50 race, so σ = √(0.5 × 0.5) = 0.5 for one voter. SE = 0.5/√1000 ≈ 0.016: a margin of error of about ±3.2 points.' },
+  { name: 'Poll of 4,000', v: [4000, .5, 0], desc: 'Four times the voters, four times the cost: the margin only halves, to about ±1.6 points.' },
+  { name: 'Weighing 25 times', v: [25, .5, 0], desc: 'A scale with error SD 0.5 g, read 25 times: the average’s error SD is 0.5/5 = 0.1 g.' },
+  { name: 'Consecutive days', v: [100, 3, .8], desc: 'Made-up daily temperatures with SD 3 °C, each day correlated 0.8 with the one before. 100 days act like about 12 independent ones: the true SE is almost 3 times σ/√n.' },
+  { name: 'Alternating readings', v: [100, 3, -.5], desc: 'Negative correlation (a high reading tends to follow a low one) helps: errors cancel, and the SE is smaller than σ/√n.' }
+];
+const Qf = { i: 0, e: 1, anim: null };
+const markQ = buttons('qPresets', QP, i => setQ(i));
+function setQ(i){ const p = QP[i]; Qf.i = i; markQ(i); [$('qN').value, $('qS').value, $('qR').value] = p.v; $('qDesc').textContent = p.desc; if (readQ()) aQ.play(); }
+function readQ(){ const [n, s, rho] = ['qN', 'qS', 'qR'].map(id => parseNum($(id).value)); let e = '';
+  if ([n, s, rho].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 2 || n > 5000) e = 'n: a whole number from 2 to 5,000.'; else if (s <= 0) e = 'σ must be positive.'; else if (rho <= -.95 || rho >= .95) e = 'Keep ρ between −0.95 and 0.95.';
+  $('qErr').textContent = e; if (e) return false;
+  const key = `${n}|${s}|${rho}`;
+  if (Qf.key !== key){ const r = rng(n * 7 + 11), q = Math.sqrt(1 - rho * rho);
+    Qf.ind = Array.from({ length: 400 }, () => { let t = 0; for (let j = 0; j < n; j++) t += s * nrm(r); return t / n; });
+    Qf.dep = Array.from({ length: 400 }, () => { let x = s * nrm(r), t = x; for (let j = 1; j < n; j++){ x = rho * x + q * s * nrm(r); t += x; } return t / n; });
+    Qf.key = key; }
+  Object.assign(Qf, { n, s, rho }); return true; }
+const seDep = (s, n, rho) => { let v = n; for (let k = 1; k < n; k++) v += 2 * (n - k) * rho ** k; return s * Math.sqrt(Math.max(0, v)) / n; };   // exact SE of an AR(1) mean
+function drawQ(){
+  const svg = $('qSvg'); svg.innerHTML = ''; const { n, s, rho } = Qf, cur = Math.max(1, Math.round(n ** Qf.e)), N = 5000;
+  // left: SE against n on log-log axes
+  const X = m => 60 + Math.log10(m) / Math.log10(N) * 380, ly0 = Math.log10(s / Math.sqrt(N) / 3), ly1 = Math.log10(s * 3), Y = v => 20 + 270 - (Math.log10(v) - ly0) / (ly1 - ly0) * 270;
+  mk('rect', { x: 60, y: 20, width: 380, height: 270, fill: 'none', stroke: 'var(--line2)' }, svg);
+  [1, 10, 100, 1000].forEach(m => { mk('line', { x1: X(m), y1: 20, x2: X(m), y2: 290, stroke: 'var(--line)' }, svg); tx(svg, X(m), 305, gn(m), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); });
+  for (let p = Math.ceil(ly0); p <= ly1; p++){ mk('line', { x1: 60, y1: Y(10 ** p), x2: 440, y2: Y(10 ** p), stroke: 'var(--line)' }, svg); tx(svg, 55, Y(10 ** p) + 4, sg(10 ** p), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  tx(svg, 64, 14, 'standard error (log scale)', { style: 'font-size:11.5px;fill:var(--muted)' }); tx(svg, 440, 322, 'sample size n (log scale)', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  const g = clipG(svg, 'qClip', 60, 20, 380, 270), curve = (f, st) => { let d = ''; for (let i = 0; i <= 120; i++){ const m = Math.max(1, Math.round(N ** (i / 120))); d += (i ? 'L' : 'M') + X(m).toFixed(1) + ' ' + Y(f(m)).toFixed(1); } mk('path', { d, style: st }, g); };
+  curve(m => s / Math.sqrt(m), 'fill:none;stroke:var(--band);stroke-width:2.6');
+  if (Math.abs(rho) > 1e-9) curve(m => seDep(s, Math.min(m, 400), rho) * Math.sqrt(Math.min(m, 400) / m), 'fill:none;stroke:var(--bad2);stroke-width:2.4;stroke-dasharray:7 4');
+  mk('line', { x1: X(cur), y1: 20, x2: X(cur), y2: 290, style: 'stroke:var(--mu);stroke-width:1.8' }, g);
+  mk('circle', { cx: X(cur), cy: Y(s / Math.sqrt(cur)), r: 6, style: 'fill:var(--band);stroke:var(--ink);stroke-width:1.2' }, g);
+  if (Math.abs(rho) > 1e-9) mk('circle', { cx: X(cur), cy: Y(seDep(s, cur, rho)), r: 6, style: 'fill:var(--bad2);stroke:var(--ink);stroke-width:1.2' }, g);
+  // right: simulated means at the typed n
+  const se = s / Math.sqrt(n), sd = seDep(s, n, rho), L = 4.2 * Math.max(se, sd);
+  const G = frame(svg, { x: 500, y: 20, w: 370, h: 270, x0: -L, x1: L, y0: 0, y1: 1.25 / (Math.min(se, sd) * Math.sqrt(2 * Math.PI)), xl: 'sample mean − μ', xf: v => sg(v), yf: () => '' });
+  if (Qf.e >= 1){ const k = 36, bw = 2 * L / k, gg = clipG(svg, 'qClip2', 500, 20, 370, 270);
+    [[Qf.ind, 'var(--band)'], [Math.abs(rho) > 1e-9 ? Qf.dep : null, 'var(--bad2)']].forEach(([vals, col]) => { if (!vals) return; counts(vals, -L, L, k).forEach((c, j) => { const h = c / (vals.length * bw); mk('rect', { x: G.X(-L + j * bw) + .5, y: G.Y(h), width: G.X(-L + bw) - G.X(-L) - 1, height: G.Y(0) - G.Y(h), style: `fill:${col};fill-opacity:.35` }, gg); }); });
+    mk('path', { d: path(G, x => npdf(x, 0, se), -L, L), style: 'fill:none;stroke:var(--band);stroke-width:2' }, gg);
+    if (Math.abs(rho) > 1e-9) mk('path', { d: path(G, x => npdf(x, 0, sd), -L, L), style: 'fill:none;stroke:var(--bad2);stroke-width:2' }, gg); }
+  else tx(svg, 685, 160, `n = ${gn(cur)}…`, { 'text-anchor': 'middle', style: 'font-size:14px;fill:var(--muted)' });
+  const R = [`n = ${gn(cur)}: SE = σ/√n = ${sg(s)}/√${gn(cur)} = <span class="kband">${sg(s / Math.sqrt(cur))}</span>; margin of error ≈ ±${sg(2 * s / Math.sqrt(cur))}. Quadrupling to ${gn(4 * cur)} would halve it to ${sg(s / Math.sqrt(4 * cur))}.`];
+  if (Qf.e >= 1){ R.push(`Simulated: SD of 400 independent sample means = ${sg(sdv(Qf.ind))}.`);
+    if (Math.abs(rho) > 1e-9){ const ne = n * (se / sd) ** 2; R.push(`With correlation ρ = ${f2(rho)} between neighbors, the true SE is <span class="kbad">${sg(sd)}</span> (simulated ${sg(sdv(Qf.dep))}): ${sd > se ? sg(sd / se) + ' times' : 'only ' + sg(sd / se) + ' times'} σ/√n. The ${gn(n)} readings are worth about ${gn(Math.round(ne))} independent ones.`); } }
+  $('qOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aQ = anim(Qf, 'qPlay', () => drawQ(), 2600);
+$('qPlay').onclick = () => { if (Qf.anim){ aQ.stop(); Qf.e = 1; drawQ(); } else if (readQ()) aQ.play(); };
+$('qReset').onclick = () => { aQ.stop(); if (readQ()){ Qf.e = 0; drawQ(); } };
+hookInputs(['qN', 'qS', 'qR'], () => { markQ(-1); aQ.stop(); Qf.e = 1; $('qDesc').textContent = 'Custom values.'; if (readQ()) drawQ(); });
+
+/* =====================================================================
+   5. SAMPLE MEANS BECOME A BELL
+   ===================================================================== */
+const MP = [
+  { name: 'Dice, n = 5', d: 'die', v: [5, 2000], desc: 'One roll is flat on 1 to 6; the average of 5 is already bell-shaped, centered on 3.5 with SD 1.71/√5 ≈ 0.76.' },
+  { name: 'Waiting times, n = 30', d: 'wait', v: [30, 2000], desc: 'One wait is very skewed; the average of 30 is nearly normal, with only a slight right lean left.' },
+  { name: 'Waiting times, n = 2', d: 'wait', v: [2, 2000], desc: 'Too small a sample for skewed data: the average of 2 waits is still clearly skewed, and the normal curve puts weight below 0, where no wait can be.' },
+  { name: 'Two humps, n = 10', d: 'hump', v: [10, 2000], desc: 'A distribution with nothing in the middle: averages of 10 pile up exactly where single values never land.' },
+  { name: 'Poll of 100', d: 'poll', v: [100, 2000], desc: 'Each voter is 0 or 1 with P(1) = 0.52 (made up). The proportion in samples of 100 is close to N(0.52, 0.05²).' },
+  { name: 'Cauchy, n = 50', d: 'cauchy', v: [50, 2000], desc: 'No finite variance: the average of 50 Cauchy values is exactly as spread as one value. No bell narrows; the CLT doesn’t apply.' }
+];
+const Mf = { i: 0, e: 1, anim: null, seed: 1 };
+const markM = buttons('mPresets', MP, i => setM(i));
+function setM(i){ const p = MP[i]; Mf.i = i; markM(i); [$('mN').value, $('mM').value] = p.v; $('mDesc').textContent = p.desc; if (readM()) aM.play(); }
+function readM(){ const n = parseNum($('mN').value), m = parseNum($('mM').value); let e = '';
+  if (isNaN(n) || isNaN(m)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 1 || n > 500) e = 'Sample size: a whole number from 1 to 500.'; else if (!isInt(m) || m < 50 || m > 5000) e = 'Samples: a whole number from 50 to 5,000.';
+  $('mErr').textContent = e; if (e) return false;
+  const D = DST[MP[Mf.i].d], key = `${Mf.i}|${n}|${m}|${Mf.seed}`;
+  if (Mf.key !== key){ const r = rng(Mf.seed * 4051 + Mf.i * 13 + n); Mf.means = Array.from({ length: m }, () => { let t = 0; for (let j = 0; j < n; j++) t += D.draw(r); return t / n; }); Mf.key = key; }
+  if (Mf.okey !== Mf.i){ const r = rng(99 + Mf.i); Mf.one = Array.from({ length: 20000 }, () => D.draw(r)); Mf.okey = Mf.i; }
+  Object.assign(Mf, { n, m, D }); return true; }
+function hist(svg, F, vals, lo, hi, k, col, disc, clip){ const c = counts(vals, lo, hi, k), bw = (hi - lo) / k; c.forEach((v, j) => { const h = v / (vals.length * bw); if (!h) return; mk('rect', { x: F.X(lo + j * bw) + .5, y: F.Y(h), width: Math.max(.5, F.X(lo + bw) - F.X(lo) - 1), height: F.Y(0) - F.Y(h), style: `fill:${col};fill-opacity:.75` }, clip || svg); }); return c; }
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const { D, n } = Mf, heavy = isNaN(D.mu), shown = Mf.means.slice(0, Math.max(1, Math.round(Mf.e * Mf.m)));
+  // left: one value
+  let lo1, hi1; if (heavy){ lo1 = -10; hi1 = 10; } else { const s = Mf.one.slice().sort((a, b) => a - b); lo1 = s[Math.floor(.002 * s.length)]; hi1 = s[Math.floor(.998 * s.length)]; const p = (hi1 - lo1) * .08 || 1; lo1 -= p; hi1 += p; }
+  const ck = D.disc ? null : 40, oneVals = Mf.one;
+  let F1; if (D.disc){ const vals = [...new Set(oneVals)].sort((a, b) => a - b), ps = vals.map(v => oneVals.filter(x => x === v).length / oneVals.length);
+    F1 = frame(svg, { x: 40, y: 30, w: 220, h: 250, x0: Math.min(...vals) - .8, x1: Math.max(...vals) + .8, y0: 0, y1: Math.max(...ps) * 1.2, xf: v => sg(v), yf: () => '' });
+    vals.forEach((v, j) => mk('rect', { x: F1.X(v) - 8, y: F1.Y(ps[j]), width: 16, height: F1.Y(0) - F1.Y(ps[j]), style: 'fill:var(--one);fill-opacity:.8' }, svg)); }
+  else { const g0 = clipG(svg, 'mC0', 40, 30, 220, 250), c = counts(oneVals, lo1, hi1, ck), bw = (hi1 - lo1) / ck, top = Math.max(...c) / (oneVals.length * bw);
+    F1 = frame(svg, { x: 40, y: 30, w: 220, h: 250, x0: lo1, x1: hi1, y0: 0, y1: top * 1.15, xf: v => sg(v), yf: () => '' }); hist(svg, F1, oneVals, lo1, hi1, ck, 'var(--one)', false, g0); }
+  tx(svg, 44, 22, 'one value', { style: 'font-size:12.5px;font-weight:600;fill:var(--one)' });
+  // right: the sample means
+  const se = D.sd / Math.sqrt(n);
+  let lo, hi; if (heavy){ lo = -10; hi = 10; } else { lo = D.mu - 4.5 * se; hi = D.mu + 4.5 * se; const mn = Math.min(...Mf.means), mx = Math.max(...Mf.means); lo = Math.min(lo, mn - .2 * se); hi = Math.max(hi, mx + .2 * se); if (D.d === 'wait') lo = Math.max(lo, -.5); }
+  const k = D.disc ? null : 50; let F2, g2;
+  if (D.disc && n * (D.d === 'die' ? 5 : D.d === 'roul' ? 2 : 1) <= 120){   // few possible means: one bar per possible value
+    const step = 1 / n, vals = {}; shown.forEach(v => { const key = Math.round(v * n); vals[key] = (vals[key] || 0) + 1; });
+    const keys = Object.keys(vals).map(Number), top = Math.max(...keys.map(q => vals[q])) / (shown.length * step), ymax = Math.max(top, heavy ? 0 : npdf(D.mu, D.mu, se)) * 1.15;
+    F2 = frame(svg, { x: 320, y: 30, w: 550, h: 250, x0: lo, x1: hi, y0: 0, y1: ymax, xl: `sample mean of n = ${n}`, xf: v => sg(v), yf: () => '' }); g2 = clipG(svg, 'mC2', 320, 30, 550, 250);
+    const bw = Math.max(1.5, Math.min(F2.X(lo + step) - F2.X(lo) - 1, 30)); keys.forEach(q => { const h = vals[q] / (shown.length * step); mk('rect', { x: F2.X(q / n) - bw / 2, y: F2.Y(h), width: bw, height: F2.Y(0) - F2.Y(h), style: 'fill:var(--hist);fill-opacity:.75' }, g2); }); }
+  else { const kk = 50, bw = (hi - lo) / kk, c = counts(Mf.means, lo, hi, kk), top = Math.max(...c) / (Mf.means.length * bw), ymax = Math.max(top, heavy ? 0 : npdf(D.mu, D.mu, se)) * 1.15;
+    F2 = frame(svg, { x: 320, y: 30, w: 550, h: 250, x0: lo, x1: hi, y0: 0, y1: ymax, xl: `sample mean of n = ${n}`, xf: v => sg(v), yf: () => '' }); g2 = clipG(svg, 'mC2', 320, 30, 550, 250);
+    hist(svg, F2, shown, lo, hi, kk, 'var(--hist)', false, g2); }
+  if (!heavy) mk('path', { d: path(F2, x => npdf(x, D.mu, se), lo, hi, 300), style: 'fill:none;stroke:var(--nrm);stroke-width:2.6' }, g2);
+  tx(svg, 324, 22, `${gn(shown.length)} sample means`, { style: 'font-size:12.5px;font-weight:600;fill:var(--hist)' });
+  // readout
+  const R = [`Each value: ${D.name}.`];
+  if (heavy){ const off = shown.filter(v => Math.abs(v) > 10).length, q = shown.map(Math.abs).sort((a, b) => a - b)[Math.floor(shown.length / 2)];
+    R.push(`<span class="kbad">No mean or variance.</span> The median size of the sample means is ${sg(q)} (for one value it is 1): averaging didn’t narrow anything. ${off} means fall off the chart beyond ±10.`); }
+  else { const m = mean(shown), s = sdv(shown), sk = shown.reduce((a, v) => a + ((v - m) / s) ** 3, 0) / shown.length, inn = shown.filter(v => Math.abs(v - D.mu) <= 1.96 * se).length / shown.length;
+    R.push(`Mean of the sample means ${sg(m)} (μ = <span class="kmu">${sg(D.mu)}</span>); their SD ${sg(s)} against σ/√n = ${sg(D.sd)}/√${n} = <span class="knrm">${sg(se)}</span>.`);
+    R.push(`Within ±1.96 SE of μ: ${pc(inn)} (normal: 95%). Skewness of the means ${f2(sk)} (normal: 0)${Math.abs(sk) > .6 ? ': still clearly lopsided, so n is too small for a good normal approximation' : Math.abs(sk) > .15 ? ': a slight lean remains' : ''}.`); }
+  if (Mf.e < 1) R.unshift(`Adding samples: ${gn(shown.length)} of ${gn(Mf.m)}.`);
+  $('mOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+Object.keys(DST).forEach(k => DST[k].d = k);
+const aM = anim(Mf, 'mPlay', () => drawM(), 3000);
+$('mPlay').onclick = () => { if (Mf.anim){ aM.stop(); Mf.e = 1; drawM(); } else if (readM()) aM.play(); };
+$('mNew').onclick = () => { aM.stop(); Mf.seed++; Mf.e = 1; if (readM()) drawM(); };
+hookInputs(['mN', 'mM'], () => { markM(-1); aM.stop(); Mf.e = 1; $('mDesc').textContent = `Custom values (${DST[MP[Mf.i].d].name}).`; if (readM()) drawM(); });
+
+/* =====================================================================
+   6. THE GALTON BOARD
+   ===================================================================== */
+const BP = [
+  { name: '12 rows', v: [12, .5, 600], desc: 'Each ball makes 12 independent left/right bounces; its slot is the number of rights. 600 balls pile into a bell around slot 6.' },
+  { name: '3 rows', v: [3, .5, 400], desc: 'Only 3 bounces: four slots with 1, 3, 3, 1 eighths. Too few steps for a smooth bell.' },
+  { name: 'Lopsided pegs', v: [12, .8, 600], desc: 'Pegs that send balls right 80% of the time: the pile shifts right and is skewed, but still close to a bell with mean 9.6 and SD 1.39.' },
+  { name: '20 rows, 2,000 balls', v: [20, .5, 2000], desc: 'Many rows and many balls: the piles trace the normal curve closely.' }
+];
+const Bf = { i: 0, e: 1, anim: null, seed: 1 };
+const markB = buttons('bPresets', BP, i => setB(i));
+function setB(i){ const p = BP[i]; Bf.i = i; markB(i); [$('bR').value, $('bP').value, $('bN').value] = p.v; $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function readB(){ const [r, p, N] = ['bR', 'bP', 'bN'].map(id => parseNum($(id).value)); let e = '';
+  if ([r, p, N].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(r) || r < 1 || r > 20) e = 'Rows: a whole number from 1 to 20.'; else if (p < 0 || p > 1) e = 'p is a probability: between 0 and 1.'; else if (!isInt(N) || N < 10 || N > 3000) e = 'Balls: a whole number from 10 to 3,000.';
+  $('bErr').textContent = e; if (e) return false;
+  const key = `${r}|${p}|${N}|${Bf.seed}`;
+  if (Bf.key !== key){ const g = rng(Bf.seed * 131 + r); Bf.balls = Array.from({ length: N }, () => Array.from({ length: r }, () => g() < p ? 1 : 0)); Bf.key = key; }
+  Object.assign(Bf, { r, p, N }); return true; }
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { r, p, N } = Bf, cx = 450, dx = Math.min(38, 780 / (r + 1)), y0 = 22, dy = Math.min(16, 170 / r), yb = y0 + r * dy + 14, H = 400 - yb;
+  for (let j = 0; j < r; j++) for (let k = 0; k <= j; k++) mk('circle', { cx: cx + (k - j / 2) * dx, cy: y0 + j * dy, r: 2.6, style: 'fill:var(--path)' }, svg);
+  const slotX = k => cx + (k - r / 2) * dx;
+  for (let k = 0; k <= r + 1; k++) mk('line', { x1: slotX(k - .5), y1: yb, x2: slotX(k - .5), y2: 400, style: 'stroke:var(--line2)' }, svg);
+  mk('line', { x1: slotX(-.5), y1: 400, x2: slotX(r + .5), y2: 400, style: 'stroke:var(--ink);stroke-width:1.5' }, svg);
+  const T = Bf.e, landed = new Array(r + 1).fill(0), fall = [];
+  Bf.balls.forEach((b, i) => { const s = .82 * i / N, u = (T - s) / .18; if (T >= 1 || u >= 1){ landed[b.reduce((a, v) => a + v, 0)]++; return; } if (u <= 0) return; fall.push([b, u]); });
+  const mu = r * p, sd = Math.sqrt(r * p * (1 - p)), peak = Math.max(...range0(r).map(k => binP(r, p, k))), perBall = H * .92 / (N * peak);   // pile height per ball, scaled so the expected tallest pile fits
+  landed.forEach((c, k) => { if (c) mk('rect', { x: slotX(k) - dx * .42, y: 400 - c * perBall, width: dx * .84, height: c * perBall, style: 'fill:var(--ball);fill-opacity:.75' }, svg); });
+  if (sd > 0){ let d = ''; for (let i = 0; i <= 200; i++){ const k = -.5 + (r + 1) * i / 200; d += (i ? 'L' : 'M') + slotX(k).toFixed(1) + ' ' + (400 - N * npdf(k, mu, sd) * perBall).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--nrm);stroke-width:2.4' }, svg); }
+  fall.forEach(([b, u]) => { const pos = u * (r + 1), j = Math.min(r, Math.floor(pos)), fr = pos - j, kj = b.slice(0, j).reduce((a, v) => a + v, 0), xa = cx + (kj - j / 2) * dx, xb = j < r ? cx + (kj + b[j] - (j + 1) / 2) * dx : xa, ya = j < r ? y0 + j * dy - 5 : yb, yb2 = j < r ? y0 + (j + 1) * dy - 5 : 400 - 4;
+    mk('circle', { cx: xa + (xb - xa) * fr, cy: ya + (yb2 - ya) * fr, r: 4, style: 'fill:var(--ball);stroke:var(--ink);stroke-width:.8' }, svg); });
+  range0(r).forEach(k => { if (r <= 14 || k % 2 === 0) tx(svg, slotX(k), 416, String(k), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); });
+  const tot = landed.reduce((a, b) => a + b, 0), mN = tot ? landed.reduce((a, c, k) => a + c * k, 0) / tot : NaN, sN = tot > 1 ? Math.sqrt(landed.reduce((a, c, k) => a + c * (k - mN) ** 2, 0) / (tot - 1)) : NaN;
+  const R = [`${gn(tot)} of ${gn(N)} balls landed. Slot = number of right-bounces = a sum of ${r} independent 0/1 steps: Binomial(${r}, ${sg(p)}).`];
+  if (tot > 1) R.push(`Average slot ${f2(mN)} (theory rp = ${sg(mu)}); SD ${f2(sN)} (theory √(rp(1 − p)) = ${sg(sd)}).`);
+  $('bOut').innerHTML = R.map(t => `<div class="ro-line">${t}</div>`).join('');
+}
+const range0 = r => Array.from({ length: r + 1 }, (_, k) => k);
+const binP = (n, p, k) => Math.exp(lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1) + (k ? k * Math.log(p) : 0) + (n - k ? (n - k) * Math.log(1 - p) : 0));
+const aB = anim(Bf, 'bPlay', () => drawB(), () => Math.min(9000, 2500 + 3 * (Bf.N || 600)));
+$('bPlay').onclick = () => { if (Bf.anim){ aB.stop(); Bf.e = 1; drawB(); } else if (readB()) aB.play(); };
+$('bNew').onclick = () => { aB.stop(); Bf.seed++; Bf.e = 1; if (readB()) aB.play(); };
+hookInputs(['bR', 'bP', 'bN'], () => { markB(-1); aB.stop(); Bf.e = 1; $('bDesc').textContent = 'Custom values.'; if (readB()) drawB(); });
+
+/* =====================================================================
+   7. MEANS, NOT INDIVIDUALS
+   ===================================================================== */
+function drawMI(){
+  const svg = $('miSvg'); svg.innerHTML = '';
+  const F = frame(svg, { x: 60, y: 24, w: 810, h: 220, x0: 0, x1: 40, y0: 0, y1: .24, xl: 'minutes', yl: 'density' }), g = clipG(svg, 'miC', 60, 24, 810, 220);
+  const gam = x => x <= 0 ? 0 : Math.exp(30 * Math.log(30 / 10) + 29 * Math.log(x) - 30 * x / 10 - lgam(30));   // the average of 30 exponential(mean 10) waits is gamma(30, 10/30)
+  const fill = (f, a, b, st) => { let d = `M${F.X(a)} ${F.Y(0)}`; for (let i = 0; i <= 300; i++){ const x = a + (b - a) * i / 300; d += `L${F.X(x).toFixed(1)} ${F.Y(f(x)).toFixed(1)}`; } mk('path', { d: d + `L${F.X(b)} ${F.Y(0)}Z`, style: st }, g); };
+  fill(x => Math.exp(-x / 10) / 10, 15, 40, 'fill:var(--one);fill-opacity:.25;stroke:none'); fill(gam, 15, 40, 'fill:var(--hist);fill-opacity:.4;stroke:none');
+  mk('path', { d: path(F, x => Math.exp(-x / 10) / 10, 0, 40, 300), style: 'fill:none;stroke:var(--one);stroke-width:2.6' }, g);
+  mk('path', { d: path(F, gam, 0, 40, 300), style: 'fill:none;stroke:var(--hist);stroke-width:2.6' }, g);
+  mk('line', { x1: F.X(15), y1: 24, x2: F.X(15), y2: 244, style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3' }, svg);
+  tx(svg, F.X(15) + 6, 40, 'more than 15 minutes →', { style: 'font-size:12px' });
+  tx(svg, F.X(2), F.Y(.105), 'one wait', { style: 'font-size:12.5px;fill:var(--one);font-weight:600' });
+  tx(svg, F.X(10) + 30, F.Y(.2), 'average of 30 waits', { style: 'font-size:12.5px;fill:var(--hist);font-weight:600' });
+  $('miOut').innerHTML = '<div class="ro-line">P(one wait &gt; 15 min) = e<sup>−1.5</sup> ≈ <span class="kone">0.223</span>. P(average of 30 waits &gt; 15) ≈ <span class="khist">0.0073</span> (exact; the CLT’s normal approximation gives 0.0031, rough this far out in a skewed tail).</div><div class="ro-line">Both have mean 10. The CLT narrows and reshapes the <i>average</i>; a single wait keeps its long tail.</div>';
+}
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { se: 'Standard error', clt: 'Probabilities for a sample mean', nn: 'Sample size needed', lln: 'Law of large numbers reasoning', app: 'When the CLT applies' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qSe(){
+  if (Math.random() < .5){ const s = pick([4, 6, 10, 15, 20]), n = pick([16, 25, 36, 100, 400]), ans = s / Math.sqrt(n);
+    qMC(`Scores have SD σ = ${s}. What is the standard error of the mean of ${n} independent scores?`, num(ans),
+      [[num(s / n), 'Divide by √n, not n: variances divide by n, so SDs divide by √n.'], [num(s * s / n), 'That is the variance of the mean, σ²/n; take its square root.'], [num(s * Math.sqrt(n)), 'That is the SD of the total, σ√n, not of the mean.']],
+      `SE = σ/√n = ${s}/√${n} = ${s}/${Math.sqrt(n)} = ${num(ans)}.`); }
+  else { const p = pick([.5, .2, .1]), n = pick([100, 400, 2500]), ans = Math.sqrt(p * (1 - p) / n);
+    qMC(`In a poll of ${n} random voters, the true support is ${num(p)}. What is the standard error of the sample proportion?`, sg(ans),
+      [[sg(p * (1 - p) / n), 'That is the variance; take the square root.'], [sg(Math.sqrt(p / n)), 'One voter’s variance is p(1 − p), not p.'], [sg(Math.sqrt(p * (1 - p)) / n), 'Divide by √n, not n.']],
+      `SE = √(p(1 − p)/n) = √(${num(p)} × ${num(1 - p)}/${n}) = ${sg(ans)}.`); }
+}
+function qClt(){
+  const [ctx, mu, s, unit] = pick([['Waiting times (skewed)', 10, 10, 'min'], ['Bag weights', 500, 12, 'g'], ['Delivery times', 30, 8, 'min']]), n = pick([16, 36, 64, 100]), z = pick([1, 1.5, 2]), se = s / Math.sqrt(n), a = Math.round((mu + z * se) * 100) / 100, P = 1 - Phi(z);
+  qMC(`${ctx} have mean ${mu} ${unit} and SD ${s} ${unit}. Using the CLT, what is the probability that the mean of ${n} independent ones exceeds ${a} ${unit}? (Φ(${z}) ≈ ${f3(Phi(z))}, Φ(${f2((a - mu) / s)}) ≈ ${f3(Phi((a - mu) / s))})`, f3(P),
+    [[f3(1 - Phi((a - mu) / s)), 'That uses σ, the spread of one value. The mean’s spread is σ/√n.'], [f3(Phi(z)), 'That is the probability of being below; you want above.'], [f3(1 - Phi(Math.min(8, (a - mu) / (s / n)))), 'Divide σ by √n, not by n.']],
+    `SE = ${s}/√${n} = ${sg(se)}; z = (${a} − ${mu})/${sg(se)} = ${z}; P = 1 − Φ(${z}) = ${f3(P)}.`);
+}
+function qNn(){
+  if (Math.random() < .5){ const n = pick([50, 100, 200, 400]), f = pick([2, 3]);
+    qMC(`A study of ${n} people gives a standard error of 4. How many people would cut the standard error to ${num(4 / f)}?`, gn(n * f * f),
+      [[gn(n * f), 'The SE shrinks like 1/√n: dividing it by ' + f + ' needs ' + f + '² = ' + f * f + ' times the people.'], [gn(Math.round(n * Math.sqrt(f))), 'Square the factor; don’t take its root.'], [gn(n * 2 ** f), 'The factor is ' + f + '², not 2 to the ' + f + '.']],
+      `SE ∝ 1/√n, so n must grow by ${f}² = ${f * f}: ${n} × ${f * f} = ${gn(n * f * f)}.`); }
+  else { const m = pick([.05, .04, .03, .02, .01]), ans = Math.ceil(1 / (m * m));
+    qMC(`For a close race (p ≈ 0.5), a poll’s margin of error is about 2√(0.25/n) = 1/√n. How many voters give a margin of ±${num(100 * m)} points (${num(m)})?`, gn(ans),
+      [[gn(Math.ceil(1 / m)), '1/√n = m gives √n = 1/m, so n = 1/m²: square it.'], [gn(Math.ceil(.25 / (m * m))), 'The margin is two standard errors, not one: use 1/√n.'], [gn(Math.ceil(2 / (m * m))), 'Solve 1/√n = m: n = 1/m².']],
+      `1/√n = ${num(m)} ⇒ √n = ${num(1 / m)} ⇒ n = ${gn(ans)}.`); }
+}
+function qLln(){
+  const k = rint(0, 2);
+  if (k === 0){ const s = rint(4, 8);
+    qMC(`A fair coin has just landed tails ${s} times in a row. What is the probability that the next flip is heads?`, 'Exactly ½',
+      [['More than ½: heads is due', 'That is the gambler’s fallacy: independent flips don’t correct streaks.'], ['Less than ½: the coin is on a tails streak', 'A fair coin has no momentum either.'], ['About 1 − (½)<sup>' + (s + 1) + '</sup>', 'That is the chance of not seeing ' + (s + 1) + ' tails in a row from the start, a different question.']],
+      'Flips are independent: the coin doesn’t remember the streak. The law of large numbers works by swamping streaks, not repaying them.'); }
+  else if (k === 1){ const n = pick([10000, 1000000]);
+    qMC(`You flip a fair coin ${gn(n)} times. Which is most likely?`, `The proportion of heads is very close to ½, but the number of heads may differ from ${gn(n / 2)} by around ${gn(Math.sqrt(n))}`,
+      [[`Heads and tails come out exactly equal, ${gn(n / 2)} each`, `Exactly equal is unlikely: the count typically misses by about √n.`], [`The count of heads is within 5 of ${gn(n / 2)}`, 'The count difference grows like √n; only the proportion settles.'], ['The proportion of heads is far from ½ because of early streaks', 'Early streaks get swamped: the proportion converges.']],
+      `SE of the proportion = 0.5/√n = ${sg(.5 / Math.sqrt(n))}, tiny; the count’s SD is 0.5√n = ${gn(.5 * Math.sqrt(n))}, growing.`); }
+  else qMC('A casino game has a house edge of 2%: the player’s average result is −2 cents per $1 bet. Why is the casino nearly certain to profit over a year?', 'The average result over millions of independent bets is almost exactly −2 cents per dollar',
+    [['Players’ losing streaks have to be balanced by casino losing streaks', 'Nothing balances; the average simply settles on the expected value.'], ['Every individual bet is more likely to lose than win by a lot', 'Single bets are close to 50–50; it is the average of many that settles.'], ['The CLT makes each bet normally distributed', 'The CLT is about averages and sums, not single bets.']],
+    'By the law of large numbers the casino’s average take per dollar settles at the 2% edge; the random part shrinks like 1/√n.');
+}
+const APP = ['Yes, a normal approximation works well', 'No: too few values for skewed data', 'No: the values aren’t independent', 'No: heavy tails, no finite variance', 'No: it isn’t a mean or sum at all'];
+const APPM = ['The CLT needs i.i.d. values with finite variance and a large enough n; check each one.', 'With strongly skewed values, a handful isn’t enough for the bell to form.', 'Correlated values break the σ/√n and CLT reasoning.', 'Without a finite variance, averages don’t settle into a bell.', 'The CLT describes averages and sums, not one value.'];
+function qApp(){
+  const S = [['The mean of 100 rolls of a die', 0], ['The proportion in favor among 1,500 randomly chosen voters', 0], ['The mean of 3 waiting times from an exponential distribution', 1], ['The average temperature over 60 consecutive days in one town', 2], ['The average of 1,000 values from a Cauchy distribution', 3], ['The waiting time of one customer, which is exponential', 4], ['The total weight of 50 randomly chosen apples', 0]], [s, k] = pick(S);
+  qMC(`Will the CLT give a good normal approximation for: ${s.toLowerCase()}?`, APP[k], shuffle(APP.filter((_, j) => j !== k).map(a => [a, APPM[APP.indexOf(a)]])), ['These values are i.i.d. with finite variance and n is large: yes.', 'n = 3 is far too small for skewed data.', 'Consecutive days are correlated.', 'The Cauchy has no finite variance; its average is Cauchy again.', 'One value keeps its own distribution.'][k], APP);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['se', 'clt', 'nn', 'lln', 'app']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ se: qSe, clt: qClt, nn: qNn, lln: qLln, app: qApp })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setR(0); setG(0); setQ(0); setM(0); setB(0); drawMI();
+qNew();
+</script>
+</body></html>
