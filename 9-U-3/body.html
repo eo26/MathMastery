@@ -1,0 +1,774 @@
+<style>
+/* ===================== Page-specific styles (9.U.3) ===================== */
+/* Simulated results are blue bars; the formula (the exact distribution) is an orange outline; success green, failure grey;
+   a second distribution for comparison is purple; the mean ± SD band is gold. */
+:root{ --sim:#3B7DD8; --pmf:#E0702E; --ok2:#1D9E75; --fail:#B9B5AA; --cmp:#7F4FC9; --band:#C9A227; --bad:#D8443A; --axis:#8A8577; --pt:#5F5E5A; }
+@media (prefers-color-scheme:dark){ :root{ --sim:#7FB0F0; --pmf:#F29A62; --ok2:#5DCAA5; --fail:#5F5E5A; --cmp:#C4A6FF; --band:#E8C860; --bad:#F07B72; --axis:#9A968A; --pt:#C9C7BF; } }
+.ksim{color:var(--sim);font-weight:700}.kpmf{color:var(--pmf);font-weight:700}.kok{color:var(--ok2);font-weight:700}.kcmp{color:var(--cmp);font-weight:700}.kband{color:var(--band);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:90px}
+.box2{border-left:4px solid var(--pmf);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.choice button svg{display:block;width:190px;height:auto}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+table.zoo{border-collapse:collapse;width:100%;font:14px/1.45 var(--sans);margin:10px 0}
+table.zoo th,table.zoo td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+table.zoo th{background:var(--paper);font-weight:600}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Undergraduate</span>
+  <span class="pid">9.U.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Discrete Distributions</h1>
+  <p class="dek">A handful of shapes describe most counts in the world: how many successes, how long to wait, how many events in an hour, how many from a batch.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Build the <b>binomial distribution</b> from <b>Bernoulli trials</b>, and know the assumptions behind it.</li>
+      <li>Model waiting with the <b>geometric</b> and <b>negative binomial distributions</b>, and see why <b>memorylessness</b> defeats the <b>gambler’s fallacy</b>.</li>
+      <li>Get the <b>Poisson distribution</b> as the limit of rare events, and the <b>hypergeometric distribution</b> for drawing without replacement.</li>
+      <li>Compute probabilities, means and variances, and choose the family that fits a set of counts.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Bernoulli trials and the binomial distribution</h2>
+  <p>A <b>Bernoulli trial</b> is one attempt with two outcomes, success (1) with probability <i>p</i> and failure (0) otherwise: one free throw, one coin toss, one item off a production line. Its mean is <i>p</i> and its variance <i>p</i>(1 − <i>p</i>).</p>
+  <p>Take <i>n</i> of them that are <b>independent</b> and share the same <i>p</i>, and count the successes <i>X</i>. A player who makes 75% of free throws takes 10. Any particular sequence with 8 makes and 2 misses has probability 0.75⁸ × 0.25², and there are C(10, 8) = 45 such sequences (9.B.2), so P(<i>X</i> = 8) = 45 × 0.75⁸ × 0.25² ≈ 0.28. In general,</p>
+  <div class="box2"><b>Binomial(<i>n</i>, <i>p</i>):</b> &nbsp; P(<i>X</i> = <i>k</i>) = C(<i>n</i>, <i>k</i>) <i>p<sup>k</sup></i>(1 − <i>p</i>)<sup><i>n</i>−<i>k</i></sup>, &nbsp; <i>k</i> = 0, 1, …, <i>n</i>; &nbsp; mean <i>np</i>, variance <i>np</i>(1 − <i>p</i>).</div>
+  <p>The mean and variance come from writing <i>X</i> as a sum of <i>n</i> Bernoulli variables: means always add, and for independent variables variances add too (9.U.1). A <b>Galton board</b> shows the binomial in action: each ball bounces right (success) or left at each of <i>n</i> rows of pegs, and the bin it lands in counts its rights. The four assumptions matter: a fixed number of trials, two outcomes, the same <i>p</i> each time, and independence. A player who gets nervous after a miss breaks the last two.</p>
+</section>
+<section class="wide">
+  <div class="card" id="gb">
+    <div class="card-h"><span class="tag">Explore</span><h3>The Galton board</h3>
+      <span class="sub">Each ball meets <i>n</i> rows of pegs and goes right with probability <i>p</i>; the bin it lands in is its number of rights. The <span class="ksim">blue bars</span> are the balls so far; the <span class="kpmf">orange outline</span> is the binomial formula times the number of balls. Type <i>n</i>, <i>p</i> and how many balls, and press Play.</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="cin">
+      <label class="field"><span>rows <i>n</i></span><input id="gN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>P(right) <i>p</i></span><input id="gP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ok2)"></label>
+      <label class="field"><span>balls</span><input id="gB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="gPlay">Play</button><button id="gNew">New balls</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 520" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sim)"></i><span>balls in each bin</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--pmf)"></i><span>binomial formula × balls</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>mean np ± one SD</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Waiting for success: geometric and negative binomial</h2>
+  <p>In some board games you can’t start until you roll a six. How many rolls will it take? The first six comes on roll <i>k</i> if the first <i>k</i> − 1 rolls fail and roll <i>k</i> succeeds: probability (5/6)<sup><i>k</i>−1</sup>(1/6). This is the <b>geometric distribution</b>, the number of trials until the first success:</p>
+  <div class="box2"><b>Geometric(<i>p</i>):</b> &nbsp; P(<i>X</i> = <i>k</i>) = (1 − <i>p</i>)<sup><i>k</i>−1</sup> <i>p</i>, &nbsp; <i>k</i> = 1, 2, …; &nbsp; mean 1/<i>p</i>, variance (1 − <i>p</i>)/<i>p</i>².</div>
+  <p>On average you wait 6 rolls for a six, but the single most likely wait is 1 roll, and long waits happen: 4 rolls without a six has probability (5/6)⁴ ≈ 0.48. Waiting for the <i>r</i>-th success instead gives the <b>negative binomial distribution</b>: the last trial is the <i>r</i>-th success, and the other <i>r</i> − 1 successes can sit anywhere among the earlier <i>k</i> − 1 trials, so P(<i>X</i> = <i>k</i>) = C(<i>k</i> − 1, <i>r</i> − 1)<i>p<sup>r</sup></i>(1 − <i>p</i>)<sup><i>k</i>−<i>r</i></sup>, with mean <i>r</i>/<i>p</i> (three sixes take 18 rolls on average).</p>
+  <p>The geometric distribution is <b>memoryless</b>: if you have already failed 5 times, the number of <i>further</i> trials you need has exactly the same distribution as when you started. The dice don’t remember. Believing that a six is “due” after a long dry spell is the <b>gambler’s fallacy</b>. (It is a fallacy only for independent trials; drawing cards without replacement really does change the odds, as in §4.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="wt">
+    <div class="card-h"><span class="tag">Explore</span><h3>Waiting for success</h3>
+      <span class="sub">Top: one run of trials, <span class="kok">successes</span> and failures, until the <i>r</i>-th success. Bottom: many runs, how long each took, against the <span class="kpmf">formula</span>. Type <i>p</i>, the number of successes <i>r</i> to wait for, and a number of failures already suffered <i>k</i>; with <i>k</i> &gt; 0 only runs that failed <i>k</i> times first are counted, and only the <i>remaining</i> trials are shown.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>success chance <i>p</i></span><input id="wP" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--ok2)"></label>
+      <label class="field"><span>successes <i>r</i></span><input id="wR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>failures so far <i>k</i></span><input id="wK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wPlay">Play</button><button id="wNew">New runs</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ok2)"></i><span>success</span></span>
+      <span><i class="sw" style="background:var(--fail)"></i><span>failure</span></span>
+      <span><i class="sw" style="background:var(--sim)"></i><span>simulated waits</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--pmf)"></i><span>formula</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Rare events: the Poisson distribution</h2>
+  <p>A help line gets on average 4 calls an hour. Split the hour into <i>n</i> tiny slots, each with a small chance 4/<i>n</i> of a call: the number of calls is Binomial(<i>n</i>, 4/<i>n</i>). As the slots get finer, <i>n</i> → ∞ with <i>np</i> = λ fixed, and the binomial settles on a limit:</p>
+  <div class="box2"><b>Poisson(λ):</b> &nbsp; P(<i>X</i> = <i>k</i>) = <i>e</i><sup>−λ</sup> λ<i><sup>k</sup></i>/<i>k</i>!, &nbsp; <i>k</i> = 0, 1, 2, …; &nbsp; mean λ, variance λ.</div>
+  <p>The <b>Poisson distribution</b> counts events that happen independently at a steady average <b>rate</b>: calls per hour, goals per football match, typos per page, radioactive decays per second. With λ = 4, a quiet hour with no calls has probability <i>e</i><sup>−4</sup> ≈ 1.8%, and 8 or more calls about 5.1%. The tell-tale sign of a Poisson count is that its variance equals its mean. Counts whose variance is much bigger (because the rate itself varies, busy days and quiet days) are <b>overdispersed</b>, and a negative binomial often fits them better (10.M.1).</p>
+</section>
+<section class="wide">
+  <div class="card" id="ps">
+    <div class="card-h"><span class="tag">Explore</span><h3>From binomial to Poisson</h3>
+      <span class="sub">Top: one hour split into <i>n</i> slots; each slot has a call with probability λ/<i>n</i>. Bottom: the <span class="kcmp">Binomial(<i>n</i>, λ/<i>n</i>)</span> distribution against the <span class="kpmf">Poisson(λ)</span> outline. Press Play to make the slots finer and finer. Type λ and the final <i>n</i>.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <label class="field"><span>rate <span class="nt">λ</span></span><input id="pL" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--pmf)"></label>
+      <label class="field"><span>slots <i>n</i></span><input id="pN" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--cmp)"></label>
+      <button class="primary" id="pPlay">Play</button><button id="pNew">New hour</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--cmp)"></i><span>binomial with n slots</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--pmf)"></i><span>Poisson(λ)</span></span>
+      <span><i class="sw" style="background:var(--ok2)"></i><span>a slot with a call</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Drawing without replacement: the hypergeometric distribution</h2>
+  <p>A batch of 20 items contains 5 defective ones; an inspector tests 5 items, chosen at random, without putting any back. The draws aren’t independent: each defective found makes the next less likely. Count the samples: there are C(20, 5) equally likely samples of 5, and C(5, <i>k</i>) C(15, 5 − <i>k</i>) of them contain exactly <i>k</i> defectives. So</p>
+  <div class="box2"><b>Hypergeometric(<i>N</i>, <i>K</i>, <i>n</i>):</b> &nbsp; P(<i>X</i> = <i>k</i>) = C(<i>K</i>, <i>k</i>) C(<i>N</i> − <i>K</i>, <i>n</i> − <i>k</i>) / C(<i>N</i>, <i>n</i>); &nbsp; mean <i>n</i> <i>K</i>/<i>N</i>, variance <i>n</i> (<i>K</i>/<i>N</i>)(1 − <i>K</i>/<i>N</i>)(<i>N</i> − <i>n</i>)/(<i>N</i> − 1).</div>
+  <p>The mean is the same as the binomial’s, but the variance is smaller by the <b>finite population correction</b> (<i>N</i> − <i>n</i>)/(<i>N</i> − 1): sampling without replacement can’t pick the same item twice, so results vary less. When the population is huge compared with the sample, the correction is close to 1 and the binomial is a fine approximation. Card hands and lotteries are hypergeometric: in a 6-from-49 lottery, matching all 6 numbers has probability 1/C(49, 6) = 1 in 13,983,816, and matching exactly 3 about 1.8%.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Without replacement</h3>
+      <span class="sub">Top: the population, <span class="kbad">marked items</span> among the rest; press Play to draw one sample of <i>n</i> without replacement. Bottom: the <span class="kpmf">hypergeometric distribution</span> of the number of marked items in the sample, against the <span class="kcmp">binomial</span> you’d get with replacement. Type the population size <i>N</i>, the marked items <i>K</i> and the sample size <i>n</i>.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <label class="field"><span>population <i>N</i></span><input id="hN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>marked <i>K</i></span><input id="hK" type="text" inputmode="decimal" autocomplete="off" style="border-color:var(--bad)"></label>
+      <label class="field"><span>sample <i>n</i></span><input id="hS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="hPlay">Play</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 420" style="margin-top:8px"></svg>
+    <div class="readout" id="hOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bad)"></i><span>marked items</span></span>
+      <span><i class="sw" style="background:var(--sim)"></i><span>drawn into the sample</span></span>
+      <span><i class="sw" style="background:var(--pmf)"></i><span>hypergeometric</span></span>
+      <span><i class="sw" style="background:var(--cmp)"></i><span>binomial (with replacement)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The family album</h2>
+  <p>The simplest of all is the <b>discrete uniform distribution</b>: <i>m</i> equally likely values, like a fair die (each face 1/6, mean 3.5, variance 35/12). The table collects the families on this page; the explorer below draws any of them.</p>
+  <table class="zoo">
+    <tr><th>Family</th><th>Story</th><th>P(<i>X</i> = <i>k</i>)</th><th>Mean</th><th>Variance</th></tr>
+    <tr><td>Uniform{1, …, <i>m</i>}</td><td>one of <i>m</i> equally likely values</td><td>1/<i>m</i></td><td>(<i>m</i> + 1)/2</td><td>(<i>m</i>² − 1)/12</td></tr>
+    <tr><td>Bernoulli(<i>p</i>)</td><td>one trial</td><td><i>p<sup>k</sup></i>(1 − <i>p</i>)<sup>1−<i>k</i></sup></td><td><i>p</i></td><td><i>p</i>(1 − <i>p</i>)</td></tr>
+    <tr><td>Binomial(<i>n</i>, <i>p</i>)</td><td>successes in <i>n</i> independent trials</td><td>C(<i>n</i>, <i>k</i>)<i>p<sup>k</sup></i>(1 − <i>p</i>)<sup><i>n</i>−<i>k</i></sup></td><td><i>np</i></td><td><i>np</i>(1 − <i>p</i>)</td></tr>
+    <tr><td>Geometric(<i>p</i>)</td><td>trials until the first success</td><td>(1 − <i>p</i>)<sup><i>k</i>−1</sup><i>p</i></td><td>1/<i>p</i></td><td>(1 − <i>p</i>)/<i>p</i>²</td></tr>
+    <tr><td>Negative binomial(<i>r</i>, <i>p</i>)</td><td>trials until the <i>r</i>-th success</td><td>C(<i>k</i> − 1, <i>r</i> − 1)<i>p<sup>r</sup></i>(1 − <i>p</i>)<sup><i>k</i>−<i>r</i></sup></td><td><i>r</i>/<i>p</i></td><td><i>r</i>(1 − <i>p</i>)/<i>p</i>²</td></tr>
+    <tr><td>Poisson(λ)</td><td>events at rate λ</td><td><i>e</i><sup>−λ</sup>λ<i><sup>k</sup></i>/<i>k</i>!</td><td>λ</td><td>λ</td></tr>
+    <tr><td>Hypergeometric(<i>N</i>, <i>K</i>, <i>n</i>)</td><td>marked items in a sample without replacement</td><td>C(<i>K</i>, <i>k</i>)C(<i>N</i>−<i>K</i>, <i>n</i>−<i>k</i>)/C(<i>N</i>, <i>n</i>)</td><td><i>nK</i>/<i>N</i></td><td><i>n</i>(<i>K</i>/<i>N</i>)(1 − <i>K</i>/<i>N</i>)(<i>N</i> − <i>n</i>)/(<i>N</i> − 1)</td></tr>
+  </table>
+  <p>A probability you’ll need often: “at least one”. The chance of at least one six in <i>n</i> rolls is easiest through the <b>complement</b>: 1 − P(no sixes) = 1 − (5/6)<sup><i>n</i></sup>. Adding 1/6 for each roll gives nonsense (more than 1 after 7 rolls), because the events overlap.</p>
+</section>
+<section class="wide">
+  <div class="card" id="zo">
+    <div class="card-h"><span class="tag">Explore</span><h3>The distribution zoo</h3>
+      <span class="sub">Choose a family and type its parameters (the boxes are labelled for the family). The bars are the exact probabilities; the <span class="kband">gold band</span> is the mean ± one standard deviation; bars at or below <i>x</i> are darker, and the readout gives P(<i>X</i> ≤ <i>x</i>). Play grows the bars from zero.</span></div>
+    <div class="row" id="zPresets"></div>
+    <div class="desc" id="zDesc"></div>
+    <div class="cin">
+      <span id="zFam"></span>
+      <label class="field"><span id="zAl">a</span><input id="zA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="zBl">b</span><input id="zB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="zCl">c</span><input id="zC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>x</i> for P(<i>X</i> ≤ <i>x</i>)</span><input id="zX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="zPlay">Play</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <svg class="box" id="zSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="zOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pmf)"></i><span>P(X = k)</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>mean ± SD</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Which distribution fits?</h2>
+  <p>Faced with real counts, ask the story questions first. Is there a fixed number of independent tries? Binomial. Are you waiting for a success? Geometric or negative binomial. Are events scattered at a steady rate with no fixed maximum? Poisson. Is a finite group being sampled without replacement? Hypergeometric. Then check the numbers: compare the data’s mean and variance (binomial: variance below the mean; Poisson: equal; overdispersed counts: above), and overlay the fitted distribution on the data. A model that matches the mean but not the spread will get the probabilities of rare outcomes badly wrong.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Which one fits?</h3>
+      <span class="sub">The <span class="ksim">bars</span> are observed counts from a data set; the <span class="kpmf">outline</span> is the chosen candidate, fitted to the data’s mean. Pick candidates and compare. Type how many observations; Play collects them.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <span id="fCand"></span>
+      <label class="field"><span>observations</span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button><button id="fNew">New data</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sim)"></i><span>observed share</span></span>
+      <span><i class="sw" style="background:transparent;border:2.5px solid var(--pmf)"></i><span>fitted candidate</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Binomial without independence</h4><p>Sampling without replacement from a small group, or trials that influence each other, break the binomial: use the hypergeometric or a better model.</p></div>
+    <div class="t"><h4>The gambler’s fallacy</h4><p>After five tails, heads is not “due”. Independent trials have no memory.</p></div>
+    <div class="t"><h4>Adding probabilities for “at least one”</h4><p>P(at least one six in 6 rolls) isn’t 6 × 1/6 = 1; it is 1 − (5/6)⁶ ≈ 0.67.</p></div>
+    <div class="t"><h4>Two geometric conventions</h4><p>Some books count failures before the first success (starting at 0, mean (1 − <i>p</i>)/<i>p</i>); this page counts trials (starting at 1, mean 1/<i>p</i>). Check which your software uses.</p></div>
+    <div class="t"><h4>Poisson for overdispersed counts</h4><p>If the variance is far above the mean, the Poisson underestimates extreme counts.</p></div>
+    <div class="t"><h4>Most likely ≠ expected</h4><p>The most likely wait for a six is 1 roll; the expected wait is 6.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ X = \sum_{i=1}^{n} B_i,\ B_i \overset{\text{iid}}{\sim} \text{Bernoulli}(p) \;\Rightarrow\; P(X = k) = \binom{n}{k} p^k (1-p)^{n-k},\quad E[X] = np,\quad \operatorname{Var}(X) = np(1-p) \]</div>
+  <div class="math">\[ \text{Geometric: } P(X = k) = (1-p)^{k-1}p,\quad P(X > k) = (1-p)^k,\quad P(X > s + t \mid X > s) = P(X > t) \]</div>
+  <div class="math">\[ \binom{n}{k}\Big(\frac{\lambda}{n}\Big)^k\Big(1 - \frac{\lambda}{n}\Big)^{n-k} = \frac{n(n-1)\cdots(n-k+1)}{n^k}\cdot\frac{\lambda^k}{k!}\cdot\Big(1 - \frac{\lambda}{n}\Big)^{n}\Big(1 - \frac{\lambda}{n}\Big)^{-k} \;\xrightarrow[n\to\infty]{}\; \frac{\lambda^k}{k!}e^{-\lambda} \]</div>
+  <div class="math">\[ \text{Hypergeometric: } P(X = k) = \frac{\binom{K}{k}\binom{N-K}{n-k}}{\binom{N}{n}},\qquad \operatorname{Var}(X) = n\frac{K}{N}\Big(1 - \frac{K}{N}\Big)\frac{N-n}{N-1} \]</div>
+  <div class="math">\[ P(\text{at least one success in } n \text{ trials}) = 1 - (1-p)^n \]</div>
+<pre class="py">from scipy import stats                               # ready-made distributions with pmf, cdf, mean, var
+print(stats.binom.pmf(8, 10, 0.75))                   # 8 makes in 10 free throws at 75%: ≈ 0.282
+print(stats.binom.mean(10, 0.75), stats.binom.var(10, 0.75))   # mean 7.5, variance 1.875
+print(stats.poisson.pmf(0, 4))                        # no calls in an hour when the rate is 4: ≈ 0.0183
+print(1 - stats.poisson.cdf(7, 4))                    # 8 or more calls: ≈ 0.0511
+print(stats.geom.pmf(1, 1/6), stats.geom.mean(1/6))   # first six on roll 1: 1/6; average wait 6 rolls
+print(1 - (5/6) ** 4)                                 # at least one six in 4 rolls: ≈ 0.518
+print(stats.nbinom.mean(3, 1/6) + 3)                  # scipy's nbinom counts failures, so add r: 18 rolls for three sixes
+print(stats.hypergeom.pmf(3, 49, 6, 6))               # lottery, exactly 3 of 6 numbers right: ≈ 0.0177
+print(stats.hypergeom.pmf(0, 52, 4, 5))               # no aces in a 5-card hand: ≈ 0.659</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 9.U.4 turns to measurements that can take any value, with densities in place of bar charts and the normal curve, which the binomial approaches for large <i>n</i>.</li>
+    <li><b>Later in this book:</b> moment generating functions (9.U.6) derive these means and variances in one stroke; Poisson regression (10.M.1) models counts that depend on predictors; the Poisson process continues into waiting times between events.</li>
+    <li><b>In the world:</b> quality control sampling; call-centre staffing; insurance claim counts; genetics (how many children inherit a trait); lotteries and card games.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Bernoulli trial</b>One attempt with two outcomes, success with probability <i>p</i>.</div>
+    <div class="term"><b>Independent</b>Trials whose outcomes don’t affect each other.</div>
+    <div class="term"><b>Binomial distribution</b>Successes in <i>n</i> independent trials with the same <i>p</i>.</div>
+    <div class="term"><b>Galton board</b>A peg board whose balls land in binomially distributed bins.</div>
+    <div class="term"><b>Geometric distribution</b>Trials until the first success.</div>
+    <div class="term"><b>Negative binomial distribution</b>Trials until the <i>r</i>-th success.</div>
+    <div class="term"><b>Memoryless</b>Past failures don’t change the distribution of the remaining wait.</div>
+    <div class="term"><b>Gambler’s fallacy</b>Believing an outcome is “due” after independent trials went the other way.</div>
+    <div class="term"><b>Poisson distribution</b>Counts of events at a steady rate λ; mean = variance = λ.</div>
+    <div class="term"><b>Rate</b>The average number of events per unit of time or space.</div>
+    <div class="term"><b>Overdispersed</b>Counts whose variance is larger than their mean.</div>
+    <div class="term"><b>Hypergeometric distribution</b>Marked items in a sample drawn without replacement.</div>
+    <div class="term"><b>Finite population correction</b>(<i>N</i> − <i>n</i>)/(<i>N</i> − 1): the variance shrinkage from not replacing.</div>
+    <div class="term"><b>Discrete uniform distribution</b><i>m</i> equally likely values.</div>
+    <div class="term"><b>Complement</b>“Not A”; P(at least one) = 1 − P(none).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: naming the distribution, computing a probability, mean and variance, picking the matching bar chart, and “at least one”.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.U.3 · Prerequisites: 9.B.2 (counting outcomes), 9.U.1 (random variables and distributions) · Leads to: 9.U.4 (continuous distributions), 9.U.6 (moment generating functions), 10.M.1 (Poisson regression)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const pc = v => f1(100 * v) + '%';
+const sg = v => String(Number(v.toPrecision(3)));
+const lchoose = (n, k) => lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1);           // log of C(n, k)
+const choose = (n, k) => k < 0 || k > n ? 0 : Math.round(Math.exp(lchoose(n, k)));
+const PMF = {                                               // exact probabilities P(X = k) for each family
+  binom: (k, n, p) => k < 0 || k > n ? 0 : p === 0 ? (k === 0 ? 1 : 0) : p === 1 ? (k === n ? 1 : 0) : Math.exp(lchoose(n, k) + k * Math.log(p) + (n - k) * Math.log(1 - p)),
+  geom: (k, p) => k < 1 ? 0 : (1 - p) ** (k - 1) * p,
+  nbin: (k, r, p) => k < r ? 0 : Math.exp(lchoose(k - 1, r - 1) + r * Math.log(p) + (k - r) * Math.log(1 - p)),
+  pois: (k, l) => k < 0 ? 0 : Math.exp(-l + k * Math.log(l) - lgam(k + 1)),
+  hyper: (k, N, K, n) => k < Math.max(0, n - (N - K)) || k > Math.min(n, K) ? 0 : Math.exp(lchoose(K, k) + lchoose(N - K, n - k) - lchoose(N, n)),
+  unif: (k, m) => k >= 1 && k <= m ? 1 / m : 0
+};
+function bars(svg, F, ks, vals, style){ const w = Math.max(2, Math.min(40, (F.X(ks[0] + 1) - F.X(ks[0])) * .72)); ks.forEach((k, j) => { if (vals[j] > 0) mk('rect', { x: F.X(k) - w / 2, y: F.Y(vals[j]), width: w, height: F.Y(0) - F.Y(vals[j]), style }, svg); }); return w; }
+function outline(svg, F, ks, vals, color){ const w = Math.max(3, Math.min(44, (F.X(ks[0] + 1) - F.X(ks[0])) * .8)); let d = ''; ks.forEach((k, j) => { d += `M${(F.X(k) - w / 2).toFixed(1)} ${F.Y(vals[j]).toFixed(1)}h${w.toFixed(1)}`; }); mk('path', { d, style: `fill:none;stroke:var(${color});stroke-width:2.6` }, svg); }
+const kTicks = (lo, hi) => { const st = niceStep(Math.max(1, (hi - lo) / 10)); return v => Math.abs(v - Math.round(v)) < 1e-9 && Math.round(v) % Math.max(1, Math.round(st)) === 0 ? String(Math.round(v)) : ''; };
+
+/* =====================================================================
+   2. THE GALTON BOARD
+   ===================================================================== */
+const GP = [
+  { name: '10 coin tosses', v: [10, .5, 400], desc: 'A fair board: symmetric around 5, the familiar hump. Its mean is np = 5 and its SD √(np(1 − p)) ≈ 1.58.' },
+  { name: '10 free throws at 75%', v: [10, .75, 400], desc: 'A 75% shooter taking 10 shots: the hump sits at 7.5 and leans left, with a tail toward bad days.' },
+  { name: 'One trial (Bernoulli)', v: [1, .3, 200], desc: 'A single row of pegs is one Bernoulli trial: bin 1 with probability 0.3, bin 0 with 0.7.' },
+  { name: '20 rows, p = 0.5', v: [20, .5, 600], desc: 'More rows: the bars spread out (SD grows like √n) and the shape looks more and more like a bell (9.U.4).' },
+  { name: 'Rare success: p = 0.1', v: [12, .1, 400], desc: 'With a small p the distribution piles up near 0 and is skewed right, close to a Poisson with λ = np = 1.2.' }
+];
+const Gf = { i: 0, e: 1, anim: null, seed: 1 };
+const markG = buttons('gPresets', GP, i => setG(i));
+function setG(i){ const p = GP[i]; Gf.i = i; markG(i); [$('gN').value, $('gP').value, $('gB').value] = p.v; $('gDesc').textContent = p.desc; if (readG()) aG.play(); }
+function readG(){ const [n, p, B] = ['gN', 'gP', 'gB'].map(id => parseNum($(id).value));
+  let m = ''; if ([n, p, B].some(isNaN)) m = 'Fill in every box with a number.'; else if (!isInt(n) || n < 1 || n > 24) m = 'Rows: a whole number from 1 to 24.'; else if (p < 0 || p > 1) m = 'p must be between 0 and 1.'; else if (!isInt(B) || B < 1 || B > 3000) m = 'Balls: a whole number from 1 to 3,000.';
+  $('gErr').textContent = m; if (m) return false; Object.assign(Gf, { n, p, B }); const r = rng(Gf.seed * 59 + 3); Gf.paths = [...Array(B)].map(() => [...Array(n)].map(() => r() < p ? 1 : 0)); return true; }
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; const { n, p, B, paths } = Gf, e = Gf.e, top = 30, rowH = Math.min(18, 190 / n), cx = 450, dx = Math.min(30, 380 / (n + 1));
+  for (let r = 0; r < n; r++) for (let j = 0; j <= r; j++) mk('circle', { cx: cx + (j - r / 2) * dx, cy: top + r * rowH + 10, r: 2.6, style: 'fill:var(--axis)' }, svg);
+  const cnt = new Array(n + 1).fill(0), fly = [];
+  paths.forEach((pa, b) => { const t0 = .85 * b / B, pr = (e - t0) / .15; if (pr >= 1 || e >= 1) cnt[pa.reduce((s, v) => s + v, 0)]++; else if (pr > 0) fly.push([pa, pr]); });
+  const pm = [...Array(n + 1)].map((_, k) => PMF.binom(k, n, p) * B), ym = Math.max(...pm, ...cnt) * 1.12;
+  const F = frame(svg, { x: 60, y: top + n * rowH + 40, w: 810, h: 470 - (top + n * rowH + 40), x0: -.7, x1: n + .7, y0: 0, y1: ym, xl: 'number of rights (successes)', yl: 'balls', xf: kTicks(0, n) });
+  const mu = n * p, sd = Math.sqrt(n * p * (1 - p)); mk('rect', { x: F.X(mu - sd), y: F.Y(ym), width: Math.max(2, F.X(mu + sd) - F.X(mu - sd)), height: F.Y(0) - F.Y(ym), style: 'fill:var(--band);fill-opacity:.13' }, svg);
+  mk('line', { x1: F.X(mu), y1: F.Y(ym), x2: F.X(mu), y2: F.Y(0), style: 'stroke:var(--band);stroke-width:2;stroke-dasharray:5 4' }, svg);
+  const ks = [...Array(n + 1).keys()]; bars(svg, F, ks, cnt, 'fill:var(--sim);fill-opacity:.7'); outline(svg, F, ks, pm, '--pmf');
+  fly.forEach(([pa, pr]) => { const s = pr * n, r = Math.floor(s), fr = s - r, pos = pa.slice(0, r).reduce((a, v) => a + v, 0), next = r < n ? pa[r] : 0;
+    const x = cx + (pos - r / 2) * dx + (next ? .5 : -.5) * dx * fr, y = top + (r + fr) * rowH + 10; mk('circle', { cx: x, cy: y, r: 3.6, style: 'fill:var(--sim)' }, svg); });
+  const landed = cnt.reduce((a, b) => a + b, 0), smean = landed ? cnt.reduce((a, c, k) => a + c * k, 0) / landed : NaN, k8 = Math.round(mu);
+  const R = [`Binomial(${n}, ${num(p)}): mean np = <span class="kband">${f2(mu)}</span>, SD √(np(1 − p)) = <span class="kband">${f2(sd)}</span>. P(X = ${k8}) = C(${n}, ${k8}) × ${num(p)}<sup>${k8}</sup> × ${f2(1 - p)}<sup>${n - k8}</sup> = <span class="kpmf">${f3(PMF.binom(k8, n, p))}</span>.`];
+  R.push(`${gn(landed)} of ${gn(B)} balls landed${landed ? `; their average bin is <span class="ksim">${f2(smean)}</span>, and ${gn(cnt[k8])} (${pc(cnt[k8] / landed)}) are in bin ${k8}` : ''}.`);
+  $('gOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aG = anim(Gf, 'gPlay', () => drawG(), 4500);
+$('gPlay').onclick = () => { if (Gf.anim) aG.stop(); else if (readG()) aG.play(); };
+$('gNew').onclick = () => { aG.stop(); Gf.seed++; if (readG()) aG.play(); };
+hookInputs(['gN', 'gP', 'gB'], () => { markG(-1); aG.stop(); $('gDesc').textContent = 'Custom values.'; if (readG()){ Gf.e = 1; drawG(); } });
+
+/* =====================================================================
+   3. WAITING FOR SUCCESS
+   ===================================================================== */
+const WP = [
+  { name: 'Waiting for a six', v: ['1/6', 1, 0], desc: 'Rolls until the first six: the tallest bar is at 1 roll, but the average is 6 and long waits are common.' },
+  { name: 'Three sixes', v: ['1/6', 3, 0], desc: 'Rolls until the third six (negative binomial): a hump around 12 to 15, mean 18, long right tail.' },
+  { name: 'After 5 misses', v: ['1/6', 1, 5], desc: 'Only runs that began with 5 non-sixes, counting the rolls after them: the same shape as from the start. The die doesn’t remember.' },
+  { name: 'Penalty kicks at 75%', v: [.75, 1, 0], desc: 'A 75% penalty taker usually scores at the first attempt; waits of 3 or more kicks happen about 6% of the time.' },
+  { name: 'A rare event: p = 0.05', v: [.05, 1, 0], desc: 'Average wait 20 trials, with a very long tail: a wait of 60 or more trials still has probability about 5%.' }
+];
+const Wf = { i: 0, e: 1, anim: null, seed: 1 };
+const markW = buttons('wPresets', WP, i => setW(i));
+function setW(i){ const p = WP[i]; Wf.i = i; markW(i); [$('wP').value, $('wR').value, $('wK').value] = p.v; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){ const [p, r, k] = ['wP', 'wR', 'wK'].map(id => parseNum($(id).value));
+  let m = ''; if ([p, r, k].some(isNaN)) m = 'Fill in every box with a number.'; else if (p <= 0 || p > 1) m = 'p must be above 0 and at most 1.'; else if (!isInt(r) || r < 1 || r > 10) m = 'Successes r: a whole number from 1 to 10.'; else if (!isInt(k) || k < 0 || k > 30) m = 'Failures so far: a whole number from 0 to 30.'; else if (k > 0 && r > 1) m = 'The “failures so far” check is for waiting for the first success: set r = 1.'; else if ((1 - p) ** k < 1e-4) m = 'Runs that start with that many failures are too rare to simulate here; lower k or raise p.';
+  $('wErr').textContent = m; if (m) return false; Object.assign(Wf, { p, r, k }); simW(); return true; }
+function simW(){ const rr = rng(Wf.seed * 131 + 7), want = 3000; Wf.waits = []; Wf.first = null; let tries = 0;
+  while (Wf.waits.length < want && tries < 400000){ tries++; const seq = []; let s = 0; while (s < Wf.r && seq.length < 2000){ const ok = rr() < Wf.p; seq.push(ok); if (ok) s++; }
+    if (Wf.k && seq.slice(0, Wf.k).some(Boolean)) continue; const rest = seq.slice(Wf.k); Wf.waits.push(rest.length); if (!Wf.first) Wf.first = rest; } }
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const { p, r, k, waits, first } = Wf, e = Wf.e, nShow = Math.round(ease(e) * waits.length);
+  const sq = Math.min(26, 820 / Math.max(first.length + k, 10)), shownT = Math.ceil(Math.min(1, e * 3) * first.length);
+  tx(svg, 30, 24, k ? `one run: ${k} failures already, then the remaining trials` : 'one run of trials', { style: 'font-size:12.5px;fill:var(--muted)' });
+  for (let j = 0; j < k; j++) mk('rect', { x: 40 + j * sq, y: 34, width: sq - 3, height: sq - 3, rx: 3, style: 'fill:var(--fail);fill-opacity:.35' }, svg);
+  first.slice(0, shownT).forEach((ok, j) => mk('rect', { x: 40 + (k + j) * sq, y: 34, width: sq - 3, height: sq - 3, rx: 3, style: `fill:var(${ok ? '--ok2' : '--fail'})` }, svg));
+  if (shownT === first.length) tx(svg, 44 + (k + first.length) * sq, 34 + sq * .7, `${first.length} trial${first.length > 1 ? 's' : ''}${k ? ' after the misses' : ''}`, { style: 'font-size:12.5px' });
+  const mean = r / p, hi = Math.min(Math.max(...waits), Math.ceil(mean + 4 * Math.sqrt(r * (1 - p)) / p + 3)), ks = []; for (let x = r; x <= hi; x++) ks.push(x);
+  const cnt = ks.map(x => 0); waits.slice(0, nShow).forEach(w => { if (w <= hi) cnt[w - r]++; }); const sh = cnt.map(c => nShow ? c / nShow : 0), pm = ks.map(x => r === 1 ? PMF.geom(x, p) : PMF.nbin(x, r, p));
+  const F = frame(svg, { x: 60, y: 110, w: 810, h: 260, x0: r - .7, x1: hi + .7, y0: 0, y1: Math.max(...pm, ...sh) * 1.12, xl: k ? 'further trials needed' : 'trials needed', yl: 'share of runs', xf: kTicks(r, hi) });
+  bars(svg, F, ks, sh, 'fill:var(--sim);fill-opacity:.7'); outline(svg, F, ks, pm, '--pmf');
+  const sm = nShow ? waits.slice(0, nShow).reduce((a, b) => a + b, 0) / nShow : NaN, tail = 1 - pm.reduce((a, b) => a + b, 0);
+  const R = [`${r === 1 ? 'Geometric' : 'Negative binomial'}(${r > 1 ? r + ', ' : ''}${sg(p)}): mean r/p = <span class="kpmf">${f2(mean)}</span> trials, SD ${f2(Math.sqrt(r * (1 - p)) / p)}. Simulated runs: ${gn(nShow)}, average <span class="ksim">${f2(sm)}</span>.`];
+  if (r === 1) R.push(`Most likely wait: 1 trial (probability ${f3(p)}). P(more than ${Math.round(mean)} trials) = (1 − p)<sup>${Math.round(mean)}</sup> = ${f3((1 - p) ** Math.round(mean))}.${k ? ` After ${k} failures the remaining wait has the same distribution: memoryless.` : ''}`);
+  if (tail > .005) R.push(`Waits beyond ${hi} (${pc(tail)} of runs) are off the right edge.`);
+  $('wOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aW = anim(Wf, 'wPlay', () => drawW(), 3000);
+$('wPlay').onclick = () => { if (Wf.anim) aW.stop(); else if (readW()) aW.play(); };
+$('wNew').onclick = () => { aW.stop(); Wf.seed++; if (readW()) aW.play(); };
+hookInputs(['wP', 'wR', 'wK'], () => { markW(-1); aW.stop(); $('wDesc').textContent = 'Custom values.'; if (readW()){ Wf.e = 1; drawW(); } });
+
+/* =====================================================================
+   4. FROM BINOMIAL TO POISSON
+   ===================================================================== */
+const PP = [
+  { name: 'Help-line calls: λ = 4', v: [4, 1000], desc: 'Four calls an hour on average. With 6 slots the binomial is too narrow; by 60 slots (one per minute) it is close; by 1,000 it is almost identical to the Poisson.' },
+  { name: 'Goals per match: λ = 2.5', v: [2.5, 900], desc: 'A match has 90 minutes; a goal in any one is rare. Goal counts per match are often modelled as roughly Poisson.' },
+  { name: 'Rare: λ = 0.5', v: [.5, 500], desc: 'Half an event per period on average: most periods have none, some have one, few have more.' },
+  { name: 'Busy: λ = 12', v: [12, 1000], desc: 'A larger rate: the Poisson becomes a symmetric hump, SD √12 ≈ 3.5.' }
+];
+const Pf = { i: 0, e: 1, anim: null, seed: 1 };
+const markP = buttons('pPresets', PP, i => setP(i));
+function setP(i){ const p = PP[i]; Pf.i = i; markP(i); [$('pL').value, $('pN').value] = p.v; $('pDesc').textContent = p.desc; if (readP()) aP.play(); }
+function readP(){ const l = parseNum($('pL').value), n = parseNum($('pN').value);
+  let m = ''; if (isNaN(l) || isNaN(n)) m = 'Fill in every box with a number.'; else if (l <= 0 || l > 40) m = 'λ must be above 0 (at most 40).'; else if (!isInt(n) || n < Math.ceil(l) + 1 || n > 5000) m = `Slots: a whole number from ${Math.ceil(l) + 1} to 5,000 (each slot’s chance λ/n must be below 1).`;
+  $('pErr').textContent = m; if (m) return false; Pf.l = l; Pf.N = n; return true; }
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const { l, N } = Pf, n0 = Math.ceil(l) + 1, n = Math.max(n0, Math.round(Math.exp(Math.log(n0) + ease(Pf.e) * (Math.log(N) - Math.log(n0))))), p = l / n;
+  const r = rng(Pf.seed * 97 + n); let calls = 0; const W = 810, sw = W / n;
+  tx(svg, 30, 22, `one hour in ${gn(n)} slots, each with chance λ/n = ${sg(p)}`, { style: 'font-size:12.5px;fill:var(--muted)' });
+  mk('rect', { x: 60, y: 32, width: W, height: 26, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  for (let j = 0; j < n; j++){ if (r() < p){ calls++; mk('rect', { x: 60 + j * sw, y: 32, width: Math.max(2, sw - (sw > 4 ? 1 : 0)), height: 26, style: 'fill:var(--ok2)' }, svg); } else if (sw > 6) mk('line', { x1: 60 + j * sw, y1: 32, x2: 60 + j * sw, y2: 58, style: 'stroke:var(--line2);stroke-width:.6' }, svg); }
+  tx(svg, 870, 76, `${calls} call${calls === 1 ? '' : 's'} this hour`, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:var(--ok2)' });
+  const hi = Math.ceil(l + 4.5 * Math.sqrt(l) + 2), ks = [...Array(hi + 1).keys()], b = ks.map(k => PMF.binom(k, n, p)), po = ks.map(k => PMF.pois(k, l));
+  const F = frame(svg, { x: 60, y: 110, w: 810, h: 250, x0: -.7, x1: hi + .7, y0: 0, y1: Math.max(...b, ...po) * 1.12, xl: 'number of events', yl: 'probability', xf: kTicks(0, hi) });
+  bars(svg, F, ks, b, 'fill:var(--cmp);fill-opacity:.6'); outline(svg, F, ks, po, '--pmf');
+  const tv = .5 * ks.reduce((s, k, j) => s + Math.abs(b[j] - po[j]), 0) + .5 * Math.abs((1 - b.reduce((a, c) => a + c, 0)) - (1 - po.reduce((a, c) => a + c, 0)));
+  const R = [`n = <b>${gn(n)}</b> slots: Binomial(${gn(n)}, ${sg(p)}) has mean ${f2(l)} and variance np(1 − p) = <span class="kcmp">${f3(n * p * (1 - p))}</span>; the Poisson has variance λ = <span class="kpmf">${f3(l)}</span>.`];
+  R.push(`P(0 events): binomial ${f3(b[0])} vs Poisson e<sup>−λ</sup> = ${f3(po[0])}. Largest possible gap between the two distributions (total variation): <b>${f3(tv)}</b>.`);
+  $('pOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aP = anim(Pf, 'pPlay', () => drawP(), 4000);
+$('pPlay').onclick = () => { if (Pf.anim) aP.stop(); else if (readP()) aP.play(); };
+$('pNew').onclick = () => { aP.stop(); Pf.seed++; if (readP()){ Pf.e = 1; drawP(); } };
+hookInputs(['pL', 'pN'], () => { markP(-1); aP.stop(); $('pDesc').textContent = 'Custom values.'; if (readP()){ Pf.e = 1; drawP(); } });
+
+/* =====================================================================
+   5. WITHOUT REPLACEMENT
+   ===================================================================== */
+const HP = [
+  { name: 'A batch of 20, 5 defective', v: [20, 5, 5], desc: 'Test 5 of 20 items. The hypergeometric is narrower than the binomial: after finding defectives, fewer remain.' },
+  { name: 'A huge batch', v: [1000, 250, 5], desc: 'The same 25% defective, but 1,000 items: removing 5 barely changes the mix, and the two distributions agree.' },
+  { name: 'Aces in a poker hand', v: [52, 4, 5], desc: 'Aces in 5 cards from a deck: no ace about 66% of the time, exactly one about 30%.' },
+  { name: 'Lottery: 6 from 49', v: [49, 6, 6], desc: 'Your 6 numbers against the 6 drawn: matching 3 has probability about 1.8%; all 6, 1 in 13,983,816.' },
+  { name: 'Half the batch', v: [20, 5, 10], desc: 'Sampling half the population: the finite population correction (20 − 10)/19 ≈ 0.53 nearly halves the variance.' }
+];
+const Hf = { i: 0, e: 1, anim: null, seed: 1 };
+const markH = buttons('hPresets', HP, i => setH(i));
+function setH(i){ const p = HP[i]; Hf.i = i; markH(i); [$('hN').value, $('hK').value, $('hS').value] = p.v; $('hDesc').textContent = p.desc; if (readH()) aH.play(); }
+function readH(){ const [N, K, n] = ['hN', 'hK', 'hS'].map(id => parseNum($(id).value));
+  let m = ''; if ([N, K, n].some(isNaN)) m = 'Fill in every box with a number.'; else if (![N, K, n].every(isInt) || N < 2 || N > 5000) m = 'Population: a whole number from 2 to 5,000.'; else if (K < 0 || K > N) m = 'Marked items: a whole number from 0 to N.'; else if (n < 1 || n > N || n > 100) m = 'Sample: a whole number from 1 to N (at most 100).';
+  $('hErr').textContent = m; if (m) return false; Object.assign(Hf, { N, K, n }); Hf.seed++; const r = rng(Hf.seed * 31 + 1), idx = [...Array(N).keys()];
+  for (let j = 0; j < n; j++){ const t = j + Math.floor(r() * (N - j)); [idx[j], idx[t]] = [idx[t], idx[j]]; } Hf.pick = idx.slice(0, n); return true; }
+function drawH(){
+  const svg = $('hSvg'); svg.innerHTML = ''; const { N, K, n, pick } = Hf, show = Math.ceil(Math.min(1, Hf.e * 1.6) * n), chosen = new Set(pick.slice(0, show)), marked = i => i < K;
+  if (N <= 200){ const cols = Math.min(50, N), sz = Math.min(16, 820 / cols), rows = Math.ceil(N / cols);
+    for (let i = 0; i < N; i++){ const x = 40 + (i % cols) * sz, y = 14 + Math.floor(i / cols) * sz; mk('rect', { x, y, width: sz - 2, height: sz - 2, rx: 2, style: `fill:var(${marked(i) ? '--bad' : '--fail'});fill-opacity:${marked(i) ? .8 : .45};${chosen.has(i) ? 'stroke:var(--sim);stroke-width:2.5' : ''}` }, svg); } }
+  else tx(svg, 40, 40, `${gn(N)} items (${gn(K)} marked): too many to draw; the sample of ${n} is listed below.`, { style: 'font-size:12.5px;fill:var(--muted)' });
+  const got = pick.slice(0, show).filter(marked).length; tx(svg, 870, 120, `sample so far: ${show} drawn, ${got} marked`, { 'text-anchor': 'end', style: 'font-size:12.5px;fill:var(--sim)' });
+  const ks = [...Array(n + 1).keys()], hy = ks.map(k => PMF.hyper(k, N, K, n)), bi = ks.map(k => PMF.binom(k, n, K / N));
+  const F = frame(svg, { x: 60, y: 140, w: 810, h: 240, x0: -.7, x1: n + .7, y0: 0, y1: Math.max(...hy, ...bi) * 1.12, xl: 'marked items in the sample', yl: 'probability', xf: kTicks(0, n) });
+  const w = Math.max(2, Math.min(30, (F.X(1) - F.X(0)) * .36));
+  ks.forEach((k, j) => { if (hy[j] > 0) mk('rect', { x: F.X(k) - w, y: F.Y(hy[j]), width: w, height: F.Y(0) - F.Y(hy[j]), style: 'fill:var(--pmf);fill-opacity:.8' }, svg); if (bi[j] > 0) mk('rect', { x: F.X(k), y: F.Y(bi[j]), width: w, height: F.Y(0) - F.Y(bi[j]), style: 'fill:var(--cmp);fill-opacity:.6' }, svg); });
+  if (Hf.e >= 1){ mk('path', { d: `M${F.X(got)} ${F.Y(0) + 20}l-6 10h12z`, style: 'fill:var(--sim)' }, svg); tx(svg, F.X(got) + 9, F.Y(0) + 30, 'this sample', { style: 'font-size:11.5px;fill:var(--sim)' }); }   // a marker under the tick labels
+  const q = K / N, vh = n * q * (1 - q) * (N - n) / (N - 1), vb = n * q * (1 - q);
+  const R = [`Mean n·K/N = <b>${f3(n * q)}</b> for both. Variance: hypergeometric <span class="kpmf">${f3(vh)}</span> vs binomial <span class="kcmp">${f3(vb)}</span> (finite population correction (N − n)/(N − 1) = ${f3((N - n) / (N - 1))}).`];
+  R.push(`P(no marked items) = ${sg(hy[0])} vs ${sg(bi[0])} with replacement; P(all ${n} marked) = ${sg(hy[n])}${hy[n] > 0 ? ` (1 in ${gn(Math.round(1 / hy[n]))})` : ''}. This sample: <span class="ksim">${got}</span> marked.`);
+  $('hOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aH = anim(Hf, 'hPlay', () => drawH(), 2400);
+$('hPlay').onclick = () => { if (Hf.anim) aH.stop(); else if (readH()) aH.play(); };
+hookInputs(['hN', 'hK', 'hS'], () => { markH(-1); aH.stop(); $('hDesc').textContent = 'Custom values.'; if (readH()){ Hf.e = 1; drawH(); } });
+
+/* =====================================================================
+   6. THE DISTRIBUTION ZOO
+   ===================================================================== */
+const FAM = {
+  unif: { name: 'uniform', def: [6, '', '', 4], L: ['values m', '', ''], pmf: (k, a) => PMF.unif(k, a), range: a => [1, a], mean: a => (a + 1) / 2, vr: a => (a * a - 1) / 12, ok: a => isInt(a) && a >= 1 && a <= 60 ? '' : 'm: a whole number from 1 to 60.' },
+  bern: { name: 'Bernoulli', def: [.3, '', '', 0], L: ['p', '', ''], pmf: (k, a) => k === 1 ? a : k === 0 ? 1 - a : 0, range: () => [0, 1], mean: a => a, vr: a => a * (1 - a), ok: a => a >= 0 && a <= 1 ? '' : 'p must be between 0 and 1.' },
+  binom: { name: 'binomial', def: [10, .5, '', 5], L: ['trials n', 'p', ''], pmf: (k, a, b) => PMF.binom(k, a, b), range: a => [0, a], mean: (a, b) => a * b, vr: (a, b) => a * b * (1 - b), ok: (a, b) => isInt(a) && a >= 1 && a <= 200 && b >= 0 && b <= 1 ? '' : 'n: a whole number from 1 to 200; p between 0 and 1.' },
+  geom: { name: 'geometric', def: ['1/6', '', '', 6], L: ['p', '', ''], pmf: (k, a) => PMF.geom(k, a), range: a => [1, Math.min(200, Math.ceil(1 / a + 4 * Math.sqrt(1 - a) / a + 2))], mean: a => 1 / a, vr: a => (1 - a) / a / a, ok: a => a > .02 && a <= 1 ? '' : 'p between 0.02 and 1.' },
+  nbin: { name: 'negative binomial', def: [3, '1/6', '', 18], L: ['successes r', 'p', ''], pmf: (k, a, b) => PMF.nbin(k, a, b), range: (a, b) => [a, Math.min(300, Math.ceil(a / b + 4 * Math.sqrt(a * (1 - b)) / b + 2))], mean: (a, b) => a / b, vr: (a, b) => a * (1 - b) / b / b, ok: (a, b) => isInt(a) && a >= 1 && a <= 20 && b > .05 && b <= 1 ? '' : 'r: a whole number from 1 to 20; p between 0.05 and 1.' },
+  pois: { name: 'Poisson', def: [4, '', '', 4], L: ['rate λ', '', ''], pmf: (k, a) => PMF.pois(k, a), range: a => [0, Math.ceil(a + 4.5 * Math.sqrt(a) + 2)], mean: a => a, vr: a => a, ok: a => a > 0 && a <= 60 ? '' : 'λ above 0 (at most 60).' },
+  hyper: { name: 'hypergeometric', def: [20, 5, 5, 1], L: ['population N', 'marked K', 'sample n'], pmf: (k, a, b, c) => PMF.hyper(k, a, b, c), range: (a, b, c) => [0, Math.min(b, c)], mean: (a, b, c) => c * b / a, vr: (a, b, c) => c * (b / a) * (1 - b / a) * (a - c) / (a - 1), ok: (a, b, c) => [a, b, c].every(isInt) && a >= 2 && a <= 5000 && b >= 0 && b <= a && c >= 1 && c <= a && c <= 200 ? '' : 'Whole numbers with 0 ≤ K ≤ N and 1 ≤ n ≤ N (N up to 5,000, n up to 200).' }
+};
+const ZP = [
+  { name: 'One die', f: 'unif', v: [6, '', '', 4], desc: 'A fair die: six equal bars, mean 3.5, variance 35/12 ≈ 2.92. P(X ≤ 4) = 4/6.' },
+  { name: '10 free throws', f: 'binom', v: [10, .75, '', 6], desc: 'Binomial(10, 0.75): P(6 or fewer makes) ≈ 0.22.' },
+  { name: 'Help-line calls', f: 'pois', v: [4, '', '', 7], desc: 'Poisson(4): P(7 or fewer calls in an hour) ≈ 0.95.' },
+  { name: 'Waiting for a six', f: 'geom', v: ['1/6', '', '', 6], desc: 'Geometric(1/6): P(first six within 6 rolls) = 1 − (5/6)⁶ ≈ 0.67.' },
+  { name: 'Lottery matches', f: 'hyper', v: [49, 6, 6, 2], desc: 'Hypergeometric(49, 6, 6): P(2 or fewer matches) ≈ 0.98.' }
+];
+const Zf = { i: 0, e: 1, anim: null, f: 'unif' };
+const markZ = buttons('zPresets', ZP, i => setZ(i));
+const famB = Object.keys(FAM).map(k => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = FAM[k].name; b.onclick = () => { Zf.f = k; markZ(-1); $('zDesc').textContent = `Custom: ${FAM[k].name} (starting values filled in).`; [$('zA').value, $('zB').value, $('zC').value, $('zX').value] = FAM[k].def; labZ(); if (readZ()){ Zf.e = 1; drawZ(); } }; $('zFam').appendChild(b); return b; });
+function labZ(){ const L = FAM[Zf.f].L; ['A', 'B', 'C'].forEach((c, j) => { $('z' + c + 'l').textContent = L[j] || '(not used)'; $('z' + c).disabled = !L[j]; }); famB.forEach((b, j) => b.classList.toggle('on', Object.keys(FAM)[j] === Zf.f)); }
+function setZ(i){ const p = ZP[i]; Zf.i = i; Zf.f = p.f; markZ(i); [$('zA').value, $('zB').value, $('zC').value, $('zX').value] = p.v; labZ(); $('zDesc').textContent = p.desc; if (readZ()) aZ.play(); }
+function readZ(){ const F = FAM[Zf.f], need = F.L.filter(Boolean).length, v = ['zA', 'zB', 'zC'].slice(0, need).map(id => parseNum($(id).value)), x = parseNum($('zX').value);
+  let m = ''; if (v.some(isNaN) || isNaN(x)) m = 'Fill in every box that is used, and x.'; else m = F.ok(...v);
+  $('zErr').textContent = m; if (m) return false; Zf.v = v; Zf.x = x; return true; }
+function drawZ(){
+  const svg = $('zSvg'); svg.innerHTML = ''; const F = FAM[Zf.f], v = Zf.v, [lo, hi] = F.range(...v), ks = []; for (let k = lo; k <= hi; k++) ks.push(k);
+  const pm = ks.map(k => F.pmf(k, ...v)), t = ease(Zf.e), mu = F.mean(...v), sd = Math.sqrt(F.vr(...v));
+  const G = frame(svg, { x: 60, y: 20, w: 810, h: 270, x0: lo - .7, x1: hi + .7, y0: 0, y1: Math.max(...pm) * 1.12, xl: 'k', yl: 'P(X = k)', xf: kTicks(lo, hi) });
+  mk('rect', { x: G.X(Math.max(lo - .7, mu - sd)), y: 20, width: Math.max(2, G.X(Math.min(hi + .7, mu + sd)) - G.X(Math.max(lo - .7, mu - sd))), height: 270, style: 'fill:var(--band);fill-opacity:.14' }, svg);
+  mk('line', { x1: G.X(mu), y1: 20, x2: G.X(mu), y2: 290, style: 'stroke:var(--band);stroke-width:2.2;stroke-dasharray:6 4' }, svg);
+  const w = Math.max(2, Math.min(40, (G.X(lo + 1) - G.X(lo)) * .72)); ks.forEach((k, j) => mk('rect', { x: G.X(k) - w / 2, y: G.Y(pm[j] * t), width: w, height: G.Y(0) - G.Y(pm[j] * t), style: `fill:var(--pmf);fill-opacity:${k <= Zf.x ? .9 : .4}` }, svg));
+  const cdf = pm.reduce((s, p, j) => s + (ks[j] <= Zf.x ? p : 0), 0), mode = ks[pm.indexOf(Math.max(...pm))], tot = pm.reduce((a, b) => a + b, 0);
+  const R = [`${F.name[0].toUpperCase() + F.name.slice(1)}(${v.map(sg).join(', ')}): mean <span class="kband">${f3(mu)}</span>, variance ${f3(sd * sd)}, SD ${f3(sd)}; most likely value ${mode}.`];
+  R.push(`P(X ≤ ${num(Zf.x)}) = <b>${f3(cdf)}</b>; P(X > ${num(Zf.x)}) = ${f3(Math.max(0, 1 - cdf))}.${tot < .999 ? ` (Values beyond ${hi}, ${pc(1 - tot)} in all, are off the chart.)` : ''}`);
+  $('zOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aZ = anim(Zf, 'zPlay', () => drawZ(), 1400);
+$('zPlay').onclick = () => { if (Zf.anim) aZ.stop(); else if (readZ()) aZ.play(); };
+hookInputs(['zA', 'zB', 'zC', 'zX'], () => { markZ(-1); aZ.stop(); $('zDesc').textContent = `Custom: ${FAM[Zf.f].name}.`; if (readZ()){ Zf.e = 1; drawZ(); } });
+
+/* =====================================================================
+   7. WHICH ONE FITS?
+   ===================================================================== */
+const FP = [
+  { name: 'Goals per match', n: 300, gen: r => poisR(r, 2.5), desc: 'Goals in 300 made-up matches. Mean and variance are close: the Poisson fits well; a binomial would need a maximum number of goals.' },
+  { name: 'Sixes in 10 rolls', n: 300, gen: r => { let k = 0; for (let j = 0; j < 10; j++) if (r() < 1 / 6) k++; return k; }, desc: 'Each observation counts sixes in 10 rolls: a fixed number of trials. The binomial fits; the Poisson is a little too wide.' },
+  { name: 'Rolls until a six', n: 300, gen: r => { let k = 1; while (r() >= 1 / 6) k++; return k; }, desc: 'Each observation is a wait. The geometric fits; the others don’t even have the right shape.' },
+  { name: 'Calls on busy and quiet days', n: 300, gen: r => poisR(r, r() < .5 ? 1.5 : 7), desc: 'Hourly calls on a mix of quiet and busy days: the variance is about 3 times the mean. No single Poisson fits: it is too narrow in the middle and too thin in the tails.' }
+];
+function poisR(r, l){ const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
+const CAND = [['pois', 'Poisson'], ['binom', 'binomial (n = 10)'], ['geom', 'geometric']];
+const Ff = { i: 0, e: 1, anim: null, seed: 1, cand: 'pois' };
+const markF = buttons('fPresets', FP, i => setF(i));
+const candB = CAND.map(([k, s]) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = s; b.onclick = () => { Ff.cand = k; candB.forEach((x, j) => x.classList.toggle('on', CAND[j][0] === k)); Ff.e = 1; if (Ff.data) drawF(); }; $('fCand').appendChild(b); return b; });
+candB[0].classList.add('on');
+function setF(i){ const p = FP[i]; Ff.i = i; markF(i); $('fN').value = p.n; $('fDesc').textContent = p.desc; if (readF()) aF.play(); }
+function readF(){ const n = parseNum($('fN').value); if (isNaN(n) || !isInt(n) || n < 10 || n > 5000){ $('fErr').textContent = 'Observations: a whole number from 10 to 5,000.'; return false; } $('fErr').textContent = ''; const r = rng(Ff.seed * 19 + Ff.i); Ff.data = [...Array(n)].map(() => FP[Ff.i].gen(r)); return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const d = Ff.data.slice(0, Math.max(1, Math.round(ease(Ff.e) * Ff.data.length))), n = d.length, m = d.reduce((a, b) => a + b, 0) / n, v = d.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n - 1);
+  const hi = Math.max(...Ff.data, 10), lo = 0, ks = [...Array(hi + 1).keys()], sh = ks.map(k => d.filter(x => x === k).length / n);
+  const fitf = { pois: k => PMF.pois(k, m), binom: k => PMF.binom(k, 10, Math.min(1, m / 10)), geom: k => PMF.geom(k, Math.min(1, 1 / Math.max(m, 1))) }[Ff.cand], fv = ks.map(fitf);
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 270, x0: lo - .7, x1: hi + .7, y0: 0, y1: Math.max(...sh, ...fv) * 1.12, xl: 'count', yl: 'share', xf: kTicks(lo, hi) });
+  bars(svg, F, ks, sh, 'fill:var(--sim);fill-opacity:.7'); outline(svg, F, ks, fv, '--pmf');
+  const gap = .5 * ks.reduce((s, k, j) => s + Math.abs(sh[j] - fv[j]), 0) + .5 * Math.max(0, 1 - fv.reduce((a, b) => a + b, 0));
+  const cm = { pois: `Poisson(λ = ${f2(m)}): variance ${f2(m)}`, binom: `Binomial(10, ${f3(Math.min(1, m / 10))}): variance ${f2(10 * Math.min(1, m / 10) * (1 - Math.min(1, m / 10)))}`, geom: `Geometric(p = ${f3(Math.min(1, 1 / Math.max(m, 1)))}): variance ${f2((1 - 1 / Math.max(m, 1)) * Math.max(m, 1) ** 2)}` }[Ff.cand];
+  const R = [`${gn(n)} observations: mean <span class="ksim">${f2(m)}</span>, variance <span class="ksim">${f2(v)}</span> (variance/mean = ${f2(v / m)}).`, `Candidate <span class="kpmf">${cm}</span>. Mismatch between data and model (total variation): <b>${f3(gap)}</b>${gap > .15 ? ' — a poor fit' : ` (with ${gn(n)} observations, sampling noise alone gives a mismatch of a few hundredths)`}.`];
+  $('fOut').innerHTML = R.map(x => `<div class="ro-line">${x}</div>`).join('');
+}
+const aF = anim(Ff, 'fPlay', () => drawF(), 2400);
+$('fPlay').onclick = () => { if (Ff.anim) aF.stop(); else if (readF()) aF.play(); };
+$('fNew').onclick = () => { aF.stop(); Ff.seed++; if (readF()) aF.play(); };
+hookInputs(['fN'], () => { markF(-1); aF.stop(); $('fDesc').textContent = `Custom size (data: ${FP[Ff.i].name}).`; if (readF()){ Ff.e = 1; drawF(); } });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { name: 'Name the distribution', prob: 'Compute a probability', mv: 'Mean and variance', chart: 'Pick the bar chart', least: 'At least one' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why){                              // bad = [[text, message], ...]; duplicates and copies of the answer are dropped
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const STORY = [
+  ['The number of heads in 20 tosses of a fair coin.', 'Binomial', 'A fixed number of independent trials, counting successes.'],
+  ['The number of rolls of a die until the first six.', 'Geometric', 'Waiting for the first success.'],
+  ['The number of emails arriving in an hour, at an average of 12 per hour.', 'Poisson', 'Events at a steady rate with no fixed maximum.'],
+  ['The number of red cards in a 7-card hand dealt from a shuffled deck.', 'Hypergeometric', 'A sample from a finite group without replacement.'],
+  ['The number of penalty kicks a player takes until scoring the third goal.', 'Negative binomial', 'Waiting for the r-th success.'],
+  ['The face showing on one roll of a fair 8-sided die.', 'Discrete uniform', 'Every value equally likely.'],
+  ['How many of 4 items, picked from a batch of 30 containing 6 defectives, are defective.', 'Hypergeometric', 'Without replacement from a small batch: the draws aren’t independent.'],
+  ['The number of typos on a page of a long book, averaging 0.8 per page.', 'Poisson', 'Rare events scattered at a steady rate.']
+];
+const SW = { 'Binomial': 'Binomial needs a fixed number of independent trials, counting successes.', 'Geometric': 'Geometric counts trials until the first success.', 'Poisson': 'Poisson counts events at a steady rate with no fixed number of trials.', 'Hypergeometric': 'Hypergeometric is for sampling without replacement from a finite group.', 'Negative binomial': 'Negative binomial counts trials until the r-th success.', 'Discrete uniform': 'Uniform means every value is equally likely.' };
+function qName(){ const [s, ok, why] = pick(STORY), others = shuffle(Object.keys(SW).filter(k => k !== ok)).slice(0, 3); qMC(`Which distribution fits? <i>${s}</i>`, ok, others.map(k => [k, SW[k]]), why); }
+function qProb(){ const t = rint(0, 2);
+  if (t === 0){ const n = pick([4, 5, 6]), p = pick([.5, .3, .8]), k = rint(1, n - 1), ans = PMF.binom(k, n, p);
+    qMC(`A player makes each shot with probability ${p}, independently. What is the probability of exactly ${k} makes in ${n} shots?`, f3(ans), [[f3(p ** k * (1 - p) ** (n - k)), `That is one particular order; multiply by C(${n}, ${k}) = ${choose(n, k)} orders.`], [f3(choose(n, k) * p ** k), `Include the misses: × ${f2(1 - p)}<sup>${n - k}</sup>.`], [f3(k / n * p), 'That isn’t a binomial probability.']], `C(${n}, ${k}) × ${p}<sup>${k}</sup> × ${f2(1 - p)}<sup>${n - k}</sup> = ${choose(n, k)} × ${sg(p ** k)} × ${sg((1 - p) ** (n - k))} = ${f3(ans)}.`); }
+  else if (t === 1){ const l = pick([1, 3, 4, 5]), k = rint(2, 3), ans = PMF.pois(k, l);
+    qMC(`Calls arrive at an average of ${l} per hour (Poisson). What is the probability of exactly ${k} call${k === 1 ? '' : 's'} in an hour?`, f3(ans), [[f3(l ** k / Math.max(1, [1, 1, 2, 6][k])), 'Multiply by e<sup>−λ</sup>.'], [f3(Math.exp(-l) * l ** k), `Divide by ${k}! = ${[1, 1, 2, 6][k]}.`], [f3(Math.exp(-k)), 'Use λ, not k, in the exponent.'], [f3(1 - ans), `That is P(not exactly ${k}).`]], `e<sup>−${l}</sup> × ${l}<sup>${k}</sup>/${k}! = ${f3(ans)}.`); }
+  else { const p = pick([1 / 6, .25, .5]), k = rint(2, 5), ans = PMF.geom(k, p), ps = p === 1 / 6 ? '1/6' : String(p);
+    qMC(`Each attempt succeeds with probability ${ps}, independently. What is the probability that the first success comes on attempt ${k}?`, f3(ans), [[f3(p), 'That is the probability of success on any one attempt; the first ' + (k - 1) + ' must fail too.'], [f3((1 - p) ** k), `That is ${k} failures; the ${k}th attempt must succeed.`], [f3(1 - (1 - p) ** k), 'That is “at least one success within ' + k + ' attempts”.']], `(1 − p)<sup>${k - 1}</sup> × p = ${f3((1 - p) ** (k - 1))} × ${f3(p)} = ${f3(ans)}.`); } }
+function qMv(){ const t = rint(0, 3);
+  if (t === 0){ const n = pick([10, 20, 50]), p = pick([.2, .5, .7]); const askV = Math.random() < .5;
+    if (askV) qMC(`X ~ Binomial(${n}, ${p}). What is Var(X)?`, f2(n * p * (1 - p)), [[f2(n * p), 'That is the mean np.'], [f2(Math.sqrt(n * p * (1 - p))), 'That is the SD; the variance is its square.'], [f2(p * (1 - p)), `That is one trial’s variance; multiply by n = ${n}.`]], `np(1 − p) = ${n} × ${p} × ${f2(1 - p)} = ${f2(n * p * (1 - p))}.`);
+    else qMC(`X ~ Binomial(${n}, ${p}). What is E[X]?`, f2(n * p), [[f2(n * p * (1 - p)), 'That is the variance.'], [f2(p), 'That is one trial’s mean.'], [f2(n / p), 'Multiply n by p.']], `np = ${n} × ${p} = ${f2(n * p)}.`); }
+  else if (t === 1){ const l = pick([2, 4, 9]); qMC(`X ~ Poisson(${l}). What is the standard deviation of X?`, f2(Math.sqrt(l)), [[f2(l), 'That is the variance (and the mean); the SD is its square root.'], [f2(l * l), 'The variance is λ, not λ².'], [f2(1 / l), 'The SD of a Poisson is √λ.']], `Var = λ = ${l}, so SD = √${l} = ${f2(Math.sqrt(l))}.`); }
+  else if (t === 2){ const p = pick([.1, .2, .25, .5]); qMC(`X ~ Geometric(${p}) (trials until the first success). What is E[X]?`, f2(1 / p), [[f2((1 - p) / p), 'That counts failures before the success; this X counts trials, including the success.'], [f2(p), 'The mean wait is 1/p, not p.'], [f2((1 - p) / p / p), 'That is the variance.']], `1/p = ${f2(1 / p)}.`); }
+  else { const m = pick([4, 6, 8, 10]); qMC(`X is uniform on {1, 2, …, ${m}}. What is E[X]?`, f2((m + 1) / 2), [[f2(m / 2), 'The average of 1, …, m is (m + 1)/2, not m/2.'], [f2((m * m - 1) / 12), 'That is the variance.'], [f2(1 / m), 'That is the probability of each value.']], `(${m} + 1)/2 = ${f2((m + 1) / 2)}.`); } }
+function miniBars(vals, lo){ const mx = Math.max(...vals), w = 170 / vals.length; return `<svg viewBox="0 0 190 86" xmlns="http://www.w3.org/2000/svg"><line x1="8" y1="76" x2="182" y2="76" stroke="currentColor" stroke-opacity=".5"/>${vals.map((v, j) => `<rect x="${(10 + j * w + w * .15).toFixed(1)}" y="${(76 - v / mx * 66).toFixed(1)}" width="${(w * .7).toFixed(1)}" height="${(v / mx * 66).toFixed(1)}" fill="var(--pmf)"/>`).join('')}<text x="10" y="85" font-size="9" fill="currentColor" fill-opacity=".7">${lo}</text><text x="182" y="85" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".7">${lo + vals.length - 1}</text></svg>`; }
+function qChart(){ const C = [['Binomial(10, 0.8)', k => PMF.binom(k, 10, .8), 0], ['Binomial(10, 0.2)', k => PMF.binom(k, 10, .2), 0], ['Uniform on {0, …, 10}', () => 1 / 11, 0], ['Binomial(10, 0.5)', k => PMF.binom(k, 10, .5), 0], ['Poisson(1)', k => PMF.pois(k, 1), 0], ['Geometric(0.4), shifted to start at 0', k => PMF.geom(k + 1, .4), 0]];
+  let set; do { set = shuffle(C.slice()).slice(0, 4); } while (set.some(c => c[0] === 'Binomial(10, 0.2)') && set.some(c => c[0] === 'Poisson(1)') || set.some(c => c[0] === 'Poisson(1)') && set.some(c => c[0].startsWith('Geometric')));
+  const target = set[0], order = shuffle([0, 1, 2, 3]), pics = order.map(j => miniBars([...Array(11).keys()].map(set[j][1]), 0));
+  const why = { 'Binomial(10, 0.8)': 'A hump near 8, leaning left.', 'Binomial(10, 0.2)': 'A hump near 2, leaning right.', 'Uniform on {0, …, 10}': 'All bars equal.', 'Binomial(10, 0.5)': 'A symmetric hump at 5.', 'Poisson(1)': 'Highest at 0 and 1, falling quickly.', 'Geometric(0.4), shifted to start at 0': 'Tallest at 0, each bar 0.6 times the last.' };
+  $('qText').innerHTML = `Which bar chart (values 0 to 10) is <b>${target[0]}</b>?`;
+  qChoices(pics, order.indexOf(0), k => (order[k] ? `That one is ${set[order[k]][0]}. ` : '') + `${target[0]}: ${why[target[0]].charAt(0).toLowerCase() + why[target[0]].slice(1)}`); }
+function qLeast(){ const t = rint(0, 1);
+  if (t === 0){ const n = pick([3, 4, 6, 10]), ans = 1 - (5 / 6) ** n;
+    qMC(`What is the probability of at least one six in ${n} rolls of a fair die?`, f3(ans), [[f3(Math.min(1, n / 6)), 'Adding 1/6 per roll double-counts rolls with several sixes; use 1 − P(no sixes).'], [f3((5 / 6) ** n), 'That is the probability of no sixes; subtract it from 1.'], [f3(1 - (1 / 6) ** n), 'That is “not all sixes”.']], `1 − (5/6)<sup>${n}</sup> = 1 − ${f3((5 / 6) ** n)} = ${f3(ans)}.`); }
+  else { const p = pick([.02, .05, .1]), n = pick([10, 20, 30]), ans = 1 - (1 - p) ** n;
+    qMC(`Each item is defective with probability ${p}, independently. In a box of ${n}, what is the probability of at least one defective?`, f3(ans), [[f3(Math.min(1, n * p)), 'n × p adds overlapping events; it is only close when it is small.'], [f3((1 - p) ** n), 'That is P(no defectives); subtract it from 1.'], [f3(p ** n), 'That is “all defective”.']], `1 − ${1 - p}<sup>${n}</sup> = 1 − ${f3((1 - p) ** n)} = ${f3(ans)}.`); } }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['name', 'prob', 'mv', 'chart', 'least']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ name: qName, prob: qProb, mv: qMv, chart: qChart, least: qLeast })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setG(1); setW(0); setP(0); setH(0); setZ(0); setF(0);
+qNew();
+</script>
+</body></html>
