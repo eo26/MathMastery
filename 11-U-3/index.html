@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient Descent</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (11.U.3) ===================== */
+/* The walker's iterates purple; the tangent and the downhill direction blue; the global minimum gold;
+   momentum orange; line search green; diverging or wrong things red. */
+:root{ --it:#7F4FC9; --tan:#3B7DD8; --gold:#C9A227; --mo:#D9772B; --ls:#1D9E75; --bad2:#D8443A; --lev:#8A9BB8; }
+@media (prefers-color-scheme:dark){ :root{ --it:#C4A6FF; --tan:#7FB0F0; --gold:#E8C860; --mo:#F2A15E; --ls:#5DCAA5; --bad2:#F07B72; --lev:#6F7F9C; } }
+.kit{color:var(--it);font-weight:700}.ktan{color:var(--tan);font-weight:700}.kgold{color:var(--gold);font-weight:700}.kmo{color:var(--mo);font-weight:700}.kls{color:var(--ls);font-weight:700}.kbad{color:var(--bad2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.box2{border-left:4px solid var(--it);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.qtext svg{display:block;margin:8px 0;max-width:420px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 11 · Optimization › Undergraduate</span>
+  <span class="pid">11.U.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 11 · Optimization</div>
+  <h1>Gradient Descent</h1>
+  <p class="dek">Find the bottom by feeling the slope and stepping downhill, again and again: the simplest optimization method, and the one that trains most machine-learning models.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Run the update <i>x</i> ← <i>x</i> − η <i>f</i> ′(<i>x</i>) by hand and see what each piece does.</li>
+      <li>See how the <b>step size</b> decides between crawling, converging, bouncing and blowing up.</li>
+      <li>In two variables, follow the <b>gradient</b> across contour lines, and see why narrow valleys cause a zig-zag.</li>
+      <li>Compare plain descent with <b>momentum</b> and <b>line search</b>, and know the traps: saddles, local minima and flat ground.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Walking downhill in the fog</h2>
+  <p>You are on a hillside in thick fog and want to reach the bottom of the valley. You can’t see the valley, but you can feel which way the ground tilts under your feet and how steeply. A sensible plan: take a step downhill, a bigger step where it’s steep and a smaller one where it’s nearly flat, then feel the slope again and repeat.</p>
+  <p>That is <b>gradient descent</b>. For a function <i>f</i>(<i>x</i>) the slope is the derivative <i>f</i> ′(<i>x</i>); downhill is the opposite direction; and the update is</p>
+  <div class="box2"><i>x</i><sub>new</sub> = <i>x</i> − η · <i>f</i> ′(<i>x</i>)</div>
+  <p>The number η (eta) is the <b>step size</b>, called the <b>learning rate</b> in machine learning. Each point the method visits, <i>x</i><sub>0</sub>, <i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, …, is an <b>iterate</b>. When <i>f</i> ′(<i>x</i>) &gt; 0 the ground rises to the right, so the step goes left; when <i>f</i> ′(<i>x</i>) &lt; 0 the step goes right; at the bottom <i>f</i> ′ = 0 and the walker stops. Because the slope shrinks near a smooth bottom, the steps shrink too, without anyone telling them to.</p>
+</section>
+<section class="wide">
+  <div class="card" id="d1">
+    <div class="card-h"><span class="tag">Explore</span><h3>One variable, one step at a time</h3>
+      <span class="sub">Left: the curve, the <span class="kit">iterates</span> and the <span class="ktan">tangent line</span> at the current point (its slope is <i>f</i> ′); the <span class="kgold">gold ring</span> marks the lowest point. Right: how far <i>f</i>(<i>x<sub>k</sub></i>) is above the minimum, on a log scale, step by step. Type the start <i>x</i><sub>0</sub> and the step size η. (The landscapes and the knob are made up.)</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start <i>x</i>₀</span><input id="aX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>step size <span class="nt">η</span></span><input id="aE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="aPlay">Play</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 310" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>the function f</span></span>
+      <span><i class="sw" style="background:var(--it)"></i><span>iterates x₀, x₁, …</span></span>
+      <span><i class="sw" style="background:var(--tan)"></i><span>tangent at the current point</span></span>
+      <span><i class="sw" style="background:var(--gold)"></i><span>lowest point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The step size decides everything</h2>
+  <p>Take the simplest bowl, <i>f</i>(<i>x</i>) = ½<i>Lx</i>², whose curvature is <i>f</i> ″ = <i>L</i>. Then <i>f</i> ′(<i>x</i>) = <i>Lx</i> and one step gives <i>x</i><sub>new</sub> = <i>x</i> − η<i>Lx</i> = (1 − η<i>L</i>)<i>x</i>. Every step multiplies the distance to the bottom by the same factor <i>r</i> = 1 − η<i>L</i>, so the whole story is the number <i>r</i>:</p>
+  <ul>
+    <li>0 &lt; <i>r</i> &lt; 1 (η &lt; 1/<i>L</i>): steady progress, slower as <i>r</i> nears 1.</li>
+    <li><i>r</i> = 0 (η = 1/<i>L</i>): the bottom in one step.</li>
+    <li>−1 &lt; <i>r</i> &lt; 0 (1/<i>L</i> &lt; η &lt; 2/<i>L</i>): overshoots back and forth, but still <b>converges</b>.</li>
+    <li><i>r</i> = −1 (η = 2/<i>L</i>): bounces between two points forever.</li>
+    <li><i>r</i> &lt; −1 (η &gt; 2/<i>L</i>): every bounce is bigger: <b>divergence</b>.</li>
+  </ul>
+  <p>Shrinking the error by a fixed factor each step is called <b>linear convergence</b>: the number of correct digits grows at a steady rate. Real functions aren’t exact parabolas, but near a smooth minimum they look like one, so the same rule of thumb holds with <i>L</i> the largest curvature: keep η below 2/<i>L</i>, and η ≈ 1/<i>L</i> is a safe choice.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ss">
+    <div class="card-h"><span class="tag">Explore</span><h3>Crawl, converge, bounce, blow up</h3>
+      <span class="sub">Left: <i>f</i>(<i>x</i>) = ½<i>Lx</i>² and the <span class="kit">iterates</span>. Right: the distance |<i>x<sub>k</sub></i>| on a log scale; a straight line means linear convergence. Bottom: where the factor <i>r</i> = 1 − η<i>L</i> falls (only −1 &lt; <i>r</i> &lt; 1 converges). Type the curvature <i>L</i>, the step size η and the start.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>curvature <i>L</i></span><input id="bL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>step size <span class="nt">η</span></span><input id="bE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start <i>x</i>₀</span><input id="bX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 350" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--it)"></i><span>iterates; distance to the bottom</span></span>
+      <span><i class="sw" style="background:var(--ls)"></i><span>factor r in the converging range</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>diverging range</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Two variables: the gradient</h2>
+  <p>For a function of two variables, like the height of a landscape <i>f</i>(<i>x</i>, <i>y</i>), each <b>partial derivative</b> measures the slope in one direction with the other variable held fixed. Together they form the <b>gradient</b>, ∇<i>f</i> = (∂<i>f</i>/∂<i>x</i>, ∂<i>f</i>/∂<i>y</i>). It points in the direction of steepest climb, its length is how steep that climb is, and it is <b>perpendicular to the contour lines</b> (the curves of equal height). Gradient descent steps against it:</p>
+  <div class="box2">(<i>x</i>, <i>y</i>)<sub>new</sub> = (<i>x</i>, <i>y</i>) − η ∇<i>f</i>(<i>x</i>, <i>y</i>)</div>
+  <p>In a round bowl the steepest-descent direction points straight at the bottom. In a long, narrow valley it doesn’t: the walls are steep and the floor nearly flat, so the gradient points mostly across the valley. The walker overshoots to the other wall, then back, and only creeps along the floor: the <b>zig-zag</b>. How narrow the valley is gets measured by the <b>condition number</b> κ = <i>L</i>/<i>μ</i>, the largest curvature over the smallest. A step small enough for the steep direction (η &lt; 2/<i>L</i>) shrinks the flat direction only by about 1 − <i>μ</i>/<i>L</i> per step, so plain descent needs roughly κ steps per digit of accuracy.</p>
+  <p>Two common fixes. <b>Momentum</b> keeps a running velocity: each step is the gradient step plus β times the previous step (β between 0 and 1), like a heavy ball rolling downhill; the zig-zags cancel while the progress along the floor adds up, cutting the cost to roughly √κ. A <b>line search</b> chooses η afresh each step: try a big step and halve it until the function drops enough, so no one has to guess <i>L</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="c2">
+    <div class="card-h"><span class="tag">Explore</span><h3>Contours, zig-zags and faster variants</h3>
+      <span class="sub">Left: contour lines and three walkers from the same start: <span class="kit">plain gradient descent</span>, <span class="kmo">momentum</span> and <span class="kls">backtracking line search</span>. The <span class="ktan">blue arrow</span> is the downhill direction −∇<i>f</i> at the plain walker, perpendicular to its contour. Right: <i>f</i> − (lowest value) on a log scale. Type the start, η (used by plain descent and momentum) and β (momentum).</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start <i>x</i></span><input id="cX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start <i>y</i></span><input id="cY" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>step size <span class="nt">η</span></span><input id="cE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>momentum <span class="nt">β</span></span><input id="cB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--lev)"></i><span>contour lines</span></span>
+      <span><i class="sw" style="background:var(--it)"></i><span>plain gradient descent</span></span>
+      <span><i class="sw" style="background:var(--mo)"></i><span>momentum</span></span>
+      <span><i class="sw" style="background:var(--ls)"></i><span>line search</span></span>
+      <span><i class="sw" style="background:var(--gold)"></i><span>lowest point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>When to stop, and what can go wrong</h2>
+  <p>In practice you stop when a <b>stopping rule</b> fires: the gradient is tiny, the function barely changes, or a step budget runs out. None of these proves you’re at the minimum. For a convex function (11.U.2) a zero gradient does mean the global minimum, and on a smooth convex function with η ≤ 1/<i>L</i> every step is guaranteed to go downhill. Without convexity, gradient descent finds a point where the gradient vanishes, which may be a <b>local minimum</b> or a <b>saddle point</b>, a spot that’s a minimum in one direction and a maximum in another, like a mountain pass.</p>
+</section>
+<section class="prose">
+  <h2><span class="n">5</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>A step that’s too big</h4><p>Above 2/<i>L</i> each step overshoots by more than it gained, and the iterates fly off. If the error grows or flips sign every step, shrink η.</p></div>
+    <div class="t"><h4>Local minima and saddles</h4><p>Descent stops wherever the gradient is zero. From a start exactly on a saddle’s ridge it walks straight into the saddle and stays; on a bumpy landscape it settles in the nearest valley, not the deepest.</p></div>
+    <div class="t"><h4>Zig-zag in narrow valleys</h4><p>Steepest descent is not the direction to the minimum. In a valley with condition number κ, expect about κ steps per digit; momentum or rescaling the variables helps.</p></div>
+    <div class="t"><h4>The sign error</h4><p><i>x</i> + η<i>f</i> ′(<i>x</i>) climbs: it’s gradient ascent. The gradient points uphill; descent subtracts it.</p></div>
+    <div class="t"><h4>“Small gradient means done”</h4><p>On a nearly flat plateau the slope is tiny but the minimum can be far away. A gradient-size stopping rule then quits early.</p></div>
+    <div class="t"><h4>Too small is safe but slow</h4><p>A tiny η never diverges, but if <i>r</i> = 1 − η<i>L</i> = 0.999, each digit of accuracy costs about 2,300 steps.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Now, in symbols</h2>
+  <div class="math">\[ x_{k+1} = x_k - \eta\, \nabla f(x_k),\qquad \nabla f = \Big(\tfrac{\partial f}{\partial x_1},\dots,\tfrac{\partial f}{\partial x_n}\Big) \]</div>
+  <div class="math">\[ f(x) = \tfrac12 L x^2:\quad x_{k} = (1-\eta L)^k x_0,\qquad \text{converges} \iff 0 < \eta < \tfrac{2}{L} \]</div>
+  <div class="math">\[ L\text{-smooth: } \|\nabla f(x)-\nabla f(y)\| \le L\|x-y\| \;\Rightarrow\; f(x_{k+1}) \le f(x_k) - \tfrac{\eta}{2}\|\nabla f(x_k)\|^2 \ \text{ for } \eta \le \tfrac1L \]</div>
+  <div class="math">\[ \mu I \preceq \nabla^2 f \preceq L I,\ \eta = \tfrac1L:\quad f(x_k) - f^* \le \Big(1-\tfrac{\mu}{L}\Big)^k \big(f(x_0)-f^*\big),\qquad \kappa = \tfrac{L}{\mu} \]</div>
+  <div class="math">\[ \text{Momentum: } v_{k+1} = \beta v_k - \eta \nabla f(x_k),\ x_{k+1} = x_k + v_{k+1};\qquad \text{backtracking: halve } t \text{ until } f(x - t\nabla f) \le f(x) - \tfrac t2 \|\nabla f\|^2 \]</div>
+  <p>Python fits a line to six made-up points by gradient descent and compares with the exact answer:</p>
+<pre class="py">import numpy as np                                               # arrays and linear algebra
+x = np.array([1, 2, 3, 4, 5, 6.]); y = np.array([2.2, 2.8, 4.1, 4.9, 6.2, 6.8])   # made-up data
+def grad(p):                                                     # gradient of the mean squared error at p = (slope, intercept)
+    r = y - (p[0] * x + p[1])                                    # residuals: data minus the line
+    return np.array([-2 * np.mean(r * x), -2 * np.mean(r)])      # partial derivatives in slope and intercept
+H = 2 * np.array([[np.mean(x * x), np.mean(x)], [np.mean(x), 1]])   # the Hessian (constant for a quadratic)
+mu, L = np.linalg.eigvalsh(H)                                    # smallest and largest curvature
+print(L, mu, L / mu)                                             # L ≈ 32.0, μ ≈ 0.365, condition number κ ≈ 87.6
+p = np.zeros(2)                                                  # start at slope 0, intercept 0
+for t in range(1, 100001):                                       # plain gradient descent with η = 1/L
+    p = p - (1 / L) * grad(p)                                    # one step downhill
+    if np.linalg.norm(grad(p)) &lt; 1e-6: break                    # stopping rule: gradient tiny
+print(t, p)                                                      # 1102 steps → slope ≈ 0.97143, intercept ≈ 1.1
+print(np.polyfit(x, y, 1))                                       # the exact least-squares line: 0.971429, 1.1
+p, v = np.zeros(2), np.zeros(2)                                  # restart, with a velocity for momentum
+for t in range(1, 100001):                                       # heavy-ball momentum, β = 0.9
+    v = 0.9 * v - (1 / L) * grad(p)                              # keep 90% of the last step, add the new gradient step
+    p = p + v                                                    # move by the velocity
+    if np.linalg.norm(grad(p)) &lt; 1e-6: break                    # same stopping rule
+print(t)                                                         # 284 steps: about 4 times fewer
+p = np.zeros(2)                                                  # restart once more
+for _ in range(50): p = p - (2.1 / L) * grad(p)                  # a step just above 2/L
+print(np.linalg.norm(p))                                         # ≈ 139 and growing: divergence</pre>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> Lagrange multipliers and duality (11.M.1), for minimizing with constraints.</li>
+    <li><b>Later in this book:</b> stochastic gradient methods (11.M.2), which use a cheap, noisy gradient from a few data points at a time; Newton’s method, which uses the curvature too.</li>
+    <li><b>In the world:</b> training neural networks and most other machine-learning models, fitting curves to measurements, tuning control systems, and computer graphics and robotics (solving for positions that satisfy many goals at once).</li>
+  </ul>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Gradient descent</b>Repeatedly stepping against the gradient: x ← x − η∇f(x).</div>
+    <div class="term"><b>Step size (learning rate)</b>The multiplier η that sets how far each step goes.</div>
+    <div class="term"><b>Iterate</b>One of the points x₀, x₁, x₂, … the method visits.</div>
+    <div class="term"><b>Partial derivative</b>The slope in one variable’s direction with the others held fixed.</div>
+    <div class="term"><b>Gradient</b>The vector of partial derivatives; it points uphill, steepest, perpendicular to contours.</div>
+    <div class="term"><b>Contour line</b>A curve where the function has one constant value (a level set).</div>
+    <div class="term"><b>Converge</b>Get as close to a limit as you like as the steps go on.</div>
+    <div class="term"><b>Diverge</b>Fail to converge; here, iterates that run off to infinity.</div>
+    <div class="term"><b>Linear convergence</b>The error shrinks by about the same factor every step.</div>
+    <div class="term"><b>Curvature L</b>The largest second derivative (the steepest bend); steps must stay below 2/L.</div>
+    <div class="term"><b>L-smooth</b>The gradient changes no faster than L times the distance moved.</div>
+    <div class="term"><b>Condition number</b>κ = L/μ, largest over smallest curvature; big κ means a narrow valley.</div>
+    <div class="term"><b>Zig-zag</b>Bouncing across a narrow valley while creeping along its floor.</div>
+    <div class="term"><b>Momentum</b>Adding β times the previous step to each gradient step, like a heavy rolling ball.</div>
+    <div class="term"><b>Line search</b>Choosing the step size anew at each step, e.g. halving until f drops enough.</div>
+    <div class="term"><b>Stopping rule</b>The test that ends the run: small gradient, small change, or a step budget.</div>
+    <div class="term"><b>Local minimum</b>A point lower than everything near it, maybe not the lowest overall.</div>
+    <div class="term"><b>Saddle point</b>A flat point that is a minimum in one direction and a maximum in another.</div>
+    <div class="term"><b>Plateau</b>A nearly flat region where the gradient is tiny and progress is slow.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">9</span>Check yourself</h2>
+  <p>Five kinds of questions: compute one step, find a gradient, predict whether a step size converges, read a picture of the iterates, and count the steps needed.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">11.U.3 · Prerequisites: 11.U.2 (convex sets and functions), 8.B.2 (derivatives) · Leads to: 11.M.1 (Lagrange multipliers and duality), 11.M.2 (stochastic gradient methods)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+const d1 = (f, x, h = 1e-5) => (f(x + h) - f(x - h)) / (2 * h);
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };   // tick labels on log axes
+const lg = v => Math.log10(Math.max(v, 1e-16));   // log10, floored so 0 stays plottable
+function logFrame(svg, o, top){ let y1 = Math.min(4, Math.max(1, Math.ceil(top))), y0 = -12; return frame(svg, { ...o, y0, y1, yf: pow10 }); }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. ONE VARIABLE
+   ===================================================================== */
+const ONE = {
+  hill: { name: 'foggy hillside', f: x => .1 * (x - 2) ** 2 + 1, lo: -8, hi: 8, xl: 'position x' },
+  sqrt: { name: '(x² − 2)²/4', f: x => (x * x - 2) ** 2 / 4, lo: -.3, hi: 3.3, xl: 'x' },
+  knob: { name: 'noise as a function of the knob setting', f: k => (k - 6.5) ** 2 / 8 + 2, lo: 0, hi: 10, xl: 'knob setting' },
+  hike: { name: 'a landscape with several valleys', f: x => .04 * (x - 1) ** 2 + .8 * Math.sin(1.3 * x) + 1.2, lo: -8, hi: 8, xl: 'position x' },
+  plat: { name: '1 − e^(−x²/2)', f: x => 1 - Math.exp(-x * x / 2), lo: -6, hi: 6, xl: 'x' }
+};
+const APR = [
+  { name: 'Foggy hillside', k: 'hill', v: ['-6', '3'], desc: 'Height 0.1(x − 2)² + 1. Steep far away, so the first steps are long; they shrink as the ground flattens near the bottom at x = 2.' },
+  { name: 'Square root of 2', k: 'sqrt', v: ['3', '0.05'], desc: 'Minimizing (x² − 2)²/4 drives x² toward 2, so descent computes √2 ≈ 1.41421. f ′(x) = x(x² − 2).' },
+  { name: 'Tuning a knob', k: 'knob', v: ['1', '6'], desc: 'A made-up “noise level” (k − 6.5)²/8 + 2 as you turn a knob. Here η is a bit too big: each turn overshoots the best setting 6.5, then comes back from the other side, closing in.' },
+  { name: 'Two valleys', k: 'hike', v: ['5', '0.5'], desc: 'Gradient descent only goes downhill, so from x = 5 it settles in the valley near x = 3.5, not in the deepest valley near x = −1.1.' },
+  { name: 'Flat plateau', k: 'plat', v: ['4', '1'], desc: 'Far from the bottom the ground is almost flat: f ′(4) ≈ 0.0013. The walker barely moves, and a “stop when the slope is small” rule would quit at once, far from the minimum at 0.' },
+  { name: 'Sign error', k: 'hill', v: ['1', '3'], sign: 1, desc: 'The same hillside, but the update adds the slope: x + η f ′(x). That is gradient ascent: each step climbs, and the walker runs away from the bottom.' }
+];
+const A = { i: 0, e: 1, anim: null };
+const markA = buttons('aPresets', APR, i => setA(i));
+function setA(i){ const p = APR[i]; A.i = i; A.k = p.k; A.sign = p.sign || -1; markA(i); [$('aX').value, $('aE').value] = p.v; $('aDesc').textContent = p.desc; if (readA()) aA.play(); }
+function readA(){
+  const D = ONE[A.k], x0 = parseNum($('aX').value), eta = parseNum($('aE').value); let e = '';
+  if (isNaN(x0) || isNaN(eta)) e = 'Fill in every box with a number.'; else if (x0 < D.lo || x0 > D.hi) e = `Start between ${num(D.lo)} and ${num(D.hi)}.`; else if (eta <= 0 || eta > 100) e = 'Step size: a positive number up to 100.';
+  $('aErr').textContent = e; if (e) return false;
+  const path = [x0]; let x = x0, gone = false;
+  for (let k = 1; k <= 60; k++){ x = x + A.sign * eta * d1(D.f, x); if (!isFinite(x) || Math.abs(x) > 1e6){ gone = true; break; } path.push(x); }   // the update, stopping if it blows up
+  let gx = D.lo, gv = Infinity; for (let i = 0; i <= 4000; i++){ const t = D.lo + (D.hi - D.lo) * i / 4000, v = D.f(t); if (v < gv){ gv = v; gx = t; } }   // the true lowest point, by brute force
+  let lo = gx - (D.hi - D.lo) / 4000, hi = gx + (D.hi - D.lo) / 4000; for (let i = 0; i < 100; i++){ const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (D.f(m1) < D.f(m2)) hi = m2; else lo = m1; } gx = (lo + hi) / 2; gv = D.f(gx);   // then sharpened by ternary search
+  Object.assign(A, { x0, eta, path, gone, gx, gv }); return true;
+}
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const D = ONE[A.k], f = D.f, P = A.path, cur = Math.min(P.length - 1, Math.round((P.length - 1) * A.e));
+  const xs = Array.from({ length: 401 }, (_, i) => D.lo + (D.hi - D.lo) * i / 400), ys = xs.map(f), lo = Math.min(...ys), hi = Math.max(...ys), pd = (hi - lo) * .12 || 1;
+  const F = frame(svg, { x: 50, y: 20, w: 480, h: 250, x0: D.lo, x1: D.hi, y0: lo - pd, y1: hi + pd, xl: D.xl, xf: v => num(v) }), g = clipG(svg, 'aC', 50, 20, 480, 250);
+  mk('path', { d: poly(F, xs.map((x, i) => [x, ys[i]])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g);
+  mk('circle', { cx: F.X(A.gx), cy: F.Y(A.gv), r: 7, style: 'fill:none;stroke:var(--gold);stroke-width:3' }, g);
+  const pts = P.slice(0, cur + 1).map(x => [x, f(x)]);
+  mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--it);stroke-width:1.5;stroke-opacity:.7' }, g);
+  pts.forEach((q, j) => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: j === cur ? 6 : 3, style: `fill:var(--it);${j === cur ? 'stroke:var(--ink);stroke-width:1.5' : 'fill-opacity:.7'}` }, g));
+  const xc = P[cur], s = d1(f, xc), tl = x => f(xc) + s * (x - xc), w = (D.hi - D.lo) * .18;
+  mk('line', { x1: F.X(xc - w), y1: F.Y(tl(xc - w)), x2: F.X(xc + w), y2: F.Y(tl(xc + w)), style: 'stroke:var(--tan);stroke-width:2.2' }, g);
+  if (cur < P.length - 1){ const xn = P[cur + 1], yb = lo - pd * .5; if (Math.abs(F.X(xn) - F.X(xc)) > 6) arrowHead(g, F.X(xc), F.Y(yb), F.X(xn), F.Y(yb), 'var(--it)', 2); }   // the next step, drawn on the floor of the plot
+  // right: f(x_k) − min, log scale
+  const err = P.map(x => Math.max(f(x) - A.gv, 0)), top = Math.max(...err.map(lg));
+  const G = logFrame(svg, { x: 610, y: 20, w: 260, h: 250, x0: 0, x1: 60, xl: 'step k', yl: 'f(xₖ) − lowest value' }, top), g2 = clipG(svg, 'aC2', 610, 20, 260, 250);
+  mk('path', { d: poly(G, err.slice(0, cur + 1).map((v, j) => [j, Math.max(-12, lg(v))])), style: 'fill:none;stroke:var(--it);stroke-width:2' }, g2);
+  mk('circle', { cx: G.X(cur), cy: G.Y(Math.max(-12, lg(err[cur]))), r: 4.5, style: 'fill:var(--it);stroke:var(--ink)' }, g2);
+  const fx = v => Math.abs(v) > 1e4 ? sg(v) : f3(v), R = [`Step ${cur}: x = ${fx(xc)}, f ′(x) = ${sg(s)}, so the next x = ${fx(xc)} ${A.sign < 0 ? '−' : '+'} ${sg(A.eta)}·(${sg(s)}) = ${cur < P.length - 1 ? fx(P[cur + 1]) : (A.gone ? 'off the chart' : f3(xc + A.sign * A.eta * s))}.`];
+  if (A.e >= 1){
+    const end = P[P.length - 1], atMin = Math.abs(end - A.gx) < .01 * (D.hi - D.lo) && f(end) - A.gv < 1e-3, stopK = P.findIndex(x => Math.abs(d1(f, x)) < 1e-3);
+    if (A.gone || Math.abs(end - A.gx) > (D.hi - D.lo)) R.push(`<span class="kbad">The iterates ran away</span>${A.sign > 0 ? ': adding η f ′ climbs uphill.' : '.'}`);
+    else if (atMin) R.push(`After ${P.length - 1} steps x = ${f3(end)}: <span class="kgold">the lowest point</span> (x = ${f3(A.gx)}, f = ${sg(A.gv)}).${A.k === 'sqrt' ? ` √2 = 1.41421…, and x = ${end.toFixed(5)}.` : ''}`);
+    else R.push(`After ${P.length - 1} steps x = ${f3(end)} with f = ${sg(f(end))}, but the lowest point is x = ${f3(A.gx)}, f = ${sg(A.gv)}: <span class="kbad">${Math.abs(d1(f, end)) < 1e-3 && A.k === 'hike' ? 'stuck in a local minimum' : 'not there yet'}</span>.`);
+    R.push(stopK < 0 ? 'A stopping rule “stop when |f ′(x)| < 0.001” never fires in these 60 steps.' : `A stopping rule “stop when |f ′(x)| < 0.001” fires at step ${stopK}${stopK === 0 ? ', before moving at all' : ''}.`);
+  }
+  $('aOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aA = anim(A, 'aPlay', () => drawA(), 5000);
+$('aPlay').onclick = () => { if (A.anim){ aA.stop(); A.e = 1; drawA(); } else if (readA()) aA.play(); };
+hookInputs(['aX', 'aE'], () => { markA(-1); aA.stop(); A.e = 1; $('aDesc').textContent = `Custom values (${ONE[A.k].name}${A.sign > 0 ? ', with the sign error' : ''}).`; if (readA()) drawA(); });
+
+/* =====================================================================
+   3. STEP SIZE
+   ===================================================================== */
+const BPR = [
+  { name: 'Too small: crawl', v: ['2', '0.05', '5'], desc: 'r = 1 − 0.05·2 = 0.9: each step removes only 10% of the distance. Safe, but slow.' },
+  { name: 'Just right', v: ['2', '0.5', '5'], desc: 'η = 1/L makes r = 0: the bottom in a single step. (Only an exact parabola is this lucky.)' },
+  { name: 'Overshoot, still converge', v: ['2', '0.8', '5'], desc: 'r = −0.6: each step jumps past the bottom, but lands closer than before, so the bounces shrink.' },
+  { name: 'Bounce forever', v: ['2', '1', '5'], desc: 'η = 2/L makes r = −1: the walker jumps between x = 5 and x = −5 forever.' },
+  { name: 'Too big: diverge', v: ['2', '1.1', '1'], desc: 'r = −1.2: every bounce is 20% bigger than the last. The iterates fly off.' }
+];
+const B = { i: 0, e: 1, anim: null };
+const markB = buttons('bPresets', BPR, i => setB(i));
+function setB(i){ const p = BPR[i]; B.i = i; markB(i); ['bL', 'bE', 'bX'].forEach((id, j) => $(id).value = p.v[j]); $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function readB(){
+  const [L, eta, x0] = ['bL', 'bE', 'bX'].map(id => parseNum($(id).value)); let e = '';
+  if ([L, eta, x0].some(isNaN)) e = 'Fill in every box with a number.'; else if (L <= 0 || L > 100) e = 'Curvature L: a positive number up to 100.'; else if (eta <= 0 || eta > 100) e = 'Step size: a positive number up to 100.'; else if (x0 === 0 || Math.abs(x0) > 6) e = 'Start between −6 and 6, not at 0.';
+  $('bErr').textContent = e; if (e) return false;
+  const r = 1 - eta * L, P = [x0]; for (let k = 1; k <= 30; k++) P.push(P[k - 1] * r);
+  Object.assign(B, { L, eta, x0, r, P }); return true;
+}
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { L, r, P } = B, cur = Math.round(30 * B.e), f = x => .5 * L * x * x;
+  const F = frame(svg, { x: 50, y: 20, w: 400, h: 230, x0: -6, x1: 6, y0: -.06 * f(6), y1: f(6) * 1.05, xl: 'x', xf: v => num(v), yf: v => sg(v) }), g = clipG(svg, 'bC', 50, 20, 400, 230);
+  const xs = Array.from({ length: 241 }, (_, i) => -6 + 12 * i / 240); mk('path', { d: poly(F, xs.map(x => [x, f(x)])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g);
+  mk('circle', { cx: F.X(0), cy: F.Y(0), r: 7, style: 'fill:none;stroke:var(--gold);stroke-width:3' }, g);
+  const pts = P.slice(0, cur + 1).map(x => [x, f(x)]); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--it);stroke-width:1.4;stroke-opacity:.75' }, g);
+  pts.forEach((q, j) => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: j === cur ? 6 : 3, style: `fill:var(--it);${j === cur ? 'stroke:var(--ink);stroke-width:1.5' : 'fill-opacity:.7'}` }, g));
+  // right: |x_k| on a log scale
+  const lv = P.map(x => lg(Math.abs(x))), G = logFrame(svg, { x: 540, y: 20, w: 330, h: 230, x0: 0, x1: 30, xl: 'step k', yl: 'distance |xₖ| to the bottom' }, Math.max(...lv)), g2 = clipG(svg, 'bC2', 540, 20, 330, 230);
+  mk('path', { d: poly(G, lv.slice(0, cur + 1).map((v, j) => [j, Math.max(-12, v)])), style: `fill:none;stroke:${Math.abs(r) > 1 ? 'var(--bad2)' : 'var(--it)'};stroke-width:2` }, g2);
+  P.slice(0, cur + 1).forEach((x, j) => mk('circle', { cx: G.X(j), cy: G.Y(Math.max(-12, lv[j])), r: 2.6, style: `fill:${Math.abs(r) > 1 ? 'var(--bad2)' : 'var(--it)'}` }, g2));
+  // bottom: the factor r on a number line from −2 to 2
+  const R0 = 300, X = v => 90 + (v + 2) / 4 * 720;
+  mk('rect', { x: X(-1), y: R0 - 8, width: X(1) - X(-1), height: 16, style: 'fill:var(--ls);fill-opacity:.25' }, svg);
+  [[-2, -1], [1, 2]].forEach(([a, b]) => mk('rect', { x: X(a), y: R0 - 8, width: X(b) - X(a), height: 16, style: 'fill:var(--bad2);fill-opacity:.2' }, svg));
+  mk('line', { x1: X(-2), y1: R0, x2: X(2), y2: R0, style: 'stroke:var(--ink)' }, svg);
+  [-2, -1, 0, 1, 2].forEach(v => { mk('line', { x1: X(v), y1: R0 - 10, x2: X(v), y2: R0 + 10, style: 'stroke:var(--ink)' }, svg); tx(svg, X(v), R0 + 26, sg(v), { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }); });
+  [['diverge', -1.5], ['overshoot, converge', -.5], ['steady, converge', .5], ['diverge', 1.5]].forEach(([s, v]) => tx(svg, X(v), R0 - 14, s, { 'text-anchor': 'middle', style: 'font-size:11.5px;fill:var(--muted)' }));
+  tx(svg, 20, R0 + 4, 'r = 1 − ηL', { style: 'font-size:12px;font-weight:600' });
+  const rc = Math.max(-2.05, Math.min(2.05, r)); mk('path', { d: `M${X(rc)} ${R0 + 2}l-7 -14h14z`, style: `fill:${Math.abs(r) < 1 ? 'var(--ls)' : 'var(--bad2)'};stroke:var(--ink)` }, svg);
+  if (r < -2) tx(svg, X(-2) + 10, R0 + 40, `r = ${sg(r)} (off the scale)`, { style: 'font-size:11.5px;fill:var(--bad2)' });
+  const n3 = Math.abs(r) < 1 && r !== 0 ? Math.ceil(Math.log(1e-3) / Math.log(Math.abs(r)) - 1e-9) : null;
+  const Rr = [`r = 1 − ηL = 1 − ${sg(B.eta)}·${sg(L)} = ${sg(r)}. Step ${cur}: x = ${sg(P[cur])}. The safe range is 0 < η < 2/L = ${sg(2 / L)}; η = 1/L = ${sg(1 / L)} is the one-step choice.`];
+  Rr.push(r === 0 ? 'r = 0: the bottom after one step.' : Math.abs(r) < 1 ? `|r| = ${sg(Math.abs(r))} < 1: converges${r < 0 ? ', overshooting each time' : ''}; shrinking the distance 1,000-fold takes ${n3} step${n3 === 1 ? '' : 's'}.` : Math.abs(r) === 1 ? '|r| = 1: the distance never shrinks; the iterates bounce forever.' : `<span class="kbad">|r| = ${sg(Math.abs(r))} > 1: diverges</span>; after 30 steps |x| = ${sg(Math.abs(P[30]))}.`);
+  $('bOut').innerHTML = Rr.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aB = anim(B, 'bPlay', () => drawB(), 4000);
+$('bPlay').onclick = () => { if (B.anim){ aB.stop(); B.e = 1; drawB(); } else if (readB()) aB.play(); };
+hookInputs(['bL', 'bE', 'bX'], () => { markB(-1); aB.stop(); B.e = 1; $('bDesc').textContent = 'Custom values.'; if (readB()) drawB(); });
+
+/* =====================================================================
+   4. TWO VARIABLES: CONTOURS AND THREE WALKERS
+   ===================================================================== */
+const LX = [1, 2, 3, 4, 5, 6], LY = [2.2, 2.8, 4.1, 4.9, 6.2, 6.8];   // made-up data for the line fit
+const mse = (m, k) => LX.reduce((s, x, i) => s + (LY[i] - m * x - k) ** 2, 0) / LX.length;
+const TWO = {
+  bowl: { f: (x, y) => .5 * (x * x + y * y), g: (x, y) => [x, y], fs: 0, min: [0, 0], box: [-3, 3, -3, 3], lev: [.05, .2, .5, 1, 2, 3.5, 5, 7], lab: ['x', 'y'], N: 60 },
+  vall: { f: (x, y) => .5 * (x * x + 25 * y * y), g: (x, y) => [x, 25 * y], fs: 0, min: [0, 0], box: [-3, 3, -3, 3], lev: [.05, .2, .5, 1, 2, 4, 8, 16, 30, 60], lab: ['x', 'y'], N: 200 },
+  fit: { f: mse, g: (m, k) => { let a = 0, b = 0; LX.forEach((x, i) => { const r = LY[i] - m * x - k; a += -2 * r * x; b += -2 * r; }); return [a / 6, b / 6]; }, fs: mse(34 / 35, 1.1), min: [34 / 35, 1.1], box: [-1, 3, -1, 3], lev: [.01, .03, .1, .3, 1, 3, 10, 30], lab: ['slope m', 'intercept k'], N: 1500 },
+  ban: { f: (x, y) => (1 - x) ** 2 + 100 * (y - x * x) ** 2, g: (x, y) => [-2 * (1 - x) - 400 * x * (y - x * x), 200 * (y - x * x)], fs: 0, min: [1, 1], box: [-2, 2, -1, 3], lev: [.1, .5, 2, 5, 15, 40, 100, 250, 500], lab: ['x', 'y'], N: 3000, res: 200 },
+  sad: { f: (x, y) => .5 * x * x + y ** 4 / 4 - .5 * y * y, g: (x, y) => [x, y ** 3 - y], fs: -.25, min: [0, 1], box: [-2.5, 2.5, -2.5, 2.5], lev: [-.2, -.1, 0, .25, .75, 1.5, 3, 5], lab: ['x', 'y'], N: 120, abs: true }
+};
+const CPR = [
+  { name: 'Round bowl', k: 'bowl', v: ['2.5', '2', '0.3', '0.5'], desc: 'f = ½(x² + y²). The gradient points straight at the bottom, so every method heads directly in.' },
+  { name: 'Narrow valley', k: 'vall', v: ['2.8', '1', '0.075', '0.6'], desc: 'f = ½(x² + 25y²): curvature 25 across, 1 along (κ = 25). η = 0.075 is just under 2/25, so plain descent bounces across the valley and creeps along it; momentum lets the progress along the floor build up.' },
+  { name: 'Fitting a line', k: 'fit', v: ['-0.5', '-0.5', '0.03', '0.9'], desc: 'The mean squared error of y = mx + k through six made-up points, over (slope, intercept). κ ≈ 88: a long, thin valley. η = 0.03 is just under 1/L ≈ 0.031.' },
+  { name: 'Banana valley', k: 'ban', v: ['-1.2', '1', '0.001', '0.9'], desc: 'The Rosenbrock function (1 − x)² + 100(y − x²)², a classic test: a curved, flat-bottomed valley. The minimum is at (1, 1). Plain descent needs a tiny step and creeps along the floor.' },
+  { name: 'Saddle: stuck', k: 'sad', v: ['2', '0', '0.2', '0.5'], desc: 'f = ½x² + ¼y⁴ − ½y² has a saddle at (0, 0) and minima at (0, ±1). Starting exactly on y = 0, the gradient never points off that line: every walker slides into the saddle and stops.' },
+  { name: 'Saddle: escape', k: 'sad', v: ['2', '0.01', '0.2', '0.5'], desc: 'Start a hair off the ridge, at y = 0.01: the walkers first slow down near the saddle, then slide off toward the minimum at (0, 1).' }
+];
+const C = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const p = CPR[i]; C.i = i; C.k = p.k; markC(i); ['cX', 'cY', 'cE', 'cB'].forEach((id, j) => $(id).value = p.v[j]); $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function runC(D, p0, eta, beta){   // the three walkers; each path stops early if it blows up
+  const N = D.N, out = { gd: [p0], mo: [p0], ls: [p0] }, bad = { gd: false, mo: false, ls: false }, blow = p => !isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[0]) + Math.abs(p[1]) > 1e6;
+  let p = p0; for (let k = 0; k < N && !bad.gd; k++){ const g = D.g(...p); p = [p[0] - eta * g[0], p[1] - eta * g[1]]; if (blow(p)) bad.gd = true; else out.gd.push(p); }   // plain gradient descent
+  p = p0; let v = [0, 0]; for (let k = 0; k < N && !bad.mo; k++){ const g = D.g(...p); v = [beta * v[0] - eta * g[0], beta * v[1] - eta * g[1]]; p = [p[0] + v[0], p[1] + v[1]]; if (blow(p)) bad.mo = true; else out.mo.push(p); }   // heavy-ball momentum
+  p = p0; for (let k = 0; k < N; k++){ const g = D.g(...p), gg = g[0] * g[0] + g[1] * g[1], fp = D.f(...p); if (gg < 1e-28){ out.ls.push(p); continue; } let t = 1; while (D.f(p[0] - t * g[0], p[1] - t * g[1]) > fp - .5 * t * gg && t > 1e-12) t /= 2; p = [p[0] - t * g[0], p[1] - t * g[1]]; out.ls.push(p); }   // backtracking line search
+  return { out, bad };
+}
+function readC(){
+  const D = TWO[C.k], [x, y, eta, beta] = ['cX', 'cY', 'cE', 'cB'].map(id => parseNum($(id).value)), [a, b, c, d] = D.box; let e = '';
+  if ([x, y, eta, beta].some(isNaN)) e = 'Fill in every box with a number.'; else if (x < a || x > b || y < c || y > d) e = `Start inside the picture: x from ${num(a)} to ${num(b)}, y from ${num(c)} to ${num(d)}.`; else if (eta <= 0 || eta > 10) e = 'Step size: a positive number up to 10.'; else if (beta < 0 || beta >= 1) e = 'Momentum β: at least 0 and less than 1.';
+  $('cErr').textContent = e; if (e) return false;
+  Object.assign(C, { p0: [x, y], eta, beta }, runC(D, [x, y], eta, beta)); return true;
+}
+const COL = { gd: 'var(--it)', mo: 'var(--mo)', ls: 'var(--ls)' }, NAMES = { gd: 'Plain descent', mo: 'Momentum', ls: 'Line search' };
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const D = TWO[C.k], [a, b, c, d] = D.box, N = D.N, cur = Math.round(N * C.e);
+  const F = frame(svg, { x: 50, y: 20, w: 340, h: 340, x0: a, x1: b, y0: c, y1: d, xl: D.lab[0], yl: D.lab[1], xf: v => num(v) }), g = clipG(svg, 'cC', 50, 20, 340, 340);
+  D.lev.forEach(L => mk('path', { d: contour(F, D.f, D.abs ? L : D.fs + L, a, b, c, d, D.res || 80), style: 'fill:none;stroke:var(--lev);stroke-width:1.1' }, g));
+  mk('circle', { cx: F.X(D.min[0]), cy: F.Y(D.min[1]), r: 7, style: 'fill:none;stroke:var(--gold);stroke-width:3' }, g);
+  if (C.k === 'sad') mk('circle', { cx: F.X(0), cy: F.Y(-1), r: 7, style: 'fill:none;stroke:var(--gold);stroke-width:3' }, g);
+  ['ls', 'mo', 'gd'].forEach(m => { const P = C.out[m].slice(0, cur + 1); mk('path', { d: poly(F, P), style: `fill:none;stroke:${COL[m]};stroke-width:${m === 'gd' ? 2 : 1.6};stroke-opacity:.9` }, g);
+    if (P.length < 80) P.forEach(q => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 2.2, style: `fill:${COL[m]}` }, g));
+    const q = P[P.length - 1]; mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 5.5, style: `fill:${COL[m]};stroke:var(--ink);stroke-width:1.2` }, g); });
+  mk('rect', { x: F.X(C.p0[0]) - 5, y: F.Y(C.p0[1]) - 5, width: 10, height: 10, style: 'fill:var(--ink)' }, g);
+  const q = C.out.gd[Math.min(cur, C.out.gd.length - 1)], gr = D.g(...q), sx = 340 / (b - a), sy = 340 / (d - c), px = -gr[0] * sx, py = gr[1] * sy, ln = Math.hypot(px, py);   // the downhill arrow, in screen units
+  if (ln > 1e-9) arrowHead(g, F.X(q[0]), F.Y(q[1]), F.X(q[0]) + 45 * px / ln, F.Y(q[1]) + 45 * py / ln, 'var(--tan)', 2.6);
+  // right: f − f* on a log scale for the three walkers
+  const errs = {}; ['gd', 'mo', 'ls'].forEach(m => errs[m] = C.out[m].map(p => lg(D.f(...p) - D.fs)));
+  const top = Math.max(...Object.values(errs).map(e => Math.max(...e))), G = logFrame(svg, { x: 470, y: 20, w: 400, h: 340, x0: 0, x1: N, xl: 'step k', yl: 'f − lowest value', xf: v => gn(v) }, top), g2 = clipG(svg, 'cC2', 470, 20, 400, 340);
+  ['ls', 'mo', 'gd'].forEach(m => mk('path', { d: poly(G, errs[m].slice(0, cur + 1).map((v, j) => [j, Math.max(-12, v)])), style: `fill:none;stroke:${COL[m]};stroke-width:2` }, g2));
+  const R = [`Step ${gn(Math.min(cur, N))} of ${gn(N)}. Lowest value ${sg(D.fs)} at (${f3(D.min[0])}, ${f3(D.min[1])})${C.k === 'sad' ? ' and (0, −1)' : ''}.`];
+  if (C.e >= 1) ['gd', 'mo', 'ls'].forEach(m => { const P = C.out[m], hit = P.findIndex(p => D.f(...p) - D.fs < 1e-8), end = P[P.length - 1];
+    R.push(`<span style="color:${COL[m]};font-weight:700">${NAMES[m]}</span>: ${C.bad[m] ? `<span class="kbad">diverged</span> after ${gn(P.length - 1)} steps (η too big${m === 'mo' ? ' for this β' : ''}).` : hit >= 0 ? `within 10⁻⁸ of the lowest value after ${gn(hit)} step${hit === 1 ? '' : 's'}.` : `after ${gn(N)} steps at (${f3(end[0])}, ${f3(end[1])}), f − lowest = ${sg(D.f(...end) - D.fs)}${C.k === 'sad' && Math.abs(end[0]) < 1e-3 && Math.abs(end[1]) < 1e-3 ? ' (the saddle: gradient zero, but not a minimum)' : ''}.`}`); });
+  $('cOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(C, 'cPlay', () => drawC(), 5000);
+$('cPlay').onclick = () => { if (C.anim){ aC.stop(); C.e = 1; drawC(); } else if (readC()) aC.play(); };
+hookInputs(['cX', 'cY', 'cE', 'cB'], () => { markC(-1); aC.stop(); C.e = 1; $('cDesc').textContent = 'Custom values.'; if (readC()) drawC(); });
+
+/* =====================================================================
+   5. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { one: 'Compute one step', grad: 'The gradient of a function', conv: 'Will it converge?', pic: 'Read the picture', steps: 'Steps needed' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const sgnTerm = (v, s, first) => v === 0 ? '' : `${v < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ')}${Math.abs(v) === 1 && s ? '' : Math.abs(v)}${s}`;
+function qOne(){
+  const a = rint(1, 3), b = rint(-2, 4), x0 = pick([-3, -2, -1, 0, 1, 2, 3, 4, 5, 6].filter(v => v !== b)), eta = pick([.1, .25, .5]), gr = 2 * a * (x0 - b), ok = x0 - eta * gr;
+  const f = `${a === 1 ? '' : a}(x ${b < 0 ? '+' : '−'} ${Math.abs(b)})²`.replace('(x − 0)', 'x').replace('(x + 0)', 'x');
+  qMC(`f(x) = ${f}. Starting at x₀ = ${sg(x0)} with step size η = ${num(eta)}, what is x₁?`, sg(ok),
+    [[sg(x0 + eta * gr), 'That adds η f ′(x₀): it steps uphill. Descent subtracts.'], [sg(x0 - eta * a * (x0 - b)), `The derivative of ${f} is ${2 * a}(x − ${b}), not ${a}(x − ${b}): don’t drop the 2.`.replace('− -', '+ ')], [sg(x0 - gr), 'That forgets to multiply the slope by η.'], [sg(b), 'That jumps straight to the minimum; one step of size η only moves part of the way here.']],
+    `f ′(x) = ${2 * a}(x − ${b}), so f ′(${sg(x0)}) = ${sg(gr)} and x₁ = ${sg(x0)} − ${num(eta)}·(${sg(gr)}) = ${sg(ok)}.`.replace(/− -/g, '+ '));
+}
+function qGrad(){
+  const a = rint(1, 4), c = rint(1, 4), b = pick([-3, -2, -1, 1, 2, 3]), p = pick([-2, -1, 1, 2, 3]), q = pick([-2, -1, 1, 2, 3]);
+  const fs = sgnTerm(a, 'x²', true) + sgnTerm(b, 'xy', false) + sgnTerm(c, 'y²', false), pr = v => `(${sg(v[0])}, ${sg(v[1])})`, ok = [2 * a * p + b * q, b * p + 2 * c * q];
+  qMC(`f(x, y) = ${fs}. What is ∇f at (${sg(p)}, ${sg(q)})?`, pr(ok),
+    [[pr([a * p + b * q, b * p + c * q]), 'The derivative of ax² is 2ax: you dropped the factor 2.'], [pr([2 * a * p, 2 * c * q]), 'The cross term bxy contributes by to ∂f/∂x and bx to ∂f/∂y.'], [pr([-ok[0], -ok[1]]), 'That is −∇f, the downhill direction; the gradient itself points uphill.'], [pr([2 * a * p + b * p, b * q + 2 * c * q]), '∂(bxy)/∂x = by (uses y), and ∂(bxy)/∂y = bx (uses x).']],
+    `∂f/∂x = ${2 * a}x ${b < 0 ? '−' : '+'} ${Math.abs(b)}y = ${sg(ok[0])} and ∂f/∂y = ${b < 0 ? '−' : ''}${Math.abs(b)}x + ${2 * c}y = ${sg(ok[1])} at (${sg(p)}, ${sg(q)}).`);
+}
+const CONVO = ['Converges steadily, without overshooting', 'Converges, overshooting back and forth', 'Bounces between two points forever', 'Diverges'];
+function qConv(){
+  const L = pick([2, 4, 5, 10]), r = pick([.6, .2, 0, -.5, -1, -1.4]), eta = Math.round((1 - r) / L * 1e6) / 1e6, k = r >= 0 ? 0 : r > -1 ? 1 : r === -1 ? 2 : 3;
+  const MSG = ['With r = 1 − ηL ≥ 0 the iterates stay on one side; check the sign of r.', 'Overshooting needs −1 < r < 0; check r = 1 − ηL.', 'Bouncing forever needs exactly r = −1, η = 2/L.', 'Divergence needs |r| > 1, η > 2/L.'];
+  qMC(`Gradient descent on f(x) = ½·${L}x² (curvature L = ${L}) with step size η = ${num(eta)}. What happens?`, CONVO[k], CONVO.filter((_, j) => j !== k).map(o => [o, MSG[CONVO.indexOf(o)]]),
+    `Each step multiplies x by r = 1 − ηL = 1 − ${num(eta)}·${L} = ${sg(r)}. ${k === 0 ? (r === 0 ? 'r = 0: the bottom in one step.' : '0 < r < 1: steady shrinking.') : k === 1 ? '−1 < r < 0: sign flips, size shrinks.' : k === 2 ? 'r = −1: same size, flipping sign.' : '|r| > 1: each bounce bigger.'} The safe range is η < 2/L = ${num(2 / L)}.`, CONVO);
+}
+const PICO = ['Step too small: slow, steady progress', 'A good step: fast progress', 'Step a bit too big: overshoots but converges', 'Step too big: diverges'];
+function qPic(){
+  const k = rint(0, 3), r = [.85, .3, -.65, -1.25][k], x0 = pick([-4, 4]) * (k === 3 ? .45 : 1), P = [x0]; for (let j = 1; j < 7; j++) P.push(P[j - 1] * r);
+  const X = x => 210 + x * 32, Y = y => 170 - y * 4.4; let d = ''; for (let i = 0; i <= 120; i++){ const x = -6 + i / 10; d += (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(x * x).toFixed(1); }
+  let pts = '', path = ''; P.forEach((x, j) => { const cx = X(x), cy = Y(x * x); path += (j ? 'L' : 'M') + cx.toFixed(1) + ' ' + cy.toFixed(1); pts += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${j ? 3.5 : 5}" style="fill:var(--it)"/><text x="${cx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle" style="font:11px var(--sans);fill:var(--muted)">${j}</text>`; });
+  const svg = `<svg viewBox="0 0 420 185" width="420"><path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><path d="${path}" style="fill:none;stroke:var(--it);stroke-width:1.3;stroke-opacity:.7"/>${pts}</svg>`;
+  const MSG = ['Those iterates would creep down one side in small, similar steps.', 'Those iterates would reach the bottom in two or three steps, on one side.', 'Those iterates would hop side to side, getting closer each time.', 'Those iterates would hop side to side, getting farther each time.'];
+  qMC(`Gradient descent on a parabola; the iterates are numbered 0, 1, 2, … ${svg}What does the picture show?`, PICO[k], PICO.filter((_, j) => j !== k).map(o => [o, MSG[PICO.indexOf(o)]]),
+    ['The iterates stay on one side and each step removes only a little of the distance: η is small (r = 0.85).', 'Big first step, then almost at the bottom, all on one side: a well-chosen η (r = 0.3).', 'The iterates switch sides every step but get closer: η is between 1/L and 2/L (r = −0.65).', 'The iterates switch sides and move farther out each time: η > 2/L (r = −1.25).'][k], PICO);
+}
+function qSteps(){
+  const r = pick([.5, .9, .8, .2, .1]); let n = 0, v = 1; while (v > 1e-3 * (1 + 1e-9)){ v *= r; n++; }
+  qMC(`Each gradient-descent step multiplies the distance to the minimum by ${num(r)}. Starting at distance 1, how many steps until the distance is at most 0.001?`, String(n),
+    [[String(n - 1), `After ${n - 1} steps the distance is ${num(r)}^${n - 1} ≈ ${sg(r ** (n - 1))}, still above 0.001.`], [String(Math.round(.999 / (1 - r))), 'That assumes the distance drops by the same amount each step. It drops by the same factor, so use logarithms.'], [String(2 * n), 'That’s too many: check rᵏ ≤ 0.001 for a smaller k.'], [String(n + 1), `One fewer is enough: ${num(r)}^${n} ≈ ${sg(r ** n)} is already ≤ 0.001.`]],
+    `Need ${num(r)}ᵏ ≤ 0.001, i.e. k ≥ ln(0.001)/ln(${num(r)}) = ${sg(Math.log(1e-3) / Math.log(r))}, so k = ${n}.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['one', 'grad', 'conv', 'pic', 'steps']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ one: qOne, grad: qGrad, conv: qConv, pic: qPic, steps: qSteps })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   6. START
+   ===================================================================== */
+setA(0); setB(0); setC(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
