@@ -167,7 +167,7 @@ window.MM_TOC = [
     { id: '9.U.5', title: 'Joint Distributions and Covariance', built: true, url: 'https://claude.ai/artifact/8MXXSwJdCjNYt4APhFkiav' },
     { id: '9.U.6', title: 'Moment Generating Functions', built: true, url: 'https://claude.ai/artifact/UgHpa7mjwttDinNS3twPsk' },
     { id: '9.U.7', title: 'The Law of Large Numbers and the Central Limit Theorem', built: true, url: 'https://claude.ai/artifact/Dx2q8WyNGqgtpnkSKCAi3A' },
-    { id: '9.M.1', title: 'Markov Chains' },
+    { id: '9.M.1', title: 'Markov Chains', built: true, url: 'https://claude.ai/artifact/LaaJr6w83CQqTuJTV6MSNv' },
     { id: '9.M.2', title: 'Random Walks and Brownian Motion' },
     { id: '9.M.3', title: 'Stochastic Differential Equations' },
     { id: '9.M.4', title: 'Monte Carlo Methods' },

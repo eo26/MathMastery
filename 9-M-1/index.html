@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markov Chains</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (9.M.1) ===================== */
+/* Each state has its own color (sunny gold, cloudy grey, rainy blue, then green, purple, red); the walker token is ink;
+   the stationary distribution π is marked in magenta; ladders green, snakes red; transient states dashed. */
+:root{ --s0:#D29A12; --s1:#7C8794; --s2:#3B7DD8; --s3:#1D9E75; --s4:#7F4FC9; --s5:#D8443A; --pi:#C2367F; --lad:#1D9E75; --snk:#D8443A; --edge:#8A8880; }
+@media (prefers-color-scheme:dark){ :root{ --s0:#E8BE4E; --s1:#A9B3BE; --s2:#7FB0F0; --s3:#5DCAA5; --s4:#B79BF2; --s5:#F07B72; --pi:#F07AB8; --lad:#5DCAA5; --snk:#F07B72; --edge:#8F8D86; } }
+.kpi{color:var(--pi);font-weight:700}.klad{color:var(--lad);font-weight:700}.ksnk{color:var(--snk);font-weight:700}
+.ks0{color:var(--s0);font-weight:700}.ks1{color:var(--s1);font-weight:700}.ks2{color:var(--s2);font-weight:700}.ks3{color:var(--s3);font-weight:700}.ks4{color:var(--s4);font-weight:700}.ks5{color:var(--s5);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.cin input.wide{width:300px}
+.mgrid{display:grid;grid-template-columns:repeat(3,64px);gap:4px;margin-right:12px}
+.mgrid input{width:64px;text-align:center}
+.mlab{font:12px var(--sans);color:var(--muted);margin-bottom:3px}
+.box2{border-left:4px solid var(--pi);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+table.mt{border-collapse:collapse;font:14px var(--mono);margin:6px 0}
+table.mt th,table.mt td{border:1px solid var(--line);padding:3px 10px;text-align:center}
+table.mt th{font:600 13px var(--sans);background:var(--paper)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Masters</span>
+  <span class="pid">9.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Markov Chains</h1>
+  <p class="dek">Random processes that remember only where they are now, and the long run they settle into.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Describe a <b>Markov chain</b> by its states and <b>transition matrix</b>, and tell when a process has the <b>Markov property</b> and when it doesn’t.</li>
+      <li>Get <i>n</i>-step probabilities from matrix powers (the <b>Chapman–Kolmogorov equations</b>).</li>
+      <li>Find the <b>stationary distribution</b> and see when a chain converges to it: <b>irreducible</b>, <b>aperiodic</b>, <b>ergodic</b>.</li>
+      <li>Answer “how long until it ends?” for <b>absorbing chains</b> with first-step analysis and the <b>fundamental matrix</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>A process with a one-step memory</h2>
+  <p>Suppose tomorrow’s weather depends only on today’s: after a sunny day, the chance of another sunny day is 0.7, of a cloudy one 0.2, of rain 0.1. What happened last week doesn’t matter once you know today. A process like this, moving among a set of <b>states</b> (the <b>state space</b>) with chances that depend only on the current state, is a <b>Markov chain</b>. “Only the present matters” is the <b>Markov property</b>:</p>
+  <div class="box2">P(<i>X</i><sub><i>n</i>+1</sub> = <i>j</i> | <i>X<sub>n</sub></i> = <i>i</i>, <i>X</i><sub><i>n</i>−1</sub>, …, <i>X</i><sub>0</sub>) = P(<i>X</i><sub><i>n</i>+1</sub> = <i>j</i> | <i>X<sub>n</sub></i> = <i>i</i>) = <i>p<sub>ij</sub></i></div>
+  <p>The numbers <i>p<sub>ij</sub></i> are the <b>transition probabilities</b>. Put them in a table with one row per current state and one column per next state and you have the <b>transition matrix</b> <i>P</i>. Each row is a probability distribution for where you go next, so <b>every row adds to 1</b>; the columns needn’t. A matrix like this is called a <b>stochastic matrix</b>. (The weather numbers on this page are made up.)</p>
+  <p>The same idea runs a toy text generator (the next word depends only on the current word), a web surfer clicking random links, a card shuffle, and a gambler’s bankroll.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wk">
+    <div class="card-h"><span class="tag">Explore</span><h3>Walk a chain</h3>
+      <span class="sub">Left: the states as circles and the transition probabilities on arrows. A token hops from state to state, choosing each arrow out of its current state with that arrow’s probability. Right: the share of time spent in each state so far, against the <span class="kpi">long-run shares π</span>. Type the number of steps and the starting state (its name or number). (Steps are simulated.)</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="wN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start state</span><input id="wS" type="text" autocomplete="off"></label>
+      <button class="primary" id="wPlay">Play</button><button id="wNew">New walk</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 370" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>the token and the arrow it is taking (a ring marks where it stops)</span></span>
+      <span><i class="sw" style="background:var(--edge)"></i><span>possible moves, with their probabilities</span></span>
+      <span><i class="sw" style="background:var(--pi)"></i><span>long-run share of time π</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>When the past still matters</h2>
+  <p>Not every process is Markov. If tomorrow’s rain depends on today <i>and</i> yesterday, knowing today alone isn’t enough: two rainy “todays” can have different futures. Drawing cards without replacement is similar: the chance that the next card is red depends on every card drawn so far, not just the last one.</p>
+  <p>The fix is to put more into the state. With the pair (yesterday, today) as the state, the two-day weather <i>is</i> a Markov chain, on four states instead of two. Any process with a memory of a fixed length can be made Markov this way, at the cost of a bigger state space.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nm">
+    <div class="card-h"><span class="tag">Non-example</span><h3>A two-day memory, and the fix</h3>
+      <span class="sub">Left: chances of rain tomorrow (made-up numbers). With today’s weather as the state, the same state gives different chances, so the process isn’t Markov. Right: with (yesterday, today) as the state, each state has one fixed row of chances. R = rainy, D = dry; “DR” means dry yesterday, rainy today.</span></div>
+    <svg class="box" id="nmSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Two steps, <i>n</i> steps: powers of <i>P</i></h2>
+  <p>What is the chance of rain the day after tomorrow, given sun today? Tomorrow is sunny, cloudy or rainy, and from each of those you need rain the next day. Add the paths: 0.7 × 0.1 + 0.2 × 0.3 + 0.1 × 0.4 = 0.17. That sum over the middle state is exactly row “sunny” times column “rainy” in the matrix product <i>P</i>·<i>P</i>. So the <b><i>n</i>-step transition probabilities</b> are the entries of <i>P<sup>n</sup></i>, and <i>P</i><sup><i>m</i>+<i>n</i></sup> = <i>P<sup>m</sup>P<sup>n</sup></i> (the <b>Chapman–Kolmogorov equations</b>: do <i>m</i> steps, then <i>n</i>).</p>
+  <p>Watch the rows of <i>P<sup>n</sup></i> as <i>n</i> grows. For many chains they become identical: after enough steps, where you are no longer depends on where you started. That common row is the long-run distribution.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rows of <i>P<sup>n</sup></i></h3>
+      <span class="sub">Each row of a matrix is drawn as a bar split into the chances of landing in each state. Left to right: <i>P</i>, <i>P</i>² and <i>P<sup>n</sup></i>. Below: the largest gap between two rows of <i>P<sup>n</sup></i>. Type the 3 × 3 matrix (each row must add to 1), the power <i>n</i>, and a start <i>i</i> and end <i>j</i> to see the two-step sum. Play raises the power from 1 to <i>n</i>.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="cin">
+      <div><div class="mlab">transition matrix <i>P</i> (rows: from; columns: to)</div><div class="mgrid" id="mGrid"></div></div>
+      <label class="field"><span>power <i>n</i></span><input id="mN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>from <i>i</i></span><input id="mI" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>to <i>j</i></span><input id="mJ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button><button id="mReset">Reset</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+    <div class="legend" id="mLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>From one walker to a crowd: the stationary distribution</h2>
+  <p>Start a thousand walkers on the same chain. Write the share of them in each state as a row vector π<sub><i>t</i></sub> (the first one, π<sub>0</sub>, is the <b>initial distribution</b>). One step later the shares are π<sub><i>t</i>+1</sub> = π<sub><i>t</i></sub><i>P</i>. A distribution that this step leaves unchanged, π<i>P</i> = π, is a <b>stationary distribution</b>. For the weather chain it is π = (6/13, 4/13, 3/13) ≈ (0.46, 0.31, 0.23), whatever the first day was.</p>
+  <p>Stationary doesn’t mean frozen. Walkers keep switching states; at stationarity the flow into each state just balances the flow out. And π has a second meaning, from the <b>ergodic theorem</b>: a single walker, followed for a long time, spends a share π<sub><i>i</i></sub> of its time in state <i>i</i>, and returns to <i>i</i> on average every 1/π<sub><i>i</i></sub> steps (the <b>expected return time</b>). The random web surfer’s long-run share of time on each page is Google’s original <b>PageRank</b>; the surfer occasionally jumps to a random page (with probability 0.15 here, from the <b>damping factor</b> 0.85) so the chain can’t get stuck. Chapter 7 (7.M.4) treats PageRank with linear algebra.</p>
+</section>
+<section class="wide">
+  <div class="card" id="df">
+    <div class="card-h"><span class="tag">Explore</span><h3>A crowd of walkers</h3>
+      <span class="sub">Top: each dot is one walker, in the box of its current state; Play moves the whole crowd one step at a time. Bottom: the share in each state over time. Dots are the simulated crowd; lines are the exact shares π<sub>0</sub><i>P<sup>t</sup></i>; the dashes at the right edge are the <span class="kpi">long-run average shares</span> from this start. Type the steps, the walkers and the start state. (Walks are simulated.)</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>t</i></span><input id="dT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>walkers</span><input id="dW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start state</span><input id="dS" type="text" autocomplete="off"></label>
+      <button class="primary" id="dPlay">Play</button><button id="dNew">New walkers</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 390" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend" id="dLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Which chains settle down?</h2>
+  <p>Two things can stop a chain from forgetting its start.</p>
+  <p><b>It splits into pieces.</b> Say state <i>i</i> and state <i>j</i> <i>communicate</i> if each can be reached from the other. That splits the states into <b>communicating classes</b>. A class with no way out is <b>closed</b>; its states are <b>recurrent</b> (the chain returns to them again and again). States in a class with a way out are <b>transient</b>: eventually the chain leaves them for good. A closed class of a single state is an <b>absorbing state</b>. A chain with only one class is <b>irreducible</b>; otherwise it is reducible, and if it has two closed classes, where it ends up depends on where it started.</p>
+  <p><b>It moves in a rhythm.</b> If returns to a state can only happen in multiples of <i>d</i> steps, the state has <b>period</b> <i>d</i>. A chain that flips A → B → A → … has period 2: a crowd started in A is all in A at even times and all in B at odd times, forever. Period 1 is <b>aperiodic</b>; one self-loop is enough.</p>
+  <p>A finite chain that is irreducible and aperiodic is called <b>ergodic</b>. Then π is unique, and the distribution converges to it from any start. How fast is the <b>mixing time</b>: for the weather chain the gap shrinks by a factor of about 0.46 per step, for a chain of two weakly linked clusters it can take hundreds of steps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Classify a chain</h3>
+      <span class="sub">Type the arrows as pairs like <code>1-2 2-3 3-1</code> (states 1 to 6; each state’s arrows out are equally likely). Each communicating class gets its own color; <b>closed</b> classes have a thick outline, <b>transient</b> states a dashed one. Play walks a token for 40 steps from the start state. (The walk is simulated.)</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>arrows</span><input id="cA" class="wide" type="text" autocomplete="off"></label>
+      <label class="field"><span>start state</span><input id="cS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cNew">New walk</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>the token (a ring marks where it stops)</span></span>
+      <span><span style="display:inline-block;width:18px;height:12px;border:3px solid var(--ink);border-radius:7px;vertical-align:-2px"></span><span>closed class (recurrent)</span></span>
+      <span><span style="display:inline-block;width:18px;height:12px;border:2px dashed var(--ink);border-radius:7px;vertical-align:-2px"></span><span>transient state</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Absorbing chains: how long until it ends?</h2>
+  <p>In a board game, the finish square is absorbing: once there, you stay. A chain whose every state can reach an absorbing state is an <b>absorbing chain</b>, and the natural questions are how long it takes and where it ends.</p>
+  <p>Answer them with <b>first-step analysis</b>: condition on the first move. If <i>t<sub>i</sub></i> is the expected number of steps to finish from state <i>i</i>, then <i>t<sub>i</sub></i> = 1 + Σ<sub><i>j</i></sub> <i>p<sub>ij</sub></i> <i>t<sub>j</sub></i>, with <i>t</i> = 0 at the finish. That is one linear equation per state. In matrix form, with <i>Q</i> the part of <i>P</i> among the transient states, the solution is <i>t</i> = <i>N</i>𝟏 where <i>N</i> = (<i>I</i> − <i>Q</i>)<sup>−1</sup> is the <b>fundamental matrix</b>; its entry <i>N<sub>ij</sub></i> is the expected number of visits to <i>j</i> starting from <i>i</i>.</p>
+  <p>The classic example is <b>gambler’s ruin</b>: bet $1 at a time on a fair coin, starting with $<i>k</i>, until you have $0 or $<i>N</i>. First-step analysis gives P(reach $<i>N</i>) = <i>k</i>/<i>N</i> and an expected <i>k</i>(<i>N</i> − <i>k</i>) bets. The “Gambler’s ruin” preset in the first explorer walks it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ab">
+    <div class="card-h"><span class="tag">Explore</span><h3>How many turns does the game take?</h3>
+      <span class="sub">A one-row board from square 0 to the finish. Each turn you roll a number from 1 to <i>m</i>, all equally likely, and move ahead (reaching or passing the finish ends the game). Landing at the foot of a <span class="klad">ladder</span> takes you up it; landing on a <span class="ksnk">snake’s head</span> takes you down. Top: one game, played out. Bottom: the share of simulated games that took each number of turns, against the exact chances from the chain. Type the board length, the largest roll and the number of games. (Games are simulated.)</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>squares <i>L</i></span><input id="aL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>largest roll <i>m</i></span><input id="aM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>games</span><input id="aG" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aNew">New games</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--lad)"></i><span>ladder</span></span>
+      <span><i class="sw" style="background:var(--snk)"></i><span>snake</span></span>
+      <span><i class="sw" style="background:var(--s2)"></i><span>simulated share of games</span></span>
+      <span><i class="sw" style="background:var(--s4)"></i><span>exact chance from the chain</span></span>
+      <span><i class="sw" style="background:var(--s0)"></i><span>expected number of turns</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Memory beyond one step</h4><p>If the next step depends on more than the current state, it isn’t a Markov chain in that state. Enlarge the state (for example, to the last two days) to make it one.</p></div>
+    <div class="t"><h4>Columns instead of rows</h4><p>In this book’s convention each <i>row</i> of <i>P</i> adds to 1: from any state you must go somewhere. The columns can add to anything; distributions are row vectors and step as π<i>P</i>, not <i>P</i>π.</p></div>
+    <div class="t"><h4>Squaring an entry for two steps</h4><p>P(<i>i</i> → <i>j</i> in two steps) is the (<i>i</i>, <i>j</i>) entry of <i>P</i>², a sum over every middle state, not <i>p<sub>ij</sub></i>².</p></div>
+    <div class="t"><h4>“It always settles”</h4><p>A periodic chain never settles: a crowd started in one state keeps oscillating. Only the time averages converge.</p></div>
+    <div class="t"><h4>“The start never matters”</h4><p>With two closed classes, the start decides which one you end up in. Uniqueness of π needs irreducibility.</p></div>
+    <div class="t"><h4>“Stationary means nothing moves”</h4><p>At stationarity individual walkers keep switching; only the shares stay fixed, because flows in and out balance.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ P(X_{n+1}=j \mid X_n=i,\,X_{n-1},\dots,X_0) = p_{ij},\qquad p_{ij}\ge 0,\qquad \sum_j p_{ij} = 1 \]</div>
+  <div class="math">\[ P(X_n=j \mid X_0=i) = (P^n)_{ij},\qquad P^{m+n} = P^m P^n,\qquad \pi_{t+1} = \pi_t P,\quad \pi_t = \pi_0 P^t \]</div>
+  <div class="math">\[ \text{Stationary: } \pi P = \pi,\ \ \sum_i \pi_i = 1;\qquad \text{two states with } p_{AB}=a,\ p_{BA}=b:\ \ \pi = \Big(\frac{b}{a+b},\ \frac{a}{a+b}\Big) \]</div>
+  <div class="math">\[ \text{Ergodic (finite, irreducible, aperiodic): } (P^n)_{ij} \to \pi_j,\qquad \frac1n\#\{t\le n: X_t=i\} \to \pi_i,\qquad E[\text{return time to } i] = \frac1{\pi_i} \]</div>
+  <div class="math">\[ \text{Absorbing: } P = \begin{pmatrix} Q & R\\ 0 & I\end{pmatrix},\quad N = (I-Q)^{-1},\quad t = N\mathbf 1,\quad B = NR \]</div>
+  <div class="math">\[ \text{Fair gambler’s ruin from } k \text{ with targets } 0, N:\quad P(\text{reach } N) = \frac kN,\qquad E[\text{bets}] = k(N-k) \]</div>
+  <p>Python finds the weather chain’s stationary distribution three ways, and the board game’s expected length from the fundamental matrix:</p>
+<pre class="py">import numpy as np                                              # arrays and linear algebra
+P = np.array([[.7, .2, .1],                                     # from sunny: to sunny, cloudy, rainy
+              [.3, .4, .3],                                     # from cloudy
+              [.2, .4, .4]])                                    # from rainy
+print(np.linalg.matrix_power(P, 2)[0, 2])                      # two-step sunny → rainy: 0.17
+vals, vecs = np.linalg.eig(P.T)                                 # π P = π means π is an eigenvector of Pᵀ for eigenvalue 1
+pi = np.real(vecs[:, np.argmin(abs(vals - 1))])                 # pick that eigenvector
+pi = pi / pi.sum()                                              # scale it so the shares add to 1
+print(pi)                                                       # ≈ [0.4615 0.3077 0.2308] = (6/13, 4/13, 3/13)
+print(np.linalg.matrix_power(P, 10)[0])                         # any row of P¹⁰ is already within 0.001 of π
+rng = np.random.default_rng(1)                                  # seeded, so the run repeats
+s, counts = 0, np.zeros(3)                                      # start sunny; count days in each state
+for _ in range(100_000):                                        # follow one walker for 100,000 days
+    s = rng.choice(3, p=P[s])                                   # next state, using the current row only
+    counts[s] += 1                                              # tally where it is
+print(counts / counts.sum())                                    # time shares ≈ [0.461 0.307 0.232]: the ergodic theorem
+print(1 / pi[0])                                                # expected days between sunny days: 13/6 ≈ 2.17
+
+L, jumps = 10, {3: 8}                                           # board 0..10, a ladder from 3 up to 8
+Q = np.zeros((L, L))                                            # moves among the unfinished squares 0..9
+for sq in range(L):                                             # from each square...
+    if sq in jumps: continue                                    # (nobody stays at a ladder's foot)
+    for roll in (1, 2):                                         # ...a coin decides 1 or 2 steps
+        to = jumps.get(min(L, sq + roll), min(L, sq + roll))    # move, then take the ladder if you land on it
+        if to &lt; L: Q[sq, to] += 0.5                            # finishing squares leave Q (they are absorbing)
+keep = [s for s in range(L) if s not in jumps]                  # drop the ladder's foot, never occupied
+N = np.linalg.inv(np.eye(len(keep)) - Q[np.ix_(keep, keep)])    # the fundamental matrix (I − Q)⁻¹
+print((N @ np.ones(len(keep)))[0])                              # expected turns from square 0 ≈ 4.77 (6.89 without the ladder)</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> random walks and Brownian motion (9.M.2), Markov chains on the integers and their continuous limit.</li>
+    <li><b>Later in this book:</b> Markov chain Monte Carlo (9.M.4) builds a chain whose stationary distribution is one you want to sample from; PageRank and the eigenvector view of π (7.M.4, with eigenvalues from 7.U.4); hidden Markov models and reinforcement learning build on the same matrices.</li>
+    <li><b>In the world:</b> predictive text and early language models; web search ranking; how many shuffles mix a deck; queues at a help desk; board games; the spread of genes in a population; credit and weather models.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Markov chain</b>A random process on a set of states whose next step depends only on the current state.</div>
+    <div class="term"><b>State, state space</b>The possible situations of the process, and the set of all of them.</div>
+    <div class="term"><b>Markov property</b>Given the present, the future doesn’t depend on the past.</div>
+    <div class="term"><b>Transition probability</b><i>p<sub>ij</sub></i>: the chance of moving from state <i>i</i> to state <i>j</i> in one step.</div>
+    <div class="term"><b>Transition matrix</b><i>P</i>, the table of all <i>p<sub>ij</sub></i>: rows are “from”, columns are “to”.</div>
+    <div class="term"><b>Stochastic matrix</b>A matrix of non-negative entries whose rows each add to 1.</div>
+    <div class="term"><b><i>n</i>-step transition probability</b>The chance of going from <i>i</i> to <i>j</i> in exactly <i>n</i> steps: (<i>P<sup>n</sup></i>)<sub><i>ij</i></sub>.</div>
+    <div class="term"><b>Chapman–Kolmogorov equations</b><i>P</i><sup><i>m</i>+<i>n</i></sup> = <i>P<sup>m</sup>P<sup>n</sup></i>: sum over where you are after <i>m</i> steps.</div>
+    <div class="term"><b>Initial distribution</b>π<sub>0</sub>: the chances of each starting state.</div>
+    <div class="term"><b>Stationary distribution</b>A distribution π with π<i>P</i> = π: one step leaves it unchanged.</div>
+    <div class="term"><b>Ergodic theorem</b>For an irreducible chain, the long-run share of time in each state is π.</div>
+    <div class="term"><b>Expected return time</b>The average number of steps between visits to state <i>i</i>: 1/π<sub><i>i</i></sub>.</div>
+    <div class="term"><b>PageRank</b>A web page’s long-run share of a random surfer’s time.</div>
+    <div class="term"><b>Damping factor</b>In PageRank, the chance (0.85) of following a link rather than jumping to a random page.</div>
+    <div class="term"><b>Communicating class</b>A group of states that can all reach each other.</div>
+    <div class="term"><b>Closed class</b>A class the chain can never leave.</div>
+    <div class="term"><b>Recurrent state</b>A state the chain is certain to return to (in a finite chain: one in a closed class).</div>
+    <div class="term"><b>Transient state</b>A state the chain eventually leaves for good.</div>
+    <div class="term"><b>Irreducible</b>Every state can reach every other: one class.</div>
+    <div class="term"><b>Period</b>The gcd of the possible return times to a state; period 1 is <b>aperiodic</b>.</div>
+    <div class="term"><b>Ergodic chain</b>Here: finite, irreducible and aperiodic, so it converges to a unique π from any start.</div>
+    <div class="term"><b>Mixing time</b>How many steps it takes for the distribution to get close to π.</div>
+    <div class="term"><b>Absorbing state</b>A state with <i>p<sub>ii</sub></i> = 1: once there, you stay.</div>
+    <div class="term"><b>Absorbing chain</b>A chain in which every state can reach an absorbing state.</div>
+    <div class="term"><b>First-step analysis</b>Find an expectation or probability by conditioning on the first move.</div>
+    <div class="term"><b>Fundamental matrix</b><i>N</i> = (<i>I</i> − <i>Q</i>)<sup>−1</sup>: expected visits to each transient state; <i>N</i>𝟏 gives expected steps to absorption.</div>
+    <div class="term"><b>Gambler’s ruin</b>Betting $1 at a time until reaching $0 or a target: an absorbing random walk.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: two-step probabilities, stationary distributions, whether a process is Markov, classifying a chain, and expected steps to absorption.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.M.1 · Prerequisites: 9.B.4 (conditional probability), 7.B.5 (matrix multiplication), 9.U.7 (the law of large numbers) · Leads to: 9.M.2 (random walks), 9.M.4 (Monte Carlo methods), 7.M.4 (Markov chains and PageRank)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');
+const pc = v => f1(100 * v) + '%';
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+const SC = ['var(--s0)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];   // one color per state (or per class)
+const KS = ['ks0', 'ks1', 'ks2', 'ks3', 'ks4', 'ks5'];                                        // the matching text classes
+const nm = (C, i) => `<span class="${KS[i % 6]}">${C.names[i]}</span>`;                       // a state's name in its color
+/* --- matrix arithmetic for small chains --- */
+const vecMat = (v, P) => P[0].map((_, j) => v.reduce((s, vi, i) => s + vi * P[i][j], 0));    // row vector times matrix
+const matMul = (A, B) => A.map(r => vecMat(r, B));
+const matPow = (P, n) => { let R = P.map((r, i) => r.map((_, j) => +(i === j))); for (let k = 0; k < n; k++) R = matMul(R, P); return R; };
+const unit = (k, i) => Array.from({ length: k }, (_, j) => +(j === i));
+function longRun(P, d0){                                 // average of π_t over t = 2000..2011: the long-run shares from this start (works for periodic chains too)
+  let d = d0.slice(); for (let t = 0; t < 2000; t++) d = vecMat(d, P);
+  const acc = d.map(() => 0); for (let t = 0; t < 12; t++){ d = vecMat(d, P); d.forEach((v, i) => acc[i] += v / 12); }
+  return acc;
+}
+function settles(P, d0){                                 // does π_t itself converge from this start? (compare consecutive steps far out)
+  let d = d0.slice(); for (let t = 0; t < 2000; t++) d = vecMat(d, P);
+  const e = vecMat(d, P); return d.every((v, i) => Math.abs(v - e[i]) < 1e-4);
+}
+function solve(A, b){                                    // Gaussian elimination with partial pivoting: A x = b
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++){ let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) if (r !== c){ const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function sample(row, r){ let u = r(), j = 0; for (; j < row.length - 1; j++){ u -= row[j]; if (u < 0) break; } return j; }   // draw a next state from one row
+/* --- drawing a chain: nodes at given positions, curved arrows, self-loops --- */
+function arrowHead(g, tip, dir, style, sz){ const s = sz || 9, L = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / L, uy = dir[1] / L;
+  mk('polygon', { points: `${tip[0]},${tip[1]} ${tip[0] - ux * s - uy * s * .5},${tip[1] - uy * s + ux * s * .5} ${tip[0] - ux * s + uy * s * .5},${tip[1] - uy * s - ux * s * .5}`, style }, g); }
+function geom(pos, R){                                   // the shape of each arrow i → j, shared by drawing and token animation
+  const cx = mean(pos.map(p => p[0])), cy = mean(pos.map(p => p[1]));
+  return (i, j) => {
+    const [ax, ay] = pos[i];
+    if (i === j){ let ux = ax - cx, uy = ay - cy, L = Math.hypot(ux, uy); if (L < 1){ ux = 0; uy = -1; L = 1; } ux /= L; uy /= L;   // a loop points away from the middle
+      const r = R * .5, c = [ax + ux * (R + r - 5), ay + uy * (R + r - 5)]; return { loop: true, c, r, ux, uy, a0: Math.atan2(-uy, -ux) }; }
+    const [bx, by] = pos[j], dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy), nx = -dy / d, ny = dx / d, off = .14 * d;   // bend to one side, so i→j and j→i don't overlap
+    const C = [(ax + bx) / 2 + nx * off, (ay + by) / 2 + ny * off];
+    const u = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; };
+    const ua = u([ax, ay], C), ub = u([bx, by], C);
+    return { A: [ax + ua[0] * R, ay + ua[1] * R], C, B: [bx + ub[0] * (R + 2), by + ub[1] * (R + 2)], nx, ny };
+  };
+}
+function along(E, f){                                    // a point a fraction f of the way along an arrow
+  if (E.loop){ const a = E.a0 + 2 * Math.PI * f; return [E.c[0] + E.r * Math.cos(a), E.c[1] + E.r * Math.sin(a)]; }
+  const g = 1 - f; return [g * g * E.A[0] + 2 * g * f * E.C[0] + f * f * E.B[0], g * g * E.A[1] + 2 * g * f * E.C[1] + f * f * E.B[1]];
+}
+function drawChain(g, C, o){                             // o: R (node radius), minShow, nolab, lab (formatter), hi [i, j], col (color per node), ring (style per node), fs
+  const R = o.R || 28, G = geom(C.pos, R), k = C.names.length, lab = o.lab || num;
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++){
+    const p = C.P[i][j]; if (!(p > 0) || p < (o.minShow || 0)) continue;
+    const E = G(i, j), on = o.hi && o.hi[0] === i && o.hi[1] === j, st = on ? 'stroke:var(--ink);stroke-width:2.6;fill:none' : 'stroke:var(--edge);stroke-width:1.5;fill:none;stroke-opacity:.8';
+    const fl = on ? 'fill:var(--ink)' : 'fill:var(--edge)';
+    if (E.loop){ mk('circle', { cx: E.c[0], cy: E.c[1], r: E.r, style: st }, g); const a = E.a0 + 2 * Math.PI * .8, t = [E.c[0] + E.r * Math.cos(a), E.c[1] + E.r * Math.sin(a)]; arrowHead(g, t, [-Math.sin(a), Math.cos(a)], fl, o.as);
+      if (!o.nolab) tx(g, E.c[0] + E.ux * (E.r + 11), E.c[1] + E.uy * (E.r + 11) + 4, lab(p), { 'text-anchor': 'middle', style: 'font-size:12px' }); }
+    else { mk('path', { d: `M${E.A[0]} ${E.A[1]}Q${E.C[0]} ${E.C[1]} ${E.B[0]} ${E.B[1]}`, style: st }, g); arrowHead(g, E.B, [E.B[0] - E.C[0], E.B[1] - E.C[1]], fl, o.as);
+      if (!o.nolab){ const m = along(E, .5); tx(g, m[0] + E.nx * 10, m[1] + E.ny * 10 + 4, lab(p), { 'text-anchor': 'middle', style: 'font-size:12px' }); } }
+  }
+  C.names.forEach((s, i) => { const c = o.col ? o.col[i] : SC[i % 6];
+    mk('circle', { cx: C.pos[i][0], cy: C.pos[i][1], r: R, style: `fill:var(--bg);stroke:none` }, g);
+    mk('circle', { cx: C.pos[i][0], cy: C.pos[i][1], r: R, style: `fill:${c};fill-opacity:.18;stroke:${c};stroke-width:2.4;${o.ring ? o.ring[i] : ''}` }, g);
+    tx(g, C.pos[i][0], C.pos[i][1] + 4.5, s, { 'text-anchor': 'middle', style: `font-size:${o.fs || 13}px;font-weight:600` }); });
+  return G;
+}
+function hereRing(g, p, R){ mk('circle', { cx: p[0], cy: p[1], r: R + 6, style: 'fill:none;stroke:var(--ink);stroke-width:3' }, g); }
+function token(g, p){ mk('circle', { cx: p[0], cy: p[1], r: 8, style: 'fill:var(--ink);stroke:var(--bg);stroke-width:2.5' }, g); }
+function stateIdx(C, s){                                 // a typed state: its name (any case) or its number 1..k
+  s = String(s).trim(); const k = C.names.length, i = C.names.findIndex(n => n.toLowerCase() === s.toLowerCase()); if (i >= 0) return i;
+  const v = parseNum(s); return isInt(v) && v >= 1 && v <= k ? v - 1 : -1;
+}
+const nameList = C => C.names.every((n, i) => n === String(i + 1)) ? `1 to ${C.names.length}` : C.names.map((n, i) => `${i + 1} = ${n}`).join(', ');
+
+/* --- the chains used on this page --- */
+const WEATHER = { names: ['Sunny', 'Cloudy', 'Rainy'], P: [[.7, .2, .1], [.3, .4, .3], [.2, .4, .4]] };
+const LINKS = [[0, 1, 1, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 1, 0]].map(r => { const s = r.reduce((a, b) => a + b, 0); return r.map(v => v / s); });   // A→B,C; B→C; C→A; D→C
+const WEB = { names: ['A', 'B', 'C', 'D'], P: LINKS.map(r => r.map(v => .85 * v + .15 / 4)) };   // follow a link with chance 0.85, else jump to a random page
+const TEXT = { names: ['I', 'like', 'cats', 'dogs', 'and', 'end'], P: [[0, 1, 0, 0, 0, 0], [0, 0, .5, .5, 0, 0], [0, 0, 0, 0, .4, .6], [0, 0, 0, 0, .4, .6], [0, 0, .5, .5, 0, 0], [1, 0, 0, 0, 0, 0]] };
+const PERMS = ['ABC', 'BAC', 'BCA', 'CBA', 'CAB', 'ACB'];  // the 6 orders of 3 cards (top card first)
+const SHUF = { names: PERMS, P: PERMS.map(p => { const row = new Array(6).fill(0), [t, ...rest] = p;   // top-to-random: take the top card, put it back at a random one of 3 places
+  for (let k = 0; k < 3; k++){ const q = rest.slice(); q.splice(k, 0, t); row[PERMS.indexOf(q.join(''))] += 1 / 3; } return row; }) };
+const RUIN = { names: ['$0', '$1', '$2', '$3', '$4'], P: [[1, 0, 0, 0, 0], [.5, 0, .5, 0, 0], [0, .5, 0, .5, 0], [0, 0, .5, 0, .5], [0, 0, 0, 0, 1]] };
+
+/* =====================================================================
+   2. WALK A CHAIN
+   ===================================================================== */
+const WPR = [
+  { name: 'Weather', C: WEATHER, pos: [[270, 88], [110, 295], [430, 295]], v: [200, 'Sunny'], desc: 'Three kinds of day, with made-up chances. Over a long walk the time shares approach π ≈ (0.46, 0.31, 0.23), from any start.' },
+  { name: 'Web surfer', C: WEB, pos: [[130, 85], [410, 85], [410, 285], [130, 285]], v: [400, 'D'], minShow: .05, desc: 'Four pages. From each page the surfer follows a random link with chance 0.85, or jumps to any page with chance 0.15 (0.0375 to each; these small arrows aren’t drawn). Page D has no links in, so it gets only random jumps: its PageRank is just 0.0375.' },
+  { name: 'Text generator', C: TEXT, pos: [[70, 180], [200, 70], [380, 70], [380, 290], [500, 180], [200, 290]], v: [60, 'I'], desc: 'Each word is followed by a random next word with the chances shown (a tiny made-up example). The text reads locally right but has no plan: the chain only knows the current word.' },
+  { name: 'Card shuffle', C: SHUF, pos: PERMS.map((_, i) => [270 + 135 * Math.sin(i * Math.PI / 3), 180 - 135 * Math.cos(i * Math.PI / 3)]), v: [300, 'ABC'], nolab: true, desc: 'Three cards, shuffled by taking the top card and putting it back at a random one of the 3 places (every arrow has chance ⅓). In the long run every order is equally likely: π = ⅙ each.' },
+  { name: 'Gambler’s ruin', C: RUIN, pos: [0, 1, 2, 3, 4].map(k => [95 + 95 * k, 180]), v: [60, '$2'], desc: 'Bet $1 on a fair coin each round, starting with $2, until you have $0 or $4. Both ends are absorbing: the walk stops there. From $2, each end has chance ½, and the game lasts 2 × 2 = 4 rounds on average.' }
+];
+const Wf = { i: 0, e: 1, anim: null, seed: 1 };
+const markW = buttons('wPresets', WPR, i => setW(i));
+function setW(i){ const p = WPR[i]; Wf.i = i; markW(i); [$('wN').value, $('wS').value] = p.v; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){
+  const p = WPR[Wf.i], C = p.C, n = parseNum($('wN').value), s = stateIdx(C, $('wS').value); let e = '';
+  if (isNaN(n) || $('wS').value.trim() === '') e = 'Fill in every box.'; else if (!isInt(n) || n < 1 || n > 5000) e = 'Steps: a whole number from 1 to 5,000.';
+  else if (s < 0) e = `Start state: type a name or number (${nameList(C)}).`;
+  $('wErr').textContent = e; if (e) return false;
+  const key = `${Wf.i}|${n}|${s}|${Wf.seed}`;
+  if (Wf.key !== key){ const r = rng(Wf.seed * 4099 + Wf.i * 31 + s); const path = [s]; let abs = -1;
+    for (let t = 0; t < n; t++){ const c = path[t]; if (C.P[c][c] === 1){ if (abs < 0) abs = t; path.push(c); } else path.push(sample(C.P[c], r)); }
+    if (abs < 0 && C.P[path[n]][path[n]] === 1) abs = n;
+    Object.assign(Wf, { path, abs, key, pi: longRun(C.P, unit(C.names.length, s)) }); }
+  Object.assign(Wf, { n, s }); return true;
+}
+function wProg(){ const n = Wf.n, s = n <= 40 ? n * Wf.e : (n + 1) ** Wf.e - 1; return Math.min(n, s); }   // steps done so far (slow at first for long walks)
+function drawW(){
+  const p = WPR[Wf.i], C = Object.assign({ pos: p.pos }, p.C), k = C.names.length, svg = $('wSvg'); svg.innerHTML = '';
+  const s = wProg(), cur = Math.min(Wf.n, Math.floor(s)), f = s - cur, path = Wf.path, moving = cur < Wf.n && Wf.anim && (Wf.abs < 0 || cur < Wf.abs);
+  mk('line', { x1: 555, y1: 15, x2: 555, y2: 355, style: 'stroke:var(--line)' }, svg);
+  const g = mk('g', {}, svg);
+  const G = drawChain(g, C, { R: k > 4 ? 27 : 30, minShow: p.minShow, nolab: p.nolab, hi: moving ? [path[cur], path[cur + 1]] : null, fs: p.C === SHUF ? 12 : 13 });
+  if (moving) token(g, along(G(path[cur], path[cur + 1]), ease(f))); else hereRing(g, C.pos[path[cur]], k > 4 ? 27 : 30);
+  if (p.nolab) tx(svg, 20, 350, 'every arrow: chance ⅓', { style: 'font-size:12px;fill:var(--muted)' });
+  if (p.minShow) tx(svg, 20, 350, 'random jumps (0.0375 to each page) not drawn', { style: 'font-size:12px;fill:var(--muted)' });
+  // right: share of time in each state over steps 0..cur, against π
+  const cnt = new Array(k).fill(0); for (let t = 0; t <= cur; t++) cnt[path[t]]++;
+  const absorbing = C.P.some((r, i) => r[i] === 1), bw = 280 / k, X0 = 590, Y = v => 300 - v * 250;
+  tx(svg, X0, 30, 'share of time so far', { style: 'font-size:12px;fill:var(--muted)' });
+  mk('line', { x1: X0, y1: 300, x2: X0 + 280, y2: 300, style: 'stroke:var(--line2)' }, svg);
+  [0, .5, 1].forEach(v => { mk('line', { x1: X0, y1: Y(v), x2: X0 + 280, y2: Y(v), style: 'stroke:var(--line)' }, svg); tx(svg, X0 - 4, Y(v) + 4, num(v), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); });
+  for (let i = 0; i < k; i++){ const sh = cnt[i] / (cur + 1), x = X0 + i * bw + bw * .15, w = bw * .7;
+    mk('rect', { x, y: Y(sh), width: w, height: 300 - Y(sh), style: `fill:${SC[i % 6]};fill-opacity:.75` }, svg);
+    tx(svg, x + w / 2, 318, C.names[i], { 'text-anchor': 'middle', style: `font-size:${k > 4 ? 11 : 12}px` });
+    if (!absorbing) mk('line', { x1: x - 4, y1: Y(Wf.pi[i]), x2: x + w + 4, y2: Y(Wf.pi[i]), style: 'stroke:var(--pi);stroke-width:2.6;stroke-dasharray:5 3' }, svg); }
+  // readout
+  const R = [], last = path.slice(Math.max(0, cur - 14), cur + 1).map(i => nm(C, i)).join(' → ');
+  R.push(`Step ${gn(cur)} of ${gn(Wf.n)}: in ${nm(C, path[cur])}. Recent states: ${cur > 14 ? '… → ' : ''}${last}.`);
+  if (p.C === TEXT){ const w = path.slice(Math.max(0, cur - 40), cur + 1).map(i => C.names[i]).join(' ').replace(/ end/g, '.'); R.push(`Generated text: “${cur > 40 ? '… ' : ''}${w}”`); }
+  const row = C.P[path[cur]].map((v, j) => v > 0 ? `${C.names[j]} ${p.nolab ? '⅓' : sg(v)}` : '').filter(Boolean).join(', ');
+  if (C.P[path[cur]][path[cur]] === 1) R.push(`${nm(C, path[cur])} is absorbing: the walk ${Wf.abs >= 0 && Wf.abs <= cur ? `stopped there after ${gn(Wf.abs)} steps` : 'stays there'}. From $${Wf.s}, the chance of ending at $4 is ${Wf.s}/4 and the expected number of rounds is ${Wf.s}(4 − ${Wf.s}) = ${Wf.s * (4 - Wf.s)}.`);
+  else R.push(`From ${nm(C, path[cur])} the next step goes to: ${row}, whatever came before (the Markov property).`);
+  if (!absorbing) R.push(`Share of time so far: ${C.names.map((s, i) => `${s} ${f3(cnt[i] / (cur + 1))}`).join(', ')}. Long run <span class="kpi">π</span>: ${Wf.pi.map(v => f3(v)).join(', ')}.`);
+  else if (Wf.abs < 0 || Wf.abs > cur) R.push(`Not absorbed yet. From $${Wf.s}, the chance of ending at $4 is ${Wf.s}/4 and the expected number of rounds is ${Wf.s}(4 − ${Wf.s}) = ${Wf.s * (4 - Wf.s)}.`);
+  $('wOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aW = anim(Wf, 'wPlay', () => drawW(), () => Wf.n <= 40 ? Math.max(2200, Wf.n * 450) : 7000);
+$('wPlay').onclick = () => { if (Wf.anim){ aW.stop(); Wf.e = 1; drawW(); } else if (readW()) aW.play(); };
+$('wNew').onclick = () => { aW.stop(); Wf.seed++; Wf.e = 1; if (readW()) aW.play(); };
+hookInputs(['wN', 'wS'], () => { markW(-1); aW.stop(); Wf.e = 1; $('wDesc').textContent = `Custom values (${WPR[Wf.i].name} chain).`; if (readW()) drawW(); });
+
+/* =====================================================================
+   3. NON-EXAMPLE: A TWO-DAY MEMORY
+   ===================================================================== */
+function drawNM(){
+  const svg = $('nmSvg'); svg.innerHTML = '';
+  const rows = [['today rainy, yesterday rainy', .7, 0], ['today rainy, yesterday dry', .5, 0], ['today dry, yesterday rainy', .4, 1], ['today dry, yesterday dry', .2, 1]];
+  tx(svg, 24, 32, 'chance of rain tomorrow', { style: 'font-size:12.5px;fill:var(--muted)' });
+  rows.forEach(([s, v, grp], r) => { const y = 52 + r * 62 + grp * 14, X = x => 210 + x * 200;
+    tx(svg, 200, y + 18, s, { 'text-anchor': 'end', style: 'font-size:12.5px' });
+    mk('rect', { x: 210, y, width: 200, height: 26, style: 'fill:none;stroke:var(--line2)' }, svg);
+    mk('rect', { x: 210, y, width: v * 200, height: 26, style: 'fill:var(--s2);fill-opacity:.7' }, svg);
+    tx(svg, X(v) + 6, y + 18, num(v), { style: 'font-size:12.5px;font-weight:600' }); });
+  tx(svg, 24, 315, 'Same “today”, different chances: today alone is not enough.', { style: 'font-size:12.5px;fill:var(--s5);font-weight:600' });
+  mk('line', { x1: 450, y1: 15, x2: 450, y2: 315, style: 'stroke:var(--line)' }, svg);
+  const C = { names: ['RR', 'RD', 'DR', 'DD'], pos: [[570, 85], [790, 85], [570, 255], [790, 255]],
+    P: [[.7, .3, 0, 0], [0, 0, .4, .6], [.5, .5, 0, 0], [0, 0, .2, .8]] };   // state (yesterday, today) → (today, tomorrow)
+  drawChain(mk('g', {}, svg), C, { R: 28, col: ['var(--s2)', 'var(--s1)', 'var(--s2)', 'var(--s1)'] });
+  tx(svg, 680, 322, 'state = (yesterday, today): now Markov', { 'text-anchor': 'middle', style: 'font-size:12.5px;fill:var(--s3);font-weight:600' });
+}
+
+/* =====================================================================
+   4. ROWS OF P^n
+   ===================================================================== */
+const MPR = [
+  { name: 'Weather', P: WEATHER.P, names: WEATHER.names, v: [10, 1, 3], desc: 'By n = 10 every row is (0.46, 0.31, 0.23) to two decimals: the start no longer matters.' },
+  { name: 'Fast mixer', P: [[.5, .3, .2], [.4, .4, .2], [.5, .2, .3]], v: [5, 2, 1], desc: 'The rows start out almost equal, so a few steps erase the start.' },
+  { name: 'Slow mixer', P: [[.96, .03, .01], [.02, .96, .02], [.01, .03, .96]], v: [100, 1, 3], desc: 'Each state mostly stays put, so the start is remembered for a long time: the gap shrinks by only about 5% per step.' },
+  { name: 'Cycle 1→2→3', P: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], v: [12, 1, 3], desc: 'Period 3: Pⁿ just rotates its rows and never settles, although π = (⅓, ⅓, ⅓) is stationary.' },
+  { name: 'Absorbing ends', P: [[1, 0, 0], [.3, .4, .3], [0, 0, 1]], v: [20, 2, 1], desc: 'States 1 and 3 are absorbing. The rows settle, but not to the same row: from 2 you end at 1 or 3 with chance ½ each.' },
+  { name: 'Columns add to 1 too', P: [[.2, .5, .3], [.5, .2, .3], [.3, .3, .4]], v: [8, 1, 2], desc: 'Here the columns happen to add to 1 as well (doubly stochastic), and then π is uniform: (⅓, ⅓, ⅓).' }
+];
+const Mf = { i: 0, e: 1, anim: null };
+const markM = buttons('mPresets', MPR, i => setM(i));
+for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){ const inp = document.createElement('input'); inp.id = `m${r}${c}`; inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', `P row ${r + 1} column ${c + 1}`); $('mGrid').appendChild(inp); }
+const MIDS = [0, 1, 2].flatMap(r => [0, 1, 2].map(c => `m${r}${c}`));
+function setM(i){ const p = MPR[i]; Mf.i = i; Mf.names = p.names || ['1', '2', '3']; markM(i); MIDS.forEach((id, k) => $(id).value = num(p.P[Math.floor(k / 3)][k % 3])); [$('mN').value, $('mI').value, $('mJ').value] = p.v; $('mDesc').textContent = p.desc; if (readM()) aM.play(); }
+function readM(){
+  const v = MIDS.map(id => parseNum($(id).value)), [n, i, j] = ['mN', 'mI', 'mJ'].map(id => parseNum($(id).value)); let e = '';
+  if ([...v, n, i, j].some(isNaN)) e = 'Fill in every box with a number.';
+  else if (v.some(x => x < 0 || x > 1)) e = 'Every entry is a probability: between 0 and 1.';
+  else { for (let r = 0; r < 3 && !e; r++){ const s = v[3 * r] + v[3 * r + 1] + v[3 * r + 2]; if (Math.abs(s - 1) > .001) e = `Row ${r + 1} adds to ${sg(s)}. Each row must add to 1: from state ${r + 1} the chain must go somewhere. (Columns don’t need to.)`; } }
+  if (!e && (!isInt(n) || n < 1 || n > 200)) e = 'Power n: a whole number from 1 to 200.';
+  else if (!e && ![i, j].every(x => isInt(x) && x >= 1 && x <= 3)) e = 'From i and to j: 1, 2 or 3.';
+  $('mErr').textContent = e; if (e) return false;
+  Object.assign(Mf, { P: [0, 1, 2].map(r => v.slice(3 * r, 3 * r + 3)), n, si: i - 1, sj: j - 1 }); return true;
+}
+const gap = A => Math.max(...[0, 1, 2].map(c => Math.max(...A.map(r => r[c])) - Math.min(...A.map(r => r[c]))));   // largest difference between two rows, over columns
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; const { P, n } = Mf, names = Mf.names, cur = Math.max(1, Math.round(1 + (n - 1) * Mf.e));
+  const pows = [P, matMul(P, P), matPow(P, cur)], titles = ['P (one step)', 'P² (two steps)', `P${sup(cur)} (${gn(cur)} step${cur > 1 ? 's' : ''})`];
+  pows.forEach((A, k) => { const x0 = 16 + k * 296;
+    tx(svg, x0 + 60, 26, titles[k], { style: 'font-size:13px;font-weight:600' });
+    A.forEach((row, r) => { const y = 42 + r * 44; let x = x0 + 60;
+      tx(svg, x0 + 54, y + 19, 'from ' + names[r], { 'text-anchor': 'end', style: 'font-size:11.5px' });
+      row.forEach((v, c) => { const w = v * 212; if (w > .3) mk('rect', { x, y, width: w, height: 28, style: `fill:${SC[c]};fill-opacity:.72;stroke:var(--bg);stroke-width:1` }, svg);
+        if (w >= 34) tx(svg, x + w / 2, y + 18.5, f2(v), { 'text-anchor': 'middle', style: 'font-size:11.5px' }); x += w; });
+      if (k === 0 && r === Mf.si){ mk('rect', { x: x0 + 58, y: y - 2, width: 216, height: 32, style: 'fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3' }, svg); }
+    }); });
+  // the largest gap between rows of P^m, for m = 1..n
+  const F = frame(svg, { x: 60, y: 200, w: 810, h: 90, x0: 1, x1: Math.max(2, n), y0: 0, y1: 1, xl: 'power n', yl: 'largest gap between rows of Pⁿ' });
+  let A = P, d = ''; for (let m = 1; m <= cur; m++){ if (m > 1) A = matMul(A, P); d += (m > 1 ? 'L' : 'M') + F.X(m).toFixed(1) + ' ' + F.Y(gap(A)).toFixed(1); }
+  mk('path', { d, style: 'fill:none;stroke:var(--pi);stroke-width:2.2' }, svg);
+  // readout
+  const { si, sj } = Mf, P2 = pows[1], terms = [0, 1, 2].map(k => `${num(P[si][k])} × ${num(P[k][sj])}`).join(' + '), Pn = pows[2];
+  const R = [`Two steps from ${names[si]} to ${names[sj]}: sum over the middle state, ${terms} = <b>${sg5(P2[si][sj])}</b> = the (${si + 1}, ${sj + 1}) entry of P².`];
+  R.push(`Rows of P${sup(cur)}: ${Pn.map(r => '(' + r.map(f3).join(', ') + ')').join(', ')}; largest gap ${sg(gap(Pn))}.`);
+  const fin = matPow(P, 600), g6 = gap(fin), per = !settles(P, [1, 0, 0]) || !settles(P, [0, 1, 0]) || !settles(P, [0, 0, 1]);
+  if (per) R.push(`The rows never converge: Pⁿ keeps cycling (the chain is periodic). The time averages still approach <span class="kpi">π</span> = (${longRun(P, [1 / 3, 1 / 3, 1 / 3]).map(f3).join(', ')}).`);
+  else if (g6 > 1e-3) R.push(`The rows converge, but to different rows: the chain is reducible, so the long run depends on the start.`);
+  else R.push(`Long run: every row approaches <span class="kpi">π</span> = (${fin[0].map(f3).join(', ')}), and π P = π.`);
+  const tr = P[0][0] + P[1][1] + P[2][2], det = P[0][0] * (P[1][1] * P[2][2] - P[1][2] * P[2][1]) - P[0][1] * (P[1][0] * P[2][2] - P[1][2] * P[2][0]) + P[0][2] * (P[1][0] * P[2][1] - P[1][1] * P[2][0]);
+  const s = tr - 1, disc = s * s - 4 * det, l2 = disc >= 0 ? Math.max(Math.abs((s + Math.sqrt(disc)) / 2), Math.abs((s - Math.sqrt(disc)) / 2)) : Math.sqrt(Math.max(0, det));
+  R.push(l2 > .9999 ? 'The second-largest eigenvalue has size 1: nothing forces the rows together.' : `The gap shrinks by about a factor ${sg(l2)} per step: that is the second-largest eigenvalue size |λ₂| of P (7.U.4).`);
+  $('mOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+  $('mLeg').innerHTML = names.map((s, c) => `<span><i class="sw" style="background:${SC[c]}"></i><span>to ${s}</span></span>`).join('') + '<span><i class="sw" style="background:var(--pi)"></i><span>largest gap between rows</span></span>';
+}
+const sg5 = v => String(Number(v.toPrecision(5))).replace('-', '−');
+const aM = anim(Mf, 'mPlay', () => drawM(), () => Math.min(5000, 1500 + Mf.n * 120));
+$('mPlay').onclick = () => { if (Mf.anim){ aM.stop(); Mf.e = 1; drawM(); } else if (readM()) aM.play(); };
+$('mReset').onclick = () => { aM.stop(); Mf.e = 0; if (readM()) drawM(); };
+hookInputs([...MIDS, 'mN', 'mI', 'mJ'], () => { markM(-1); aM.stop(); Mf.e = 1; $('mDesc').textContent = 'Custom matrix.'; if (readM()) drawM(); });
+
+/* =====================================================================
+   5. A CROWD OF WALKERS
+   ===================================================================== */
+const DPR = [
+  { name: 'Weather from Sunny', C: WEATHER, v: [15, 400, 'Sunny'], desc: 'Everyone starts sunny. Within about 8 steps the shares match π ≈ (0.46, 0.31, 0.23), while walkers keep moving between boxes.' },
+  { name: 'Weather from Rainy', C: WEATHER, v: [15, 400, 'Rainy'], desc: 'A different start, the same limit: the long run forgets where it began.' },
+  { name: 'Flip-flop', C: { names: ['A', 'B'], P: [[0, 1], [1, 0]] }, v: [12, 400, 'A'], desc: 'A always goes to B and B to A: period 2. The whole crowd swaps boxes every step and never settles, though the average over time is (½, ½).' },
+  { name: 'Lazy flip-flop', C: { names: ['A', 'B'], P: [[.1, .9], [.9, .1]] }, v: [20, 400, 'A'], desc: 'Staying put with chance 0.1 breaks the rhythm: the oscillation dies away and the shares settle at (½, ½).' },
+  { name: 'Two islands', C: { names: ['1', '2', '3', '4'], P: [[.5, .5, 0, 0], [.3, .7, 0, 0], [0, 0, .6, .4], [0, 0, .2, .8]] }, v: [15, 400, '1'], desc: 'States 1–2 and 3–4 never connect: two closed classes. Start at 1 and nobody ever reaches 3 or 4. Type 3 as the start to see the other island’s limit.' },
+  { name: 'Slow mixing', C: { names: ['1', '2', '3'], P: [[.97, .03, 0], [.01, .98, .01], [0, .03, .97]] }, v: [60, 400, '1'], desc: 'Every move is rare, so after 60 steps the crowd is still far from π = (0.2, 0.6, 0.2).' }
+];
+const Df = { i: 0, e: 1, anim: null, seed: 1 };
+const markD = buttons('dPresets', DPR, i => setD(i));
+function setD(i){ const p = DPR[i]; Df.i = i; markD(i); [$('dT').value, $('dW').value, $('dS').value] = p.v; $('dDesc').textContent = p.desc; if (readD()) aD.play(); }
+function readD(){
+  const C = DPR[Df.i].C, [T, W] = ['dT', 'dW'].map(id => parseNum($(id).value)), s = stateIdx(C, $('dS').value); let e = '';
+  if (isNaN(T) || isNaN(W) || $('dS').value.trim() === '') e = 'Fill in every box.'; else if (!isInt(T) || T < 1 || T > 60) e = 'Steps: a whole number from 1 to 60.';
+  else if (!isInt(W) || W < 10 || W > 1000) e = 'Walkers: a whole number from 10 to 1,000.'; else if (s < 0) e = `Start state: type a name or number (${nameList(C)}).`;
+  $('dErr').textContent = e; if (e) return false;
+  const key = `${Df.i}|${T}|${W}|${s}|${Df.seed}`;
+  if (Df.key !== key){ const r = rng(Df.seed * 6151 + Df.i * 7), S = [new Array(W).fill(s)];
+    for (let t = 1; t <= T; t++) S.push(S[t - 1].map(c => sample(C.P[c], r)));
+    const k = C.names.length, ex = [unit(k, s)]; for (let t = 1; t <= T; t++) ex.push(vecMat(ex[t - 1], C.P));
+    Object.assign(Df, { S, ex, key, lr: longRun(C.P, unit(k, s)) }); }
+  Object.assign(Df, { T, W, s }); return true;
+}
+const hsh = (w, k) => { const v = Math.sin(w * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };   // a fixed pseudo-random spot for each walker
+function drawD(){
+  const C = DPR[Df.i].C, k = C.names.length, svg = $('dSvg'); svg.innerHTML = ''; const { T, W, S, ex } = Df;
+  const s = T * Df.e, cur = Math.min(T, Math.floor(s)), f = cur < T ? ease(clamp01((s - cur) / .6)) : 0;
+  const bw = (860 - (k - 1) * 14) / k, bx = i => 20 + i * (bw + 14), spot = (w, c) => [bx(c) + 10 + hsh(w, 1) * (bw - 20), 38 + hsh(w, 2) * 112];
+  for (let i = 0; i < k; i++) mk('rect', { x: bx(i), y: 14, width: bw, height: 146, rx: 8, style: `fill:${SC[i]};fill-opacity:.07;stroke:${SC[i]};stroke-width:1.6` }, svg);
+  const g = mk('g', {}, svg);
+  for (let w = 0; w < W; w++){ const a = spot(w, S[cur][w]), b = cur < T ? spot(w, S[cur + 1][w]) : a, p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    mk('circle', { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: W > 500 ? 2.2 : 2.8, style: `fill:${SC[S[cur][w]]}` }, g); }
+  const share = t => { const c = new Array(k).fill(0); S[t].forEach(v => c[v]++); return c.map(v => v / W); }, sh = share(cur);
+  for (let i = 0; i < k; i++) tx(svg, bx(i) + 8, 30, `${C.names[i]}: ${gn(Math.round(sh[i] * W))} (${pc(sh[i])})`, { style: 'font-size:12.5px;font-weight:600' });
+  // bottom: shares over time
+  const F = frame(svg, { x: 60, y: 196, w: 790, h: 150, x0: 0, x1: T, y0: 0, y1: 1, xl: 'step t', yl: 'share in each state' });
+  for (let i = 0; i < k; i++){ let d = ''; for (let t = 0; t <= T; t++) d += (t ? 'L' : 'M') + F.X(t).toFixed(1) + ' ' + F.Y(ex[t][i]).toFixed(1);
+    mk('path', { d, style: `fill:none;stroke:${SC[i]};stroke-width:1.6;stroke-opacity:.8` }, svg);
+    for (let t = 0; t <= cur; t++) mk('circle', { cx: F.X(t), cy: F.Y(share(t)[i]), r: 3.2, style: `fill:${SC[i]}` }, svg);
+    mk('line', { x1: 852, y1: F.Y(Df.lr[i]), x2: 880, y2: F.Y(Df.lr[i]), style: 'stroke:var(--pi);stroke-width:2.6;stroke-dasharray:4 3' }, svg); }
+  // readout
+  const R = [`Step ${cur}: simulated shares ${C.names.map((n, i) => `${n} ${f3(sh[i])}`).join(', ')}; exact ${ex[cur].map(f3).join(', ')}.`];
+  if (cur > 0){ const sw = S[cur].filter((v, w) => v !== S[cur - 1][w]).length; R.push(`${gn(sw)} of ${gn(W)} walkers (${pc(sw / W)}) changed state on the last step.`); }
+  const st = settles(C.P, unit(k, Df.s)), lim = C.names.map((_, j) => longRun(C.P, unit(k, j))), diff = lim.some(L => L.some((v, i) => Math.abs(v - Df.lr[i]) > 1e-3));
+  if (!st) R.push(`The shares never settle: the chain is periodic, so the crowd keeps oscillating. Only the average over time approaches <span class="kpi">(${Df.lr.map(f3).join(', ')})</span>.`);
+  else if (diff) R.push(`From this start the limit is <span class="kpi">(${Df.lr.map(f3).join(', ')})</span>, but other starts give other limits: ${lim.map((L, j) => `from ${C.names[j]}: (${L.map(f2).join(', ')})`).join('; ')}. The start matters (reducible chain).`);
+  else { const flow = Df.lr.reduce((a, v, i) => a + v * (1 - C.P[i][i]), 0);
+    R.push(`Long run <span class="kpi">π</span> = (${Df.lr.map(f3).join(', ')}) from any start. Even there, a share Σ π<sub>i</sub>(1 − p<sub>ii</sub>) = ${pc(flow)} of walkers switch each step: stationary means balanced, not frozen.`); }
+  $('dOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+  $('dLeg').innerHTML = C.names.map((s, c) => `<span><i class="sw" style="background:${SC[c]}"></i><span>${s}</span></span>`).join('') + '<span><i class="sw" style="background:var(--pi)"></i><span>long-run average share from this start</span></span>';
+}
+const aD = anim(Df, 'dPlay', () => drawD(), () => Math.min(16000, Math.max(3000, Df.T * 550)));
+$('dPlay').onclick = () => { if (Df.anim){ aD.stop(); Df.e = 1; drawD(); } else if (readD()) aD.play(); };
+$('dNew').onclick = () => { aD.stop(); Df.seed++; Df.e = 1; if (readD()) aD.play(); };
+hookInputs(['dT', 'dW', 'dS'], () => { markD(-1); aD.stop(); Df.e = 1; $('dDesc').textContent = `Custom values (${DPR[Df.i].name.replace(/ from .*/, '')} chain).`; if (readD()) drawD(); });
+
+/* =====================================================================
+   6. CLASSIFY A CHAIN
+   ===================================================================== */
+function parseArrows(s){                                 // "1-2 2-3" → { names, P } with each state's arrows equally likely, or an error message
+  const toks = s.trim().split(/[\s,;]+/).filter(Boolean); if (!toks.length) return { err: 'Type at least one arrow, like 1-2.' };
+  const E = new Set(); for (const t of toks){ const m = t.match(/^([1-6])(?:-|→|->|>)([1-6])$/); if (!m) return { err: `“${t}” isn’t an arrow. Write pairs like 1-2 (states 1 to 6), separated by spaces.` }; E.add(`${m[1]}-${m[2]}`); }
+  const ids = [...new Set([...E].flatMap(e => e.split('-').map(Number)))].sort((a, b) => a - b);
+  for (const v of ids) if (![...E].some(e => +e.split('-')[0] === v)) return { err: `State ${v} has no arrow out. Every row must add to 1: add ${v}-${v} to make it absorbing.` };
+  const P = ids.map(a => { const out = [...E].filter(e => +e.split('-')[0] === a).map(e => +e.split('-')[1]); return ids.map(b => out.includes(b) ? 1 / out.length : 0); });
+  return { names: ids.map(String), P };
+}
+function classify(P){                                    // communicating classes, which are closed, and each class's period
+  const k = P.length, reach = P.map((r, i) => r.map((v, j) => v > 0 || i === j));
+  for (let m = 0; m < k; m++) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (reach[i][m] && reach[m][j]) reach[i][j] = true;
+  const cls = [], of = new Array(k).fill(-1);
+  for (let i = 0; i < k; i++) if (of[i] < 0){ const c = []; for (let j = 0; j < k; j++) if (reach[i][j] && reach[j][i]){ of[j] = cls.length; c.push(j); } cls.push(c); }
+  return cls.map((c, ci) => { const closed = c.every(i => P[i].every((v, j) => !(v > 0) || of[j] === ci));
+    const dist = {}; dist[c[0]] = 0; const q = [c[0]]; while (q.length){ const u = q.shift(); for (const v of c) if (P[u][v] > 0 && dist[v] === undefined){ dist[v] = dist[u] + 1; q.push(v); } }
+    let per = 0; for (const u of c) for (const v of c) if (P[u][v] > 0) per = gcd(per, dist[u] + 1 - dist[v]);
+    return { states: c, closed, period: per || 0 }; });
+}
+function verdict(K){                                     // a plain-language summary of the classes
+  const closed = K.filter(c => c.closed);
+  if (K.length === 1) return K[0].period === 1 ? 'irreducible and aperiodic (ergodic): from any start the distribution converges to one π' : `irreducible but periodic (period ${K[0].period}): one π exists and time averages approach it, but the distribution keeps cycling`;
+  if (closed.length === 1) return `reducible: the transient states are left for good, and the chain ends up in the one closed class${closed[0].period > 1 ? `, where it cycles with period ${closed[0].period}` : ''}`;
+  return `reducible with ${closed.length} closed classes: where the chain ends up depends on where it starts`;
+}
+const CPR = [
+  { name: 'Ergodic', v: ['1-2 2-3 3-1 3-2', '1'], desc: 'One class, and returns to 2 can take 2 steps (2→3→2) or 3 steps (2→3→1→2): gcd(2, 3) = 1, so aperiodic.' },
+  { name: 'Period 2', v: ['1-2 2-1 2-3 3-2', '1'], desc: 'Every return takes an even number of steps: odd and even states alternate.' },
+  { name: 'Period 4', v: ['1-2 2-3 3-4 4-1', '1'], desc: 'A single cycle of 4: the chain is back where it started only every 4 steps.' },
+  { name: 'Transient, then trapped', v: ['1-2 2-1 2-3 3-4 4-3 4-4', '1'], desc: 'States 1 and 2 leak into {3, 4} and are never visited again once left: they are transient.' },
+  { name: 'Two closed classes', v: ['1-2 2-1 3-4 4-3 4-4 5-1 5-3', '5'], desc: 'From 5 the walk falls into {1, 2} or into {3, 4} with chance ½ each, and stays there forever.' },
+  { name: 'Gambler’s ruin', v: ['1-1 2-1 2-3 3-2 3-4 4-3 4-5 5-5', '3'], desc: 'States 1 and 5 are the absorbing ends ($0 and $4); the middle states are transient.' }
+];
+const Cf = { i: 0, e: 1, anim: null, seed: 1 };
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const p = CPR[i]; Cf.i = i; markC(i); [$('cA').value, $('cS').value] = p.v; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){
+  const ch = parseArrows($('cA').value); let e = ch.err || '';
+  const C = ch.err ? null : ch, s = C ? C.names.indexOf(String(parseNum($('cS').value))) : -1;
+  if (!e && $('cS').value.trim() === '') e = 'Fill in the start state.'; else if (!e && s < 0) e = `Start state: one of ${C.names.join(', ')}.`;
+  $('cErr').textContent = e; if (e) return false;
+  const k = C.names.length; C.pos = C.names.map((_, i) => k === 1 ? [450, 180] : [450 + 125 * Math.sin(2 * Math.PI * i / k), 188 - 125 * Math.cos(2 * Math.PI * i / k)]);
+  const key = `${$('cA').value}|${s}|${Cf.seed}`;
+  if (Cf.key !== key){ const r = rng(Cf.seed * 3301 + s), path = [s]; for (let t = 0; t < 40; t++) path.push(sample(C.P[path[t]], r)); Object.assign(Cf, { path, key }); }
+  Object.assign(Cf, { C, K: classify(C.P), s }); return true;
+}
+function drawC(){
+  const { C, K, path } = Cf, svg = $('cSvg'); svg.innerHTML = ''; const k = C.names.length;
+  const col = new Array(k), ring = new Array(k); K.forEach((c, ci) => c.states.forEach(i => { col[i] = SC[ci % 6]; ring[i] = c.closed ? 'stroke-width:4' : 'stroke-dasharray:5 4'; }));
+  const s = 40 * Cf.e, cur = Math.min(40, Math.floor(s)), f = s - cur, moving = cur < 40 && Cf.anim;
+  const g = mk('g', {}, svg), G = drawChain(g, C, { R: 26, nolab: true, col, ring, hi: moving ? [path[cur], path[cur + 1]] : null });
+  if (moving) token(g, along(G(path[cur], path[cur + 1]), ease(f))); else hereRing(g, C.pos[path[cur]], 26);
+  const vis = new Array(k).fill(0); for (let t = 0; t <= cur; t++) vis[path[t]]++;
+  const R = K.map((c, ci) => `<span class="${KS[ci % 6]}">{${c.states.map(i => C.names[i]).join(', ')}}</span>: ${c.closed ? (c.states.length === 1 && C.P[c.states[0]][c.states[0]] === 1 ? 'absorbing state' : 'closed, recurrent') : 'transient'}${c.closed || c.states.length > 1 ? `, period ${c.period}` : ''}`);
+  const out = [`Classes: ${R.join('; ')}.`, `So the chain is ${verdict(K)}.`, `The walk after ${cur} steps is at ${C.names[path[cur]]}; it started at ${C.names[path[0]]}. Visits so far: ${C.names.map((n, i) => `${n}: ${vis[i]}`).join(', ')}.`];
+  $('cOut').innerHTML = out.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(Cf, 'cPlay', () => drawC(), 8000);
+$('cPlay').onclick = () => { if (Cf.anim){ aC.stop(); Cf.e = 1; drawC(); } else if (readC()) aC.play(); };
+$('cNew').onclick = () => { aC.stop(); Cf.seed++; Cf.e = 1; if (readC()) aC.play(); };
+hookInputs(['cA', 'cS'], () => { markC(-1); aC.stop(); Cf.e = 1; $('cDesc').textContent = 'Custom chain.'; if (readC()) drawC(); });
+
+/* =====================================================================
+   7. HOW MANY TURNS DOES THE GAME TAKE?
+   ===================================================================== */
+const APR = [
+  { name: 'Coin board', v: [10, 2, 1000], J: {}, desc: 'Flip a coin each turn: 1 or 2 squares. About 6.9 turns on average.' },
+  { name: 'With a ladder', v: [10, 2, 1000], J: { 3: 8 }, desc: 'A ladder from 3 to 8 cuts the average to about 4.8 turns, and gives the turn counts two humps (games that hit the ladder, and games that miss it).' },
+  { name: 'With a snake', v: [10, 2, 1000], J: { 9: 2 }, desc: 'A snake from 9 down to 2, just before the finish, more than doubles the average, to about 15.9 turns, and gives a long tail.' },
+  { name: 'Die, snakes and ladders', v: [20, 6, 2000], J: { 4: 14, 9: 17, 16: 6, 19: 8 }, desc: 'A 20-square board with a six-sided die, two ladders and two snakes: about 6.9 turns on average.' },
+  { name: 'Long board', v: [24, 2, 2000], J: {}, desc: 'No snakes or ladders, 24 squares, coin moves: the turn counts look like a narrow bell, close to normal (sums of many independent moves).' }
+];
+const Af = { i: 0, e: 1, anim: null, seed: 1 };
+const markA = buttons('aPresets', APR, i => setA(i));
+function setA(i){ const p = APR[i]; Af.i = i; Af.J = p.J; markA(i); [$('aL').value, $('aM').value, $('aG').value] = p.v; $('aDesc').textContent = p.desc; if (readA()) aA.play(); }
+function readA(){
+  const [L, m, G] = ['aL', 'aM', 'aG'].map(id => parseNum($(id).value)); let e = '';
+  if ([L, m, G].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(L) || L < 4 || L > 24) e = 'Squares: a whole number from 4 to 24.';
+  else if (!isInt(m) || m < 1 || m > 6) e = 'Largest roll: a whole number from 1 to 6.'; else if (!isInt(G) || G < 10 || G > 5000) e = 'Games: a whole number from 10 to 5,000.';
+  $('aErr').textContent = e; if (e) return false;
+  const J = {}; let dropped = 0; for (const a in Af.J){ const b = Af.J[a]; if (+a > 0 && +a < L && b > 0 && b < L) J[a] = b; else dropped++; }
+  const go = (s, r) => { const t = Math.min(L, s + r); return J[t] !== undefined ? J[t] : t; };   // move, then follow a snake or ladder
+  const key = `${L}|${m}|${G}|${JSON.stringify(J)}|${Af.seed}`;
+  if (Af.key !== key){
+    // exact: expected turns by first-step analysis, t_s = 1 + Σ (1/m) t_next, over squares that can be occupied
+    const occ = []; for (let s = 0; s < L; s++) if (J[s] === undefined) occ.push(s);
+    const ix = s => occ.indexOf(s), A = occ.map(() => occ.map(() => 0)), b = occ.map(() => 1);
+    occ.forEach((s, r) => { A[r][r] += 1; for (let q = 1; q <= m; q++){ const t = go(s, q); if (t < L) A[r][ix(t)] -= 1 / m; } });
+    const ET = solve(A, b)[0];
+    // exact distribution of the number of turns, stepping the chain forward
+    let d = occ.map(s => +(s === 0)); const pT = [0]; let left = 1;
+    for (let t = 1; t <= 400 && left > 1e-7; t++){ const nd = occ.map(() => 0); let fin = 0; occ.forEach((s, r) => { if (!d[r]) return; for (let q = 1; q <= m; q++){ const u = go(s, q); if (u >= L) fin += d[r] / m; else nd[ix(u)] += d[r] / m; } }); pT.push(fin); left -= fin; d = nd; }
+    // simulated games, keeping the moves of the first one
+    const r = rng(Af.seed * 2203 + L * 7 + m + Af.i * 101), T = [], hops = [];
+    for (let gm = 0; gm < G; gm++){ let s = 0, t = 0; while (s < L && t < 2000){ const q = 1 + Math.floor(r() * m), land = Math.min(L, s + q), to = go(s, q); if (gm === 0) hops.push([s, land, to, q]); s = to; t++; } T.push(t); }
+    Object.assign(Af, { ET, pT, T, hops, key }); }
+  Object.assign(Af, { L, m, G, Jc: J, dropped }); return true;
+}
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const { L, Jc, hops, T, pT, ET } = Af, w = Math.min(44, 850 / (L + 1)), x0 = 450 - w * (L + 1) / 2, cx = s => x0 + (s + .5) * w, y0 = 70;
+  for (let s = 0; s <= L; s++){ mk('rect', { x: x0 + s * w, y: y0, width: w, height: 36, style: `fill:${s === L ? 'var(--s0)' : s === 0 ? 'var(--s3)' : 'var(--paper)'};fill-opacity:${s === 0 || s === L ? .3 : 1};stroke:var(--line2)` }, svg);
+    tx(svg, cx(s), y0 + 23, s === L ? '★' : String(s), { 'text-anchor': 'middle', style: 'font-size:12px' }); }
+  tx(svg, x0, y0 + 52, 'start', { style: 'font-size:11.5px;fill:var(--muted)' }); tx(svg, x0 + (L + 1) * w, y0 + 52, 'finish', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  for (const a in Jc){ const b = Jc[a], up = b > a, ya = up ? y0 : y0 + 36, h = Math.min(50, 14 + Math.abs(b - a) * 4) * (up ? -1 : 1), col = up ? 'var(--lad)' : 'var(--snk)';
+    mk('path', { d: `M${cx(+a)} ${ya}C${cx(+a)} ${ya + h} ${cx(b)} ${ya + h} ${cx(b)} ${ya + (up ? -3 : 3)}`, style: `fill:none;stroke:${col};stroke-width:3${up ? '' : ';stroke-dasharray:7 4'}` }, svg);
+    arrowHead(svg, [cx(b), ya + (up ? -2 : 2)], [0, up ? 1 : -1], `fill:${col}`, 10); }
+  // the token, hopping through the first simulated game
+  const nh = hops.length, s = nh * clamp01(Af.e * 1.6), cur = Math.min(nh, Math.floor(s)), f = s - cur; let pos;
+  if (cur >= nh) pos = [cx(L), y0 - 12];
+  else { const [a, land, to] = hops[cur], f1v = ease(clamp01(f / .55)), f2v = ease(clamp01((f - .55) / .45));
+    pos = f < .55 || land === to ? [cx(a) + (cx(land) - cx(a)) * f1v, y0 - 12 - Math.sin(Math.PI * f1v) * 16] : [cx(land) + (cx(to) - cx(land)) * f2v, y0 - 12 + (to < land ? 1 : -1) * Math.sin(Math.PI * f2v) * 40]; }
+  token(svg, pos);
+  // histogram of turns: simulated (bars) against exact (dots)
+  const done = Math.max(1, Math.round(Af.G * clamp01(Af.e))), Ts = T.slice(0, done);
+  let tmax = 1; for (let t = 1; t < pT.length; t++){ if (pT[t] > 1e-3) tmax = t; } tmax = Math.max(tmax, Math.max(...Ts.filter(t => t <= tmax * 1.2)));
+  const cnt = new Array(tmax + 1).fill(0); Ts.forEach(t => { if (t <= tmax) cnt[t]++; });
+  const ymax = Math.max(...pT.slice(1, tmax + 1), ...cnt.map(c => c / done)) * 1.12;
+  const F = frame(svg, { x: 60, y: 200, w: 810, h: 150, x0: .5, x1: tmax + .5, y0: 0, y1: ymax, xl: 'turns to finish', yl: 'share of games', xf: v => num(v) });
+  const bwid = 810 / tmax * .7;
+  for (let t = 1; t <= tmax; t++) if (cnt[t]) mk('rect', { x: F.X(t) - bwid / 2, y: F.Y(cnt[t] / done), width: bwid, height: F.Y(0) - F.Y(cnt[t] / done), style: 'fill:var(--s2);fill-opacity:.55' }, svg);
+  let d = ''; for (let t = 1; t <= tmax; t++) d += (t > 1 ? 'L' : 'M') + F.X(t).toFixed(1) + ' ' + F.Y(pT[t]).toFixed(1); mk('path', { d, style: 'fill:none;stroke:var(--s4);stroke-width:1.6' }, svg);
+  for (let t = 1; t <= tmax; t++) mk('circle', { cx: F.X(t), cy: F.Y(pT[t]), r: 3, style: 'fill:var(--s4)' }, svg);
+  mk('line', { x1: F.X(ET), y1: 200, x2: F.X(ET), y2: 350, style: 'stroke:var(--s0);stroke-width:2.4;stroke-dasharray:6 4' }, svg);
+  tx(svg, F.X(ET) + 5, 214, `E[T] = ${f2(ET)}`, { style: 'font-size:12px;font-weight:600' });
+  const R = [`Expected turns from square 0 (first-step analysis, t = N𝟏): <b>${sg(ET)}</b>. Average of ${gn(done)} simulated games: ${sg(mean(Ts))}.`];
+  const shown = hops.slice(0, cur).map(([a, land, to, q]) => `${q}${land !== to ? (to > land ? ' ↑' + to : ' ↓' + to) : ''}`);
+  R.push(`This game: rolls ${shown.length ? shown.join(', ') : '—'}${cur >= nh ? ` — finished in ${nh} turns.` : ' …'}${Object.keys(Jc).length ? ' (↑ ladder, ↓ snake)' : ''}`);
+  const over = pT.reduce((a, v, t) => a + (t > 2 * ET ? v : 0), 0); R.push(`Chance a game takes more than twice the average: ${over < 1e-9 ? 'none (no game can last that long here)' : sg(over)}.${Af.dropped ? ` ${Af.dropped} snake or ladder didn’t fit on this board and was left out.` : ''}`);
+  $('aOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aA = anim(Af, 'aPlay', () => drawA(), () => Math.min(14000, Math.max(3500, Af.hops.length * 700 / 1.6)));
+$('aPlay').onclick = () => { if (Af.anim){ aA.stop(); Af.e = 1; drawA(); } else if (readA()) aA.play(); };
+$('aNew').onclick = () => { aA.stop(); Af.seed++; Af.e = 1; if (readA()) aA.play(); };
+hookInputs(['aL', 'aM', 'aG'], () => { markA(-1); aA.stop(); Af.e = 1; $('aDesc').textContent = 'Custom values (the preset’s snakes and ladders are kept where they fit).'; if (readA()) drawA(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { two: 'Two-step probability', stat: 'Stationary distribution', mk: 'Is it Markov?', cls: 'Classify the chain', abs: 'Expected steps to absorption' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const mtab = (names, P) => `<table class="mt"><tr><th>from \\ to</th>${names.map(n => `<th>${n}</th>`).join('')}</tr>${P.map((r, i) => `<tr><th>${names[i]}</th>${r.map(v => `<td>${num(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+function randRow(){ let a; do { a = [rint(0, 8), rint(0, 8)]; } while (a[0] + a[1] > 9); return [a[0], a[1], 10 - a[0] - a[1]].map(v => v / 10); }   // three tenths adding to 1, each at least 0.1 for the last
+function qTwo(){
+  const names = pick([['A', 'B', 'C'], ['Sunny', 'Cloudy', 'Rainy'], ['Home', 'Work', 'Gym']]); let P, i, j, ans, bad;
+  for (let tries = 0; tries < 50; tries++){
+    P = shuffle([0, 1, 2]).map(() => shuffle(randRow())); i = rint(0, 2); j = rint(0, 2); if (i === j && Math.random() < .6) j = (i + 1) % 3;
+    ans = [0, 1, 2].reduce((s, k) => s + P[i][k] * P[k][j], 0); const r2 = v => f2(v);
+    bad = [[r2(P[i][j]), 'That is the one-step chance; two steps need a sum over the middle state.'],
+      [r2(P[i][j] ** 2), 'Squaring the entry counts only part of the story: P² multiplies a row by a column and sums over the middle state.'],
+      [r2([0, 1, 2].reduce((s, k) => s + P[j][k] * P[k][i], 0)), `That is the two-step chance in the other direction, from ${names[j]} to ${names[i]}.`],
+      [r2(P[i][j] * P[j][j]), `That counts only the path ${names[i]} → ${names[j]} → ${names[j]}; add the paths through the other middle states.`],
+      [r2(P[i][i] * P[i][j]), `That counts only the path ${names[i]} → ${names[i]} → ${names[j]}; add the other paths too.`]].filter(b => b[0] !== r2(ans));
+    if (new Set(bad.map(b => b[0])).size >= 3) break; }
+  qMC(`A chain has this transition matrix (rows: from, columns: to):${mtab(names, P)}Starting in ${names[i]}, what is the probability of being in ${names[j]} after exactly two steps?`, f2(ans), bad,
+    `Sum over the middle state: ${[0, 1, 2].map(k => `${num(P[i][k])} × ${num(P[k][j])}`).join(' + ')} = ${f2(ans)}, the (${names[i]}, ${names[j]}) entry of P².`);
+}
+function qStat(){
+  let a, b; do { a = pick([.1, .2, .3, .4, .5, .6]); b = pick([.1, .2, .3, .4, .5, .6]); } while (a === b || Math.abs(a + b - 1) < 1e-9);
+  const [ctx, A, B] = pick([['A machine is either Working or Broken. Each day a working machine breaks with', 'Working', 'Broken'], ['A reader is either Online or Offline. Each minute an online reader goes offline with', 'Online', 'Offline'], ['A frog sits on Lily pad 1 or Lily pad 2. Each minute, on pad 1 it jumps to pad 2 with', 'pad 1', 'pad 2']]);
+  const piA = b / (a + b), setup = `${ctx} probability ${num(a)}; ${A === 'Working' ? 'a broken one is repaired' : A === 'Online' ? 'an offline reader comes back online' : 'on pad 2 it jumps to pad 1'} with probability ${num(b)}.`;
+  if (Math.random() < .6)
+    qMC(`${setup} In the long run, what share of the time is spent in the state “${A}”?`, sg(piA),
+      [[sg(a / (a + b)), `That is the share for ${B}: π(${A}) = b/(a + b) uses the chance of coming <i>into</i> ${A}.`], [sg(1 - a), `1 − ${num(a)} is the chance of staying in ${A} for one step, not the long-run share.`], [sg(.5), 'The shares are equal only when the two switching chances are equal.'], [sg(b), 'Divide by a + b: the long-run share balances flow in and flow out.']],
+      `Balance the flows: π(${A}) × ${num(a)} = π(${B}) × ${num(b)}, with π(${A}) + π(${B}) = 1, so π(${A}) = ${num(b)}/(${num(a)} + ${num(b)}) = ${sg(piA)}.`);
+  else
+    qMC(`${setup} Starting in ${A}, how many steps on average until the chain is next in ${A} again (the expected return time)?`, sg(1 / piA),
+      [[sg(1 / (1 - piA)), `That is 1/π(${B}), the return time for ${B}.`], [sg(piA), `That is π(${A}) itself; the return time is its reciprocal.`], [sg(1 / b), `1/${num(b)} is how long a stay in ${B} lasts on average; it leaves out the step out of ${A} and the chance of staying in ${A}.`], [sg(1 / a), `1/${num(a)} is how long a stay in ${A} lasts, not the time between visits.`]],
+      `π(${A}) = ${num(b)}/(${num(a)} + ${num(b)}) = ${sg(piA)}, and the expected return time is 1/π(${A}) = ${sg(1 / piA)}.`);
+}
+const MKY = [
+  ['The square of a board-game token, when each move is a fresh die roll', 'Each move depends only on the current square and a new roll.'],
+  ['The number of heads so far in repeated coin flips', 'The next count is the current count or one more, whatever came before.'],
+  ['The number of people waiting in a line, when each minute’s arrivals and departures are random and independent of the past', 'The next count depends only on the current count and this minute’s fresh randomness.'],
+  ['The pair (yesterday’s weather, today’s weather), when rain depends on the last two days', 'The pair carries all the memory that matters, so it is Markov.'],
+  ['The set of all cards drawn so far from a deck', 'The cards left, and so the next draw, are determined by that set.']
+];
+const MKN = [
+  ['Today’s weather alone, when tomorrow’s rain depends on the last two days', 'Two rainy days can have different futures depending on yesterday: today alone is not enough.'],
+  ['The color of the last card drawn, when drawing without replacement', 'The chance of red next depends on every card drawn so far, not just the last one.'],
+  ['Whether a basketball player hit the last shot, when the chance of a hit depends on the last 3 shots', 'The last shot alone doesn’t fix the chances: the two before it matter too.'],
+  ['The current word of a text generator that picks each word from the previous two words', 'With one word as the state, the word before it still matters.']
+];
+function qMk(){
+  if (Math.random() < .5){ const ok = pick(MKY), bad = shuffle(MKN.slice()).slice(0, 3);
+    qMC('Which of these is a Markov chain, with the state as described?', ok[0], bad.map(b => [b[0], `That one is not Markov: ${b[1]}`]), `The Markov one is “${ok[0].toLowerCase()}”: ${ok[1]}`); }
+  else { const ok = pick(MKN), bad = shuffle(MKY.slice()).slice(0, 3);
+    qMC('Which of these is <i>not</i> a Markov chain, with the state as described?', ok[0], bad.map(b => [b[0], `That one is Markov: ${b[1]}`]), `The one that isn’t Markov is “${ok[0].toLowerCase()}”: ${ok[1]}`); }
+}
+const CLS = ['Irreducible and aperiodic: it converges to one π from any start', 'Irreducible but periodic: the distribution keeps cycling', 'Reducible with one closed class: the other states are transient', 'Reducible with two closed classes: the long run depends on the start'];
+const CLP = [['1-2 2-3 3-1 3-3', 0], ['1-2 2-1 2-3 3-1', 0], ['1-2 2-3 3-1 1-3', 0], ['1-1 1-2 2-3 3-1', 0], ['1-2 2-1 1-1 2-3 3-2', 0],
+  ['1-2 2-1', 1], ['1-2 2-3 3-1', 1], ['1-2 2-1 2-3 3-2', 1], ['1-2 2-3 3-4 4-1', 1], ['1-2 2-3 3-2 3-4 4-1', 1],
+  ['1-2 2-3 3-3', 2], ['1-2 2-1 2-3 3-4 4-3', 2], ['1-1 1-2 2-3 3-2', 2], ['1-2 1-3 2-3 3-3', 2],
+  ['1-1 2-1 2-3 3-3', 3], ['1-2 2-1 3-4 4-3 5-1 5-3', 3], ['1-1 2-1 2-2 2-3 3-3', 3], ['1-2 2-1 3-3 4-2 4-3', 3]];
+function catOf(P){ const K = classify(P), cl = K.filter(c => c.closed); return K.length === 1 ? (K[0].period === 1 ? 0 : 1) : cl.length === 1 ? 2 : 3; }
+function qCls(){
+  const [arr] = pick(CLP), base = parseArrows(arr), k = base.names.length, perm = shuffle([...Array(k).keys()]);   // relabel the states at random
+  const P = base.P.map((_, i) => base.P[0].map((_, j) => 0)); base.P.forEach((r, i) => r.forEach((v, j) => P[perm[i]][perm[j]] = v));
+  const C = { names: base.names, P, pos: base.names.map((_, i) => [210 + 80 * Math.sin(2 * Math.PI * i / k), 122 - 80 * Math.cos(2 * Math.PI * i / k)]) };
+  const cat = catOf(P), K = classify(P);
+  const svg = `<svg viewBox="0 0 420 235" style="width:420px;max-width:100%;display:block;margin:6px 0;background:var(--bg);border:1px solid var(--line);border-radius:10px"></svg>`;
+  $('qText').innerHTML = '';
+  const nm1 = c => c.states.map(i => C.names[i]).join(', '), tr = K.filter(c => !c.closed).map(c => `{${nm1(c)}}`).join(', '), cl = K.filter(c => c.closed);
+  const why = p => p === cat ? '' :
+    cat === 0 ? (p === 1 ? 'Returns can take step counts with gcd 1, so the chain is aperiodic, not periodic.' : 'Every state can reach every other: there is one class and nothing is transient.') :
+    cat === 1 ? (p === 0 ? `Every state can reach every other, but returns only happen in multiples of ${K[0].period} steps: it is periodic.` : 'Every state can reach every other: there is one class and nothing is transient.') :
+    cat === 2 ? (p === 3 ? `Only one class, {${nm1(cl[0])}}, can never be left; ${tr} can be left for good.` : `Not every state can reach every other: ${tr} can be left for good, so the chain is reducible.`) :
+    (p === 2 ? `Two classes can never be left: ${cl.map(c => `{${nm1(c)}}`).join(' and ')}.` : `Not every state can reach every other: ${cl.map(c => `{${nm1(c)}}`).join(' and ')} are separate classes that can never be left.`);
+  qMC(`Classify this chain (each arrow out of a state has the same chance):${svg}`, CLS[cat], CLS.filter((_, j) => j !== cat).map(c => [c, why(CLS.indexOf(c))]),
+    `Classes: ${K.map(c => `{${c.states.map(i => C.names[i]).join(', ')}} ${c.closed ? 'closed' : 'transient'}${c.closed ? `, period ${c.period}` : ''}`).join('; ')}.`, CLS);
+  const s = $('qText').querySelector('svg'); drawChain(mk('g', {}, s), C, { R: 17, nolab: true, col: C.names.map(() => 'var(--s2)'), fs: 12, as: 7 });
+}
+function qAbs(){
+  const k = rint(0, 2);
+  if (k === 0){ const [d, p, ctx] = pick([[6, 1 / 6, 'you need to roll a 6 on a die to start'], [4, 1 / 4, 'you need to draw a heart from a full shuffled deck (replacing the card each time)'], [10, 1 / 10, 'a spinner with 10 equal sectors must land on 7'], [5, 1 / 5, 'you need a 5 on a spinner numbered 1 to 5']]);
+    qMC(`Each turn, ${ctx}: the chance is 1/${d} per turn. On average, how many turns until it happens (counting the successful turn)?`, num(d),
+      [[num(d - 1), `${d - 1} counts only the failed turns; add the successful one.`], [num(d / 2), 'Half of 1/p is too short: on average the wait is 1/p turns, because unlucky streaks of misses pull the mean up.'], [num(2 * d), 'The mean waiting time for chance p per turn is 1/p, not 2/p.']],
+      `First-step analysis: t = 1 + (1 − p)t, so t = 1/p = ${d}.`); }
+  else if (k === 1){ let p, q; do { p = pick([2, 3, 4, 5]); q = pick([2, 3, 4, 5, 6]); } while (p === q);
+    qMC(`A game has two stages. Each turn in stage 1 you advance to stage 2 with chance 1/${p}; each turn in stage 2 you finish with chance 1/${q}. On average, how many turns does the whole game take?`, num(p + q),
+      [[num(p * q), `Multiplying gives ${p * q}; expected times of stages done one after the other add.`], [num(Math.max(p, q)), 'Both stages must be completed: add their expected times.'], [sg(1 / (1 / p + 1 / q)), 'Adding the chances is wrong here: the stages happen one after the other, so add the expected times 1/p.']],
+      `Each stage takes 1/(chance) turns on average, and the stages run one after the other: ${p} + ${q} = ${p + q}.`); }
+  else { const N = pick([4, 5, 6, 8, 10]), j = rint(1, N - 1);
+    qMC(`Fair gambler’s ruin: you start with $${j} and bet $1 on a fair coin each round, stopping at $0 or $${N}. What is the expected number of rounds?`, gn(j * (N - j)),
+      [[gn(N - j), `${N - j} is the fewest rounds to reach $${N}; the walk wanders back and forth, so it takes longer on average.`], [gn(j * N), `It is k(N − k) = ${j} × ${N - j}, not k × N.`], [gn(Math.min(j, N - j)), 'That is the fewest rounds to hit the nearer end, not the average.'], [gn((N - j) ** 2), 'Use k(N − k): both distances to the ends matter.']],
+      `First-step analysis gives t<sub>k</sub> = 1 + ½t<sub>k−1</sub> + ½t<sub>k+1</sub> with t<sub>0</sub> = t<sub>${N}</sub> = 0, solved by t<sub>k</sub> = k(N − k) = ${j} × ${N - j} = ${j * (N - j)}.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['two', 'stat', 'mk', 'cls', 'abs']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ two: qTwo, stat: qStat, mk: qMk, cls: qCls, abs: qAbs })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setW(0); drawNM(); setM(0); setD(0); setC(0); setA(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
