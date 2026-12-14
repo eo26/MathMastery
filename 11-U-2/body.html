@@ -1,0 +1,829 @@
+<style>
+/* ===================== Page-specific styles (11.U.2) ===================== */
+/* Sets and inside points green; the segment or chord gold; points that leave the set (or chord below the graph) red;
+   tangent lines blue; the function's graph ink; the descending ball purple; level curves blue, sublevel set green. */
+:root{ --in:#1D9E75; --seg:#C9A227; --out:#D8443A; --tan:#3B7DD8; --ball:#7F4FC9; --lev:#3B7DD8; --path:#5F5E5A; }
+@media (prefers-color-scheme:dark){ :root{ --in:#5DCAA5; --seg:#E8C860; --out:#F07B72; --tan:#7FB0F0; --ball:#C4A6FF; --lev:#7FB0F0; --path:#C9C7BF; } }
+.kin{color:var(--in);font-weight:700}.kseg{color:var(--seg);font-weight:700}.kout{color:var(--out);font-weight:700}.ktan{color:var(--tan);font-weight:700}.kball{color:var(--ball);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.box2{border-left:4px solid var(--in);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 11 · Optimization › Undergraduate</span>
+  <span class="pid">11.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 11 · Optimization</div>
+  <h1>Convex Sets and Functions</h1>
+  <p class="dek">Shapes with no dents and functions shaped like bowls: the problems where the lowest point you find is the lowest point there is.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Test a <b>convex set</b> with segments, and see <b>convex combinations</b> as blends.</li>
+      <li>Test a <b>convex function</b> with chords, tangents and the second derivative, and use <b>Jensen’s inequality</b>.</li>
+      <li>See why for convex functions every <b>local minimum</b> is a <b>global minimum</b>.</li>
+      <li>Read convexity in two variables from <b>level sets</b> and the <b>Hessian</b>, and know which operations keep it.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Convex sets: no dents</h2>
+  <p>A set is <b>convex</b> if, for any two points in it, the whole straight segment between them stays inside. A disc, a square, a triangle, a half-plane and the feasible region of a linear program (11.U.1) are convex. A star, a crescent and a ring are not: some segment pokes outside.</p>
+  <p>The points of the segment from <i>a</i> to <i>b</i> are λ<i>a</i> + (1 − λ)<i>b</i> for λ between 0 and 1, a <b>convex combination</b>. More generally, λ<sub>1</sub><i>a</i><sub>1</sub> + … + λ<sub><i>k</i></sub><i>a<sub>k</sub></i> with λ’s ≥ 0 adding to 1 is a weighted blend, like mixing paints or feed: whatever blends you can make from some ingredients form their <b>convex hull</b>, the smallest convex set containing them. Two facts get used constantly: the <b>intersection</b> of convex sets is convex (each one keeps the segment), but a <b>union</b> usually is not.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cs">
+    <div class="card-h"><span class="tag">Explore</span><h3>The segment test</h3>
+      <span class="sub">Left: a set, and the <span class="kseg">segment</span> from <i>A</i> to <i>B</i>; Play moves a point along it, <span class="kin">green</span> while inside and <span class="kout">red</span> when it leaves. Faint red segments are random pairs of inside points whose segment leaves the set: a convex set has none. Type the two points (each coordinate between −2 and 2).</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>A</i>: x</span><input id="sAx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>A</i>: y</span><input id="sAy" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>B</i>: x</span><input id="sBx" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>B</i>: y</span><input id="sBy" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button><button id="sNew">New random pairs</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--in)"></i><span>the set; segment points inside</span></span>
+      <span><i class="sw" style="background:var(--seg)"></i><span>segment from A to B</span></span>
+      <span><i class="sw" style="background:var(--out)"></i><span>points outside; segments that leave</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Convex functions: the chord lies above</h2>
+  <p>A function is <b>convex</b> if the straight line (the <b>chord</b>) joining any two points of its graph lies on or above the graph:</p>
+  <div class="box2"><i>f</i>(λ<i>a</i> + (1 − λ)<i>b</i>) ≤ λ<i>f</i>(<i>a</i>) + (1 − λ)<i>f</i>(<i>b</i>) for all <i>a</i>, <i>b</i> and 0 ≤ λ ≤ 1.</div>
+  <p><i>x</i>², |<i>x</i>|, <i>e<sup>x</sup></i> and every straight line are convex; −<i>f</i> is <b>concave</b> when <i>f</i> is convex (ln <i>x</i> and √<i>x</i> are concave). Corners are allowed: |<i>x</i>| has no derivative at 0 but is convex. The link to sets is the <b>epigraph</b>, everything on or above the graph: <i>f</i> is a convex function exactly when its epigraph is a convex set.</p>
+  <p>Averaging more points gives <b>Jensen’s inequality</b>: for convex <i>f</i> and weights λ<sub><i>i</i></sub> adding to 1, <i>f</i>(Σλ<sub><i>i</i></sub><i>x<sub>i</sub></i>) ≤ Σλ<sub><i>i</i></sub><i>f</i>(<i>x<sub>i</sub></i>); for a random variable, <i>f</i>(E[<i>X</i>]) ≤ E[<i>f</i>(<i>X</i>)]. With <i>f</i>(<i>x</i>) = <i>x</i>² it says (E<i>X</i>)² ≤ E[<i>X</i>²], the reason a variance can’t be negative.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Chord versus graph</h3>
+      <span class="sub">Left: the graph, the <span class="kseg">chord</span> from <i>a</i> to <i>b</i>, and the point at weight λ; any stretch where the graph rises above the chord is <span class="kout">red</span>. Right: the gap “chord − graph” for every λ from 0 to 1; convexity needs it to stay ≥ 0. Type <i>a</i>, <i>b</i> and λ; Play sweeps λ.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="fA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i></span><input id="fB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><span class="nt">λ</span></span><input id="fL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>graph of f</span></span>
+      <span><i class="sw" style="background:var(--seg)"></i><span>chord; the gap</span></span>
+      <span><i class="sw" style="background:var(--out)"></i><span>graph above the chord (not convex)</span></span>
+    </div>
+  </div>
+</section>
+<section class="wide">
+  <div class="card" id="ep">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Convex set or convex function?</h3>
+      <span class="sub">“Convex” describes sets and functions in two related ways. A function is convex when the set above its graph (its epigraph, shaded) is a convex set. Left: <i>x</i>²: every segment between points of the shaded region stays in it. Right: a wavy function: a segment between two shaded points dips below the graph and leaves the region. A disc is a convex set but not a function at all, and a convex function’s graph alone (the curve) is not a convex set.</span></div>
+    <svg class="box" id="epSvg" viewBox="0 0 900 260" style="margin-top:8px"></svg>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Tests with derivatives</h2>
+  <p>For a differentiable function two equivalent tests are easier to check. <b>Tangent test</b>: <i>f</i> is convex exactly when every tangent line lies on or below the graph, <i>f</i>(<i>x</i>) ≥ <i>f</i>(<i>c</i>) + <i>f</i> ′(<i>c</i>)(<i>x</i> − <i>c</i>). So a tangent gives a guaranteed lower bound everywhere, which is what optimization algorithms exploit. <b>Curvature test</b>: for a twice-differentiable <i>f</i> on an interval, convex ⇔ <i>f</i> ″(<i>x</i>) ≥ 0 everywhere: the slope never decreases. <i>x</i>⁴ is convex though <i>f</i> ″(0) = 0; <i>x</i>³ fails because <i>f</i> ″ &lt; 0 for <i>x</i> &lt; 0.</p>
+  <p>At a corner, where there is no tangent, any line through the point that stays below the graph still works: its slope is a <b>subgradient</b>. For |<i>x</i>| at 0, every slope between −1 and 1 is one.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Tangents and curvature</h3>
+      <span class="sub">Left: the graph and the <span class="ktan">tangent line</span> at <i>c</i> (at a corner, a fan of supporting lines); where the graph dips below the tangent it is <span class="kout">red</span>. Right: the second derivative <i>f</i> ″, red where it is negative. Type <i>c</i>; Play sweeps <i>c</i> across the range.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>point <i>c</i></span><input id="tC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 310" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>graph of f</span></span>
+      <span><i class="sw" style="background:var(--tan)"></i><span>tangent (or supporting lines); f ″</span></span>
+      <span><i class="sw" style="background:var(--out)"></i><span>graph below the tangent; f ″ &lt; 0</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Why it matters: local is global</h2>
+  <p>A <b>local minimum</b> is a point lower than everything near it; a <b>global minimum</b> is lower than everything, period. On a hiking trail with several valleys, walking downhill gets you to the bottom of whichever valley you started in, not necessarily the lowest one. For a convex function that can’t happen: if a point were a local minimum but some other point were lower, the chord between them would lie below the graph near the first point, contradicting convexity. So <b>every local minimum of a convex function is a global minimum</b>, and the minimizers form a convex set. Downhill methods such as gradient descent (11.U.3) then can’t get trapped.</p>
+  <p>Many useful problems are convex. Choosing where to meet so the total distance to five houses along a road is smallest means minimizing Σ|<i>x</i> − <i>a<sub>i</sub></i>|, a convex function with its minimum at the median house. Fitting a line by <b>least squares</b> minimizes a sum of squares, a convex bowl in the slope and intercept, so the answer found by setting derivatives to zero is the best fit. Maximizing a convex function, on the other hand, is hard: the maximum sits at the boundary, often at one of very many corners.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Roll downhill</h3>
+      <span class="sub">A <span class="kball">ball</span> starts at <i>x</i><sub>0</sub> and repeatedly steps downhill (a step of size η times the slope; at corners, the slope’s sign with a shrinking step). On a convex function it always reaches the global minimum (gold); on a non-convex landscape the start decides which valley it ends in. Type the start and the step size. (The landscapes and data are made up.)</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start <i>x</i>₀</span><input id="gX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>step size <span class="nt">η</span></span><input id="gE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="gPlay">Play</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 310" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>the function</span></span>
+      <span><i class="sw" style="background:var(--ball)"></i><span>the ball and its path</span></span>
+      <span><i class="sw" style="background:var(--seg)"></i><span>global minimum</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Two variables: bowls, saddles and the Hessian</h2>
+  <p>A function of two variables is convex when it is convex along every straight line, so its surface is a bowl (perhaps a long trough), never a saddle. Its <b>level sets</b> {<i>f</i> = <i>t</i>} are its contour lines, and its <b>sublevel sets</b> {<i>f</i> ≤ <i>t</i>} are then convex: ellipses for a quadratic bowl. The curvature test becomes the <b>Hessian</b> test: the matrix of second derivatives <i>H</i> = [[<i>f<sub>xx</sub></i>, <i>f<sub>xy</sub></i>], [<i>f<sub>xy</sub></i>, <i>f<sub>yy</sub></i>]] must be <b>positive semidefinite</b> (both eigenvalues ≥ 0; for 2 × 2, <i>f<sub>xx</sub></i> ≥ 0, <i>f<sub>yy</sub></i> ≥ 0 and det <i>H</i> ≥ 0). Eigenvalues come from 7.U.4.</p>
+  <p>A warning: convex sublevel sets don’t make a function convex. √|<i>x</i>| has sublevel sets that are intervals, yet its chords lie below the graph. Such functions are called <b>quasiconvex</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Contours of a quadratic</h3>
+      <span class="sub"><i>f</i> = ½ (<i>p</i> − <i>p</i>*)ᵀ <i>H</i> (<i>p</i> − <i>p</i>*), with <i>H</i> = [[<i>a</i>, <i>b</i>], [<i>b</i>, <i>c</i>]]. <span style="color:var(--lev);font-weight:700">Blue curves</span> are level sets; the <span class="kin">green region</span> is the sublevel set {<i>f</i> ≤ <i>t</i>}; arrows show the eigenvector directions, scaled by curvature. Type <i>a</i>, <i>b</i>, <i>c</i> and the level <i>t</i>; Play grows <i>t</i> from 0.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i> = <i>f<sub>xx</sub></i></span><input id="hA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i> = <i>f<sub>xy</sub></i></span><input id="hB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>c</i> = <i>f<sub>yy</sub></i></span><input id="hC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>level <i>t</i></span><input id="hT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="hPlay">Play</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="hOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--lev)"></i><span>level sets (contours)</span></span>
+      <span><i class="sw" style="background:var(--in)"></i><span>sublevel set {f ≤ t}</span></span>
+      <span><i class="sw" style="background:var(--seg)"></i><span>eigenvector directions</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Building convex functions</h2>
+  <p>Rather than testing from scratch, build: these operations keep convexity.</p>
+  <ul>
+    <li>Sums with nonnegative weights: <i>αf</i> + <i>βg</i> with <i>α</i>, <i>β</i> ≥ 0 (so a sum of distances is convex).</li>
+    <li>Maximum: max(<i>f</i>, <i>g</i>) (the max of lines is a convex polyline).</li>
+    <li>Composition with a linear (affine) map: <i>f</i>(<i>Ax</i> + <i>b</i>) (so ‖<i>Ax</i> − <i>y</i>‖², least squares, is convex).</li>
+    <li>A convex nondecreasing function of a convex function, such as <i>e</i><sup><i>f</i></sup>.</li>
+  </ul>
+  <p>These don’t: differences <i>f</i> − <i>g</i>, minimums min(<i>f</i>, <i>g</i>), products <i>fg</i>, and negative multiples.</p>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>The union of convex sets</h4><p>Two overlapping discs form a convex-looking blob with a waist; a segment between the far sides can leave it. Intersections are safe, unions are not.</p></div>
+    <div class="t"><h4>Convex set versus convex function</h4><p>A function is convex when the region <i>above</i> its graph is a convex set, not when the curve itself is. Concave is the mirror image, not “not convex”.</p></div>
+    <div class="t"><h4>Convex level sets only</h4><p>√|<i>x</i>| has interval sublevel sets but is not convex: quasiconvex functions can still have flat stretches and chords below the graph.</p></div>
+    <div class="t"><h4>“Convex functions are smooth”</h4><p>|<i>x</i>| and max(<i>x</i>, 2<i>x</i> − 1) have corners. Use subgradients there; the chord test still works.</p></div>
+    <div class="t"><h4>Maximizing a convex function</h4><p>Local = global holds for <i>minimizing</i> a convex function (or maximizing a concave one). Maximizing a convex function can have many local maxima.</p></div>
+    <div class="t"><h4><i>f</i> ″ &gt; 0 is not required</h4><p><i>f</i> ″ ≥ 0 suffices: <i>x</i>⁴ is convex with <i>f</i> ″(0) = 0, and a straight line is convex (and concave) with <i>f</i> ″ = 0.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ C \text{ convex} \iff \lambda a + (1-\lambda)b \in C \ \ \forall a,b\in C,\ \lambda\in[0,1];\qquad \operatorname{conv}\{a_i\} = \Big\{\textstyle\sum \lambda_i a_i : \lambda_i\ge 0,\ \sum\lambda_i = 1\Big\} \]</div>
+  <div class="math">\[ f \text{ convex} \iff f(\lambda a+(1-\lambda)b) \le \lambda f(a)+(1-\lambda)f(b) \iff \operatorname{epi} f = \{(x,t): t\ge f(x)\} \text{ is convex} \]</div>
+  <div class="math">\[ \text{Jensen: } f\Big(\sum\lambda_i x_i\Big) \le \sum\lambda_i f(x_i),\qquad f(E[X]) \le E[f(X)] \]</div>
+  <div class="math">\[ \text{First order: } f(x) \ge f(c) + \nabla f(c)^\top (x-c);\qquad \text{second order: } f''\ge 0,\ \ \nabla^2 f(x) \succeq 0 \ (\text{all eigenvalues} \ge 0) \]</div>
+  <div class="math">\[ \nabla f(x^*) = 0 \text{ and } f \text{ convex} \Rightarrow f(x^*) = \min f;\qquad \min_m \sum_i (y_i - m x_i - k)^2:\ \ H = 2\begin{pmatrix}\sum x_i^2 & \sum x_i\\ \sum x_i & n\end{pmatrix}\succeq 0 \]</div>
+  <p>Python checks the key facts numerically:</p>
+<pre class="py">import numpy as np                                               # arrays and linear algebra
+rng = np.random.default_rng(2)                                   # seeded, so the run repeats
+f = lambda x: np.exp(x)                                          # a convex function
+a, b = rng.uniform(-2, 2, (2, 100_000))                          # 100,000 random pairs of points
+lam = rng.random(100_000)                                        # and random weights λ
+print((f(lam * a + (1 - lam) * b) &lt;= lam * f(a) + (1 - lam) * f(b) + 1e-12).all())   # chord above the graph every time: True
+g = lambda x: x**3                                               # not convex on [−2, 2]
+print((g(lam * a + (1 - lam) * b) &gt; lam * g(a) + (1 - lam) * g(b) + 1e-12).mean())   # share of chords below the graph: ≈ 0.5
+X = rng.normal(1, 2, 100_000)                                    # a random variable with mean 1, SD 2
+print(np.mean(X)**2, np.mean(X**2))                              # Jensen with x²: (E X)² ≈ 1 ≤ E[X²] ≈ 5
+x = np.array([1, 2, 3, 4, 5, 6]); y = np.array([2.2, 2.8, 4.1, 4.9, 6.2, 6.8])   # made-up data
+H = 2 * np.array([[np.sum(x**2), np.sum(x)], [np.sum(x), len(x)]])  # Hessian of the sum of squares in (slope, intercept)
+print(np.linalg.eigvalsh(H))                                     # both eigenvalues positive (≈ 2.19 and 191.8): a convex bowl
+print(np.polyfit(x, y, 1))                                       # the unique best fit: slope ≈ 0.971, intercept 1.1
+houses = np.array([1, 2, 6, 9, 10])                              # houses along a road (km)
+grid = np.linspace(0, 11, 1101)                                  # candidate meeting points
+total = np.abs(grid[:, None] - houses).sum(axis=1)               # total distance from each candidate
+print(grid[total.argmin()], np.median(houses))                   # best meeting point 6.0 = the median house</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> gradient descent (11.U.3), the downhill method that convexity makes reliable.</li>
+    <li><b>Later in this book:</b> Lagrange multipliers and duality (11.M.1), where convexity makes the dual bound exact; stochastic gradient methods (11.M.2); Jensen’s inequality in probability and information theory.</li>
+    <li><b>In the world:</b> fitting models to data (least squares, logistic regression), portfolio-free examples like choosing a warehouse location, designing antennas and control systems, image denoising, and the training of many machine-learning models.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Convex set</b>A set that contains the whole segment between any two of its points.</div>
+    <div class="term"><b>Convex combination</b>A weighted average λ₁a₁ + … + λₖaₖ with λ’s ≥ 0 adding to 1.</div>
+    <div class="term"><b>Convex hull</b>The smallest convex set containing given points: all their convex combinations.</div>
+    <div class="term"><b>Intersection</b>The points in every one of several sets; intersections of convex sets are convex.</div>
+    <div class="term"><b>Union</b>The points in at least one of several sets; usually not convex.</div>
+    <div class="term"><b>Convex function</b>A function whose chords lie on or above its graph.</div>
+    <div class="term"><b>Concave function</b>A function whose negative is convex: chords on or below the graph.</div>
+    <div class="term"><b>Chord</b>The segment joining two points of a graph.</div>
+    <div class="term"><b>Epigraph</b>The region on or above a graph; f is convex ⇔ its epigraph is a convex set.</div>
+    <div class="term"><b>Jensen’s inequality</b>f(average) ≤ average of f, for convex f; f(E X) ≤ E f(X).</div>
+    <div class="term"><b>Tangent test</b>f is convex ⇔ every tangent line lies on or below the graph.</div>
+    <div class="term"><b>Subgradient</b>The slope of a line through a point that stays below the graph; at a corner there are many.</div>
+    <div class="term"><b>Local minimum</b>A point lower than every point near it.</div>
+    <div class="term"><b>Global minimum</b>A point lower than every point at all.</div>
+    <div class="term"><b>Least squares</b>Choosing parameters to minimize a sum of squared errors: a convex problem.</div>
+    <div class="term"><b>Level set</b>{f = t}: the contour line at height t.</div>
+    <div class="term"><b>Sublevel set</b>{f ≤ t}: everything at or below height t; convex for convex f.</div>
+    <div class="term"><b>Hessian</b>The matrix of second partial derivatives.</div>
+    <div class="term"><b>Positive semidefinite</b>A symmetric matrix with all eigenvalues ≥ 0; the Hessian of a convex function is one.</div>
+    <div class="term"><b>Quasiconvex</b>A function whose sublevel sets are all convex (weaker than convex).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: is the set convex, is the function convex, the second-derivative or Hessian test, Jensen’s inequality, and operations that preserve convexity.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">11.U.2 · Prerequisites: 11.U.1 (linear programming), 8.B.5 (optimization with derivatives), 7.U.4 (eigenvalues) · Leads to: 11.U.3 (gradient descent), 11.M.1 (Lagrange multipliers and duality)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+const d1 = (f, x, h = 1e-4) => (f(x + h) - f(x - h)) / (2 * h), d2 = (f, x, h = 1e-3) => (f(x + h) - 2 * f(x) + f(x - h)) / (h * h);
+
+/* =====================================================================
+   2. THE SEGMENT TEST
+   ===================================================================== */
+const inDisc = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+const HEX = Array.from({ length: 6 }, (_, k) => [1.6 * Math.cos(Math.PI / 3 * k + .3), 1.6 * Math.sin(Math.PI / 3 * k + .3)]);
+const inPoly = (P, x, y) => P.every((p, k) => { const q = P[(k + 1) % P.length]; return (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) >= -1e-12; });   // inside a counter-clockwise convex polygon
+const TRI = [[-1.6, -1.3], [1.6, -1.3], [0, 1.6]];
+const SHAPES = {
+  disc: { name: 'disc', inside: (x, y) => inDisc(x, y, 0, 0, 1.5), convex: true },
+  hex: { name: 'hexagon', inside: (x, y) => inPoly(HEX, x, y), convex: true },
+  star: { name: 'star', inside: (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(y, x) - Math.PI / 2; return r <= .8 + .9 * Math.pow(Math.abs(Math.cos(2.5 * t)), 3); }, convex: false },
+  cres: { name: 'crescent', inside: (x, y) => inDisc(x, y, 0, 0, 1.5) && !inDisc(x, y, .75, 0, 1.2), convex: false },
+  uni: { name: 'union of two discs', inside: (x, y) => inDisc(x, y, -.75, 0, 1) || inDisc(x, y, .75, 0, 1), convex: false },
+  lens: { name: 'intersection of two discs', inside: (x, y) => inDisc(x, y, -.6, 0, 1.4) && inDisc(x, y, .6, 0, 1.4), convex: true },
+  mix: { name: 'triangle of blends', inside: (x, y) => inPoly(TRI, x, y), convex: true }
+};
+const SPR = [
+  { name: 'Disc', k: 'disc', v: ['-1', '-0.8', '1.2', '0.6'], desc: 'Every segment between two points of a disc stays inside: convex.' },
+  { name: 'Star', k: 'star', v: ['0', '1.6', '1.5', '0.5'], desc: 'Between two tips the segment crosses the dent between them: not convex.' },
+  { name: 'Crescent', k: 'cres', v: ['0.2', '1.3', '0.2', '-1.3'], desc: 'The two horns can’t see each other: their segment crosses the bite.' },
+  { name: 'Union of two discs', k: 'uni', v: ['-1.2', '0.8', '1.2', '0.8'], desc: 'Each disc is convex, but their union has a waist: a segment from the top of one to the top of the other leaves it.' },
+  { name: 'Intersection', k: 'lens', v: ['-0.5', '0.7', '0.5', '-0.7'], desc: 'The overlap of two discs is convex: a segment inside both discs is inside each, so inside the overlap.' },
+  { name: 'Paint blends', k: 'mix', v: ['-1.4', '-1.2', '0.2', '0.9'], desc: 'Red, yellow and blue paints at the corners. Every blend λ₁·red + λ₂·yellow + λ₃·blue lies in the triangle, their convex hull; points are tinted by their blend (an illustration, not real paint mixing).' }
+];
+const Sf = { i: 0, e: 1, anim: null, seed: 1 };
+const markS = buttons('sPresets', SPR, i => setS(i));
+function setS(i){ const p = SPR[i]; Sf.i = i; Sf.k = p.k; markS(i); ['sAx', 'sAy', 'sBx', 'sBy'].forEach((id, j) => $(id).value = p.v[j]); $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){
+  const v = ['sAx', 'sAy', 'sBx', 'sBy'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.some(x => Math.abs(x) > 2)) e = 'Each coordinate must be between −2 and 2.';
+  $('sErr').textContent = e; if (e) return false;
+  const S = SHAPES[Sf.k], key = `${Sf.k}|${Sf.seed}`;
+  if (Sf.key !== key){ const r = rng(Sf.seed * 97 + Sf.i), pt = () => { let x, y; do { x = 4 * r() - 2; y = 4 * r() - 2; } while (!S.inside(x, y)); return [x, y]; }, fails = []; let n = 0;
+    for (let k = 0; k < 1500; k++){ const a = pt(), b = pt(); n++; for (let j = 1; j < 30; j++){ const l = j / 30; if (!S.inside(a[0] * l + b[0] * (1 - l), a[1] * l + b[1] * (1 - l))){ fails.push([a, b]); break; } } }
+    Object.assign(Sf, { fails, n, key }); }
+  Sf.A = [v[0], v[1]]; Sf.B = [v[2], v[3]]; return true;
+}
+const blend = (x, y) => { const [a, b, c] = TRI, d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]), l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d; return [l1, l2, 1 - l1 - l2]; };   // barycentric weights
+const mixCol = w => { const C = [[214, 60, 50], [232, 190, 40], [50, 100, 210]], c = [0, 1, 2].map(k => Math.round(w[0] * C[0][k] + w[1] * C[1][k] + w[2] * C[2][k])); return `rgb(${c.join(',')})`; };
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const S = SHAPES[Sf.k], X = x => 70 + (x + 2) * 75, Y = y => 320 - (y + 2) * 75;
+  // the set, drawn as small cells
+  const n = 80, cw = 4 / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = -2 + (i + .5) * cw, y = -2 + (j + .5) * cw; if (S.inside(x, y)) mk('rect', { x: X(x - cw / 2), y: Y(y + cw / 2), width: cw * 75 + .3, height: cw * 75 + .3, style: Sf.k === 'mix' ? `fill:${mixCol(blend(x, y))};fill-opacity:.55` : 'fill:var(--in);fill-opacity:.3' }, svg); }
+  mk('rect', { x: X(-2), y: Y(2), width: 300, height: 300, style: 'fill:none;stroke:var(--line2)' }, svg);
+  Sf.fails.slice(0, 40).forEach(([a, b]) => mk('line', { x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), style: 'stroke:var(--out);stroke-width:1;stroke-opacity:.35' }, svg));
+  const { A, B } = Sf; mk('line', { x1: X(A[0]), y1: Y(A[1]), x2: X(B[0]), y2: Y(B[1]), style: 'stroke:var(--seg);stroke-width:3' }, svg);
+  let outCnt = 0; const K = 200; for (let j = 0; j <= K; j++){ const l = j / K, x = A[0] * (1 - l) + B[0] * l, y = A[1] * (1 - l) + B[1] * l; if (!S.inside(x, y)){ outCnt++; mk('circle', { cx: X(x), cy: Y(y), r: 2.2, style: 'fill:var(--out)' }, svg); } }
+  const l = Sf.e, P = [A[0] * (1 - l) + B[0] * l, A[1] * (1 - l) + B[1] * l], ins = S.inside(P[0], P[1]);
+  [[A, 'A'], [B, 'B']].forEach(([q, s]) => { mk('circle', { cx: X(q[0]), cy: Y(q[1]), r: 5, style: `fill:${S.inside(q[0], q[1]) ? 'var(--ink)' : 'var(--out)'}` }, svg); tx(svg, X(q[0]) + 8, Y(q[1]) - 6, s, { style: 'font-size:13px;font-weight:700' }); });
+  mk('circle', { cx: X(P[0]), cy: Y(P[1]), r: 8, style: `fill:${ins ? 'var(--in)' : 'var(--out)'};stroke:var(--ink);stroke-width:1.5` }, svg);
+  if (Sf.k === 'mix') [['red', 0], ['yellow', 1], ['blue', 2]].forEach(([s, k]) => tx(svg, X(TRI[k][0]) + (k === 2 ? 8 : k ? 4 : -40), Y(TRI[k][1]) + (k === 2 ? 0 : 16), s, { style: 'font-size:12px;font-weight:600' }));
+  // right: summary
+  const x0 = 430; tx(svg, x0, 40, `the set: ${S.name}`, { style: 'font-size:14px;font-weight:700' });
+  tx(svg, x0, 70, `random pairs of inside points tested: ${gn(Sf.n)}`, { style: 'font-size:13px' });
+  tx(svg, x0, 94, `segments that leave the set: ${gn(Sf.fails.length)}`, { style: `font-size:13px;font-weight:700;fill:${Sf.fails.length ? 'var(--out)' : 'var(--in)'}` });
+  tx(svg, x0, 124, Sf.fails.length ? 'so the set is not convex' : 'no failures: consistent with a convex set', { style: 'font-size:13px' });
+  tx(svg, x0, 170, `point at λ = ${f2(l)}: (${f2(P[0])}, ${f2(P[1])}), ${ins ? 'inside' : 'outside'}`, { style: `font-size:13px;fill:${ins ? 'var(--in)' : 'var(--out)'};font-weight:600` });
+  if (Sf.k === 'mix'){ const w = blend(P[0], P[1]); tx(svg, x0, 196, `blend: ${f2(w[0])} red + ${f2(w[1])} yellow + ${f2(w[2])} blue`, { style: 'font-size:13px' }); mk('rect', { x: x0, y: 210, width: 60, height: 30, rx: 6, style: `fill:${mixCol(w.map(v => Math.max(0, v)))}` }, svg); }
+  const R = [`Segment A → B: ${outCnt ? `<span class="kout">${f3(outCnt / (K + 1))} of it lies outside</span> the set` : '<span class="kin">entirely inside</span> the set'}${!S.inside(A[0], A[1]) || !S.inside(B[0], B[1]) ? ' (note: an endpoint itself is outside, so this pair doesn’t test convexity)' : ''}.`];
+  R.push(S.convex ? `The ${S.name} is convex: no segment between two of its points ever leaves it.` : `The ${S.name} is not convex: ${gn(Sf.fails.length)} of ${gn(Sf.n)} random pairs had a segment that leaves it, and one failure is enough.`);
+  if (Sf.k === 'mix') R.push('Blends of blends are still blends: the triangle is the convex hull of the three paints.');
+  $('sOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aS = anim(Sf, 'sPlay', () => drawS(), 3000);
+$('sPlay').onclick = () => { if (Sf.anim){ aS.stop(); Sf.e = 1; drawS(); } else if (readS()) aS.play(); };
+$('sNew').onclick = () => { aS.stop(); Sf.seed++; Sf.e = 1; if (readS()) drawS(); };
+hookInputs(['sAx', 'sAy', 'sBx', 'sBy'], () => { markS(-1); aS.stop(); Sf.e = 1; $('sDesc').textContent = `Custom points (${SHAPES[Sf.k].name}).`; if (readS()) drawS(); });
+
+/* =====================================================================
+   3. CHORD VERSUS GRAPH
+   ===================================================================== */
+const FN = {
+  sq: { name: 'x²', f: x => x * x, lo: -2, hi: 2, conv: 'convex' },
+  abs: { name: '|x|', f: x => Math.abs(x), lo: -2, hi: 2, conv: 'convex' },
+  exp: { name: 'eˣ', f: x => Math.exp(x), lo: -2, hi: 2, conv: 'convex' },
+  cube: { name: 'x³', f: x => x ** 3, lo: -1.5, hi: 1.5, conv: 'neither' },
+  sqa: { name: '√|x|', f: x => Math.sqrt(Math.abs(x)), lo: -2, hi: 2, conv: 'quasi' },
+  ln: { name: 'ln x', f: x => Math.log(x), lo: .1, hi: 3, conv: 'concave' }
+};
+const FPR = [
+  { name: 'x²', k: 'sq', v: ['-1.5', '1', '0.4'], desc: 'The chord is above the graph for every pair of points: convex.' },
+  { name: '|x|', k: 'abs', v: ['-1.5', '1', '0.4'], desc: 'A corner at 0, but no chord ever falls below the graph: convex, though not differentiable at 0.' },
+  { name: 'eˣ', k: 'exp', v: ['-1.5', '1.5', '0.5'], desc: 'Convex everywhere: f ″ = eˣ > 0.' },
+  { name: 'x³', k: 'cube', v: ['-1.2', '0.4', '0.5'], desc: 'For points left of 0 the graph bulges above the chord: not convex (and not concave either).' },
+  { name: '√|x|', k: 'sqa', v: ['0.2', '1.8', '0.5'], desc: 'Each half is concave, so chords on one side lie below the graph. Yet every sublevel set {√|x| ≤ t} is an interval: quasiconvex, not convex.' },
+  { name: 'ln x', k: 'ln', v: ['0.3', '2.6', '0.5'], desc: 'The graph is always on or above its chords: concave, the mirror image of convex.' }
+];
+const Cf = { i: 0, e: 1, anim: null };
+const markC = buttons('fPresets', FPR, i => setC(i));
+function setC(i){ const p = FPR[i]; Cf.i = i; Cf.k = p.k; markC(i); ['fA', 'fB', 'fL'].forEach((id, j) => $(id).value = p.v[j]); $('fDesc').textContent = p.desc; if (readC()) aC.play(); }
+function readC(){
+  const D = FN[Cf.k], [a, b, l] = ['fA', 'fB', 'fL'].map(id => parseNum($(id).value)); let e = '';
+  if ([a, b, l].some(isNaN)) e = 'Fill in every box with a number.'; else if ([a, b].some(x => x < D.lo || x > D.hi)) e = `a and b must lie in the range shown, ${num(D.lo)} to ${num(D.hi)}.`; else if (a === b) e = 'Choose two different points a and b.'; else if (l < 0 || l > 1) e = 'λ is a weight between 0 and 1.';
+  $('fErr').textContent = e; if (e) return false; Object.assign(Cf, { a, b, l }); return true;
+}
+function drawC(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const D = FN[Cf.k], { a, b } = Cf, l = Cf.anim && Cf.e < 1 ? Cf.e : Cf.l, f = D.f;
+  const xs = Array.from({ length: 401 }, (_, i) => D.lo + (D.hi - D.lo) * i / 400), ys = xs.map(f), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .1 || 1;
+  const F = frame(svg, { x: 50, y: 20, w: 460, h: 260, x0: D.lo, x1: D.hi, y0: lo - pad, y1: hi + pad, xl: 'x', xf: v => num(v) }), g = clipG(svg, 'fC', 50, 20, 460, 260);
+  const ch = t => (1 - t) * f(a) + t * f(b), at = t => (1 - t) * a + t * b;   // the chord as a function of λ
+  const bad = []; for (let j = 0; j <= 200; j++){ const t = j / 200; if (f(at(t)) > ch(t) + 1e-9) bad.push(t); }
+  if (bad.length){ const pts = []; for (let j = 0; j <= 200; j++){ const t = j / 200; pts.push([at(t), Math.max(f(at(t)), ch(t))]); } for (let j = 200; j >= 0; j--){ const t = j / 200; pts.push([at(t), ch(t)]); } mk('path', { d: poly(F, pts) + 'Z', style: 'fill:var(--out);fill-opacity:.35;stroke:none' }, g); }
+  mk('path', { d: poly(F, xs.map((x, i) => [x, ys[i]])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g);
+  mk('line', { x1: F.X(a), y1: F.Y(f(a)), x2: F.X(b), y2: F.Y(f(b)), style: 'stroke:var(--seg);stroke-width:2.6' }, g);
+  const xl = at(l), yg = f(xl), yc = ch(l);
+  mk('line', { x1: F.X(xl), y1: F.Y(yg), x2: F.X(xl), y2: F.Y(yc), style: `stroke:${yg <= yc + 1e-9 ? 'var(--seg)' : 'var(--out)'};stroke-width:2;stroke-dasharray:4 3` }, g);
+  mk('circle', { cx: F.X(xl), cy: F.Y(yg), r: 5, style: 'fill:var(--ink)' }, g); mk('circle', { cx: F.X(xl), cy: F.Y(yc), r: 5, style: 'fill:var(--seg);stroke:var(--ink)' }, g);
+  [[a, 'a'], [b, 'b']].forEach(([x, s]) => { mk('circle', { cx: F.X(x), cy: F.Y(f(x)), r: 4, style: 'fill:var(--seg)' }, g); tx(svg, F.X(x), F.Y(f(x)) - 10, s, { 'text-anchor': 'middle', style: 'font-size:12.5px;font-weight:700' }); });
+  // right: the gap chord − graph against λ
+  const gaps = Array.from({ length: 201 }, (_, j) => ch(j / 200) - f(at(j / 200))), gl = Math.min(0, ...gaps), gh = Math.max(.01, ...gaps), gp = (gh - gl) * .12;
+  const G = frame(svg, { x: 580, y: 20, w: 290, h: 260, x0: 0, x1: 1, y0: gl - gp, y1: gh + gp, xl: 'λ', yl: 'chord − graph', xf: v => num(v) });
+  mk('line', { x1: 580, y1: G.Y(0), x2: 870, y2: G.Y(0), style: 'stroke:var(--ink);stroke-width:1' }, svg);
+  mk('path', { d: poly(G, gaps.map((v, j) => [j / 200, v])), style: 'fill:none;stroke:var(--seg);stroke-width:2.2' }, svg);
+  gaps.forEach((v, j) => { if (v < -1e-9 && j % 4 === 0) mk('circle', { cx: G.X(j / 200), cy: G.Y(v), r: 2.2, style: 'fill:var(--out)' }, svg); });
+  mk('circle', { cx: G.X(l), cy: G.Y(yc - yg), r: 5, style: 'fill:var(--seg);stroke:var(--ink)' }, svg);
+  const R = [`λ = ${f2(l)}: x = (1 − λ)a + λb = ${f3(xl)}. Graph f(x) = ${sg(yg)}; chord (1 − λ)f(a) + λf(b) = ${sg(yc)}. ${yg <= yc + 1e-9 ? '<span class="kin">Graph ≤ chord</span>' : '<span class="kout">Graph above the chord</span>'}.`];
+  R.push(bad.length ? `For this pair, the graph rises above the chord on ${f3(bad.length / 201)} of the λ range, so ${D.name} is not convex.` : `For this pair the chord stays on or above the graph${D.conv === 'convex' ? `; ${D.name} is convex, so that happens for every pair.` : `, but other pairs fail: ${D.name} is not convex.`}`);
+  if (D.conv === 'concave') R.push('The graph is above every chord: ln x is concave, so −ln x is convex.');
+  if (D.conv === 'quasi') R.push('Sublevel sets {√|x| ≤ t} = [−t², t²] are intervals (convex), so √|x| is quasiconvex; but its chords can fall below the graph, so it is not convex.');
+  $('fOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(Cf, 'fPlay', () => drawC(), 3000);
+$('fPlay').onclick = () => { if (Cf.anim){ aC.stop(); Cf.e = 1; drawC(); } else if (readC()) aC.play(); };
+hookInputs(['fA', 'fB', 'fL'], () => { markC(-1); aC.stop(); Cf.e = 1; $('fDesc').textContent = `Custom values (${FN[Cf.k].name}).`; if (readC()) drawC(); });
+
+/* =====================================================================
+   4. NON-EXAMPLE: EPIGRAPHS
+   ===================================================================== */
+function drawEP(){
+  const svg = $('epSvg'); svg.innerHTML = '';
+  [[30, 'f(x) = x²: epigraph convex', x => x * x, [-1.6, 2.3], [1.4, 2.3], true], [480, 'wavy f: epigraph not convex', null, null, null, false]].forEach(([x0, title, f, A, B, good], k) => {
+    if (!f){ f = x => .9 + .5 * x * x / 2.2 - .81 * Math.cos(2.4 * x); A = [.3, f(.3) + .05]; B = [2, f(2) + .05]; }
+    const F = frame(svg, { x: x0 + 30, y: 28, w: 360, h: 200, x0: -2, x1: 2, y0: -.5, y1: 3.4, xl: 'x', xf: v => num(v) }), g = clipG(svg, 'ep' + k, x0 + 30, 28, 360, 200);
+    tx(svg, x0 + 34, 20, title, { style: `font-size:12.5px;font-weight:600;fill:${good ? 'var(--in)' : 'var(--out)'}` });
+    const pts = []; for (let i = 0; i <= 200; i++){ const x = -2 + 4 * i / 200; pts.push([x, f(x)]); }
+    mk('path', { d: poly(F, [...pts, [2, 4], [-2, 4]]) + 'Z', style: 'fill:var(--in);fill-opacity:.22' }, g); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g);
+    mk('line', { x1: F.X(A[0]), y1: F.Y(A[1]), x2: F.X(B[0]), y2: F.Y(B[1]), style: 'stroke:var(--seg);stroke-width:2.6' }, g);
+    [A, B].forEach(q => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 5, style: 'fill:var(--seg);stroke:var(--ink)' }, g));
+    if (!good){ for (let j = 0; j <= 60; j++){ const t = j / 60, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; if (y < f(x)) mk('circle', { cx: F.X(x), cy: F.Y(y), r: 2.4, style: 'fill:var(--out)' }, g); } }
+  });
+}
+
+/* =====================================================================
+   5. TANGENTS AND CURVATURE
+   ===================================================================== */
+const TFN = {
+  sq: { name: 'x²', f: x => x * x, lo: -2, hi: 2 }, exp: { name: 'eˣ', f: x => Math.exp(x), lo: -2, hi: 2 }, cube: { name: 'x³', f: x => x ** 3, lo: -1.5, hi: 1.5 },
+  quart: { name: 'x⁴', f: x => x ** 4, lo: -1.4, hi: 1.4 }, abs: { name: '|x|', f: x => Math.abs(x), lo: -2, hi: 2, kink: 0 }, sin: { name: 'sin x', f: x => Math.sin(x), lo: -3, hi: 3 }
+};
+const TPR = [
+  { name: 'x²', k: 'sq', v: ['1'], desc: 'Every tangent lies below the graph, and f ″ = 2 > 0 everywhere.' },
+  { name: 'eˣ', k: 'exp', v: ['0.5'], desc: 'f ″ = eˣ > 0: tangents always below. The tangent at 0, 1 + x, gives the bound eˣ ≥ 1 + x for every x.' },
+  { name: 'x³', k: 'cube', v: ['-0.8'], desc: 'Left of 0, f ″ = 6x < 0 and the tangent cuts above part of the graph: not convex.' },
+  { name: 'x⁴', k: 'quart', v: ['0'], desc: 'f ″(0) = 0, yet x⁴ is convex: the test needs f ″ ≥ 0, not > 0.' },
+  { name: '|x| at the corner', k: 'abs', v: ['0'], desc: 'No tangent at 0, but every line through the origin with slope from −1 to 1 stays below the graph: these slopes are the subgradients.' },
+  { name: 'sin x', k: 'sin', v: ['1.2'], desc: 'f ″ = −sin x changes sign: convex on [−π, 0], concave on [0, π].' }
+];
+const Tf = { i: 0, e: 1, anim: null };
+const markT = buttons('tPresets', TPR, i => setT(i));
+function setT(i){ const p = TPR[i]; Tf.i = i; Tf.k = p.k; markT(i); $('tC').value = p.v[0]; $('tDesc').textContent = p.desc; if (readT()) { Tf.e = 1; drawT(); } }
+function readT(){ const D = TFN[Tf.k], c = parseNum($('tC').value); let e = ''; if (isNaN(c)) e = 'Fill in the box with a number.'; else if (c < D.lo || c > D.hi) e = `c must be between ${num(D.lo)} and ${num(D.hi)}.`; $('tErr').textContent = e; if (e) return false; Tf.c = c; return true; }
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const D = TFN[Tf.k], f = D.f, c = Tf.anim && Tf.e < 1 ? D.lo + (D.hi - D.lo) * (.03 + .94 * Tf.e) : Tf.c;
+  const xs = Array.from({ length: 401 }, (_, i) => D.lo + (D.hi - D.lo) * i / 400), ys = xs.map(f), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .15 || 1;
+  const F = frame(svg, { x: 50, y: 20, w: 460, h: 250, x0: D.lo, x1: D.hi, y0: lo - pad, y1: hi + pad, xl: 'x', xf: v => num(v) }), g = clipG(svg, 'tC', 50, 20, 460, 250);
+  const kink = D.kink !== undefined && Math.abs(c - D.kink) < 1e-9, slope = kink ? 0 : d1(f, c), tan = x => f(c) + slope * (x - c);
+  if (kink) [-1, -.5, 0, .5, 1].forEach(s => mk('line', { x1: F.X(D.lo), y1: F.Y(f(c) + s * (D.lo - c)), x2: F.X(D.hi), y2: F.Y(f(c) + s * (D.hi - c)), style: 'stroke:var(--tan);stroke-width:1.4;stroke-opacity:.8' }, g));
+  else { const bad = xs.map((x, i) => ys[i] < tan(x) - 1e-9 ? [x, ys[i]] : null);
+    bad.forEach((q, i) => { if (q && i % 3 === 0) mk('line', { x1: F.X(q[0]), y1: F.Y(q[1]), x2: F.X(q[0]), y2: F.Y(tan(q[0])), style: 'stroke:var(--out);stroke-width:1.4;stroke-opacity:.6' }, g); });
+    mk('line', { x1: F.X(D.lo), y1: F.Y(tan(D.lo)), x2: F.X(D.hi), y2: F.Y(tan(D.hi)), style: 'stroke:var(--tan);stroke-width:2.2' }, g); }
+  mk('path', { d: poly(F, xs.map((x, i) => [x, ys[i]])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g);
+  mk('circle', { cx: F.X(c), cy: F.Y(f(c)), r: 5, style: 'fill:var(--tan);stroke:var(--ink)' }, g);
+  // right: second derivative
+  const xs2 = xs.filter(x => D.kink === undefined || Math.abs(x - D.kink) > .02), s2 = xs2.map(x => d2(f, x)), l2 = Math.min(0, ...s2), h2 = Math.max(.5, ...s2), p2 = (h2 - l2) * .12;
+  const G = frame(svg, { x: 580, y: 20, w: 290, h: 250, x0: D.lo, x1: D.hi, y0: l2 - p2, y1: h2 + p2, xl: 'x', yl: 'f ″(x)', xf: v => num(v) });
+  mk('line', { x1: 580, y1: G.Y(0), x2: 870, y2: G.Y(0), style: 'stroke:var(--ink)' }, svg);
+  xs2.forEach((x, i) => { if (s2[i] < -1e-6 && i % 3 === 0) mk('line', { x1: G.X(x), y1: G.Y(0), x2: G.X(x), y2: G.Y(s2[i]), style: 'stroke:var(--out);stroke-width:1.6;stroke-opacity:.6' }, svg); });
+  mk('path', { d: poly(G, xs2.map((x, i) => [x, s2[i]])), style: 'fill:none;stroke:var(--tan);stroke-width:2.2' }, svg);
+  if (D.kink !== undefined) tx(svg, G.X(D.kink), G.Y(h2 * .6), 'undefined at the corner', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' });
+  const fc = kink ? NaN : (Math.abs(d2(f, c)) < 1e-4 ? 0 : d2(f, c)), minGap = kink ? 0 : Math.min(...xs.map((x, i) => ys[i] - tan(x))), R = [];
+  R.push(kink ? `At the corner x = 0 there is no tangent; every slope from −1 to 1 gives a line that stays below the graph (a subgradient).` : `At c = ${sg(c)}: f ′(c) = ${sg(slope)}, f ″(c) = ${sg(fc)}. The tangent ${minGap >= -1e-6 ? '<span class="kin">stays below the graph everywhere shown</span>' : `<span class="kout">rises above the graph</span> (by up to ${sg(-minGap)})`}.`);
+  R.push({ sq: 'x² is convex: f ″ = 2 ≥ 0.', exp: 'eˣ is convex: f ″ = eˣ ≥ 0.', cube: 'x³ is not convex on this range: f ″ = 6x is negative for x < 0 (it is convex on x ≥ 0 only).', quart: 'x⁴ is convex: f ″ = 12x² ≥ 0, zero only at x = 0.', abs: '|x| is convex: f ″ = 0 away from the corner, and supporting lines exist at the corner.', sin: 'sin x is not convex here: f ″ = −sin x < 0 on (0, π).' }[Tf.k]);
+  $('tOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aT = anim(Tf, 'tPlay', () => drawT(), 5000);
+$('tPlay').onclick = () => { if (Tf.anim){ aT.stop(); Tf.e = 1; drawT(); } else if (readT()) aT.play(); };
+hookInputs(['tC'], () => { markT(-1); aT.stop(); Tf.e = 1; $('tDesc').textContent = `Custom point (${TFN[Tf.k].name}).`; if (readT()) drawT(); });
+
+/* =====================================================================
+   6. ROLL DOWNHILL
+   ===================================================================== */
+const HOUSES = [1, 2, 6, 9, 10], LSX = [1, 2, 3, 4, 5, 6], LSY = [2.2, 2.8, 4.1, 4.9, 6.2, 6.8];
+const LAND = {
+  bowl: { name: 'a convex bowl', f: x => .12 * (x - 1) ** 2 + .4, lo: -8, hi: 8, smooth: true, xl: 'x' },
+  meet: { name: 'total distance to five houses', f: x => HOUSES.reduce((s, a) => s + Math.abs(x - a), 0), lo: 0, hi: 11, smooth: false, xl: 'meeting point along the road (km)' },
+  ls: { name: 'sum of squared errors for a line through the origin', f: m => LSX.reduce((s, x, i) => s + (LSY[i] - m * x) ** 2, 0), lo: -.5, hi: 2.5, smooth: true, xl: 'slope m of the line y = mx' },
+  hike: { name: 'hiking terrain', f: x => .04 * (x - 1) ** 2 + .8 * Math.sin(1.3 * x) + 1.2, lo: -8, hi: 8, smooth: true, xl: 'position along the trail' }
+};
+const GPR = [
+  { name: 'Convex bowl', k: 'bowl', v: ['-6', '2'], desc: 'From anywhere, downhill steps reach the single lowest point, x = 1.' },
+  { name: 'Meeting point', k: 'meet', v: ['10.5', '0.3'], desc: 'Houses at 1, 2, 6, 9 and 10 km. Total distance Σ|x − aᵢ| is convex (a sum of convex functions) with corners at each house; its minimum is at the median house, 6 km.' },
+  { name: 'Least squares', k: 'ls', v: ['-0.3', '0.005'], desc: 'Fit y = mx to six made-up points: the sum of squared errors is a convex parabola in m, so downhill steps find the best slope from any start.' },
+  { name: 'Hiking terrain', k: 'hike', v: ['5', '0.5'], desc: 'Several valleys. Starting at x = 5, the ball settles in a valley near x = 3.5, not in the lowest one: a local minimum.' },
+  { name: 'Hiking, other start', k: 'hike', v: ['-3', '0.5'], desc: 'A different start reaches a different valley. On a non-convex landscape, where you start decides where you end.' }
+];
+const Gf = { i: 0, e: 1, anim: null };
+const markG = buttons('gPresets', GPR, i => setG(i));
+function setG(i){ const p = GPR[i]; Gf.i = i; Gf.k = p.k; markG(i); [$('gX').value, $('gE').value] = p.v; $('gDesc').textContent = p.desc; if (readG()) aG.play(); }
+function readG(){
+  const L = LAND[Gf.k], x0 = parseNum($('gX').value), eta = parseNum($('gE').value); let e = '';
+  if (isNaN(x0) || isNaN(eta)) e = 'Fill in every box with a number.'; else if (x0 < L.lo || x0 > L.hi) e = `Start between ${num(L.lo)} and ${num(L.hi)}.`; else if (eta <= 0 || eta > 10) e = 'Step size: a positive number up to 10.';
+  $('gErr').textContent = e; if (e) return false;
+  const path = [x0]; let x = x0;
+  for (let k = 1; k <= 150; k++){ const s = L.smooth ? d1(L.f, x) : Math.sign(d1(L.f, x, 1e-6)) / Math.sqrt(k); x = Math.max(L.lo, Math.min(L.hi, x - eta * s)); path.push(x); }   // gradient steps (sign steps that shrink, at corners)
+  let gx = L.lo, gv = Infinity; for (let i = 0; i <= 4000; i++){ const t = L.lo + (L.hi - L.lo) * i / 4000, v = L.f(t); if (v < gv){ gv = v; gx = t; } }
+  Object.assign(Gf, { x0, eta, path, gx, gv }); return true;
+}
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; const L = LAND[Gf.k], f = L.f, { path } = Gf, cur = Math.min(path.length - 1, Math.round((path.length - 1) * Gf.e));
+  const xs = Array.from({ length: 501 }, (_, i) => L.lo + (L.hi - L.lo) * i / 500), ys = xs.map(f), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .1 || 1;
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 250, x0: L.lo, x1: L.hi, y0: lo - pad, y1: hi + pad, xl: L.xl, xf: v => num(v) }), g = clipG(svg, 'gC', 60, 20, 810, 250);
+  mk('path', { d: poly(F, [...xs.map((x, i) => [x, ys[i]]), [L.hi, lo - pad], [L.lo, lo - pad]]) + 'Z', style: 'fill:var(--paper)' }, g);
+  mk('path', { d: poly(F, xs.map((x, i) => [x, ys[i]])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g);
+  if (Gf.k === 'meet') HOUSES.forEach(a => { mk('rect', { x: F.X(a) - 6, y: F.Y(lo - pad) - 14, width: 12, height: 10, style: 'fill:var(--path)' }, g); mk('path', { d: `M${F.X(a) - 8} ${F.Y(lo - pad) - 14}L${F.X(a)} ${F.Y(lo - pad) - 21}L${F.X(a) + 8} ${F.Y(lo - pad) - 14}Z`, style: 'fill:var(--path)' }, g); });
+  mk('circle', { cx: F.X(Gf.gx), cy: F.Y(Gf.gv), r: 7, style: 'fill:none;stroke:var(--seg);stroke-width:3' }, g);
+  const pts = path.slice(0, cur + 1).map(x => [x, f(x)]); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--ball);stroke-width:1.4;stroke-opacity:.6' }, g);
+  pts.slice(0, 40).forEach(q => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 2.2, style: 'fill:var(--ball);fill-opacity:.6' }, g));
+  const xc = path[cur]; mk('circle', { cx: F.X(xc), cy: F.Y(f(xc)) - 8, r: 8, style: 'fill:var(--ball);stroke:var(--ink);stroke-width:1.5' }, g);
+  const end = path[path.length - 1], found = Math.abs(f(end) - Gf.gv) < 1e-3 * (1 + Math.abs(Gf.gv)) || Math.abs(end - Gf.gx) < .05, R = [];
+  R.push(`Step ${cur} of ${path.length - 1}: x = ${f3(xc)}, f(x) = ${sg(f(xc))}. Global minimum: x = ${f3(Gf.gx)}, f = ${sg(Gf.gv)}.`);
+  if (Gf.e >= 1) R.push(found ? `The ball reached the <span class="kseg">global minimum</span>${Gf.k === 'hike' ? ' (this time)' : ''}.` : `The ball stopped at x = ${f3(end)}, a <span class="kout">local minimum</span> with f = ${sg(f(end))}, higher than the global minimum ${sg(Gf.gv)}. Downhill steps can’t climb out of a valley.`);
+  if (Gf.k === 'ls' && Gf.e >= 1){ const m = LSX.reduce((s, x, i) => s + x * LSY[i], 0) / LSX.reduce((s, x) => s + x * x, 0); R.push(`Setting the derivative to zero gives the same slope directly: m = Σxy/Σx² = ${f3(m)}. For a convex function, that zero of the derivative is guaranteed to be the minimum.`); }
+  if (Gf.k === 'meet' && Gf.e >= 1) R.push('The median house (6 km) minimizes the total distance: moving right passes more houses’ worth of distance than it saves, and moving left does the same.');
+  $('gOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aG = anim(Gf, 'gPlay', () => drawG(), 5000);
+$('gPlay').onclick = () => { if (Gf.anim){ aG.stop(); Gf.e = 1; drawG(); } else if (readG()) aG.play(); };
+hookInputs(['gX', 'gE'], () => { markG(-1); aG.stop(); Gf.e = 1; $('gDesc').textContent = `Custom values (${LAND[Gf.k].name}).`; if (readG()) drawG(); });
+
+/* =====================================================================
+   7. CONTOURS OF A QUADRATIC
+   ===================================================================== */
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+const LS_H = [2 * LSX.reduce((s, x) => s + x * x, 0), 2 * LSX.reduce((s, x) => s + x, 0), 2 * LSX.length];   // Hessian of Σ(y − mx − k)² in (m, k)
+const LS_FIT = (() => { const n = LSX.length, sx = LSX.reduce((a, b) => a + b, 0), sy = LSY.reduce((a, b) => a + b, 0), sxx = LSX.reduce((s, x) => s + x * x, 0), sxy = LSX.reduce((s, x, i) => s + x * LSY[i], 0), m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return [m, (sy - m * sx) / n]; })();
+const HPR = [
+  { name: 'Round bowl', v: ['1', '0', '1', '1'], c: [0, 0], span: [3, 3], lab: ['x', 'y'], desc: 'H = identity: circular contours, eigenvalues 1 and 1. Convex.' },
+  { name: 'Stretched bowl', v: ['3', '1', '1', '1'], c: [0, 0], span: [3, 3], lab: ['x', 'y'], desc: 'Both eigenvalues positive (about 3.41 and 0.59): elliptical contours, tilted along the eigenvectors. Convex.' },
+  { name: 'Flat trough', v: ['1', '1', '1', '1'], c: [0, 0], span: [3, 3], lab: ['x', 'y'], desc: 'Eigenvalues 2 and 0: a trough along the line y = −x where f is flat. Still convex (positive semidefinite), but the minimizers form a whole line.' },
+  { name: 'Saddle', v: ['1', '0', '-1', '1'], c: [0, 0], span: [3, 3], lab: ['x', 'y'], desc: 'Eigenvalues 1 and −1: up in x, down in y. The sublevel set {f ≤ t} is the region between two hyperbolas: not convex, and f has no minimum.' },
+  { name: 'Least-squares fit', v: [String(LS_H[0]), String(LS_H[1]), String(LS_H[2]), '2'], c: LS_FIT, span: [.8, 2.6], lab: ['slope m', 'intercept k'], desc: 'The sum of squared errors of a line y = mx + k through six made-up points, as a function of (m, k): a long, narrow, convex bowl. Its bottom is the least-squares line.' }
+];
+const Hf = { i: 0, e: 1, anim: null };
+const markH = buttons('hPresets', HPR, i => setH(i));
+function setH(i){ const p = HPR[i]; Hf.i = i; markH(i); ['hA', 'hB', 'hC', 'hT'].forEach((id, j) => $(id).value = p.v[j]); $('hDesc').textContent = p.desc; if (readH()) aH.play(); }
+function readH(){
+  const v = ['hA', 'hB', 'hC', 'hT'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.slice(0, 3).some(x => Math.abs(x) > 1000)) e = 'Keep a, b and c between −1,000 and 1,000.'; else if (v[3] <= 0) e = 'The level t must be positive.';
+  $('hErr').textContent = e; if (e) return false; Hf.H = v.slice(0, 3); Hf.t = v[3]; return true;
+}
+function drawH(){
+  const svg = $('hSvg'); svg.innerHTML = ''; const p = HPR[Hf.i], [a, b, c] = Hf.H, ctr = Hf.i >= 0 ? p.c : [0, 0], sp = p.span, t = Hf.t * Hf.e;
+  const fun = (x, y) => { const u = x - ctr[0], w = y - ctr[1]; return .5 * (a * u * u + 2 * b * u * w + c * w * w); };
+  const x0 = ctr[0] - sp[0], x1 = ctr[0] + sp[0], y0 = ctr[1] - sp[1], y1 = ctr[1] + sp[1];
+  const F = frame(svg, { x: 60, y: 20, w: 300, h: 300, x0, x1, y0, y1, xl: p.lab[0], yl: p.lab[1], xf: v => sg(v) }), g = clipG(svg, 'hC', 60, 20, 300, 300);
+  const n = 60, cx = (x1 - x0) / n, cy = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = x0 + (i + .5) * cx, y = y0 + (j + .5) * cy; if (fun(x, y) <= t) mk('rect', { x: F.X(x - cx / 2), y: F.Y(y + cy / 2), width: 300 / n + .3, height: 300 / n + .3, style: 'fill:var(--in);fill-opacity:.3' }, g); }
+  const lv = [.25, .5, 1, 2, 4, 8].map(k => k * Hf.t); lv.forEach(L => mk('path', { d: contour(F, fun, L, x0, x1, y0, y1, 70), style: `fill:none;stroke:var(--lev);stroke-width:${Math.abs(L - Hf.t) < 1e-9 ? 2.4 : 1.2}` }, g));
+  if (a * c - b * b < 0 || a < 0 || c < 0) [-.25, -.5, -1, -2].map(k => k * Hf.t).forEach(L => mk('path', { d: contour(F, fun, L, x0, x1, y0, y1, 70), style: 'fill:none;stroke:var(--out);stroke-width:1;stroke-dasharray:4 3' }, g));
+  const tr = a + c, det = a * c - b * b, disc = Math.sqrt(Math.max(0, (a - c) ** 2 / 4 + b * b)), l1 = tr / 2 + disc, l2 = tr / 2 - disc;
+  const vec = l => Math.abs(b) > 1e-12 ? [l - c, b] : (Math.abs(l - a) < 1e-12 ? [1, 0] : [0, 1]), nv = v => { const s = Math.hypot(v[0], v[1]); return [v[0] / s, v[1] / s]; };
+  [[l1, nv(vec(l1))], [l2, nv(vec(l2))]].forEach(([l, v]) => { const len = .45 * sp[0] * Math.min(1, Math.sqrt(Math.abs(l) / Math.max(Math.abs(l1), Math.abs(l2), 1e-9))) + .05 * sp[0], sx = sp[0] / sp[1];
+    mk('line', { x1: F.X(ctr[0]), y1: F.Y(ctr[1]), x2: F.X(ctr[0] + v[0] * len), y2: F.Y(ctr[1] + v[1] * len / sx), style: `stroke:${l < -1e-9 ? 'var(--out)' : 'var(--seg)'};stroke-width:2.6` }, g); });
+  mk('circle', { cx: F.X(ctr[0]), cy: F.Y(ctr[1]), r: 4, style: 'fill:var(--ink)' }, g);
+  const x0r = 400; tx(svg, x0r, 40, `H = [[${sg(a)}, ${sg(b)}], [${sg(b)}, ${sg(c)}]]`, { style: 'font-size:14px;font-weight:700' });
+  [[`eigenvalues: ${sg(l1)} and ${sg(l2)}`, ''], [`a = ${sg(a)} ${a >= 0 ? '≥' : '<'} 0,  c = ${sg(c)} ${c >= 0 ? '≥' : '<'} 0`, ''], [`det H = ac − b² = ${sg(det)} ${det >= -1e-9 ? '≥' : '<'} 0`, '']].forEach(([s], k) => tx(svg, x0r, 72 + k * 24, s, { style: 'font-size:13px' }));
+  const convex = l2 >= -1e-9, strict = l2 > 1e-9;
+  tx(svg, x0r, 160, convex ? (strict ? 'positive definite: a strictly convex bowl' : 'positive semidefinite: convex, with a flat direction') : 'indefinite (a negative eigenvalue): a saddle, not convex', { style: `font-size:13.5px;font-weight:700;fill:${convex ? 'var(--in)' : 'var(--out)'}` });
+  tx(svg, x0r, 190, `sublevel set {f ≤ ${sg(t)}}: ${convex ? (strict ? 'an ellipse (convex)' : 'a strip (convex)') : 'between two hyperbolas (not convex)'}`, { style: 'font-size:13px' });
+  if (Hf.i === 4) tx(svg, x0r, 220, `bottom of the bowl: slope ${f3(ctr[0])}, intercept ${f3(ctr[1])}`, { style: 'font-size:13px' });
+  const R = [`Eigenvalues ${sg(l1)} and ${sg(l2)}: ${convex ? `both ≥ 0, so f is convex${strict ? ' and every sublevel set is an ellipse' : ' (flat along one direction)'}.` : 'one is negative, so f curves down that way: not convex.'}`];
+  if (Hf.i === 4) R.push(`The Hessian 2[[Σx², Σx], [Σx, n]] = [[${LS_H[0]}, ${LS_H[1]}], [${LS_H[1]}, ${LS_H[2]}]] is positive definite whenever the x’s are not all equal, so least squares always has one best line: here y = ${f3(ctr[0])}x + ${f3(ctr[1])}.`);
+  $('hOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aH = anim(Hf, 'hPlay', () => drawH(), 2500);
+$('hPlay').onclick = () => { if (Hf.anim){ aH.stop(); Hf.e = 1; drawH(); } else if (readH()) aH.play(); };
+hookInputs(['hA', 'hB', 'hC', 'hT'], () => { markH(-1); aH.stop(); Hf.e = 1; Hf.i = Math.max(0, Hf.i); $('hDesc').textContent = 'Custom values.'; if (readH()) drawH(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { set: 'Is the set convex?', fun: 'Is the function convex?', hes: 'Second-derivative or Hessian test', jen: 'Jensen’s inequality', ops: 'Operations that preserve convexity' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const SETO = ['Convex', 'Not convex: a segment between two of its points leaves it'];
+function qSet(){
+  const S = [['the disc x² + y² ≤ 4', 0, 'Any segment between two points of a disc stays inside.'], ['the ring 1 ≤ x² + y² ≤ 4', 1, 'The segment from (−1.5, 0) to (1.5, 0) passes through the hole.'], ['the half-plane 2x + 3y ≤ 6', 0, 'Half-planes are convex: the set where a linear expression is at most a number.'],
+    ['the circle x² + y² = 1 (just the curve)', 1, 'The segment between two points of the circle passes through its inside, which isn’t on the curve.'], ['[0, 1] ∪ [2, 3] on the number line', 1, 'The segment from 0.5 to 2.5 contains 1.5, which isn’t in the set.'],
+    ['the region above the parabola, y ≥ x²', 0, 'It is the epigraph of the convex function x², so it is convex.'], ['the region below the parabola, y ≤ x²', 1, 'The segment from (−1, 1) to (1, 1) passes (0, 1), which is above the parabola there.'],
+    ['the intersection of the disc x² + y² ≤ 4 and the half-plane x ≥ 1', 0, 'An intersection of convex sets is convex.'], ['the union of the squares [0, 1]² and [2, 3]²', 1, 'A segment from one square to the other crosses the gap between them.'], ['a straight line in the plane', 0, 'The segment between two points of a line lies on the line.']];
+  const [s, k, why] = pick(S), opts = ['Convex', 'Not convex: a segment between two of its points leaves it', 'Not convex: it is not bounded', 'Not convex: it has a corner'];
+  const MSG = ['Find two points of the set whose segment leaves it, or show none exist.', 'Check whether any segment really leaves the set.', 'Unbounded sets such as half-planes and lines can be convex.', 'Corners don’t matter: squares and triangles are convex.'];
+  qMC(`Is ${s} a convex set?`, opts[k], opts.filter((_, j) => j !== k).map(o => [o, MSG[opts.indexOf(o)]]), why, opts);
+}
+const FUNO = ['Convex', 'Concave', 'Neither convex nor concave', 'Both (it is linear)'];
+function qFun(){
+  const S = [['x² + 3x', 0, 'f ″ = 2 > 0.'], ['|x − 2|', 0, 'A shifted |x|: chords lie above the graph, corner and all.'], ['eˣ', 0, 'f ″ = eˣ > 0.'], ['ln x on x > 0', 1, 'f ″ = −1/x² < 0: concave.'], ['√x on x ≥ 0', 1, 'f ″ = −1/(4x√x) < 0: concave.'],
+    ['x³ on all real numbers', 2, 'f ″ = 6x changes sign at 0: concave left of 0, convex right of 0.'], ['1/x on x > 0', 0, 'f ″ = 2/x³ > 0 for x > 0.'], ['max(x, 2x − 1)', 0, 'A maximum of linear functions is convex.'], ['3x − 7', 3, 'A linear function satisfies the chord condition with equality: both convex and concave.'], ['sin x on all real numbers', 2, 'f ″ = −sin x changes sign.'], ['−x² + 4', 1, 'f ″ = −2 < 0.']];
+  const [s, k, why] = pick(S), MSG = ['Check the sign of f ″ (or whether chords lie above the graph).', 'Concave means chords lie below the graph; check the sign of f ″.', 'Check whether f ″ keeps one sign throughout.', 'Only straight lines are both convex and concave.'];
+  qMC(`Is f(x) = ${s} convex?`, FUNO[k], FUNO.filter((_, j) => j !== k).map(o => [o, MSG[FUNO.indexOf(o)]]), why, FUNO);
+}
+const HESO = ['Convex (positive semidefinite)', 'Not convex: a diagonal entry is negative', 'Not convex: det H < 0 (a saddle)'];
+function qHes(){
+  if (Math.random() < .5){ let a, b, c, k; do { a = rint(-2, 5); c = rint(-2, 5); b = rint(-3, 3); k = (a < 0 || c < 0) ? 1 : a * c - b * b < 0 ? 2 : 0; } while (Math.random() < .3 && k === 1);
+    const MSG = ['Check the diagonal entries and the determinant.', 'Both diagonal entries here are ≥ 0.', 'Here det H = ac − b² ≥ 0.'];
+    const term = (v, s, first) => v === 0 ? '' : `${v < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ')}${Math.abs(v) === 1 ? '' : Math.abs(v)}${s}`, poly2 = (term(a, 'x²', true) + term(2 * b, 'xy', !a) + term(c, 'y²', !a && !b)) || '0';
+    qMC(`f(x, y) = ½(${poly2}) has Hessian H = [[${a}, ${b}], [${b}, ${c}]]. Is f convex?`, HESO[k], HESO.filter((_, j) => j !== k).map(o => [o, MSG[HESO.indexOf(o)]]),
+      `fₓₓ = ${a}, f_yy = ${c}, det = ${a}·${c} − ${b}² = ${a * c - b * b}. ${k === 0 ? 'All ≥ 0: positive semidefinite.' : k === 1 ? 'A negative diagonal entry means f curves down in that direction.' : 'A negative determinant means one eigenvalue is negative.'}`, HESO); }
+  else { const a = pick([1, 2, 3]), opt = `|x| ≥ ${a}`;
+    qMC(`f(x) = x⁴ − ${6 * a * a}x². On which set is f convex?`, opt,
+      [[`|x| ≤ ${a}`, 'There f ″ < 0: that is where f is concave.'], ['all x', `f ″(0) = −${12 * a * a} < 0, so not everywhere.`], [`|x| ≥ ${sg(a * Math.sqrt(3))}`, 'That is where f ′ = 0 (the two minima), not where f ″ ≥ 0.'], [`x ≥ ${a}`, `f ″ = 12x² − ${12 * a * a} depends on x², so negative x count too.`]],
+      `f ″ = 12x² − ${12 * a * a} ≥ 0 ⇔ x² ≥ ${a * a} ⇔ |x| ≥ ${a}.`); }
+}
+function qJen(){
+  const [a, b] = pick([[1, 5], [2, 6], [0, 4], [-1, 3], [1, 9]]), m = (a + b) / 2, E2 = (a * a + b * b) / 2;
+  if (Math.random() < .5) qMC(`X is ${a} or ${b} with probability ½ each. What are f(E[X]) and E[f(X)] for f(x) = x²?`, `${sg(m * m)} and ${sg(E2)}`,
+    [[`${sg(E2)} and ${sg(m * m)}`, 'Swapped: Jensen says f(E X) ≤ E f(X) for convex f.'], [`${sg(m * m)} and ${sg(m * m)}`, 'They are equal only when X is constant (or f is linear).'], [`${sg(m)} and ${sg(E2)}`, 'f(E X) = (E X)², not E X.']],
+    `E[X] = ${sg(m)}, so f(E X) = ${sg(m * m)}; E[X²] = (${a * a} + ${b * b})/2 = ${sg(E2)}. Jensen: ${sg(m * m)} ≤ ${sg(E2)}, and the gap ${sg(E2 - m * m)} is the variance.`);
+  else { const opts = ['f(E[X]) ≤ E[f(X)]', 'f(E[X]) ≥ E[f(X)]', 'f(E[X]) = E[f(X)]', 'It depends on X'], fn = pick([['eˣ', 0], ['x²', 0], ['ln x (X > 0)', 1], ['√x (X ≥ 0)', 1], ['2x + 1', 2]]);
+    const MSG = ['That holds for convex f.', 'That holds for concave f.', 'Equality holds for every X only when f is linear.', 'Jensen’s inequality fixes the direction for every X once f is convex or concave.'];
+    qMC(`For f(x) = ${fn[0]} and any random variable X, which is always true?`, opts[fn[1]], opts.filter((_, j) => j !== fn[1]).map(o => [o, MSG[opts.indexOf(o)]]), fn[1] === 0 ? 'f is convex, so Jensen gives f(E X) ≤ E f(X).' : fn[1] === 1 ? 'f is concave, so the inequality flips.' : 'f is linear, so E[f(X)] = f(E[X]) exactly.', opts); }
+}
+function qOps(){
+  const good = [['f + g', 'A sum of convex functions is convex.'], ['max(f, g)', 'The maximum of convex functions is convex.'], ['3f', 'A positive multiple of a convex function is convex.'], ['f(2x + 5)', 'Composing with a linear map keeps convexity.']],
+    bad = [['f − g', 'A difference can fail: x² − 2x² = −x² is concave.'], ['min(f, g)', 'A minimum can fail: min((x − 1)², (x + 1)²) has two dips.'], ['f · g', 'A product can fail: f = x and g = x² are convex, but x · x² = x³ is not.'], ['−f', '−f is concave, not convex (unless f is linear).']];
+  if (Math.random() < .5){ const ok = pick(good), b3 = shuffle(bad.slice()).slice(0, 3);
+    qMC('If f and g are convex functions, which of these is always convex?', ok[0], b3.map(b => [b[0], b[1]]), ok[1]); }
+  else { const ok = pick(bad), b3 = shuffle(good.slice()).slice(0, 3);
+    qMC('If f and g are convex functions, which of these can fail to be convex?', ok[0], b3.map(b => [b[0], `That one is always convex: ${b[1]}`]), ok[1]); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['set', 'fun', 'hes', 'jen', 'ops']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ set: qSet, fun: qFun, hes: qHes, jen: qJen, ops: qOps })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setS(0); setC(0); drawEP(); setT(0); setG(0); setH(0);
+qNew();
+</script>
+</body></html>

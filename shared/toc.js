@@ -191,7 +191,7 @@ window.MM_TOC = [
   ]},
   { ch: 11, title: 'Optimization', pages: [
     { id: '11.U.1', title: 'Linear Programming', built: true, url: 'https://claude.ai/artifact/118j6yHAWgzPKKyZv93pL4' },
-    { id: '11.U.2', title: 'Convex Sets and Functions' },
+    { id: '11.U.2', title: 'Convex Sets and Functions', built: true, url: 'https://claude.ai/artifact/3JyC6Pd2orEePimWidsM4m' },
     { id: '11.U.3', title: 'Gradient Descent' },
     { id: '11.M.1', title: 'Lagrange Multipliers and Duality' },
     { id: '11.M.2', title: 'Stochastic Gradient Methods' },
