@@ -171,7 +171,7 @@ window.MM_TOC = [
     { id: '9.M.2', title: 'Random Walks and Brownian Motion', built: true, url: 'https://claude.ai/artifact/Ba3qkxSPGU83ssxnx5cLyx' },
     { id: '9.M.3', title: 'Stochastic Differential Equations', built: true, url: 'https://claude.ai/artifact/YTKtCu5reDmntm83bPK6Ek' },
     { id: '9.M.4', title: 'Monte Carlo Methods', built: true, url: 'https://claude.ai/artifact/1EjsuTSYMRhibK4LFbkugK' },
-    { id: '9.M.5', title: 'Probability on Solid Ground: Measure Theory' },
+    { id: '9.M.5', title: 'Probability on Solid Ground: Measure Theory', built: true, url: 'https://claude.ai/artifact/CELhfQWquBdG9FP8kasa7S' },
   ]},
   { ch: 10, title: 'Statistics', pages: [
     { id: '10.B.1', title: 'Data and Graphs', built: true, url: 'https://claude.ai/artifact/PydV8DPoDghMgXaW9at9ya' },
