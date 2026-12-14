@@ -1,0 +1,917 @@
+<style>
+/* ===================== Page-specific styles (11.U.1) ===================== */
+/* The feasible region green; constraint lines in their own colors (c1 blue, c2 orange, c3 purple); the objective line gold;
+   the optimum gold; the simplex path ink; dual bounds purple; integer points grey; infeasible red. */
+:root{ --fea:#1D9E75; --k1:#3B7DD8; --k2:#E0702E; --k3:#7F4FC9; --obj:#C9A227; --bad2:#D8443A; --dual:#7F4FC9; --lat:#9A988F; --path:#5F5E5A; }
+@media (prefers-color-scheme:dark){ :root{ --fea:#5DCAA5; --k1:#7FB0F0; --k2:#F29A62; --k3:#C4A6FF; --obj:#E8C860; --bad2:#F07B72; --dual:#C4A6FF; --lat:#77756E; --path:#C9C7BF; } }
+.kfea{color:var(--fea);font-weight:700}.kk1{color:var(--k1);font-weight:700}.kk2{color:var(--k2);font-weight:700}.kk3{color:var(--k3);font-weight:700}.kobj{color:var(--obj);font-weight:700}.kbad{color:var(--bad2);font-weight:700}.kdual{color:var(--dual);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.eqc{font:15px/1.7 var(--serif);padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);display:inline-block;margin:6px 0 2px}
+.box2{border-left:4px solid var(--fea);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+table.tb{border-collapse:collapse;font:13px var(--mono);margin:6px 0}
+table.tb th,table.tb td{border:1px solid var(--line);padding:2px 8px;text-align:right}
+table.tb th{font:600 12px var(--sans);background:var(--paper)}
+table.tb td.piv{background:var(--obj);color:#000;font-weight:700}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 11 · Optimization › Undergraduate</span>
+  <span class="pid">11.U.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 11 · Optimization</div>
+  <h1>Linear Programming</h1>
+  <p class="dek">Make the most of limited resources when every rule is a straight line: the best plan is always at a corner.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Turn a word problem into a <b>linear program</b>: <b>decision variables</b>, a linear <b>objective</b>, linear <b>constraints</b>.</li>
+      <li>See the <b>feasible region</b> and why an optimum sits at a <b>corner</b>; spot <b>infeasible</b> and <b>unbounded</b> problems.</li>
+      <li>Follow the <b>simplex method</b> from corner to better corner.</li>
+      <li>Read <b>shadow prices</b> and the <b>dual problem</b>, and see why whole-number answers need more than rounding.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>A bakery’s problem</h2>
+  <p>A bakery makes loaves of bread and cakes. A loaf uses 1 kg of flour and 3 minutes of oven time and earns $2; a cake uses 2 kg of flour and 2 minutes of oven time and earns $3. Each day there are 100 kg of flour and 180 oven minutes, and at most 40 cakes can be sold. How many of each should it bake? (All numbers on this page are made up.)</p>
+  <p>Name the unknowns, the <b>decision variables</b>: <i>x</i> loaves and <i>y</i> cakes. The goal is the <b>objective function</b>, profit 2<i>x</i> + 3<i>y</i>, to maximize. The limits are <b>constraints</b>: <i>x</i> + 2<i>y</i> ≤ 100 (flour), 3<i>x</i> + 2<i>y</i> ≤ 180 (oven), <i>y</i> ≤ 40 (demand), and <i>x</i>, <i>y</i> ≥ 0. Because the objective and every constraint are linear, this is a <b>linear program</b> (LP).</p>
+  <p>Each constraint keeps the half of the plane on one side of a line (3.B.3). The plans that obey all of them form the <b>feasible region</b>, a convex polygon. Now picture the profit lines 2<i>x</i> + 3<i>y</i> = <i>P</i>: parallel lines that move outward as <i>P</i> grows. Slide the line as far as it can go while still touching the region: it leaves at a <b>corner</b> (a <b>vertex</b>). So the best plan is always at a corner, and checking the corners is enough. If the line is parallel to an edge, the whole edge ties for best.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Slide the objective line</h3>
+      <span class="sub">Left: the <span class="kfea">feasible region</span>, each constraint’s line in its own color, and the <span class="kobj">objective line</span> sliding toward better values; Play slides it until it last touches the region. Right: every corner and its objective value. Type the objective’s two coefficients and the three limits. (All numbers are made up.)</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="eqc" id="fEq"></div>
+    <div class="cin" id="fIn"></div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend" id="fLeg"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>When there is no answer</h2>
+  <p>Two things can go wrong. If the constraints contradict each other (the bakery must bake at least 70 loaves, but the oven only fits 60), no plan satisfies them all: the LP is <b>infeasible</b>. If the region runs off to infinity in a direction where the objective keeps improving, no plan is best: the LP is <b>unbounded</b>. A real resource problem is rarely unbounded; if your model is, a limit is missing. An unbounded <i>region</i> is fine when you minimize: the diet problem below asks for the cheapest meal, and the region stretches out toward ever more food, but cost only grows that way.</p>
+  <p>And the method needs the word “linear”. If profit per cake drops as you sell more, or the goal is to be close to a target mix, level curves bend, and the best plan can sit in the middle of the region or along a curved edge. That is <b>nonlinear programming</b>, the subject of 11.U.2 and 11.U.3.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nl">
+    <div class="card-h"><span class="tag">Non-example</span><h3>A curved objective: the best point isn’t a corner</h3>
+      <span class="sub">The bakery’s region again, but now the goal is to be as close as possible to a target of 30 loaves and 20 cakes: minimize (<i>x</i> − 30)² + (<i>y</i> − 20)². The level curves are <span class="kobj">circles</span>, and the best plan is the target itself, inside the region, at no corner. Right: with a linear objective, the best plan is a corner.</span></div>
+    <svg class="box" id="nlSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>The simplex method: corner to better corner</h2>
+  <p>With two variables you can draw the region. With hundreds, you can’t, and listing every corner is hopeless (there can be astronomically many). The <b>simplex method</b>, invented by George Dantzig in 1947, walks instead: start at a corner (here the origin, bake nothing), look along the edges leaving it, move along one that improves the objective to the next corner, and stop when no edge improves it.</p>
+  <p>Algebraically, each inequality gets a <b>slack variable</b> for the unused amount: flour <i>x</i> + 2<i>y</i> + <i>s</i><sub>1</sub> = 100, with <i>s</i><sub>1</sub> ≥ 0. A corner is a <b>basic feasible solution</b>: as many variables as constraints are “in the basis”, the rest are 0. Each step is a <b>pivot</b>: the variable whose increase helps most enters, and the <b>ratio test</b> decides which basic variable hits zero first and leaves. The table of numbers updated at each pivot is the <b>simplex tableau</b>. In practice the simplex method usually needs only a few more steps than there are constraints, although contrived examples (Klee and Minty, 1972) can make it visit every corner.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sx">
+    <div class="card-h"><span class="tag">Explore</span><h3>Walk the corners</h3>
+      <span class="sub">The bakery LP. Left: the corners the simplex method visits, from the origin, one pivot at a time. Right: the tableau at the current step, with the <span class="kobj">pivot entry</span> highlighted; the last row holds the reduced costs (how much each variable would raise profit per unit). Type the profit per loaf and per cake and the three limits; Play steps through the pivots.</span></div>
+    <div class="row" id="xPresets"></div>
+    <div class="desc" id="xDesc"></div>
+    <div class="cin">
+      <label class="field"><span>$ per loaf <i>c</i>₁</span><input id="xC1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>$ per cake <i>c</i>₂</span><input id="xC2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>flour (kg)</span><input id="xB1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>oven (min)</span><input id="xB2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>cake demand</span><input id="xB3" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="xPlay">Play</button><button id="xReset">Reset</button>
+    </div>
+    <div class="err" id="xErr"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:8px">
+      <svg class="box" id="xSvg" viewBox="0 0 440 340"></svg>
+      <div id="xTab"></div>
+    </div>
+    <div class="readout" id="xOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--fea)"></i><span>feasible region</span></span>
+      <span><i class="sw" style="background:var(--path)"></i><span>simplex path, corner to corner</span></span>
+      <span><i class="sw" style="background:var(--obj)"></i><span>current corner; pivot entry</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Shadow prices: what is one more kilo worth?</h2>
+  <p>At the bakery’s best plan (40 loaves, 30 cakes) the flour and the oven are used up: those constraints are <b>binding</b> (tight). Cake demand isn’t: only 30 of 40 cakes are made, so it has <b>slack</b> 10. How much would one extra kilogram of flour add to profit? Re-solve with 101 kg: profit rises from $170 to $171.25. That $1.25 is the <b>shadow price</b> of flour: the most it would be worth paying for one more unit. The oven’s shadow price is $0.25 per minute, and cake demand’s is $0, since loosening a limit that isn’t binding changes nothing.</p>
+  <p>A shadow price holds only over a range. Add enough flour and the oven or the demand limit becomes the bottleneck instead, and the price changes. Studying how the optimum responds to the data is <b>sensitivity analysis</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Loosen one limit</h3>
+      <span class="sub">Left: the bakery region at the original limits (outline) and with your new limit (shaded), with both optima. Right: the best profit as that one limit varies; its slope is the <span class="kdual">shadow price</span>. Type which limit to change (1 = flour, 2 = oven, 3 = cake demand) and its new value; Play moves it from the original value.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <label class="field"><span>limit number</span><input id="pK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>new value</span><input id="pV" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="pPlay">Play</button><button id="pReset">Reset</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--fea)"></i><span>region with the new limit</span></span>
+      <span><i class="sw" style="background:var(--obj)"></i><span>optimum (hollow: before)</span></span>
+      <span><i class="sw" style="background:var(--dual)"></i><span>best profit vs the limit</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Duality: prices that bound the profit</h2>
+  <p>Imagine a buyer offering to buy all the bakery’s resources at prices <i>u</i><sub>1</sub> per kg of flour, <i>u</i><sub>2</sub> per oven minute and <i>u</i><sub>3</sub> per unit of cake demand. The bakery would sell only if no product is worth more baked than sold: a loaf’s resources must be worth at least $2 (<i>u</i><sub>1</sub> + 3<i>u</i><sub>2</sub> ≥ 2) and a cake’s at least $3 (2<i>u</i><sub>1</sub> + 2<i>u</i><sub>2</sub> + <i>u</i><sub>3</sub> ≥ 3). The buyer wants to pay as little as possible: minimize 100<i>u</i><sub>1</sub> + 180<i>u</i><sub>2</sub> + 40<i>u</i><sub>3</sub>. That is another LP, the <b>dual problem</b>; the original is the <b>primal</b>.</p>
+  <p><b>Weak duality</b>: any prices that pass both checks give an upper bound on any plan’s profit, because each plan’s profit is at most the value of the resources it uses. <b>Strong duality</b>: at the optimum the two meet, here at $170, and the best prices are exactly the shadow prices (1.25, 0.25, 0). <b>Complementary slackness</b> ties them together: a constraint with slack has price 0, and a product actually made has its check holding with equality.</p>
+</section>
+<section class="wide">
+  <div class="card" id="du">
+    <div class="card-h"><span class="tag">Explore</span><h3>Bounds from both sides</h3>
+      <span class="sub">Left: for each product, the value of the resources it uses at your prices against its profit; prices are valid only if both bars reach the profit line. Right: the profit of your plan (a lower bound if it is feasible), the true optimum, and the <span class="kdual">bound from your prices</span> (an upper bound if they are valid). Type three prices and a plan.</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flour price <i>u</i>₁</span><input id="dU1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>oven price <i>u</i>₂</span><input id="dU2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>demand price <i>u</i>₃</span><input id="dU3" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>loaves <i>x</i></span><input id="dX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>cakes <i>y</i></span><input id="dY" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="dPlay">Play</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--k1)"></i><span>flour value</span></span>
+      <span><i class="sw" style="background:var(--k2)"></i><span>oven value</span></span>
+      <span><i class="sw" style="background:var(--k3)"></i><span>demand value</span></span>
+      <span><i class="sw" style="background:var(--fea)"></i><span>your plan’s profit</span></span>
+      <span><i class="sw" style="background:var(--obj)"></i><span>true optimum</span></span>
+      <span><i class="sw" style="background:var(--dual)"></i><span>bound from your prices</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Bigger problems: shipping and the diet</h2>
+  <p>LPs earned their fame on problems with many variables. In the <b>transportation problem</b>, warehouses with limited stock must supply stores at the lowest shipping cost: one variable per route (crates from warehouse <i>i</i> to store <i>j</i>), a supply limit per warehouse, a demand per store. Kantorovich studied such problems in 1939. The <b>diet problem</b> (Stigler, 1945) asks for the cheapest set of foods meeting nutrition minimums, a minimization with ≥ constraints. Both are solved by the same simplex method. (A two-phase version first finds any feasible corner when the origin isn’t one.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Ship crates at the lowest cost</h3>
+      <span class="sub">Two warehouses supply three stores; each route has a cost per crate (made up). The lines’ thickness shows the cheapest plan, found by the simplex method. Type the two supplies and the three demands.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>supply W1</span><input id="tS1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>supply W2</span><input id="tS2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>demand S1</span><input id="tD1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>demand S2</span><input id="tD2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>demand S3</span><input id="tD3" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--k1)"></i><span>warehouses</span></span>
+      <span><i class="sw" style="background:var(--k2)"></i><span>stores</span></span>
+      <span><i class="sw" style="background:var(--fea)"></i><span>crates shipped (thickness)</span></span>
+      <span><i class="sw" style="background:var(--lat)"></i><span>unused route, with its cost per crate</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Whole numbers: integer programming</h2>
+  <p>You can’t rent 4.6 buses. When variables must be whole numbers, the problem is an <b>integer program</b>. Dropping the whole-number requirement gives the <b>LP relaxation</b>, easy to solve, and its value is a bound on the integer answer. But rounding its solution can be infeasible, or far from the best whole-number plan, which may sit somewhere else entirely. Integer programs are much harder in general; solvers combine LP relaxations with a search that splits the region (<b>branch and bound</b>).</p>
+</section>
+<section class="wide">
+  <div class="card" id="ip">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rounding is not enough</h3>
+      <span class="sub">The <span class="kfea">LP region</span>, its whole-number points (<span style="color:var(--fea);font-weight:700">feasible</span> and <span style="color:var(--lat);font-weight:700">not</span>), the <span class="kobj">LP optimum</span>, the nearby rounded points, and the <span class="kdual">best whole-number plan</span> (found by checking every point). Type the objective coefficients and the two limits. (Numbers are made up.)</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="eqc" id="iEq"></div>
+    <div class="cin">
+      <label class="field"><span id="iL1">c₁</span><input id="iC1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="iL2">c₂</span><input id="iC2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="iL3">b₁</span><input id="iB1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="iL4">b₂</span><input id="iB2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="iPlay">Play</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--fea)"></i><span>feasible whole-number plan</span></span>
+      <span><i class="sw" style="background:var(--lat)"></i><span>infeasible whole-number point</span></span>
+      <span><i class="sw" style="background:var(--obj)"></i><span>LP optimum</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>rounded points</span></span>
+      <span><i class="sw" style="background:var(--dual)"></i><span>best whole-number plan</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Infeasible</h4><p>Constraints that contradict each other leave no plan at all. Check the region is nonempty before talking about “the best”.</p></div>
+    <div class="t"><h4>Unbounded</h4><p>If the objective improves forever along the region, a limit is missing from the model.</p></div>
+    <div class="t"><h4>“Any optimization is an LP”</h4><p>A curved objective or constraint breaks the corner rule: the best point can be inside the region.</p></div>
+    <div class="t"><h4>Rounding the LP answer</h4><p>Rounding can break a constraint, or land far from the best whole-number plan (3 big + 4 small buses beat rounding 4.6 up to 5).</p></div>
+    <div class="t"><h4>“The optimum is unique”</h4><p>If the objective is parallel to a binding edge, every point on that edge ties. Corners are still among the best points.</p></div>
+    <div class="t"><h4>Shadow prices forever</h4><p>A shadow price holds only while the same constraints stay binding; beyond that range it changes.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Now, in symbols</h2>
+  <div class="math">\[ \text{Primal: } \max\ c^\top x \ \text{ s.t. } Ax\le b,\ x\ge 0;\qquad \text{Dual: } \min\ b^\top u \ \text{ s.t. } A^\top u\ge c,\ u\ge 0 \]</div>
+  <div class="math">\[ \text{Weak duality: } c^\top x \le (A^\top u)^\top x = u^\top A x \le u^\top b;\qquad \text{strong duality: } \max c^\top x = \min b^\top u \text{ (if either is finite)} \]</div>
+  <div class="math">\[ \text{Complementary slackness: } u_i\,(b - Ax)_i = 0,\qquad x_j\,(A^\top u - c)_j = 0;\qquad \text{shadow price } u_i = \frac{\partial\,(\text{optimal value})}{\partial b_i} \]</div>
+  <div class="math">\[ \text{Slack form: } Ax + s = b,\ s\ge 0;\qquad \text{ratio test: leave } r = \arg\min_{i:\,a_{ik}>0} \frac{b_i}{a_{ik}} \text{ when } x_k \text{ enters} \]</div>
+  <div class="math">\[ \text{Bakery: } \max 2x+3y \text{ s.t. } x+2y\le100,\ 3x+2y\le180,\ y\le40 \ \Rightarrow\ (x,y) = (40,30),\ \$170,\ u = (1.25,\ 0.25,\ 0) \]</div>
+  <p>Python’s LP solver confirms the page’s answers:</p>
+<pre class="py">import numpy as np                                               # arrays
+from scipy.optimize import linprog                               # a linear-programming solver (it minimizes)
+A = [[1, 2], [3, 2], [0, 1]]                                     # flour (kg), oven time (min), cake demand, per loaf and per cake
+b = [100, 180, 40]                                               # what is available each day
+res = linprog(c=[-2, -3], A_ub=A, b_ub=b, bounds=[(0, None)] * 2, method='highs')  # maximize 2x + 3y by minimizing −(2x + 3y)
+print(res.x, -res.fun)                                           # 40 loaves, 30 cakes, profit $170
+print(-res.ineqlin.marginals)                                    # shadow prices: flour $1.25/kg, oven $0.25/min, demand $0
+print(-linprog(c=[-2, -3], A_ub=A, b_ub=[101, 180, 40], method='highs').fun)  # one more kg of flour: $171.25
+res = linprog(c=[0.5, 0.3], A_ub=[[-6, -2], [-100, -200], [1, 0]], b_ub=[-36, -1600, 10], method='highs')  # diet: ≥ rows flipped to ≤
+print(res.x, res.fun)                                            # 4 servings of beans, 6 of rice, $3.80
+res = linprog(c=[800, 350], A_ub=[[-50, -20], [1, 1]], b_ub=[-230, 8], method='highs')   # buses, allowing fractions
+print(res.x, res.fun)                                            # 4.6 big buses, cost $3,680: not a real plan
+best = min((800 * x + 350 * y, x, y) for x in range(9) for y in range(9) if 50 * x + 20 * y &gt;= 230 and x + y &lt;= 8)  # try every whole plan
+print(best)                                                      # 3 big + 4 small buses, $3,800 (rounding 4.6 up to 5 costs $4,000)
+cost = np.array([[4, 6, 9], [5, 3, 7]])                          # shipping cost per crate, warehouse × store
+A_ub = np.kron(np.eye(2), np.ones(3))                            # each warehouse ships at most its supply
+A_eq = np.kron(np.ones(2), np.eye(3))                            # each store gets exactly its demand
+res = linprog(cost.ravel(), A_ub=A_ub, b_ub=[60, 50], A_eq=A_eq, b_eq=[30, 40, 35], method='highs')  # the transportation LP
+print(res.x.reshape(2, 3), res.fun)                              # W1 → S1 30, S3 25; W2 → S2 40, S3 10: cost $535</pre>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> convex sets and functions (11.U.2), the broader family of problems where “locally best is globally best” still holds.</li>
+    <li><b>Later in this book:</b> gradient descent (11.U.3); Lagrange multipliers and duality (11.M.1), which generalize shadow prices to curved problems; interior-point methods, which cross the inside of the region instead of walking its edges.</li>
+    <li><b>In the world:</b> airline crew and school bus scheduling, shipping and delivery routes, factory and farm planning, blending fuels and animal feed, electricity dispatch, and sports-league timetables.</li>
+  </ul>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Linear program (LP)</b>Optimize a linear objective subject to linear constraints.</div>
+    <div class="term"><b>Decision variables</b>The unknowns you choose (loaves, cakes, crates on each route).</div>
+    <div class="term"><b>Objective function</b>The quantity to maximize or minimize, such as profit or cost.</div>
+    <div class="term"><b>Constraint</b>A rule the plan must obey, here a linear inequality or equation.</div>
+    <div class="term"><b>Feasible region</b>All plans that satisfy every constraint; for an LP, a convex polygon (polyhedron).</div>
+    <div class="term"><b>Corner (vertex)</b>A point of the region where constraint lines meet; an LP’s optimum is always at one (if it exists).</div>
+    <div class="term"><b>Infeasible</b>No plan satisfies all the constraints.</div>
+    <div class="term"><b>Unbounded</b>The objective can be improved without limit.</div>
+    <div class="term"><b>Binding constraint</b>A constraint that holds with equality at the optimum (no slack).</div>
+    <div class="term"><b>Slack</b>The unused amount of a resource; a slack variable turns ≤ into =.</div>
+    <div class="term"><b>Simplex method</b>Walk from corner to adjacent better corner until no edge improves the objective.</div>
+    <div class="term"><b>Basic feasible solution</b>The algebraic form of a corner: some variables in the basis, the rest 0.</div>
+    <div class="term"><b>Pivot</b>One simplex step: a variable enters the basis, another leaves.</div>
+    <div class="term"><b>Ratio test</b>Choosing which variable leaves: the one that would hit 0 first.</div>
+    <div class="term"><b>Simplex tableau</b>The table of coefficients the simplex method updates at each pivot.</div>
+    <div class="term"><b>Shadow price</b>How much the optimal value improves per extra unit of a resource.</div>
+    <div class="term"><b>Sensitivity analysis</b>Studying how the optimum changes when the data change.</div>
+    <div class="term"><b>Dual problem</b>The LP of resource prices whose minimum equals the primal maximum.</div>
+    <div class="term"><b>Weak duality</b>Any valid dual prices bound any feasible plan’s profit.</div>
+    <div class="term"><b>Strong duality</b>At the optimum, the primal and dual values are equal.</div>
+    <div class="term"><b>Complementary slackness</b>A constraint with slack has shadow price 0; a product made has a tight dual check.</div>
+    <div class="term"><b>Nonlinear programming</b>Optimization with curved objectives or constraints.</div>
+    <div class="term"><b>Transportation problem</b>Ship from sources to destinations at least cost, within supplies and demands.</div>
+    <div class="term"><b>Diet problem</b>Find the cheapest foods meeting nutrition minimums.</div>
+    <div class="term"><b>Integer program</b>An LP whose variables must be whole numbers.</div>
+    <div class="term"><b>LP relaxation</b>The same problem with the whole-number rule dropped.</div>
+    <div class="term"><b>Branch and bound</b>Solve integer programs by splitting the region and bounding each piece with an LP.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">12</span>Check yourself</h2>
+  <p>Five kinds of questions: find the best corner, check whether a plan is feasible, turn words into a constraint, read a shadow price, and classify an LP.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">11.U.1 · Prerequisites: 3.B.3 (inequalities), 3.B.5 (lines), 3.B.6 (systems of linear equations), 7.B.8 (systems as matrices) · Leads to: 11.U.2 (convex sets and functions), 11.M.1 (Lagrange multipliers and duality)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => { if (!isFinite(v)) return '∞'; const r = Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(4)); return Math.abs(r) >= 1000 ? gn(r) : String(r).replace('-', '−'); };
+const money = v => (v < 0 ? '−$' : '$') + gn(Math.round(Math.abs(v) * 100) / 100);
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+const KC = ['var(--k1)', 'var(--k2)', 'var(--k3)'], KK = ['kk1', 'kk2', 'kk3'];
+
+/* --- a general LP solver: two-phase simplex. max (or min) c·x s.t. rows A x (≤, ≥ or =) b, x ≥ 0 --- */
+function simplex(c, A, sense, b, maximize){
+  const m = A.length, n = c.length, rows = A.map(r => r.slice()), rhs = b.slice(), sn = sense.slice();
+  for (let i = 0; i < m; i++) if (rhs[i] < 0){ rows[i] = rows[i].map(v => -v); rhs[i] = -rhs[i]; sn[i] = sn[i] === '<=' ? '>=' : sn[i] === '>=' ? '<=' : '='; }   // make every right side ≥ 0
+  const sl = [], ar = []; let k = n;
+  for (let i = 0; i < m; i++) sl[i] = sn[i] === '=' ? -1 : k++;                // one slack (≤) or surplus (≥) per inequality
+  for (let i = 0; i < m; i++) ar[i] = sn[i] === '<=' ? -1 : k++;               // an artificial variable for each ≥ or = row
+  const N = k, T = rows.map((r, i) => { const t = new Array(N + 1).fill(0); r.forEach((v, j) => t[j] = v); if (sl[i] >= 0) t[sl[i]] = sn[i] === '<=' ? 1 : -1; if (ar[i] >= 0) t[ar[i]] = 1; t[N] = rhs[i]; return t; });
+  const basis = sn.map((s, i) => s === '<=' ? sl[i] : ar[i]), isArt = j => ar.includes(j), steps = [];
+  const snap = (obj, enter, leave) => { const x = new Array(N).fill(0); basis.forEach((j, i) => x[j] = T[i][N]); steps.push({ x: x.slice(0, n), all: x, T: T.map(r => r.slice()), basis: basis.slice(), obj, enter, leave }); };
+  function pivot(r, col){ const p = T[r][col]; for (let j = 0; j <= N; j++) T[r][j] /= p; for (let i = 0; i < m; i++) if (i !== r && Math.abs(T[i][col]) > 1e-12){ const f = T[i][col]; for (let j = 0; j <= N; j++) T[i][j] -= f * T[r][j]; } basis[r] = col; }
+  function run(obj, allowArt, record){                                        // maximize obj·x from the current basis
+    for (let it = 0; it < 500; it++){
+      const red = []; let best = -1, bv = 1e-9;
+      for (let j = 0; j < N; j++){ if (basis.includes(j) || (!allowArt && isArt(j))){ red[j] = 0; continue; } let z = obj[j]; for (let i = 0; i < m; i++) z -= obj[basis[i]] * T[i][j]; red[j] = z; if (z > bv + 1e-12 && (it < 50 ? true : best < 0)){ bv = z; best = j; } }   // largest reduced cost enters (smallest index after 50 steps)
+      if (best < 0) return { st: 'optimal', red };
+      let r = -1, rv = Infinity; for (let i = 0; i < m; i++) if (T[i][best] > 1e-9){ const q = T[i][N] / T[i][best]; if (q < rv - 1e-12 || (Math.abs(q - rv) < 1e-12 && basis[i] < basis[r])){ rv = q; r = i; } }
+      if (r < 0) return { st: 'unbounded', red, col: best };
+      const leave = basis[r]; if (record) steps[steps.length - 1].pv = [r, best]; pivot(r, best); if (record) snap(obj, best, leave);
+    }
+    return { st: 'stalled' };
+  }
+  if (ar.some(j => j >= 0)){                                                  // phase 1: drive the artificial variables to 0
+    const o1 = new Array(N).fill(0); ar.forEach(j => { if (j >= 0) o1[j] = -1; }); run(o1, true, false);
+    const art = basis.reduce((s, j, i) => s + (isArt(j) ? T[i][N] : 0), 0); if (art > 1e-7) return { status: 'infeasible', steps };
+    basis.forEach((j, i) => { if (isArt(j)){ for (let q = 0; q < N; q++) if (!isArt(q) && Math.abs(T[i][q]) > 1e-9){ pivot(i, q); break; } } });
+  }
+  const obj = new Array(N).fill(0); c.forEach((v, j) => obj[j] = maximize ? v : -v); snap(obj);
+  const out = run(obj, false, true), x = steps[steps.length - 1].x, val = c.reduce((s, v, j) => s + v * x[j], 0);
+  return { status: out.st === 'optimal' ? 'optimal' : 'unbounded', x, val, steps, N, n, sl, names: Array.from({ length: N }, (_, j) => j < n ? `x${j + 1}` : `s${sl.indexOf(j) + 1}`) };
+}
+/* --- the feasible polygon of 2-variable constraints, clipped to a viewing box --- */
+function region(cons, W, H){                     // cons: [a1, a2, sense, b]; returns polygon vertices inside [0, W] × [0, H]
+  let P = [[0, 0], [W, 0], [W, H], [0, H]];
+  cons.forEach(([a1, a2, s, b]) => { const f = p => s === '<=' ? b - a1 * p[0] - a2 * p[1] : a1 * p[0] + a2 * p[1] - b, Q = [];   // f ≥ 0 means the point obeys the rule
+    for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length], fp = f(p), fq = f(q); if (fp >= -1e-9) Q.push(p); if ((fp >= -1e-9) !== (fq >= -1e-9)){ const t = fp / (fp - fq); Q.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); } }
+    P = Q; });
+  return P.filter((p, i) => { const q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9; });
+}
+function solve2(cons, c, maximize){ return simplex(c, cons.map(k => [k[0], k[1]]), cons.map(k => k[2]), cons.map(k => k[3]), maximize); }
+function corners(cons, W, H){ return region(cons, W, H).filter(p => p[0] < W - 1e-6 && p[1] < H - 1e-6); }   // true corners (not cuts made by the viewing box)
+function lineSeg(a1, a2, b, W, H){ const pts = []; if (Math.abs(a2) > 1e-12){ [0, W].forEach(x => { const y = (b - a1 * x) / a2; if (y >= -1e-9 && y <= H + 1e-9) pts.push([x, y]); }); } if (Math.abs(a1) > 1e-12){ [0, H].forEach(y => { const x = (b - a2 * y) / a1; if (x >= -1e-9 && x <= W + 1e-9) pts.push([x, y]); }); } return pts.length >= 2 ? [pts[0], pts[pts.length - 1]] : null; }
+const conText = (k, vars) => { const [a1, a2, s, b] = k, t = (a, v) => a === 0 ? '' : (a === 1 ? '' : a === -1 ? '−' : num(a)) + `<i>${v}</i>`; let L = t(a1, vars[0]); const r = t(Math.abs(a2), vars[1]); if (a2 !== 0) L += L ? (a2 < 0 ? ' − ' : ' + ') + r : (a2 < 0 ? '−' : '') + r; return `${L} ${s === '<=' ? '≤' : s === '>=' ? '≥' : '='} ${num(b)}`; };
+
+/* =====================================================================
+   2. SLIDE THE OBJECTIVE LINE
+   ===================================================================== */
+const FPR = [
+  { name: 'Bakery', max: true, un: ['loaf', 'cake'], vars: ['x', 'y'], vn: ['loaves', 'cakes'], c: [2, 3], A: [[1, 2, '<='], [3, 2, '<='], [0, 1, '<=']], b: [100, 180, 40], lab: ['flour (kg)', 'oven (min)', 'cake demand'], W: 70, H: 55, desc: 'Maximize profit 2x + 3y. The line last touches the region at (40, 30): flour and oven are used up, $170.' },
+  { name: 'Farm', max: true, un: ['acre of wheat', 'acre of corn'], vars: ['x', 'y'], vn: ['acres of wheat', 'acres of corn'], c: [120, 200], A: [[1, 1, '<='], [2, 4, '<='], [3, 2, '<=']], b: [100, 280, 240], lab: ['land (acres)', 'water (units)', 'labor (hours)'], W: 110, H: 110, desc: 'Wheat earns $120 per acre, corn $200; land, water and labor are limited. The best plan, 50 acres of wheat and 45 of corn, leaves 5 acres unused: land is not the bottleneck.' },
+  { name: 'Diet (minimize)', max: false, un: ['serving of beans', 'serving of rice'], vars: ['x', 'y'], vn: ['servings of beans', 'servings of rice'], c: [.5, .3], A: [[6, 2, '>='], [100, 200, '>='], [1, 0, '<=']], b: [36, 1600, 10], lab: ['protein (g)', 'energy (kcal)', 'beans limit'], W: 20, H: 22, desc: 'Beans: 6 g protein, 100 kcal, $0.50 a serving; rice: 2 g, 200 kcal, $0.30. Need 36 g and 1,600 kcal, with at most 10 servings of beans. The cheapest meal: 4 beans + 6 rice, $3.80. The region is unbounded upward, but cost only grows that way.' },
+  { name: 'A tie', max: true, un: ['loaf', 'cake'], vars: ['x', 'y'], vn: ['loaves', 'cakes'], c: [1.5, 3], A: [[1, 2, '<='], [3, 2, '<='], [0, 1, '<=']], b: [100, 180, 40], lab: ['flour (kg)', 'oven (min)', 'cake demand'], W: 70, H: 55, desc: 'Profit 1.5x + 3y is parallel to the flour line x + 2y = 100: every plan on the edge from (20, 40) to (40, 30) earns $150.' },
+  { name: 'Infeasible', max: true, un: ['loaf', 'cake'], vars: ['x', 'y'], vn: ['loaves', 'cakes'], c: [2, 3], A: [[1, 2, '<='], [3, 2, '<='], [1, 0, '>=']], b: [100, 180, 70], lab: ['flour (kg)', 'oven (min)', 'minimum loaves'], W: 90, H: 55, desc: 'An order for at least 70 loaves, but the oven fits at most 60 (3x ≤ 180): no plan satisfies everything.' },
+  { name: 'Unbounded', max: true, un: ['unit of x', 'unit of y'], vars: ['x', 'y'], vn: ['x', 'y'], c: [1, 1], A: [[-1, 1, '<='], [1, -2, '<='], [1, 1, '>=']], b: [20, 30, 10], lab: ['y − x limit', 'x − 2y limit', 'minimum total'], W: 120, H: 100, desc: 'The region opens up to the upper right, and x + y grows without limit along it: no best plan. A real model would have a missing limit.' }
+];
+const Ff = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const p = FPR[i]; Ff.i = i; markF(i); $('fDesc').textContent = p.desc;
+  $('fIn').innerHTML = [['fC1', `${p.max ? 'gain' : 'cost'} per ${p.un[0]} <i>c</i>₁`], ['fC2', `${p.max ? 'gain' : 'cost'} per ${p.un[1]} <i>c</i>₂`], ...p.lab.map((l, k) => ['fB' + (k + 1), l])].map(([id, l]) => `<label class="field"><span>${l}</span><input id="${id}" type="text" inputmode="decimal" autocomplete="off"></label>`).join('') + '<button class="primary" id="fPlay">Play</button><button id="fReset">Reset</button>';
+  [$('fC1').value, $('fC2').value, $('fB1').value, $('fB2').value, $('fB3').value] = [...p.c, ...p.b].map(String);
+  $('fPlay').onclick = () => { if (Ff.anim){ aF.stop(); Ff.e = 1; drawF(); } else if (readF()) aF.play(); };
+  $('fReset').onclick = () => { aF.stop(); Ff.e = 0; if (readF()) drawF(); };
+  hookInputs(['fC1', 'fC2', 'fB1', 'fB2', 'fB3'], () => { markF(-1); aF.stop(); Ff.e = 1; $('fDesc').textContent = `Custom values (${FPR[Ff.i].name} model).`; if (readF()) drawF(); });
+  if (readF()) aF.play(); }
+function readF(){
+  const p = FPR[Ff.i], v = ['fC1', 'fC2', 'fB1', 'fB2', 'fB3'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.some(x => Math.abs(x) > 1e5)) e = 'Keep the numbers below 100,000.';
+  $('fErr').textContent = e; if (e) return false;
+  const cons = p.A.map((r, k) => [r[0], r[1], r[2], v[2 + k]]), c = [v[0], v[1]], res = solve2(cons, c, p.max);
+  Object.assign(Ff, { p, cons, c, res }); return true;
+}
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const { p, cons, c, res } = Ff;
+  let W = p.W, H = p.H; if (res.status === 'optimal'){ W = Math.max(W, res.x[0] * 1.25); H = Math.max(H, res.x[1] * 1.25); }
+  const F = frame(svg, { x: 60, y: 20, w: 460, h: 300, x0: 0, x1: W, y0: 0, y1: H, xl: `x = ${p.vn[0]}`, yl: `y = ${p.vn[1]}`, xf: v => gn(v) }), g = clipG(svg, 'fC', 60, 20, 460, 300);
+  const R = region(cons, W, H);
+  if (R.length >= 3) mk('path', { d: poly(F, R) + 'Z', style: 'fill:var(--fea);fill-opacity:.2;stroke:var(--fea);stroke-width:1.5' }, g);
+  cons.forEach((k, j) => { const s = lineSeg(k[0], k[1], k[3], W, H); if (s){ mk('line', { x1: F.X(s[0][0]), y1: F.Y(s[0][1]), x2: F.X(s[1][0]), y2: F.Y(s[1][1]), style: `stroke:${KC[j]};stroke-width:2` }, g);
+    const m = [(s[0][0] * .25 + s[1][0] * .75), (s[0][1] * .25 + s[1][1] * .75)]; tx(svg, Math.min(510, Math.max(70, F.X(m[0]) + 6)), Math.max(32, Math.min(310, F.Y(m[1]) - 6)), p.lab[j], { style: `font-size:11.5px;fill:${KC[j]};font-weight:600` }); } });
+  const cs = corners(cons, W, H), vals = cs.map(q => c[0] * q[0] + c[1] * q[1]);
+  // the sliding objective line: from the worst corner value toward the optimum
+  if (res.status !== 'infeasible' && Math.hypot(c[0], c[1]) > 0){
+    const target = res.status === 'optimal' ? res.val : (p.max ? 1 : -1) * Math.max(...R.map(q => Math.abs(c[0] * q[0] + c[1] * q[1]))) * 1.0, start = p.max ? Math.min(0, ...vals) : Math.max(...R.map(q => c[0] * q[0] + c[1] * q[1]));
+    const lv = start + (target - start) * Ff.e, s = lineSeg(c[0], c[1], lv, W, H);
+    if (s) mk('line', { x1: F.X(s[0][0]), y1: F.Y(s[0][1]), x2: F.X(s[1][0]), y2: F.Y(s[1][1]), style: 'stroke:var(--obj);stroke-width:2.6;stroke-dasharray:8 4' }, g);
+    Ff.lv = lv; }
+  cs.forEach(q => mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 4, style: 'fill:var(--ink)' }, g));
+  if (res.status === 'optimal' && Ff.e >= 1){ mk('circle', { cx: F.X(res.x[0]), cy: F.Y(res.x[1]), r: 8, style: 'fill:var(--obj);stroke:var(--ink);stroke-width:1.5' }, g); }
+  // right: the corner table
+  const X0 = 560; tx(svg, X0, 34, 'corner (x, y)', { style: 'font-size:12px;font-weight:600' }); tx(svg, X0 + 220, 34, p.max ? 'objective' : 'cost', { style: 'font-size:12px;font-weight:600' });
+  const order = cs.map((q, i) => [q, vals[i]]).sort((a, b) => p.max ? b[1] - a[1] : a[1] - b[1]);
+  order.slice(0, 8).forEach(([q, v], i) => { const best = res.status === 'optimal' && Math.abs(v - res.val) < 1e-6; tx(svg, X0, 58 + i * 22, `(${sg(q[0])}, ${sg(q[1])})`, { style: `font-size:12.5px;${best ? 'font-weight:700;fill:var(--obj)' : ''}` }); tx(svg, X0 + 220, 58 + i * 22, p.max ? sg(v) : sg(v), { style: `font-size:12.5px;${best ? 'font-weight:700;fill:var(--obj)' : ''}` }); });
+  if (!cs.length) tx(svg, X0, 58, 'no corners: the region is empty', { style: 'font-size:12.5px;fill:var(--bad2);font-weight:600' });
+  const Rr = [];
+  if (res.status === 'infeasible') Rr.push(`<span class="kbad">Infeasible</span>: no point satisfies all three constraints, so there is nothing to optimize.`);
+  else if (res.status === 'unbounded') Rr.push(`<span class="kbad">Unbounded</span>: the objective keeps ${p.max ? 'growing' : 'falling'} along the region without limit; the line never stops touching it.`);
+  else { const ties = order.filter(([, v]) => Math.abs(v - res.val) < 1e-6).length;
+    Rr.push(`Best plan: x = ${sg(res.x[0])} ${p.vn[0]}, y = ${sg(res.x[1])} ${p.vn[1]}, ${p.max ? 'value' : 'cost'} <span class="kobj">${sg(res.val)}</span>.${ties > 1 ? ` <b>${ties} corners tie</b>: the objective is parallel to an edge, so every point on that edge is optimal.` : ''}`);
+    Rr.push(cons.map((k, j) => { const used = k[0] * res.x[0] + k[1] * res.x[1], tight = Math.abs(used - k[3]) < 1e-6; return `<span class="${KK[j]}">${p.lab[j]}</span>: ${tight ? 'binding' : `slack ${sg(Math.abs(k[3] - used))}`}`; }).join('; ') + '.'); }
+  if (Ff.lv !== undefined && res.status !== 'infeasible' && Ff.e < 1) Rr.push(`Objective line at ${sg(Ff.lv)}.`);
+  $('fOut').innerHTML = Rr.map(r => `<div class="ro-line">${r}</div>`).join('');
+  $('fEq').innerHTML = `${p.max ? 'Maximize' : 'Minimize'} ${sg(c[0])}<i>x</i> + ${sg(c[1])}<i>y</i> subject to ${cons.map((k, j) => `<span class="${KK[j]}">${conText(k, p.vars)}</span>`).join(', ')}, <i>x</i>, <i>y</i> ≥ 0`;
+  $('fLeg').innerHTML = `<span><i class="sw" style="background:var(--fea)"></i><span>feasible region</span></span>` + p.lab.map((l, j) => `<span><i class="sw" style="background:${KC[j]}"></i><span>${l}</span></span>`).join('') + '<span><i class="sw" style="background:var(--obj)"></i><span>objective line; optimum</span></span>';
+}
+const aF = anim(Ff, 'fPlay', () => drawF(), 3000);
+
+/* =====================================================================
+   3. NON-EXAMPLE: A CURVED OBJECTIVE
+   ===================================================================== */
+function drawNL(){
+  const svg = $('nlSvg'); svg.innerHTML = ''; const cons = FPR[0].A.map((r, k) => [r[0], r[1], r[2], FPR[0].b[k]]), R = region(cons, 70, 55);
+  [[20, 'curved objective: distance to (30, 20)', true], [470, 'linear objective 2x + 3y', false]].forEach(([x0, title, curved], k) => {
+    const F = frame(svg, { x: x0 + 40, y: 24, w: 360, h: 230, x0: 0, x1: 70, y0: 0, y1: 55, xl: 'loaves', xf: v => gn(v) }), g = clipG(svg, 'nl' + k, x0 + 40, 24, 360, 230);
+    tx(svg, x0 + 44, 16, title, { style: 'font-size:12.5px;font-weight:600' });
+    mk('path', { d: poly(F, R) + 'Z', style: 'fill:var(--fea);fill-opacity:.2;stroke:var(--fea);stroke-width:1.5' }, g);
+    if (curved){ [4, 9, 15, 22, 30].forEach(r => { const pts = []; for (let i = 0; i <= 80; i++){ const t = 2 * Math.PI * i / 80; pts.push([30 + r * Math.cos(t), 20 + r * Math.sin(t)]); } mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--obj);stroke-width:1.4' }, g); });
+      mk('circle', { cx: F.X(30), cy: F.Y(20), r: 6, style: 'fill:var(--obj);stroke:var(--ink)' }, g); tx(svg, F.X(30) + 9, F.Y(20) + 4, 'best: (30, 20), inside', { style: 'font-size:11.5px;font-weight:600' }); }
+    else { [60, 100, 140, 170].forEach(P => { const s = lineSeg(2, 3, P, 70, 55); if (s) mk('line', { x1: F.X(s[0][0]), y1: F.Y(s[0][1]), x2: F.X(s[1][0]), y2: F.Y(s[1][1]), style: `stroke:var(--obj);stroke-width:${P === 170 ? 2.4 : 1.2}` }, g); });
+      mk('circle', { cx: F.X(40), cy: F.Y(30), r: 6, style: 'fill:var(--obj);stroke:var(--ink)' }, g); tx(svg, F.X(40) + 9, F.Y(30) - 6, 'best: (40, 30), a corner', { style: 'font-size:11.5px;font-weight:600' }); }
+  });
+}
+
+/* =====================================================================
+   4. WALK THE CORNERS (SIMPLEX)
+   ===================================================================== */
+const XPR = [
+  { name: 'Bakery', v: [2, 3, 100, 180, 40], desc: 'The cake earns more per unit, so y enters first: (0, 0) → (0, 40) → (20, 40) → (40, 30). Three pivots.' },
+  { name: 'Bread-heavy', v: [4, 3, 100, 180, 40], desc: 'With $4 per loaf, x enters first and the path goes the other way: (0, 0) → (60, 0) → (40, 30).' },
+  { name: 'Cake-heavy', v: [1, 3, 100, 180, 40], desc: 'With $1 per loaf, cakes dominate: (0, 0) → (0, 40) → (20, 40), where the flour runs out.' },
+  { name: 'Already optimal', v: [-1, -1, 100, 180, 40], desc: 'Both products lose money: every reduced cost is negative at the origin, so the best plan is to bake nothing. Zero pivots.' }
+];
+const Xf = { i: 0, e: 1, anim: null };
+const markX = buttons('xPresets', XPR, i => setX(i));
+function setX(i){ const p = XPR[i]; Xf.i = i; markX(i); ['xC1', 'xC2', 'xB1', 'xB2', 'xB3'].forEach((id, k) => $(id).value = String(p.v[k])); $('xDesc').textContent = p.desc; if (readX()) aX.play(); }
+function readX(){
+  const v = ['xC1', 'xC2', 'xB1', 'xB2', 'xB3'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.slice(2).some(x => x < 0)) e = 'Limits must be 0 or more (so the simplex can start at the origin).'; else if (v.some(x => Math.abs(x) > 1e5)) e = 'Keep the numbers below 100,000.';
+  $('xErr').textContent = e; if (e) return false;
+  const cons = [[1, 2, '<=', v[2]], [3, 2, '<=', v[3]], [0, 1, '<=', v[4]]]; Object.assign(Xf, { cons, c: [v[0], v[1]], res: solve2(cons, [v[0], v[1]], true) }); return true;
+}
+function drawX(){
+  const svg = $('xSvg'); svg.innerHTML = ''; const { cons, res } = Xf, st = res.steps, K = st.length - 1, cur = Math.round(K * Xf.e);
+  const W = Math.max(70, ...st.map(s => s.x[0] * 1.2), cons[1][3] / 3 * 1.1), H = Math.max(55, ...st.map(s => s.x[1] * 1.25), cons[2][3] * 1.25);
+  const F = frame(svg, { x: 50, y: 20, w: 370, h: 280, x0: 0, x1: W, y0: 0, y1: H, xl: 'loaves x', yl: 'cakes y', xf: v => gn(v) }), g = clipG(svg, 'xC', 50, 20, 370, 280);
+  const R = region(cons, W, H); if (R.length >= 3) mk('path', { d: poly(F, R) + 'Z', style: 'fill:var(--fea);fill-opacity:.2;stroke:var(--fea);stroke-width:1.5' }, g);
+  cons.forEach((k, j) => { const s = lineSeg(k[0], k[1], k[3], W, H); if (s) mk('line', { x1: F.X(s[0][0]), y1: F.Y(s[0][1]), x2: F.X(s[1][0]), y2: F.Y(s[1][1]), style: `stroke:${KC[j]};stroke-width:1.4;stroke-opacity:.8` }, g); });
+  const pts = st.slice(0, cur + 1).map(s => s.x); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--path);stroke-width:3' }, g);
+  pts.forEach((q, i) => { mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: i === cur ? 8 : 4.5, style: `fill:${i === cur ? 'var(--obj)' : 'var(--path)'};stroke:var(--ink);stroke-width:1` }, g); tx(svg, F.X(q[0]) + 8, F.Y(q[1]) - 8, String(i), { style: 'font-size:11.5px;font-weight:600' }); });
+  // the tableau at this step
+  const s = st[cur], names = res.names, N = res.N, bn = s.basis.map(j => names[j]), red = []; for (let j = 0; j < N; j++){ let z = s.obj[j]; s.basis.forEach((b, i) => z -= s.obj[b] * s.T[i][j]); red.push(s.basis.includes(j) ? 0 : z); }
+  const pv = s.pv, head = names.map(n => n.replace(/(\d)/, '<sub>$1</sub>').replace('x<sub>1</sub>', 'x').replace('x<sub>2</sub>', 'y'));
+  let h = `<table class="tb"><tr><th>basis</th>${head.map(n => `<th>${n}</th>`).join('')}<th>value</th></tr>`;
+  s.T.forEach((row, i) => { h += `<tr><th>${head[s.basis[i]]}</th>${row.slice(0, N).map((v, j) => `<td${pv && pv[0] === i && pv[1] === j ? ' class="piv"' : ''}>${sg(v)}</td>`).join('')}<td>${sg(row[N])}</td></tr>`; });
+  h += `<tr><th>reduced cost</th>${red.map(v => `<td>${sg(v)}</td>`).join('')}<td>${sg(s.x[0] * Xf.c[0] + s.x[1] * Xf.c[1])}</td></tr></table>`;
+  $('xTab').innerHTML = h;
+  const Rr = [`Step ${cur} of ${K}: corner (${sg(s.x[0])}, ${sg(s.x[1])}), profit ${money(s.x[0] * Xf.c[0] + s.x[1] * Xf.c[1])}. Basis: ${bn.map(n => n.replace('x1', 'x').replace('x2', 'y')).join(', ')}.`];
+  if (pv){ const ent = names[pv[1]].replace('x1', 'x').replace('x2', 'y'), lv = names[s.basis[pv[0]]].replace('x1', 'x').replace('x2', 'y'), ratios = s.T.map((r, i) => r[pv[1]] > 1e-9 ? `${sg(r[N])}/${sg(r[pv[1]])} = ${sg(r[N] / r[pv[1]])}` : null).filter(Boolean);
+    Rr.push(`Next pivot: <b>${ent}</b> enters (largest reduced cost, ${sg(red[pv[1]])} per unit); ratio test ${ratios.join(', ')}: the smallest is in ${lv}’s row, so <b>${lv}</b> leaves.`); }
+  else if (res.status === 'optimal') Rr.push('No reduced cost is positive: no edge improves profit, so this corner is optimal.');
+  else Rr.push('Unbounded: the entering column has no positive entry, so nothing limits the increase.');
+  $('xOut').innerHTML = Rr.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aX = anim(Xf, 'xPlay', () => drawX(), () => Math.max(1500, 1600 * (Xf.res.steps.length - 1)));
+$('xPlay').onclick = () => { if (Xf.anim){ aX.stop(); Xf.e = 1; drawX(); } else if (readX()) aX.play(); };
+$('xReset').onclick = () => { aX.stop(); Xf.e = 0; if (readX()) drawX(); };
+hookInputs(['xC1', 'xC2', 'xB1', 'xB2', 'xB3'], () => { markX(-1); aX.stop(); Xf.e = 1; $('xDesc').textContent = 'Custom values.'; if (readX()) drawX(); });
+
+/* =====================================================================
+   5. LOOSEN ONE LIMIT (SHADOW PRICES)
+   ===================================================================== */
+const BK = { c: [2, 3], A: [[1, 2], [3, 2], [0, 1]], b: [100, 180, 40], lab: ['flour (kg)', 'oven (min)', 'cake demand'] };
+const bakeVal = b => { const r = solve2(BK.A.map((a, k) => [a[0], a[1], '<=', b[k]]), BK.c, true); return r.status === 'optimal' ? r : null; };
+const PPR = [
+  { name: 'Flour +10', v: [1, 110], desc: 'Ten more kg of flour: profit rises by 10 × $1.25 = $12.50, to $182.50. The optimum slides along the oven line.' },
+  { name: 'Oven +20', v: [2, 200], desc: 'Twenty more oven minutes: profit rises by 20 × $0.25 = $5.' },
+  { name: 'Demand +10', v: [3, 50], desc: 'Cake demand has slack (only 30 of 40 are made), so raising it changes nothing: shadow price $0.' },
+  { name: 'Lots of flour', v: [1, 180], desc: 'Past about 113 kg the flour is no longer the bottleneck (cake demand and the oven are), so extra flour stops paying: the slope drops to 0.' },
+  { name: 'Less oven', v: [2, 120], desc: 'Below 140 oven minutes, cake demand and the oven are the binding limits instead of flour and the oven. Each oven minute is then worth $2/3 (a loaf’s $2 for its 3 minutes), not $0.25.' }
+];
+const Pf = { i: 0, e: 1, anim: null };
+const markP = buttons('pPresets', PPR, i => setP(i));
+function setP(i){ const p = PPR[i]; Pf.i = i; markP(i); [$('pK').value, $('pV').value] = p.v.map(String); $('pDesc').textContent = p.desc; if (readP()) aP.play(); }
+function readP(){
+  const k = parseNum($('pK').value), v = parseNum($('pV').value); let e = '';
+  if (isNaN(k) || isNaN(v)) e = 'Fill in every box with a number.'; else if (![1, 2, 3].includes(k)) e = 'Limit number: 1 (flour), 2 (oven) or 3 (cake demand).'; else if (v < 0 || v > 1000) e = 'New value: a number from 0 to 1,000.';
+  $('pErr').textContent = e; if (e) return false; Object.assign(Pf, { k: k - 1, v }); return true;
+}
+function drawP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const { k, v } = Pf, b0 = BK.b[k], bc = b0 + (v - b0) * Pf.e, b = BK.b.slice(); b[k] = bc;
+  const W = 90, H = 70, F = frame(svg, { x: 50, y: 20, w: 380, h: 270, x0: 0, x1: W, y0: 0, y1: H, xl: 'loaves x', yl: 'cakes y', xf: v => gn(v) }), g = clipG(svg, 'pC', 50, 20, 380, 270);
+  const cons0 = BK.A.map((a, j) => [a[0], a[1], '<=', BK.b[j]]), cons1 = BK.A.map((a, j) => [a[0], a[1], '<=', b[j]]);
+  const R1 = region(cons1, W, H), R0 = region(cons0, W, H);
+  if (R1.length >= 3) mk('path', { d: poly(F, R1) + 'Z', style: 'fill:var(--fea);fill-opacity:.22;stroke:var(--fea);stroke-width:1.5' }, g);
+  mk('path', { d: poly(F, R0) + 'Z', style: 'fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4' }, g);
+  const r0 = bakeVal(BK.b), r1 = bakeVal(b);
+  mk('circle', { cx: F.X(r0.x[0]), cy: F.Y(r0.x[1]), r: 7, style: 'fill:none;stroke:var(--obj);stroke-width:2.5' }, g);
+  if (r1) mk('circle', { cx: F.X(r1.x[0]), cy: F.Y(r1.x[1]), r: 6, style: 'fill:var(--obj);stroke:var(--ink)' }, g);
+  // right: best profit as the chosen limit varies
+  const hi = Math.max(2 * b0, v * 1.2, 10), pts = []; for (let i = 0; i <= 160; i++){ const t = hi * i / 160, bb = BK.b.slice(); bb[k] = t; const r = bakeVal(bb); pts.push([t, r ? r.val : 0]); }
+  const P = frame(svg, { x: 510, y: 20, w: 360, h: 270, x0: 0, x1: hi, y0: 0, y1: Math.max(...pts.map(q => q[1])) * 1.1, xl: BK.lab[k], yl: 'best profit ($)', xf: v => gn(v) });
+  mk('path', { d: poly(P, pts), style: 'fill:none;stroke:var(--dual);stroke-width:2.4' }, svg);
+  mk('circle', { cx: P.X(b0), cy: P.Y(r0.val), r: 5, style: 'fill:none;stroke:var(--obj);stroke-width:2' }, svg); if (r1) mk('circle', { cx: P.X(bc), cy: P.Y(r1.val), r: 5, style: 'fill:var(--obj)' }, svg);
+  const h = 1e-3, rr = bakeVal(b.map((q, j) => j === k ? q + h : q)), sp = r1 && rr ? (rr.val - r1.val) / h : 0, sp0 = (bakeVal(BK.b.map((q, j) => j === k ? q + h : q)).val - r0.val) / h, R = [];
+  R.push(`${BK.lab[k]}: ${sg(b0)} → ${sg(bc)}. Best profit ${money(r0.val)} → ${r1 ? money(r1.val) : 'none'}${r1 ? `, at (${sg(r1.x[0])}, ${sg(r1.x[1])})` : ''}.`);
+  R.push(`Shadow price of ${BK.lab[k]} at the original plan: <span class="kdual">${money(sp0)}</span> per unit; at the new value: ${money(sp)} per unit (the slope of the purple line there).${Math.abs(sp - sp0) > 1e-6 ? ' The price changed: a different set of constraints is now binding.' : ''}`);
+  if (r1) R.push(BK.lab.map((l, j) => { const used = BK.A[j][0] * r1.x[0] + BK.A[j][1] * r1.x[1]; return `<span class="${KK[j]}">${l}</span> ${Math.abs(used - b[j]) < 1e-6 ? 'binding' : `slack ${sg(b[j] - used)}`}`; }).join('; ') + '.');
+  $('pOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aP = anim(Pf, 'pPlay', () => drawP(), 3000);
+$('pPlay').onclick = () => { if (Pf.anim){ aP.stop(); Pf.e = 1; drawP(); } else if (readP()) aP.play(); };
+$('pReset').onclick = () => { aP.stop(); Pf.e = 0; if (readP()) drawP(); };
+hookInputs(['pK', 'pV'], () => { markP(-1); aP.stop(); Pf.e = 1; $('pDesc').textContent = 'Custom values.'; if (readP()) drawP(); });
+
+/* =====================================================================
+   6. BOUNDS FROM BOTH SIDES (DUALITY)
+   ===================================================================== */
+const DPR = [
+  { name: 'Shadow prices', v: ['1.25', '0.25', 0, 40, 30], desc: 'The optimal dual prices (1.25, 0.25, 0). Both checks hold exactly (loaf: 1.25 + 0.75 = 2; cake: 2.5 + 0.5 = 3), and the bound 100 × 1.25 + 180 × 0.25 = $170 equals the best profit.' },
+  { name: 'Generous prices', v: ['2', '1', '1', 20, 20], desc: 'Valid but generous prices give a loose upper bound, $420; the plan (20, 20) gives the lower bound $100. The truth, $170, lies between.' },
+  { name: 'Too cheap', v: ['1', '0', '0', 40, 30], desc: 'Flour at $1 and everything else free: a loaf’s resources are worth only $1 < $2. These prices are not valid, and their “bound” $100 is below the real optimum.' },
+  { name: 'Infeasible plan', v: ['1.25', '0.25', '0', 50, 30], desc: 'The plan (50, 30) needs 210 oven minutes: it breaks a constraint, so its $190 is not achievable and doesn’t count as a lower bound.' }
+];
+const Df = { i: 0, e: 1, anim: null };
+const markD = buttons('dPresets', DPR, i => setD(i));
+function setD(i){ const p = DPR[i]; Df.i = i; markD(i); ['dU1', 'dU2', 'dU3', 'dX', 'dY'].forEach((id, k) => $(id).value = String(p.v[k])); $('dDesc').textContent = p.desc; if (readD()) aD.play(); }
+function readD(){
+  const v = ['dU1', 'dU2', 'dU3', 'dX', 'dY'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.some(x => x < 0)) e = 'Prices and amounts must be 0 or more.'; else if (v.some(x => x > 1000)) e = 'Keep the numbers below 1,000.';
+  $('dErr').textContent = e; if (e) return false; Df.v = v; return true;
+}
+function drawD(){
+  const svg = $('dSvg'); svg.innerHTML = ''; const [u1, u2, u3, x, y] = Df.v, e = Df.e;
+  const cols = [[1, 3, 0, 2, 'one loaf'], [2, 2, 1, 3, 'one cake']], top = Math.max(4, ...cols.map(([a, b, c]) => a * u1 + b * u2 + c * u3)) * 1.15, Y = v => 250 - v / top * 210;
+  mk('line', { x1: 40, y1: 250, x2: 400, y2: 250, style: 'stroke:var(--line2)' }, svg); tx(svg, 40, 20, 'value of the resources used, at your prices', { style: 'font-size:11.5px;fill:var(--muted)' });
+  const checks = cols.map(([a, b, c, profit, name], k) => { const x0 = 80 + k * 170; let base = 0; [[a * u1, 'var(--k1)'], [b * u2, 'var(--k2)'], [c * u3, 'var(--k3)']].forEach(([v, col]) => { const h = v * e; if (h > 0){ mk('rect', { x: x0, y: Y(base + h), width: 80, height: Y(base) - Y(base + h), style: `fill:${col};fill-opacity:.65` }, svg); base += h; } });
+    mk('line', { x1: x0 - 15, y1: Y(profit), x2: x0 + 95, y2: Y(profit), style: 'stroke:var(--ink);stroke-width:2;stroke-dasharray:6 3' }, svg); tx(svg, x0 + 98, Y(profit) + 4, `profit $${profit}`, { style: 'font-size:11.5px' });
+    const val = a * u1 + b * u2 + c * u3; tx(svg, x0 + 40, 270, name, { 'text-anchor': 'middle', style: 'font-size:12px' }); tx(svg, x0 + 40, 288, `${money(val)} ${val >= profit - 1e-9 ? '≥' : '<'} $${profit} ${val >= profit - 1e-9 ? '✓' : '✗'}`, { 'text-anchor': 'middle', style: `font-size:12px;font-weight:600;fill:${val >= profit - 1e-9 ? 'var(--fea)' : 'var(--bad2)'}` });
+    return val >= profit - 1e-9; });
+  const valid = checks.every(Boolean), bound = 100 * u1 + 180 * u2 + 40 * u3, feas = x + 2 * y <= 100 + 1e-9 && 3 * x + 2 * y <= 180 + 1e-9 && y <= 40 + 1e-9, prof = 2 * x + 3 * y, opt = 170;
+  // right: the number line of objective values
+  const hi = Math.max(bound, prof, opt) * 1.12 || 1, X = v => 480 + v / hi * 390;
+  mk('line', { x1: 480, y1: 150, x2: 870, y2: 150, style: 'stroke:var(--ink);stroke-width:1.4' }, svg); [0, hi / 2, hi].forEach(v => tx(svg, X(v), 168, money(Math.round(v)), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
+  const mark = (v, col, lab, up, dash) => { mk('line', { x1: X(v), y1: 150 - 46, x2: X(v), y2: 150 + 8, style: `stroke:${col};stroke-width:3${dash ? ';stroke-dasharray:4 3' : ''}` }, svg); tx(svg, X(v), up ? 92 - 16 * up : 196, lab, { 'text-anchor': 'middle', style: `font-size:11.5px;font-weight:600;fill:${col}` }); };
+  mark(opt, 'var(--obj)', `optimum $170`, 0);
+  mark(prof, 'var(--fea)', `plan ${money(prof)}${feas ? '' : ' (infeasible)'}`, 1, !feas);
+  mark(bound, 'var(--dual)', `prices ${money(bound)}${valid ? '' : ' (not valid)'}`, 2, !valid);
+  const R = [`Your prices: loaf check ${checks[0] ? 'passes' : '<span class="kbad">fails</span>'}, cake check ${checks[1] ? 'passes' : '<span class="kbad">fails</span>'}. ${valid ? `Valid: every plan’s profit is at most 100u₁ + 180u₂ + 40u₃ = <span class="kdual">${money(bound)}</span>.` : `Not valid, so ${money(bound)} is not a bound on profit.`}`];
+  R.push(`Your plan (${sg(x)}, ${sg(y)}): ${feas ? `feasible, profit ${money(prof)}, so the optimum is at least that.` : `<span class="kbad">infeasible</span> (it breaks ${[x + 2 * y > 100 ? 'flour' : '', 3 * x + 2 * y > 180 ? 'oven' : '', y > 40 ? 'demand' : ''].filter(Boolean).join(' and ')}), so ${money(prof)} proves nothing.`}`);
+  if (valid && feas) R.push(`Gap between the bounds: ${money(bound - prof)}. ${Math.abs(bound - prof) < 1e-6 ? 'Zero: both the plan and the prices are optimal (strong duality).' : 'At the optimum (strong duality) it closes to 0, at $170.'}`);
+  $('dOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aD = anim(Df, 'dPlay', () => drawD(), 2000);
+$('dPlay').onclick = () => { if (Df.anim){ aD.stop(); Df.e = 1; drawD(); } else if (readD()) aD.play(); };
+hookInputs(['dU1', 'dU2', 'dU3', 'dX', 'dY'], () => { markD(-1); aD.stop(); Df.e = 1; $('dDesc').textContent = 'Custom values.'; if (readD()) drawD(); });
+
+/* =====================================================================
+   7. SHIP CRATES AT THE LOWEST COST
+   ===================================================================== */
+const COST = [[4, 6, 9], [5, 3, 7]];
+const TPR = [
+  { name: 'Spare stock', v: [60, 50, 30, 40, 35], desc: 'Supply 110, demand 105. The cheapest plan uses each store’s cheaper warehouse where possible; S3 is split because W1 runs short. Cost $535.' },
+  { name: 'Exactly enough', v: [55, 50, 30, 40, 35], desc: 'Supply equals demand (105): every crate must go somewhere.' },
+  { name: 'W2 is small', v: [80, 20, 30, 40, 30], desc: 'W2 can only send 20, so S2, its cheapest customer, has to take crates from W1 at $6.' },
+  { name: 'Not enough stock', v: [40, 40, 30, 40, 35], desc: 'Demand 105, supply 80: infeasible. No shipping plan can meet every store’s demand.' }
+];
+const Tf = { i: 0, e: 1, anim: null };
+const markT = buttons('tPresets', TPR, i => setT(i));
+function setT(i){ const p = TPR[i]; Tf.i = i; markT(i); ['tS1', 'tS2', 'tD1', 'tD2', 'tD3'].forEach((id, k) => $(id).value = String(p.v[k])); $('tDesc').textContent = p.desc; if (readT()) aT.play(); }
+function readT(){
+  const v = ['tS1', 'tS2', 'tD1', 'tD2', 'tD3'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.some(x => x < 0 || x > 10000)) e = 'Supplies and demands: numbers from 0 to 10,000.';
+  $('tErr').textContent = e; if (e) return false;
+  const c = COST.flat(), A = [], sense = [], b = [];
+  [0, 1].forEach(i => { A.push([0, 1, 2, 3, 4, 5].map(j => +(Math.floor(j / 3) === i))); sense.push('<='); b.push(v[i]); });   // warehouse i ships at most its supply
+  [0, 1, 2].forEach(s => { A.push([0, 1, 2, 3, 4, 5].map(j => +(j % 3 === s))); sense.push('='); b.push(v[2 + s]); });           // store s receives exactly its demand
+  Object.assign(Tf, { v, res: simplex(c, A, sense, b, false) }); return true;
+}
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const { v, res } = Tf, e = Tf.e, Wp = [[150, 90], [150, 210]], Sp = [[700, 60], [700, 150], [700, 240]], fx = res.status === 'optimal' ? res.x : [0, 0, 0, 0, 0, 0], mx = Math.max(1, ...fx);
+  for (let i = 0; i < 2; i++) for (let s = 0; s < 3; s++){ const f = fx[i * 3 + s], a = Wp[i], b = Sp[s];
+    mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], style: f > 1e-9 ? `stroke:var(--fea);stroke-width:${2 + 14 * f / mx * e};stroke-opacity:.8` : 'stroke:var(--lat);stroke-width:1.2;stroke-dasharray:4 4' }, svg);
+    const mpt = [a[0] + (b[0] - a[0]) * (.32 + .12 * s), a[1] + (b[1] - a[1]) * (.32 + .12 * s)];
+    tx(svg, mpt[0], mpt[1] - 4, f > 1e-9 ? `${sg(f * e)} × $${COST[i][s]}` : `$${COST[i][s]}`, { 'text-anchor': 'middle', style: `font-size:11.5px;${f > 1e-9 ? 'font-weight:600' : 'fill:var(--muted)'}` }); }
+  Wp.forEach(([x, y], i) => { mk('circle', { cx: x, cy: y, r: 30, style: 'fill:var(--k1);fill-opacity:.2;stroke:var(--k1);stroke-width:2' }, svg); tx(svg, x, y - 2, `W${i + 1}`, { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:700' }); tx(svg, x, y + 14, `supply ${gn(v[i])}`, { 'text-anchor': 'middle', style: 'font-size:10.5px' }); });
+  Sp.forEach(([x, y], s) => { mk('circle', { cx: x, cy: y, r: 30, style: 'fill:var(--k2);fill-opacity:.2;stroke:var(--k2);stroke-width:2' }, svg); tx(svg, x, y - 2, `S${s + 1}`, { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:700' }); tx(svg, x, y + 14, `needs ${gn(v[2 + s])}`, { 'text-anchor': 'middle', style: 'font-size:10.5px' }); });
+  const R = [];
+  if (res.status !== 'optimal') R.push(`<span class="kbad">Infeasible</span>: total demand ${gn(v[2] + v[3] + v[4])} exceeds total supply ${gn(v[0] + v[1])}.`);
+  else { R.push(`Cheapest plan: W1 → ${[0, 1, 2].map(s => `S${s + 1} ${sg(fx[s])}`).join(', ')}; W2 → ${[0, 1, 2].map(s => `S${s + 1} ${sg(fx[3 + s])}`).join(', ')}. Total cost <span class="kobj">${money(res.val)}</span>.`);
+    const used = [fx[0] + fx[1] + fx[2], fx[3] + fx[4] + fx[5]]; R.push(`W1 ships ${sg(used[0])} of ${gn(v[0])}, W2 ${sg(used[1])} of ${gn(v[1])}. ${res.steps.length - 1} simplex pivot${res.steps.length === 2 ? '' : 's'} after finding a first feasible plan (phase 1), over 6 route variables.`); }
+  $('tOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aT = anim(Tf, 'tPlay', () => drawT(), 2000);
+$('tPlay').onclick = () => { if (Tf.anim){ aT.stop(); Tf.e = 1; drawT(); } else if (readT()) aT.play(); };
+hookInputs(['tS1', 'tS2', 'tD1', 'tD2', 'tD3'], () => { markT(-1); aT.stop(); Tf.e = 1; $('tDesc').textContent = 'Custom values.'; if (readT()) drawT(); });
+
+/* =====================================================================
+   8. ROUNDING IS NOT ENOUGH (INTEGER PROGRAMMING)
+   ===================================================================== */
+const IPR = [
+  { name: 'School buses', max: false, A: [[50, 20, '>='], [1, 1, '<=']], v: [800, 350, 230, 8], L: ['big bus cost ($)', 'minibus cost ($)', 'students', 'drivers'], vn: ['big buses (50 seats)', 'minibuses (20 seats)'], W: 9, H: 9,
+    desc: 'Big buses seat 50 for $800, minibuses 20 for $350; 230 students, 8 drivers. The LP says 4.6 big buses ($3,680). Rounding up to 5 costs $4,000, but 3 big + 4 minibuses costs only $3,800.' },
+  { name: 'Classic', max: true, A: [[1, 1, '<='], [5, 9, '<=']], v: [5, 8, 6, 45], L: ['value of x', 'value of y', 'limit 1', 'limit 2'], vn: ['x', 'y'], W: 7, H: 6,
+    desc: 'Maximize 5x + 8y with x + y ≤ 6 and 5x + 9y ≤ 45. The LP optimum (2.25, 3.75) rounds to (2, 4), which breaks the second limit; the best whole plan, (0, 5), is not even next to it.' },
+  { name: 'Lucky', max: true, A: [[1, 2, '<='], [3, 2, '<=']], v: [2, 3, 10, 18], L: ['value of x', 'value of y', 'limit 1', 'limit 2'], vn: ['x', 'y'], W: 8, H: 6,
+    desc: 'Here the LP optimum (4, 3) is already whole: no rounding needed. That happens, but it can’t be counted on.' }
+];
+const If = { i: 0, e: 1, anim: null };
+const markI = buttons('iPresets', IPR, i => setI(i));
+function setI(i){ const p = IPR[i]; If.i = i; markI(i); ['iL1', 'iL2', 'iL3', 'iL4'].forEach((id, k) => $(id).textContent = p.L[k]); ['iC1', 'iC2', 'iB1', 'iB2'].forEach((id, k) => $(id).value = String(p.v[k])); $('iDesc').textContent = p.desc; if (readI()) aI.play(); }
+function readI(){
+  const p = IPR[If.i], v = ['iC1', 'iC2', 'iB1', 'iB2'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.some(x => x < 0 || x > 100000)) e = 'Numbers from 0 to 100,000.';
+  $('iErr').textContent = e; if (e) return false;
+  const cons = p.A.map((a, k) => [a[0], a[1], a[2], v[2 + k]]), c = [v[0], v[1]], res = solve2(cons, c, p.max);
+  const ok = (x, y) => cons.every(([a1, a2, s, b]) => s === '<=' ? a1 * x + a2 * y <= b + 1e-9 : a1 * x + a2 * y >= b - 1e-9);
+  const W = Math.max(p.W, res.status === 'optimal' ? Math.ceil(res.x[0]) + 2 : 0), H = Math.max(p.H, res.status === 'optimal' ? Math.ceil(res.x[1]) + 2 : 0);
+  let best = null; for (let x = 0; x <= Math.min(W, 60); x++) for (let y = 0; y <= Math.min(H, 60); y++) if (ok(x, y)){ const val = c[0] * x + c[1] * y; if (!best || (p.max ? val > best[2] : val < best[2])) best = [x, y, val]; }
+  Object.assign(If, { p, cons, c, res, ok, W, H, best }); return true;
+}
+function drawI(){
+  const svg = $('iSvg'); svg.innerHTML = ''; const { p, cons, c, res, ok, W, H, best } = If, e = If.e;
+  const F = frame(svg, { x: 60, y: 20, w: 520, h: 280, x0: 0, x1: W, y0: 0, y1: H, xl: p.vn[0], yl: p.vn[1], xf: v => gn(v) }), g = clipG(svg, 'iC', 60, 20, 520, 280);
+  const R = region(cons, W, H); if (R.length >= 3) mk('path', { d: poly(F, R) + 'Z', style: 'fill:var(--fea);fill-opacity:.18;stroke:var(--fea);stroke-width:1.5' }, g);
+  cons.forEach((k, j) => { const s = lineSeg(k[0], k[1], k[3], W, H); if (s) mk('line', { x1: F.X(s[0][0]), y1: F.Y(s[0][1]), x2: F.X(s[1][0]), y2: F.Y(s[1][1]), style: `stroke:${KC[j]};stroke-width:1.6` }, g); });
+  for (let x = 0; x <= Math.min(W, 60); x++) for (let y = 0; y <= Math.min(H, 60); y++) mk('circle', { cx: F.X(x), cy: F.Y(y), r: 3.2, style: `fill:${ok(x, y) ? 'var(--fea)' : 'var(--lat)'};fill-opacity:${ok(x, y) ? 1 : .5}` }, g);
+  const Rr = [];
+  if (res.status !== 'optimal'){ Rr.push(`The LP relaxation is <span class="kbad">${res.status}</span>.`); }
+  else { const [lx, ly] = res.x; mk('circle', { cx: F.X(lx), cy: F.Y(ly), r: 7, style: 'fill:var(--obj);stroke:var(--ink)' }, g);
+    if (e > .3){ const rounds = [[Math.floor(lx), Math.floor(ly)], [Math.ceil(lx), Math.ceil(ly)], [Math.round(lx), Math.round(ly)]].filter((q, i, a) => a.findIndex(z => z[0] === q[0] && z[1] === q[1]) === i);
+      rounds.forEach(([x, y]) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: 8, style: 'fill:none;stroke:var(--bad2);stroke-width:2.4' }, g));
+      Rr.push(`LP relaxation: (${sg(lx)}, ${sg(ly)}), ${p.max ? 'value' : 'cost'} <span class="kobj">${sg(res.val)}</span>. Rounded points: ${rounds.map(([x, y]) => `(${x}, ${y}) ${ok(x, y) ? `${p.max ? 'value' : 'cost'} ${sg(c[0] * x + c[1] * y)}` : '<span class="kbad">infeasible</span>'}`).join('; ')}.`); }
+    if (e >= 1 && best){ mk('rect', { x: F.X(best[0]) - 9, y: F.Y(best[1]) - 9, width: 18, height: 18, style: 'fill:none;stroke:var(--dual);stroke-width:2.6' }, g);
+      Rr.push(`Best whole-number plan (checking every point): (${best[0]}, ${best[1]}), ${p.max ? 'value' : 'cost'} <span class="kdual">${sg(best[2])}</span>. The LP value ${sg(res.val)} is a bound: no whole plan can do better.`); }
+    if (e >= 1 && !best) Rr.push('No whole-number point is feasible, although the LP has a solution.'); }
+  $('iOut').innerHTML = Rr.map(r => `<div class="ro-line">${r}</div>`).join('');
+  $('iEq').innerHTML = `${p.max ? 'Maximize' : 'Minimize'} ${sg(c[0])}<i>x</i> + ${sg(c[1])}<i>y</i> subject to ${cons.map((k, j) => `<span class="${KK[j]}">${conText(k, ['x', 'y'])}</span>`).join(', ')}, <i>x</i>, <i>y</i> ≥ 0 and whole numbers`;
+}
+const aI = anim(If, 'iPlay', () => drawI(), 3000);
+$('iPlay').onclick = () => { if (If.anim){ aI.stop(); If.e = 1; drawI(); } else if (readI()) aI.play(); };
+hookInputs(['iC1', 'iC2', 'iB1', 'iB2'], () => { markI(-1); aI.stop(); If.e = 1; $('iDesc').textContent = 'Custom values.'; if (readI()) drawI(); });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { corner: 'Find the best corner', feas: 'Is it feasible?', words: 'Words into a constraint', shadow: 'Shadow price', cls: 'Classify the LP' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qCorner(){
+  for (let t = 0; t < 40; t++){
+    const a = rint(1, 3), b = rint(1, 3), d = rint(2, 4), e2 = rint(1, 2), k1 = rint(4, 9) * a * b, k2 = rint(4, 9) * d * e2, cons = [[a, b, '<=', k1], [d, e2, '<=', k2]], c = [rint(1, 6), rint(1, 6)];
+    const cs = corners(cons, 1000, 1000).map(q => q.map(v => Math.round(v * 1000) / 1000)); if (cs.length < 4 || cs.some(q => !Number.isInteger(q[0] * 2) || !Number.isInteger(q[1] * 2))) continue;
+    const vals = cs.map(q => c[0] * q[0] + c[1] * q[1]), bi = vals.indexOf(Math.max(...vals)); if (vals.filter(v => Math.abs(v - vals[bi]) < 1e-9).length > 1) continue;
+    const lab = q => `(${sg(q[0])}, ${sg(q[1])})`;
+    qMC(`Maximize ${c[0]}<i>x</i> + ${c[1]}<i>y</i> subject to ${conText(cons[0], ['x', 'y'])}, ${conText(cons[1], ['x', 'y'])}, <i>x</i>, <i>y</i> ≥ 0. The corners of the region are ${cs.map(lab).join(', ')}. Which corner is optimal?`, lab(cs[bi]),
+      cs.map((q, i) => [lab(q), `At ${lab(q)} the objective is ${c[0]} × ${sg(q[0])} + ${c[1]} × ${sg(q[1])} = ${sg(vals[i])}, less than ${sg(vals[bi])}.`]).filter((_, i) => i !== bi),
+      `Evaluate the objective at every corner: ${cs.map((q, i) => `${lab(q)} → ${sg(vals[i])}`).join(', ')}. The largest is at ${lab(cs[bi])}.`);
+    return; }
+  qMC('Maximize 2<i>x</i> + 3<i>y</i> subject to <i>x</i> + 2<i>y</i> ≤ 100, 3<i>x</i> + 2<i>y</i> ≤ 180, <i>y</i> ≤ 40, <i>x</i>, <i>y</i> ≥ 0. The corners are (0, 0), (60, 0), (40, 30), (20, 40), (0, 40). Which is optimal?', '(40, 30)', [['(20, 40)', 'There the profit is 160, less than 170.'], ['(60, 0)', 'There the profit is 120.'], ['(0, 40)', 'There the profit is 120.']], 'Profits: 0, 120, 170, 160, 120.');
+}
+const FEAS = ['Feasible', 'Infeasible: breaks the first constraint', 'Infeasible: breaks the second constraint', 'Infeasible: a variable is negative'];
+function qFeas(){
+  const cons = [[1, 2, '<=', 100], [3, 2, '<=', 180]], pool = [[40, 30, 0], [20, 20, 0], [10, 50, 1], [55, 10, 2], [50, 30, 2], [-5, 20, 3], [0, 50, 0], [60, 0, 0], [30, 36, 1]], [x, y, k] = pick(pool);
+  const MSG = ['Check every constraint, including x, y ≥ 0.', 'Recheck the first constraint: x + 2y ≤ 100.', 'Recheck the second constraint: 3x + 2y ≤ 180.', 'Both amounts here are 0 or more.'];
+  qMC(`Bakery: <i>x</i> + 2<i>y</i> ≤ 100 (flour), 3<i>x</i> + 2<i>y</i> ≤ 180 (oven), <i>x</i>, <i>y</i> ≥ 0. Is the plan (<i>x</i>, <i>y</i>) = (${sg(x)}, ${sg(y)}) feasible?`, FEAS[k], FEAS.filter((_, j) => j !== k).map(o => [o, MSG[FEAS.indexOf(o)]]),
+    `Flour: ${sg(x)} + 2 × ${sg(y)} = ${sg(x + 2 * y)} ${x + 2 * y <= 100 ? '≤' : '&gt;'} 100. Oven: 3 × ${sg(x)} + 2 × ${sg(y)} = ${sg(3 * x + 2 * y)} ${3 * x + 2 * y <= 180 ? '≤' : '&gt;'} 180.${x < 0 ? ' And x is negative.' : ''}`, FEAS);
+}
+function qWords(){
+  const T = pick([
+    ['Each table needs 4 hours of carpentry and each chair 2 hours; there are 120 carpentry hours a week. With <i>x</i> tables and <i>y</i> chairs:', [4, 2, '<=', 120], 'hours used can’t exceed hours available'],
+    ['A feed mix uses <i>x</i> kg of corn (9 g protein per kg) and <i>y</i> kg of soy (40 g protein per kg) and must contain at least 600 g of protein:', [9, 40, '>=', 600], 'a minimum requirement is ≥'],
+    ['A truck carries <i>x</i> crates of apples (20 kg each) and <i>y</i> crates of melons (35 kg each), up to 2,000 kg:', [20, 35, '<=', 2000], 'the weight carried can’t exceed the limit'],
+    ['Each loaf uses 1 kg of flour and each cake 2 kg; 100 kg are available. With <i>x</i> loaves and <i>y</i> cakes:', [1, 2, '<=', 100], 'flour used can’t exceed flour available']]);
+  const [s, k, why] = T, [a, b, sn, r] = k, ok = conText(k, ['x', 'y']);
+  qMC(`${s} which constraint is right?`, ok, [[conText([b, a, sn, r], ['x', 'y']), 'The coefficients are swapped: each variable gets its own item’s amount.'], [conText([a, b, sn === '<=' ? '>=' : '<=', r], ['x', 'y']), sn === '<=' ? 'A limit on what is available is ≤, not ≥.' : 'A minimum is ≥, not ≤.'], [`<i>x</i> + <i>y</i> ${sn === '<=' ? '≤' : '≥'} ${num(r)}`, 'That counts items, not the resource each one uses.']],
+    `Multiply each amount per item by the number of items and add: ${ok}; ${why}.`);
+}
+function qShadow(){
+  if (Math.random() < .5){ const [lab, unit, b, v0, d] = pick([['flour', 'kg', 100, 170, 1.25], ['oven time', 'minute', 180, 170, .25], ['land', 'acre', 100, 15000, 0], ['water', 'unit', 280, 15000, 45]]), inc = pick([1, 10]), v1 = v0 + d * inc;
+    qMC(`With ${b} ${unit}${unit === 'minute' ? 's' : ''} of ${lab} the best profit is $${gn(v0)}; with ${b + inc} it is $${gn(v1)} (nothing else changes). What is the shadow price of ${lab}?`, money(d),
+      [[money(v1 - v0 === 0 ? 1 : (v1 - v0) * 2), 'Divide the change in profit by the change in the limit.'], [money(v1 / (b + inc)), 'That is profit per unit of the resource, not the extra profit per extra unit.'], [money(v1 - v0 + 1), 'The shadow price is (change in profit)/(change in the limit).'], [money(inc), 'That is the change in the limit, not in profit.']],
+      `(${gn(v1)} − ${gn(v0)})/${inc} = ${money(d)} per ${unit}.${d === 0 ? ' The constraint has slack, so loosening it doesn’t help.' : ''}`); }
+  else { const slack = pick([5, 10, 20]);
+    qMC(`At the optimal plan, a constraint has slack ${slack}: ${slack} units of that resource are left over. What is its shadow price?`, '$0', [['$1', 'Extra units of a resource that is already left over don’t raise profit.'], [`$${slack}`, 'The slack is an amount of resource, not a price.'], ['It can’t be known', 'Complementary slackness settles it: a constraint with slack has shadow price 0.']], 'Complementary slackness: slack > 0 means shadow price 0.'); }
+}
+const CLS = ['A unique optimum', 'Many optima (a whole edge)', 'Infeasible', 'Unbounded'];
+function qCls(){
+  const S = [['Maximize <i>x</i> + <i>y</i> subject to <i>x</i> + <i>y</i> ≤ 4, <i>x</i>, <i>y</i> ≥ 0', 1, 'The objective is parallel to the only constraint: every point on the edge from (4, 0) to (0, 4) gives 4.'],
+    ['Maximize 2<i>x</i> + <i>y</i> subject to <i>x</i> + <i>y</i> ≤ 4, <i>x</i> ≤ 3, <i>x</i>, <i>y</i> ≥ 0', 0, 'The corners give 0, 6, 7 and 4; only (3, 1) gives 7.'],
+    ['Maximize <i>x</i> + <i>y</i> subject to <i>x</i> + <i>y</i> ≤ 2, <i>x</i> + <i>y</i> ≥ 5, <i>x</i>, <i>y</i> ≥ 0', 2, 'x + y can’t be both at most 2 and at least 5.'],
+    ['Maximize <i>x</i> + <i>y</i> subject to <i>x</i> − <i>y</i> ≤ 2, <i>x</i>, <i>y</i> ≥ 0', 3, 'Along x = 0, y can grow forever, and so does x + y.'],
+    ['Minimize <i>x</i> + <i>y</i> subject to <i>x</i> + 2<i>y</i> ≥ 4, <i>x</i>, <i>y</i> ≥ 0', 0, 'The region is unbounded, but cost only grows that way; the minimum is at (0, 2), cost 2.'],
+    ['Maximize 3<i>x</i> + 6<i>y</i> subject to <i>x</i> + 2<i>y</i> ≤ 10, <i>x</i> ≤ 6, <i>x</i>, <i>y</i> ≥ 0', 1, '3x + 6y = 3(x + 2y), parallel to the first constraint: the whole edge from (0, 5) to (6, 2) gives 30.']];
+  const [s, k, why] = pick(S), MSG = ['Check the corners: several may tie, or none may exist.', 'Check whether the objective is parallel to a binding edge.', 'Check whether some point satisfies every constraint.', 'Check whether the region is bounded in the direction the objective improves.'];
+  qMC(`${s}. What kind of LP is this?`, CLS[k], CLS.filter((_, j) => j !== k).map(o => [o, MSG[CLS.indexOf(o)]]), why, CLS);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['corner', 'feas', 'words', 'shadow', 'cls']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ corner: qCorner, feas: qFeas, words: qWords, shadow: qShadow, cls: qCls })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setF(0); drawNL(); setX(0); setP(0); setD(0); setT(0); setI(0);
+qNew();
+</script>
+</body></html>
