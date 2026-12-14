@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stochastic Differential Equations</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (9.M.3) ===================== */
+/* Simulated paths grey; the drift step gold; the noise kick blue; the noiseless path ink (dashed); the mean purple;
+   the median green; the 5–95% band and histograms blue; theory curves purple; the long-run (stationary) band green. */
+:root{ --path:#5F5E5A; --dr:#C9A227; --nz:#3B7DD8; --mn:#7F4FC9; --md:#1D9E75; --band:#3B7DD8; --th:#7F4FC9; --st:#1D9E75; --bad:#D8443A; }
+@media (prefers-color-scheme:dark){ :root{ --path:#C9C7BF; --dr:#E8C860; --nz:#7FB0F0; --mn:#C4A6FF; --md:#5DCAA5; --band:#7FB0F0; --th:#C4A6FF; --st:#5DCAA5; --bad:#F07B72; } }
+.kdr{color:var(--dr);font-weight:700}.knz{color:var(--nz);font-weight:700}.kmn{color:var(--mn);font-weight:700}.kmd{color:var(--md);font-weight:700}.kth{color:var(--th);font-weight:700}.kst{color:var(--st);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.eqc{font:15px var(--serif);padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);display:inline-block;margin:6px 0 2px}
+.box2{border-left:4px solid var(--th);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Masters</span>
+  <span class="pid">9.M.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Stochastic Differential Equations</h1>
+  <p class="dek">A differential equation that gets a random kick at every instant: how to simulate it, what the crowd of paths does, and why the chain rule needs a correction.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read an SDE d<i>X</i> = <i>a</i>(<i>X</i>) d<i>t</i> + <i>b</i>(<i>X</i>) d<i>B</i> as a <b>drift</b> plus a <b>noise</b> term, and simulate it with the <b>Euler–Maruyama method</b>.</li>
+      <li>See what many paths do together: mean, median, spread and density, and why the average path isn’t the noiseless path.</li>
+      <li>Work with <b>mean reversion</b> (the <b>Ornstein–Uhlenbeck process</b>) and its long-run distribution.</li>
+      <li>Use <b>Itô’s formula</b>, where (d<i>B</i>)² = d<i>t</i> adds a correction term, and see how fast simulations converge as the step shrinks.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>A differential equation with a random kick</h2>
+  <p>An ordinary differential equation d<i>x</i>/d<i>t</i> = <i>a</i>(<i>x</i>) says how fast something changes: a population grows at rate <i>rx</i>; a hot drink cools at rate <i>k</i>(room − <i>x</i>). Real systems also get pushed around at random: births and deaths happen by chance, gusts of air come and go. A <b>stochastic differential equation</b> (SDE) adds that push, driven by Brownian motion <i>B</i> (9.M.2):</p>
+  <div class="box2">d<i>X</i> = <span class="kdr"><i>a</i>(<i>X</i>, <i>t</i>) d<i>t</i></span> + <span class="knz"><i>b</i>(<i>X</i>, <i>t</i>) d<i>B</i></span></div>
+  <p>The <b>drift</b> <i>a</i> is the deterministic push; the <b>diffusion coefficient</b> <i>b</i> sets the size of the noise. Because Brownian paths have no slope, d<i>B</i>/d<i>t</i> doesn’t exist, and the equation is really shorthand for an integral equation, <i>X</i>(<i>t</i>) = <i>X</i>(0) + ∫ <i>a</i> d<i>s</i> + ∫ <i>b</i> d<i>B</i>, where the last term is an <b>Itô integral</b>: a limit of sums Σ <i>b</i>(<i>X</i>(<i>t<sub>k</sub></i>)) (<i>B</i>(<i>t</i><sub><i>k</i>+1</sub>) − <i>B</i>(<i>t<sub>k</sub></i>)) that always evaluate <i>b</i> at the <i>start</i> of each step.</p>
+  <p>That sum is also how to simulate. The <b>Euler–Maruyama method</b> takes steps of length Δ<i>t</i>: a drift step <i>a</i>Δ<i>t</i>, then a noise kick <i>b</i>Δ<i>B</i>, where Δ<i>B</i> = √Δ<i>t</i> · <i>Z</i> with <i>Z</i> a fresh standard normal. The noise scales with √Δ<i>t</i>, not Δ<i>t</i>, because Brownian motion spreads like √<i>t</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="em">
+    <div class="card-h"><span class="tag">Explore</span><h3>Build a path step by step</h3>
+      <span class="sub">Each step of the Euler–Maruyama method is drawn as a <span class="kdr">drift step</span> (where the noiseless equation would go) followed by a <span class="knz">noise kick</span> (up or down). The dashed line is the <b>noiseless path</b>, the solution with <i>b</i> = 0. Pick a model, then type the number of steps, the start <i>X</i>(0), the model’s rate and the noise size σ. (Paths are simulated; model numbers are made up.)</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="eqc" id="eEq"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>N</i></span><input id="eN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start <i>X</i>(0)</span><input id="eX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="ePl">rate</span><input id="eP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>noise <span class="nt">σ</span></span><input id="eS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ePlay">Play</button><button id="eNew">New noise</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--dr)"></i><span>drift step a·Δt</span></span>
+      <span><i class="sw" style="background:var(--nz)"></i><span>noise kick b·√Δt·Z</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>noiseless path (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Many paths at once</h2>
+  <p>One path is one possible history. To predict, run many: at each time the paths form a distribution, with a mean, a median and a spread. (That distribution’s density obeys a partial differential equation of its own, the <b>Fokker–Planck equation</b>.)</p>
+  <p>Two surprises. First, the <b>average path is not the noiseless path</b> once the drift is nonlinear. In a double well, d<i>X</i> = (<i>X</i> − <i>X</i>³) d<i>t</i> + σ d<i>B</i>, the noiseless path settles in one well forever, but noise eventually kicks paths over the hump into the other well, so the average drifts toward the middle, where hardly any path actually is. Second, for noisy growth, d<i>X</i> = <i>rX</i> d<i>t</i> + σ<i>X</i> d<i>B</i> (<b>geometric Brownian motion</b>), the mean does follow the noiseless path <i>X</i>(0)<i>e<sup>rt</sup></i>, but the <b>typical path</b> (the median) grows only like <i>X</i>(0)<i>e</i><sup>(<i>r</i> − σ²/2)<i>t</i></sup>. A few paths grow hugely and pull the mean up; most end below it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fn">
+    <div class="card-h"><span class="tag">Explore</span><h3>A fan of paths</h3>
+      <span class="sub">Left: 30 of the simulated paths, the <span class="kmn">mean</span> and <span class="kmd">median</span> of all of them, the <span style="color:var(--band);font-weight:700">band holding the middle 90%</span>, and the noiseless path (dashed). Right: the values at the final time, against the <span class="kth">theoretical density</span> where one is known. Type the number of paths, the model’s rate and σ. (Paths are simulated with 400 Euler–Maruyama steps.)</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="eqc" id="fEq"></div>
+    <div class="cin">
+      <label class="field"><span>paths</span><input id="fM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="fPl">rate</span><input id="fP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>noise <span class="nt">σ</span></span><input id="fS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button><button id="fNew">New paths</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>simulated paths</span></span>
+      <span><i class="sw" style="background:var(--mn)"></i><span>mean of all paths</span></span>
+      <span><i class="sw" style="background:var(--md)"></i><span>median (typical path)</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>middle 90% of paths; histogram</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>noiseless path (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Mean reversion</h2>
+  <p>Many quantities are pulled back toward a set level: body temperature toward about 37 °C, a lake toward its usual depth, a particle in a bowl toward the bottom. The simplest model is the <b>Ornstein–Uhlenbeck process</b>:</p>
+  <div class="box2">d<i>X</i> = <i>k</i>(<i>m</i> − <i>X</i>) d<i>t</i> + σ d<i>B</i></div>
+  <p>The further <i>X</i> is from <i>m</i>, the harder the pull. Noise keeps pushing it away; the pull keeps bringing it back. They balance in a <b>stationary distribution</b>: normal, with mean <i>m</i> and variance σ²/(2<i>k</i>). A stronger pull gives a tighter range; more noise a wider one. The pull also sets the memory: a displacement fades like <i>e</i><sup>−<i>kt</i></sup>, so after a <b>relaxation time</b> of about 1/<i>k</i> the process has mostly forgotten where it was. A particle in a bowl jostled by molecules is the classic case, studied by Langevin in 1908; that is why SDEs of this kind are also called <b>Langevin equations</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ou">
+    <div class="card-h"><span class="tag">Explore</span><h3>Pull back, push away</h3>
+      <span class="sub">Left: one long path. While it plays, the <span class="kdr">arrow</span> shows the pull <i>k</i>(<i>m</i> − <i>X</i>) at the current point. The <span class="kst">green band</span> is <i>m</i> ± 2 SD of the stationary distribution. Right: how much time the path spends at each level (after the first 3/<i>k</i>), against the stationary normal curve. Type the pull <i>k</i>, the noise σ, the level <i>m</i> and the start. (The path is simulated.)</span></div>
+    <div class="row" id="oPresets"></div>
+    <div class="desc" id="oDesc"></div>
+    <div class="cin">
+      <label class="field"><span>pull <i>k</i></span><input id="oK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>noise <span class="nt">σ</span></span><input id="oS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>level <i>m</i></span><input id="oM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start <i>X</i>(0)</span><input id="oX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="oPlay">Play</button><button id="oNew">New path</button>
+    </div>
+    <div class="err" id="oErr"></div>
+    <svg class="box" id="oSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="oOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>the path</span></span>
+      <span><i class="sw" style="background:var(--dr)"></i><span>pull toward m</span></span>
+      <span><i class="sw" style="background:var(--st)"></i><span>m ± 2 SD, stationary SD = σ/√(2k)</span></span>
+      <span><i class="sw" style="background:var(--th)"></i><span>stationary normal curve</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Itô’s formula: the chain rule gets a new term</h2>
+  <p>For a smooth path, the chain rule says d(<i>x</i>²) = 2<i>x</i> d<i>x</i>. Try it on Brownian motion: if d(<i>B</i>²) were 2<i>B</i> d<i>B</i>, then <i>B</i>(<i>t</i>)² would be a sum of fair bets 2<i>B</i> Δ<i>B</i> and have mean 0. But E[<i>B</i>(<i>t</i>)²] = <i>t</i>. The missing piece is the squared steps. Over a step, (<i>B</i> + Δ<i>B</i>)² − <i>B</i>² = 2<i>B</i> Δ<i>B</i> + (Δ<i>B</i>)², and (Δ<i>B</i>)² is about Δ<i>t</i>, not something much smaller: it doesn’t vanish when added up. Summed over [0, <i>t</i>] the squared steps give exactly <i>t</i> in the limit; this is the <b>quadratic variation</b> of Brownian motion. So d(<i>B</i>²) = 2<i>B</i> d<i>B</i> + d<i>t</i>.</p>
+  <p>In general, with the rule (d<i>B</i>)² = d<i>t</i> (and d<i>t</i>·d<i>B</i>, (d<i>t</i>)² negligible), a second-order Taylor expansion gives <b>Itô’s formula</b>:</p>
+  <div class="box2">d<i>f</i>(<i>X</i>) = <i>f</i> ′(<i>X</i>) d<i>X</i> + ½ <i>f</i> ″(<i>X</i>) <i>b</i>² d<i>t</i></div>
+  <p>The extra ½<i>f</i> ″<i>b</i>² d<i>t</i> is the <b>Itô correction</b>. Applied to ln <i>X</i> for noisy growth it gives d(ln <i>X</i>) = (<i>r</i> − σ²/2) d<i>t</i> + σ d<i>B</i>, which explains the median in §2: <i>X</i>(<i>t</i>) = <i>X</i>(0) exp((<i>r</i> − σ²/2)<i>t</i> + σ<i>B</i>(<i>t</i>)).</p>
+</section>
+<section class="wide">
+  <div class="card" id="it">
+    <div class="card-h"><span class="tag">Explore</span><h3>Where the extra <i>t</i> comes from</h3>
+      <span class="sub">Left: one Brownian path on [0, 1] cut into <i>N</i> steps. Plotted against time: <i>B</i>(<i>t</i>)² (ink), the Itô sum Σ 2<i>B</i>Δ<i>B</i> (<span class="kdr">gold</span>, what the ordinary chain rule would predict), and their difference, the sum of squared steps Σ(Δ<i>B</i>)² (<span class="knz">blue</span>), against the line <i>t</i> (dashed). Right: Σ(Δ<i>B</i>)² over [0, 1] for 400 paths: as <i>N</i> grows it piles up at exactly 1. Type <i>N</i>. (Paths are simulated.)</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>N</i></span><input id="iN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="iPlay">Play</button><button id="iNew">New paths</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>B(t)²</span></span>
+      <span><i class="sw" style="background:var(--dr)"></i><span>Σ 2B ΔB (chain rule alone)</span></span>
+      <span><i class="sw" style="background:var(--nz)"></i><span>Σ (ΔB)², quadratic variation</span></span>
+      <span><i class="sw" style="background:var(--th)"></i><span>the line t (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>How small must the steps be?</h2>
+  <p>An Euler–Maruyama path is only an approximation. To measure its error, build the coarse steps from the <i>same</i> Brownian path as a very fine reference (add up the fine increments inside each coarse step) and compare. For noisy growth the exact solution is known, so the error is exact. On average it shrinks like √Δ<i>t</i>: four times as many steps halve the error. This is <b>strong convergence of order ½</b>; for averages over many paths (the <b>weak error</b>) the method does better, order 1.</p>
+  <p>Steps can also be too big for a different reason. With a strong pull <i>k</i>, the drift step −<i>kX</i>Δ<i>t</i> overshoots the target once Δ<i>t</i> &gt; 1/<i>k</i>, and once Δ<i>t</i> &gt; 2/<i>k</i> each step overshoots by more than it started, and the simulation blows up, noise or no noise. This is <b>numerical instability</b>, the same problem ordinary Euler steps have on <b>stiff equations</b> (8.M.2).</p>
+</section>
+<section class="wide">
+  <div class="card" id="cv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Same noise, finer steps</h3>
+      <span class="sub">Left: the reference path (ink; exact for noisy growth, 4,096 fine steps for the bowl) and the <span class="kdr">Euler–Maruyama path with <i>N</i> steps</span>, driven by the same Brownian path. Right: the average error at <i>t</i> = 1 over 200 paths, for every <i>N</i> from 1 to 4,096 (log–log), with a slope-½ guide; the dot is your <i>N</i>. Type <i>N</i> as a power of 2. (Paths are simulated.)</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="eqc" id="cEq"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>N</i></span><input id="cN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button><button id="cNew">New noise</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ink)"></i><span>reference path</span></span>
+      <span><i class="sw" style="background:var(--dr)"></i><span>Euler–Maruyama with N steps</span></span>
+      <span><i class="sw" style="background:var(--nz)"></i><span>average error vs N</span></span>
+      <span><i class="sw" style="background:var(--th)"></i><span>slope ½ guide</span></span>
+    </div>
+  </div>
+</section>
+<section class="wide">
+  <div class="card" id="nd">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Noise scaled by Δ<i>t</i> instead of √Δ<i>t</i></h3>
+      <span class="sub">The particle in a bowl, d<i>X</i> = −<i>X</i> d<i>t</i> + 0.6 d<i>B</i>, simulated with 10, 100 and 1,000 steps. Left: the wrong rule, noise kick σ·Δ<i>t</i>·<i>Z</i>; as the steps shrink, the noise vanishes and every path collapses onto the noiseless curve. Right: the right rule, σ·√Δ<i>t</i>·<i>Z</i>; the paths stay just as rough at every step size. (Paths are simulated.)</span></div>
+    <svg class="box" id="ndSvg" viewBox="0 0 900 290" style="margin-top:8px"></svg>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--md)"></i><span>10 steps</span></span>
+      <span><i class="sw" style="background:var(--nz)"></i><span>100 steps</span></span>
+      <span><i class="sw" style="background:var(--mn)"></i><span>1,000 steps</span></span>
+      <span><i class="sw" style="background:var(--ink)"></i><span>noiseless path (dashed)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“The average follows the noiseless path”</h4><p>Only for linear drift. With a nonlinear drift, such as a double well, noise changes where paths go, and the mean can sit where no path stays.</p></div>
+    <div class="t"><h4>The ordinary chain rule</h4><p>d<i>f</i>(<i>B</i>) is not <i>f</i> ′(<i>B</i>) d<i>B</i>: add ½<i>f</i> ″(<i>B</i>) d<i>t</i>. Forgetting it gives E[<i>B</i>²] = 0 instead of <i>t</i>.</p></div>
+    <div class="t"><h4>Noise × Δ<i>t</i></h4><p>The noise kick is <i>b</i>·√Δ<i>t</i>·<i>Z</i>. With Δ<i>t</i> instead, the noise disappears as the steps shrink.</p></div>
+    <div class="t"><h4>Typical path versus mean</h4><p>For noisy growth the mean grows like <i>e<sup>rt</sup></i> but the median like <i>e</i><sup>(<i>r</i> − σ²/2)<i>t</i></sup>; with σ² &gt; 2<i>r</i> the typical path even shrinks while the mean grows.</p></div>
+    <div class="t"><h4>Steps too large</h4><p>With a strong pull <i>k</i>, Δ<i>t</i> &gt; 2/<i>k</i> makes Euler–Maruyama blow up. Small enough steps are needed for stability, not just accuracy.</p></div>
+    <div class="t"><h4>Evaluating <i>b</i> at the end of the step</h4><p>The Itô integral uses the value at the start of each step. Using the end (or the middle) gives a different integral and a different answer.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ dX_t = a(X_t,t)\,dt + b(X_t,t)\,dB_t \iff X_t = X_0 + \int_0^t a(X_s,s)\,ds + \int_0^t b(X_s,s)\,dB_s \]</div>
+  <div class="math">\[ \int_0^t H_s\,dB_s = \lim \sum_k H_{t_k}\,(B_{t_{k+1}}-B_{t_k}),\qquad \text{Euler–Maruyama: } X_{k+1} = X_k + a(X_k)\,\Delta t + b(X_k)\sqrt{\Delta t}\,Z_k,\ \ Z_k\sim N(0,1) \]</div>
+  <div class="math">\[ (dB)^2 = dt,\quad dt\,dB = (dt)^2 = 0;\qquad \text{Itô: } df(X_t) = f'(X_t)\,dX_t + \tfrac12 f''(X_t)\,b^2\,dt;\qquad d(B_t^2) = 2B_t\,dB_t + dt \]</div>
+  <div class="math">\[ \text{Geometric BM: } dX = rX\,dt + \sigma X\,dB \Rightarrow X_t = X_0\,e^{(r-\sigma^2/2)t+\sigma B_t},\quad E[X_t] = X_0e^{rt},\quad \text{median} = X_0e^{(r-\sigma^2/2)t} \]</div>
+  <div class="math">\[ \text{OU: } dX = k(m-X)\,dt + \sigma\,dB:\quad E[X_t] = m + (X_0-m)e^{-kt},\quad \operatorname{Var}X_t = \frac{\sigma^2}{2k}\big(1-e^{-2kt}\big) \to \frac{\sigma^2}{2k} \]</div>
+  <div class="math">\[ \text{Strong error: } E\,|X^{\Delta t}_T - X_T| \le C\,\Delta t^{1/2};\qquad \text{weak error: } |E f(X^{\Delta t}_T) - E f(X_T)| \le C\,\Delta t \]</div>
+  <p>Python simulates each claim:</p>
+<pre class="py">import numpy as np                                               # arrays and random numbers
+rng = np.random.default_rng(7)                                   # seeded, so the run repeats
+def euler_maruyama(a, b, x0, T, n, paths):                       # simulate dX = a(X) dt + b(X) dB
+    dt = T / n                                                   # the time step
+    X = np.full(paths, float(x0))                                # every path starts at x0
+    for _ in range(n):                                           # take n steps
+        dB = rng.normal(0, np.sqrt(dt), paths)                   # Brownian increments: mean 0, variance dt (SD √dt, not dt)
+        X = X + a(X) * dt + b(X) * dB                            # drift step plus noise kick, using the current X only
+    return X                                                     # the values at time T
+X = euler_maruyama(lambda x: .5 * x, lambda x: .4 * x, 100, 3, 300, 20_000)   # noisy growth: r = 0.5, σ = 0.4
+print(X.mean(), 100 * np.exp(.5 * 3))                            # mean ≈ 445, against the noiseless path 100·e^(rT) = 448
+print(np.median(X), 100 * np.exp((.5 - .4**2 / 2) * 3))          # median ≈ 351, against 100·e^((r − σ²/2)T) = 353: the typical path lags
+print((X &lt; X.mean()).mean())                                     # about 63% of paths end below the mean
+Y = euler_maruyama(lambda x: 1.5 * (37 - x), lambda x: .25, 38.5, 20, 2000, 20_000)  # temperature pulled toward 37 °C
+print(Y.mean(), Y.std(), .25 / np.sqrt(2 * 1.5))                 # long run: mean 37.0, SD ≈ 0.146, against σ/√(2k) = 0.144
+dB = rng.normal(0, np.sqrt(1 / 10_000), 10_000)                  # one Brownian path on [0, 1] in 10,000 steps
+B = np.concatenate([[0], dB.cumsum()])                           # its positions
+print((dB**2).sum(), np.abs(dB).sum())                           # Σ(ΔB)² ≈ 0.99 ≈ t = 1, but Σ|ΔB| ≈ 79: the path's length blows up
+print(B[-1]**2, (2 * B[:-1] * dB).sum() + (dB**2).sum())         # B(1)² equals 2·Σ B ΔB + Σ(ΔB)² exactly: the Itô correction
+def strong_error(n, paths=2000, r=.5, s=.8):                     # Euler–Maruyama against the exact solution, same noise
+    fine = rng.normal(0, np.sqrt(1 / 4096), (paths, 4096))       # fine Brownian increments on [0, 1]
+    exact = np.exp((r - s**2 / 2) + s * fine.sum(axis=1))        # X(1) = e^((r − σ²/2) + σB(1)), starting at 1
+    dB = fine.reshape(paths, n, 4096 // n).sum(axis=2)           # the same noise, added up into n coarse steps
+    X = np.ones(paths)                                           # coarse paths start at 1
+    for k in range(n): X = X + r * X / n + s * X * dB[:, k]       # coarse Euler–Maruyama steps
+    return np.abs(X - exact).mean()                              # average error at t = 1
+print([round(strong_error(n), 4) for n in (16, 64, 256, 1024)])  # ≈ [0.153, 0.076, 0.037, 0.019]: 4× the steps halves the error</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> Monte Carlo methods (9.M.4), which turn many simulated paths into estimates with error bars.</li>
+    <li><b>Later in this book:</b> stochastic calculus (8.M.4) builds the Itô integral and Itô’s formula rigorously; the Fokker–Planck equation is a partial differential equation (8.M.1); stable numerical methods for stiff equations (8.M.2); measure theory (9.M.5) puts it all on solid ground.</li>
+    <li><b>In the world:</b> molecules and particles jostled by heat; population sizes in ecology and epidemiology; neurons firing; climate and water models; signal filtering in navigation; and diffusion models that generate images by reversing an SDE that adds noise.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Stochastic differential equation (SDE)</b>d<i>X</i> = <i>a</i> d<i>t</i> + <i>b</i> d<i>B</i>: a differential equation driven by Brownian noise.</div>
+    <div class="term"><b>Drift</b><i>a</i>(<i>X</i>, <i>t</i>): the deterministic rate of change.</div>
+    <div class="term"><b>Diffusion coefficient</b><i>b</i>(<i>X</i>, <i>t</i>): how strongly the noise pushes.</div>
+    <div class="term"><b>Noise</b>The random part, <i>b</i> d<i>B</i>.</div>
+    <div class="term"><b>Itô integral</b>∫<i>H</i> d<i>B</i>: the limit of sums Σ<i>H</i>(<i>t<sub>k</sub></i>)Δ<i>B</i> that use the value at the start of each step.</div>
+    <div class="term"><b>Euler–Maruyama method</b>Simulate an SDE with steps <i>X</i> + <i>a</i>Δ<i>t</i> + <i>b</i>√Δ<i>t</i> <i>Z</i>.</div>
+    <div class="term"><b>Noiseless path</b>The solution of the ODE d<i>x</i>/d<i>t</i> = <i>a</i>(<i>x</i>), with the noise switched off.</div>
+    <div class="term"><b>Typical path</b>A path near the median at each time; it can differ a lot from the mean.</div>
+    <div class="term"><b>Fokker–Planck equation</b>The PDE that the density of <i>X</i>(<i>t</i>) satisfies.</div>
+    <div class="term"><b>Geometric Brownian motion</b>d<i>X</i> = <i>rX</i> d<i>t</i> + σ<i>X</i> d<i>B</i>: growth with noise proportional to size.</div>
+    <div class="term"><b>Ornstein–Uhlenbeck process</b>d<i>X</i> = <i>k</i>(<i>m</i> − <i>X</i>) d<i>t</i> + σ d<i>B</i>: noise with a pull toward <i>m</i>.</div>
+    <div class="term"><b>Mean reversion</b>A pull back toward a set level.</div>
+    <div class="term"><b>Stationary distribution</b>A distribution that stays the same over time; for OU, normal with mean <i>m</i> and variance σ²/(2<i>k</i>).</div>
+    <div class="term"><b>Relaxation time</b>About 1/<i>k</i>: how long a mean-reverting process takes to forget its start.</div>
+    <div class="term"><b>Langevin equation</b>An SDE for a particle pushed by friction, forces and random molecular kicks.</div>
+    <div class="term"><b>Quadratic variation</b>The limit of Σ(Δ<i>B</i>)² over [0, <i>t</i>]: exactly <i>t</i> for Brownian motion.</div>
+    <div class="term"><b>Itô’s formula</b>d<i>f</i>(<i>X</i>) = <i>f</i> ′ d<i>X</i> + ½<i>f</i> ″<i>b</i>² d<i>t</i>: the chain rule for SDEs.</div>
+    <div class="term"><b>Itô correction</b>The extra term ½<i>f</i> ″<i>b</i>² d<i>t</i>, coming from (d<i>B</i>)² = d<i>t</i>.</div>
+    <div class="term"><b>Strong convergence</b>Simulated paths approach the true paths; Euler–Maruyama has order ½.</div>
+    <div class="term"><b>Weak error</b>The error in averages over many paths; Euler–Maruyama has order 1.</div>
+    <div class="term"><b>Numerical instability</b>A simulation that blows up because the step is too large for the equation.</div>
+    <div class="term"><b>Stiff equation</b>An equation with a fast pull that forces very small steps for stability.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: one Euler–Maruyama step, Itô’s formula, the long-run mean and variance of mean reversion, reading drift and noise from an SDE, and mean versus median growth.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.M.3 · Prerequisites: 9.M.2 (Brownian motion), 8.U.8 (ordinary differential equations), 9.U.4 (the normal curve) · Leads to: 9.M.4 (Monte Carlo methods), 8.M.4 (stochastic calculus), 8.M.1 (partial differential equations)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => !isFinite(v) ? '∞' : String(Number(v.toPrecision(3))).replace('-', '−');
+const pc = v => f1(100 * v) + '%';
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+const quant = (a, q) => { const b = Float64Array.from(a).sort(), i = q * (b.length - 1), j = Math.floor(i); return b[j] + (b[Math.min(b.length - 1, j + 1)] - b[j]) * (i - j); };
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowV(g, x, y1, y2, col){ if (Math.abs(y2 - y1) < 2) return; mk('line', { x1: x, y1, x2: x, y2: y2 - Math.sign(y2 - y1) * 5, style: `stroke:${col};stroke-width:2.4` }, g); const s = Math.sign(y2 - y1);
+  mk('polygon', { points: `${x},${y2} ${x - 5},${y2 - s * 8} ${x + 5},${y2 - s * 8}`, style: `fill:${col}` }, g); }
+
+/* --- the models: drift a(x, t), noise b(x, t), with a rate p and noise size s --- */
+const MODELS = {
+  pop: { name: 'Noisy growth', pl: 'growth rate <i>r</i>', p: .5, s: .4, X0: 100, T: 3, unit: 'cells (thousands)', tu: 'days',
+    a: (x, t, p) => p * x, b: (x, t, p, s) => s * x, eq: 'd<i>X</i> = <i>r X</i> d<i>t</i> + σ <i>X</i> d<i>B</i>',
+    desc: 'A culture of cells (in thousands) growing at rate r per day, with random swings in proportion to its size.' },
+  bowl: { name: 'Particle in a bowl', pl: 'pull <i>k</i>', p: 1, s: .6, X0: 2, T: 6, unit: 'position', tu: 'time',
+    a: (x, t, p) => -p * x, b: (x, t, p, s) => s, eq: 'd<i>X</i> = −<i>k X</i> d<i>t</i> + σ d<i>B</i>',
+    desc: 'A small particle in a bowl of liquid: pulled toward the bottom (0) and jostled by molecules.' },
+  temp: { name: 'Body temperature', pl: 'pull <i>k</i>', p: 1.5, s: .25, X0: 38.5, T: 4, unit: '°C', tu: 'hours',
+    a: (x, t, p) => p * (37 - x), b: (x, t, p, s) => s, eq: 'd<i>X</i> = <i>k</i>(37 − <i>X</i>) d<i>t</i> + σ d<i>B</i>',
+    desc: 'Body temperature after exercise, pulled back toward about 37 °C, with small random fluctuations (made-up rates).' },
+  lake: { name: 'Lake level', pl: 'pull <i>k</i>', p: 2, s: .6, X0: 10, T: 3, unit: 'depth (m)', tu: 'years',
+    a: (x, t, p) => p * (10 + 1.5 * Math.sin(2 * Math.PI * t) - x), b: (x, t, p, s) => s, eq: 'd<i>X</i> = <i>k</i>(<i>m</i>(<i>t</i>) − <i>X</i>) d<i>t</i> + σ d<i>B</i>, <i>m</i>(<i>t</i>) = 10 + 1.5 sin 2π<i>t</i>',
+    desc: 'A lake’s depth, pulled toward a seasonal level (higher in spring, lower in autumn) and pushed by random rain and drought (made-up numbers).' },
+  dwell: { name: 'Double well', pl: 'well strength <i>c</i>', p: 1, s: .5, X0: .3, T: 40, unit: 'X', tu: 'time',
+    a: (x, t, p) => p * (x - x * x * x), b: (x, t, p, s) => s, eq: 'd<i>X</i> = <i>c</i>(<i>X</i> − <i>X</i>³) d<i>t</i> + σ d<i>B</i>',
+    desc: 'Two stable states, −1 and +1, with a hump at 0 between them: like a switch that noise can flip.' }
+};
+const MKEYS = Object.keys(MODELS);
+function ode(M, x0, p, T, n){ const xs = [x0]; let x = x0; const dt = T / n; for (let k = 0; k < n; k++){ const t = k * dt, k1 = M.a(x, t, p), k2 = M.a(x + k1 * dt / 2, t + dt / 2, p), k3 = M.a(x + k2 * dt / 2, t + dt / 2, p), k4 = M.a(x + k3 * dt, t + dt, p); x += dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6; xs.push(x); } return xs; }   // the noiseless path (Runge–Kutta)
+function modelInputs(prefix, M){ $(prefix + 'Pl').innerHTML = M.pl; $(prefix + 'Eq').innerHTML = M.eq; }
+function rateCheck(key, p){ return key === 'pop' ? (p < -2 || p > 2 ? 'Growth rate r: a number from −2 to 2.' : '') : (p < 0 || p > 20 ? 'The rate: a number from 0 to 20.' : ''); }
+
+/* =====================================================================
+   2. BUILD A PATH STEP BY STEP
+   ===================================================================== */
+const EPR = MKEYS.map(k => ({ name: MODELS[k].name, key: k, v: [k === 'dwell' ? 60 : 20, MODELS[k].X0, MODELS[k].p, MODELS[k].s] }));
+const Ef = { i: 0, e: 1, anim: null, seed: 1 };
+const markE = buttons('ePresets', EPR, i => setE(i));
+function setE(i){ const p = EPR[i]; Ef.i = i; Ef.key = p.key; markE(i); modelInputs('e', MODELS[p.key]); [$('eN').value, $('eX').value, $('eP').value, $('eS').value] = p.v.map(String); $('eDesc').textContent = MODELS[p.key].desc + ' Steps are drawn large on purpose.'; if (readE()) aE.play(); }
+function readE(){
+  const M = MODELS[Ef.key], [N, X0, p, s] = ['eN', 'eX', 'eP', 'eS'].map(id => parseNum($(id).value)); let e = '';
+  if ([N, X0, p, s].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(N) || N < 1 || N > 400) e = 'Steps: a whole number from 1 to 400.';
+  else if (s < 0 || s > 5) e = 'Noise σ: a number from 0 to 5.'; else e = rateCheck(Ef.key, p);
+  if (!e && Ef.key === 'pop' && X0 <= 0) e = 'Start: a positive number of cells.';
+  $('eErr').textContent = e; if (e) return false;
+  const key = `${Ef.key}|${N}|${X0}|${p}|${s}|${Ef.seed}`;
+  if (Ef.k2 !== key){ const r = rng(Ef.seed * 1301 + N), dt = M.T / N, X = [X0], Z = [], D = [], K = [];
+    for (let k = 0; k < N; k++){ const t = k * dt, z = nrm(r), d = M.a(X[k], t, p) * dt, kk = M.b(X[k], t, p, s) * Math.sqrt(dt) * z; Z.push(z); D.push(d); K.push(kk); X.push(X[k] + d + kk); }
+    Object.assign(Ef, { X, Z, D, K, ode: ode(M, X0, p, M.T, 800), k2: key }); }
+  Object.assign(Ef, { N, X0, p, s }); return true;
+}
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const M = MODELS[Ef.key], { N, X, D, K } = Ef, dt = M.T / N, s = N * Ef.e, cur = Math.min(N, Math.floor(s)), f = s - cur;
+  let lo = Math.min(...X, ...Ef.ode), hi = Math.max(...X, ...Ef.ode); for (let k = 0; k < N; k++){ lo = Math.min(lo, X[k] + D[k]); hi = Math.max(hi, X[k] + D[k]); }
+  const pad = (hi - lo) * .08 || 1, F = frame(svg, { x: 70, y: 20, w: 800, h: 270, x0: 0, x1: M.T, y0: lo - pad, y1: hi + pad, xl: M.tu, yl: M.unit, xf: v => num(v) }), g = clipG(svg, 'eC', 70, 20, 800, 270);
+  mk('path', { d: poly(F, Ef.ode.map((v, i) => [M.T * i / 800, v])), style: 'fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  const big = N <= 60;
+  for (let k = 0; k <= Math.min(cur, N - 1); k++){ const part = k < cur ? 1 : f; if (part <= 0) break;
+    const t0 = k * dt, t1 = t0 + dt, x0 = X[k], xd = x0 + D[k], fd = Math.min(1, part * 2), fk = Math.max(0, part * 2 - 1);
+    mk('line', { x1: F.X(t0), y1: F.Y(x0), x2: F.X(t0 + dt * fd), y2: F.Y(x0 + D[k] * fd), style: `stroke:var(--dr);stroke-width:${big ? 2.6 : 1.4}` }, g);
+    if (fk > 0){ if (big) arrowV(g, F.X(t1), F.Y(xd), F.Y(xd + K[k] * fk), 'var(--nz)'); else mk('line', { x1: F.X(t1), y1: F.Y(xd), x2: F.X(t1), y2: F.Y(xd + K[k] * fk), style: 'stroke:var(--nz);stroke-width:1.4' }, g); } }
+  if (big) for (let k = 0; k <= cur; k++) mk('circle', { cx: F.X(k * dt), cy: F.Y(X[k]), r: 3.2, style: 'fill:var(--path)' }, g);
+  const j = Math.max(0, Math.min(N - 1, cur - (cur === N ? 1 : 0))), R = [];
+  R.push(`Δt = ${sg(M.T)}/${N} = ${sg(dt)}, so each noise kick is b·√Δt·Z = b × ${sg(Math.sqrt(dt))} × Z.`);
+  R.push(`Step ${j + 1}: from X = ${sg(X[j])}, drift step a·Δt = <span class="kdr">${sg(D[j])}</span>, noise kick ${sg(M.b(X[j], j * dt, Ef.p, Ef.s))} × ${sg(Math.sqrt(dt))} × (Z = ${sg(Ef.Z[j])}) = <span class="knz">${sg(K[j])}</span>, so the next X = ${sg(X[j + 1])}.`);
+  R.push(`At the end (t = ${sg(M.T)}): this path is at ${sg(X[N])}; the noiseless path is at ${sg(Ef.ode[800])}.`);
+  $('eOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aE = anim(Ef, 'ePlay', () => drawE(), () => Math.min(9000, Math.max(2500, Ef.N * 320)));
+$('ePlay').onclick = () => { if (Ef.anim){ aE.stop(); Ef.e = 1; drawE(); } else if (readE()) aE.play(); };
+$('eNew').onclick = () => { aE.stop(); Ef.seed++; Ef.e = 1; if (readE()) aE.play(); };
+hookInputs(['eN', 'eX', 'eP', 'eS'], () => { markE(-1); aE.stop(); Ef.e = 1; $('eDesc').textContent = `Custom values (${MODELS[Ef.key].name} model).`; if (readE()) drawE(); });
+
+/* =====================================================================
+   3. A FAN OF PATHS
+   ===================================================================== */
+const FPR = MKEYS.map(k => ({ name: MODELS[k].name, key: k, v: [300, MODELS[k].p, MODELS[k].s] }));
+const FDESC = { pop: 'The mean follows the noiseless path 100e^(rt), but the median, the typical path, grows more slowly: most paths end below the mean.',
+  bowl: 'Linear drift: the mean follows the noiseless path exactly, and the spread settles at σ/√(2k).', temp: 'The temperature relaxes toward 37 °C within a couple of hours; fluctuations of about ±0.3 °C remain.',
+  lake: 'The mean follows the seasonal noiseless path; noise spreads the paths by about ±0.6 m around it.', dwell: 'Starting at 0.3, the noiseless path settles at +1 and stays. The noise flips paths between the wells, so the mean drifts toward 0, where almost no path is.' };
+const Ff = { i: 0, e: 1, anim: null, seed: 1 }, FN = 400;
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const p = FPR[i]; Ff.i = i; Ff.key = p.key; markF(i); modelInputs('f', MODELS[p.key]); [$('fM').value, $('fP').value, $('fS').value] = p.v.map(String); $('fDesc').textContent = MODELS[p.key].desc + ' ' + FDESC[p.key]; if (readF()) aF.play(); }
+function readF(){
+  const M = MODELS[Ff.key], [Mp, p, s] = ['fM', 'fP', 'fS'].map(id => parseNum($(id).value)); let e = '';
+  if ([Mp, p, s].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(Mp) || Mp < 30 || Mp > 1000) e = 'Paths: a whole number from 30 to 1,000.';
+  else if (s < 0 || s > 3) e = 'Noise σ: a number from 0 to 3.'; else e = rateCheck(Ff.key, p);
+  $('fErr').textContent = e; if (e) return false;
+  const key = `${Ff.key}|${Mp}|${p}|${s}|${Ff.seed}`;
+  if (Ff.k2 !== key){ const r = rng(Ff.seed * 2711 + Mp), dt = M.T / FN, sq = Math.sqrt(dt), P = [];
+    for (let m = 0; m < Mp; m++){ const a = new Float64Array(FN + 1); a[0] = M.X0; for (let k = 0; k < FN; k++){ const t = k * dt; a[k + 1] = a[k] + M.a(a[k], t, p) * dt + M.b(a[k], t, p, s) * sq * nrm(r); } P.push(a); }
+    const stats = []; for (let k = 0; k <= FN; k += 4){ const col = P.map(a => a[k]); stats.push([k * dt, mean(col), quant(col, .5), quant(col, .05), quant(col, .95)]); }
+    Object.assign(Ff, { P, stats, ode: ode(M, M.X0, p, M.T, FN), k2: key }); }
+  Object.assign(Ff, { Mp, p, s }); return true;
+}
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const M = MODELS[Ff.key], { P, stats } = Ff, cur = Math.max(1, Math.round(FN * Ff.e)), tc = M.T * cur / FN;
+  const last = P.map(a => a[FN]); let lo = Math.min(quant(last, .01), ...stats.map(s => s[3]), ...Ff.ode), hi = Math.max(quant(last, .99), ...stats.map(s => s[4]), ...Ff.ode);
+  if (Ff.key === 'pop') lo = Math.max(0, lo); const pad = (hi - lo) * .06 || 1;
+  const F = frame(svg, { x: 70, y: 20, w: 560, h: 280, x0: 0, x1: M.T, y0: lo - pad, y1: hi + pad, xl: M.tu, yl: M.unit, xf: v => num(v) }), g = clipG(svg, 'fC', 70, 20, 560, 280);
+  const S = stats.filter(s => s[0] <= tc + 1e-9);
+  mk('path', { d: poly(F, [...S.map(s => [s[0], s[4]]), ...S.slice().reverse().map(s => [s[0], s[3]])]) + 'Z', style: 'fill:var(--band);fill-opacity:.15;stroke:none' }, g);
+  P.slice(0, 30).forEach(a => { const pts = []; for (let k = 0; k <= cur; k += 2) pts.push([M.T * k / FN, a[k]]); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--path);stroke-width:1;stroke-opacity:.45' }, g); });
+  mk('path', { d: poly(F, Ff.ode.map((v, i) => [M.T * i / FN, v])), style: 'fill:none;stroke:var(--ink);stroke-width:1.8;stroke-dasharray:6 4' }, g);
+  mk('path', { d: poly(F, S.map(s => [s[0], s[1]])), style: 'fill:none;stroke:var(--mn);stroke-width:2.8' }, g);
+  mk('path', { d: poly(F, S.map(s => [s[0], s[2]])), style: 'fill:none;stroke:var(--md);stroke-width:2.4;stroke-dasharray:8 4' }, g);
+  // right: histogram of the final values, sideways, on the same scale
+  const X0 = 670, W = 200; tx(svg, X0, 14, `values at t = ${sg(M.T)}`, { style: 'font-size:11.5px;fill:var(--muted)' });
+  mk('line', { x1: X0, y1: 20, x2: X0, y2: 300, style: 'stroke:var(--line2)' }, svg);
+  const nb = 36, y0 = lo - pad, y1 = hi + pad, bw = (y1 - y0) / nb, cnt = new Array(nb).fill(0); last.forEach(v => { const j = Math.floor((v - y0) / bw); if (j >= 0 && j < nb) cnt[j]++; });
+  let th = null; const { p, s } = Ff;
+  if (Ff.key === 'pop' && s > 0){ const mu = Math.log(M.X0) + (p - s * s / 2) * M.T, sl = s * Math.sqrt(M.T); th = v => v > 0 ? npdf(Math.log(v), mu, sl) / v : 0; }
+  else if (Ff.key !== 'dwell' && s > 0 && p > 0){ const sd = s * Math.sqrt((1 - Math.exp(-2 * p * M.T)) / (2 * p)), m = Ff.ode[FN]; th = v => npdf(v, m, sd); }
+  const dens = cnt.map(c => c / last.length / bw); let top = Math.max(...dens); if (th) for (let i = 0; i <= 100; i++) top = Math.max(top, th(y0 + (y1 - y0) * i / 100)); top *= 1.1;
+  if (Ff.e >= 1){ dens.forEach((d, j) => { if (d) mk('rect', { x: X0, y: F.Y(y0 + (j + 1) * bw), width: d / top * W, height: Math.max(.5, F.Y(y0 + j * bw) - F.Y(y0 + (j + 1) * bw) - .5), style: 'fill:var(--band);fill-opacity:.5' }, svg); });
+    if (th){ let d = ''; for (let i = 0; i <= 160; i++){ const v = y0 + (y1 - y0) * i / 160; d += (i ? 'L' : 'M') + (X0 + th(v) / top * W).toFixed(1) + ' ' + F.Y(v).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--th);stroke-width:2' }, svg); } }
+  // readout
+  const k = Math.round(cur / 4) * 4, col = P.map(a => a[Math.min(FN, k)]), mN = mean(col), md = quant(col, .5), R = [];
+  R.push(`At t = ${sg(tc)}: mean <span class="kmn">${sg(mN)}</span>, median <span class="kmd">${sg(md)}</span>, middle 90% from ${sg(quant(col, .05))} to ${sg(quant(col, .95))}; noiseless path ${sg(Ff.ode[Math.min(FN, k)])}.`);
+  if (Ff.key === 'pop') R.push(`Theory at t = ${sg(tc)}: mean X(0)e<sup>rt</sup> = ${sg(M.X0 * Math.exp(p * tc))}, median X(0)e<sup>(r − σ²/2)t</sup> = ${sg(M.X0 * Math.exp((p - s * s / 2) * tc))}. ${pc(col.filter(v => v < mN).length / col.length)} of paths are below the mean.${s * s > 2 * p ? ' Here σ² &gt; 2r: the typical path shrinks even though the mean grows.' : ''}`);
+  else if (Ff.key === 'dwell'){ const pos = col.filter(v => v > 0).length / col.length; R.push(`${pc(pos)} of paths are in the right-hand well (X &gt; 0), ${pc(1 - pos)} in the left. The noiseless path sits at ${sg(Ff.ode[Math.min(FN, k)])}; the mean, ${sg(mN)}, is where hardly any path stays.`); }
+  else R.push(`Theory: the mean follows the noiseless path (the drift is linear), and the SD is σ√((1 − e<sup>−2kt</sup>)/(2k)) = ${sg(s * Math.sqrt((1 - Math.exp(-2 * p * tc)) / (2 * p || 1e-9)))}; simulated SD ${sg(sdv(col))}.`);
+  $('fOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aF = anim(Ff, 'fPlay', () => drawF(), 4000);
+$('fPlay').onclick = () => { if (Ff.anim){ aF.stop(); Ff.e = 1; drawF(); } else if (readF()) aF.play(); };
+$('fNew').onclick = () => { aF.stop(); Ff.seed++; Ff.e = 1; if (readF()) aF.play(); };
+hookInputs(['fM', 'fP', 'fS'], () => { markF(-1); aF.stop(); Ff.e = 1; $('fDesc').textContent = `Custom values (${MODELS[Ff.key].name} model).`; if (readF()) drawF(); });
+
+/* =====================================================================
+   4. PULL BACK, PUSH AWAY (ORNSTEIN–UHLENBECK)
+   ===================================================================== */
+const OPR = [
+  { name: 'Strong pull', v: [5, 1, 0, 3], desc: 'k = 5: displacements fade within about 1/5 of a time unit, so the path hugs the level, with SD 1/√10 ≈ 0.32.' },
+  { name: 'Weak pull', v: [.3, 1, 0, 3], desc: 'k = 0.3: long, slow excursions; it takes about 3 time units to forget the start, and the stationary SD is 1/√0.6 ≈ 1.29.' },
+  { name: 'Body temperature', v: [1.5, .25, 37, 38.5], desc: 'Pulled toward 37 °C with k = 1.5 per hour: after about 40 minutes most of the extra warmth is gone (made-up rates).' },
+  { name: 'Particle in a bowl', v: [1, .6, 0, 2], desc: 'The Langevin picture: a bowl pulls the particle back to the bottom while molecules jostle it.' },
+  { name: 'No pull', v: [0, 1, 0, 0], desc: 'k = 0: no reversion at all, just Brownian motion. There is no stationary distribution: the spread keeps growing like √t.' }
+];
+const Of = { i: 0, e: 1, anim: null, seed: 1 }, ON = 3000;
+const markO = buttons('oPresets', OPR, i => setO(i));
+function setO(i){ const p = OPR[i]; Of.i = i; markO(i); [$('oK').value, $('oS').value, $('oM').value, $('oX').value] = p.v.map(String); $('oDesc').textContent = p.desc; if (readO()) aO.play(); }
+function readO(){
+  const [k, s, m, x0] = ['oK', 'oS', 'oM', 'oX'].map(id => parseNum($(id).value)); let e = '';
+  if ([k, s, m, x0].some(isNaN)) e = 'Fill in every box with a number.'; else if (k < 0 || k > 20) e = 'Pull k: a number from 0 to 20.'; else if (s <= 0 || s > 10) e = 'Noise σ: a positive number up to 10.';
+  $('oErr').textContent = e; if (e) return false;
+  const T = k > 0 ? Math.max(12 / k, 4) : 10, key = `${k}|${s}|${m}|${x0}|${Of.seed}`;
+  if (Of.k2 !== key){ const r = rng(Of.seed * 9137 + 3), dt = T / ON, a = new Float64Array(ON + 1); a[0] = x0;
+    for (let j = 0; j < ON; j++) a[j + 1] = a[j] + k * (m - a[j]) * dt + s * Math.sqrt(dt) * nrm(r);   // fine steps: dt ≤ 1/250 of the relaxation time
+    Object.assign(Of, { path: a, T, k2: key }); }
+  Object.assign(Of, { k, s, m, x0 }); return true;
+}
+function drawO(){
+  const svg = $('oSvg'); svg.innerHTML = ''; const { k, s, m, x0, path, T } = Of, cur = Math.max(1, Math.round(ON * Of.e)), sd = k > 0 ? s / Math.sqrt(2 * k) : null;
+  let lo = Math.min(...path, m - (sd ? 2.6 * sd : 0)), hi = Math.max(...path, m + (sd ? 2.6 * sd : 0)); const pad = (hi - lo) * .06;
+  const F = frame(svg, { x: 70, y: 20, w: 560, h: 260, x0: 0, x1: T, y0: lo - pad, y1: hi + pad, xl: 'time', yl: 'X', xf: v => num(v) }), g = clipG(svg, 'oC', 70, 20, 560, 260);
+  if (sd){ mk('rect', { x: 70, y: F.Y(m + 2 * sd), width: 560, height: F.Y(m - 2 * sd) - F.Y(m + 2 * sd), style: 'fill:var(--st);fill-opacity:.13' }, g);
+    [m - 2 * sd, m + 2 * sd].forEach(v => mk('line', { x1: 70, y1: F.Y(v), x2: 630, y2: F.Y(v), style: 'stroke:var(--st);stroke-width:1.2;stroke-dasharray:5 4' }, g)); }
+  mk('line', { x1: 70, y1: F.Y(m), x2: 630, y2: F.Y(m), style: 'stroke:var(--st);stroke-width:1.8' }, g);
+  tx(svg, 626, F.Y(m) - 5, `m = ${sg(m)}`, { 'text-anchor': 'end', style: 'font-size:12px;fill:var(--st);font-weight:600' });
+  const st = 2, pts = []; for (let j = 0; j <= cur; j += st) pts.push([T * j / ON, path[j]]); mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--path);stroke-width:1.3' }, g);
+  const xc = path[cur], tc = T * cur / ON;
+  if (Of.anim && k > 0){ const pull = k * (m - xc) * (T / 12), yEnd = F.Y(xc + pull); arrowV(g, F.X(tc) + 6, F.Y(xc), Math.max(22, Math.min(278, yEnd)), 'var(--dr)'); }
+  mk('circle', { cx: F.X(tc), cy: F.Y(xc), r: 4, style: 'fill:var(--ink)' }, g);
+  // right: time spent at each level after the first 3/k, against the stationary normal curve
+  const X0 = 670, W = 200, y0 = lo - pad, y1 = hi + pad, nb = 34, bw = (y1 - y0) / nb, cnt = new Array(nb).fill(0), burn = k > 0 ? Math.round(ON * Math.min(.5, 3 / k / T)) : 0;
+  let used = 0; for (let j = burn; j <= cur; j++){ const b = Math.floor((path[j] - y0) / bw); if (b >= 0 && b < nb){ cnt[b]++; used++; } }
+  mk('line', { x1: X0, y1: 20, x2: X0, y2: 280, style: 'stroke:var(--line2)' }, svg); tx(svg, X0, 14, 'time spent at each level', { style: 'font-size:11.5px;fill:var(--muted)' });
+  const dens = cnt.map(c => used ? c / used / bw : 0), top = Math.max(...dens, sd ? npdf(m, m, sd) : 0) * 1.1 || 1;
+  dens.forEach((d, j) => { if (d) mk('rect', { x: X0, y: F.Y(y0 + (j + 1) * bw), width: d / top * W, height: Math.max(.5, F.Y(y0 + j * bw) - F.Y(y0 + (j + 1) * bw) - .5), style: 'fill:var(--band);fill-opacity:.5' }, svg); });
+  if (sd){ let d = ''; for (let i = 0; i <= 160; i++){ const v = y0 + (y1 - y0) * i / 160; d += (i ? 'L' : 'M') + (X0 + npdf(v, m, sd) / top * W).toFixed(1) + ' ' + F.Y(v).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--th);stroke-width:2' }, svg); }
+  const seg = Array.from(path.slice(burn, cur + 1)), R = [];
+  R.push(`t = ${sg(tc)}: X = ${sg(xc)}; the pull k(m − X) = ${sg(k * (m - xc))} per unit time${k > 0 ? `, toward ${sg(m)}` : ''}.`);
+  if (sd){ R.push(`Relaxation time 1/k = ${sg(1 / k)}. Stationary distribution: normal, mean ${sg(m)}, SD σ/√(2k) = <span class="kst">${sg(sd)}</span>. ${seg.length > 50 ? `This path after t = ${sg(T * burn / ON)}: average ${sg(mean(seg))}, SD ${sg(sdv(seg))}.` : ''}`);
+    { const fr = Math.exp(-k * tc); R.push(`Expected value from the start: m + (X(0) − m)e<sup>−kt</sup> = ${sg(Math.round((m + (x0 - m) * fr) * 1e4) / 1e4)}: the starting gap has shrunk to ${fr < .001 ? 'less than 0.1%' : pc(fr)} of its size.`); } }
+  else R.push(`With no pull the spread grows without limit: the SD at time t is σ√t = ${sg(Of.s * Math.sqrt(tc))}. There is no stationary distribution.`);
+  $('oOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aO = anim(Of, 'oPlay', () => drawO(), 6000);
+$('oPlay').onclick = () => { if (Of.anim){ aO.stop(); Of.e = 1; drawO(); } else if (readO()) aO.play(); };
+$('oNew').onclick = () => { aO.stop(); Of.seed++; Of.e = 1; if (readO()) aO.play(); };
+hookInputs(['oK', 'oS', 'oM', 'oX'], () => { markO(-1); aO.stop(); Of.e = 1; $('oDesc').textContent = 'Custom values.'; if (readO()) drawO(); });
+
+/* =====================================================================
+   5. WHERE THE EXTRA t COMES FROM
+   ===================================================================== */
+const IPR = [
+  { name: 'N = 4', v: [4], desc: 'Four big steps: the squared steps add up to something rough, anywhere from about 0.2 to 2.5.' },
+  { name: 'N = 16', v: [16], desc: '16 steps: the blue staircase starts to follow the line t.' },
+  { name: 'N = 100', v: [100], desc: '100 steps: Σ(ΔB)² is within about ±0.15 of 1 for most paths.' },
+  { name: 'N = 1,000', v: [1000], desc: '1,000 steps: the blue curve is almost exactly the line t, while the gold Itô sum still wanders.' },
+  { name: 'N = 10,000', v: [10000], desc: 'In the limit Σ(ΔB)² = t exactly: the quadratic variation. Meanwhile Σ|ΔB| keeps growing like √N.' }
+];
+const If = { i: 0, e: 1, anim: null, seed: 1 };
+const markI = buttons('iPresets', IPR, i => setI(i));
+function setI(i){ const p = IPR[i]; If.i = i; markI(i); $('iN').value = String(p.v[0]); $('iDesc').textContent = p.desc; if (readI()) aI.play(); }
+function readI(){
+  const N = parseNum($('iN').value); let e = '';
+  if (isNaN(N)) e = 'Fill in the box with a number.'; else if (!isInt(N) || N < 1 || N > 20000) e = 'Steps: a whole number from 1 to 20,000.';
+  $('iErr').textContent = e; if (e) return false;
+  const key = `${N}|${If.seed}`;
+  if (If.k2 !== key){ const r = rng(If.seed * 5153 + N), sq = Math.sqrt(1 / N), B = new Float64Array(N + 1), I = new Float64Array(N + 1), Q = new Float64Array(N + 1); let L = 0;
+    for (let k = 0; k < N; k++){ const d = sq * nrm(r); B[k + 1] = B[k] + d; I[k + 1] = I[k] + 2 * B[k] * d; Q[k + 1] = Q[k] + d * d; L += Math.abs(d); }
+    const QV = [], IT = [], B2 = []; for (let m = 0; m < 400; m++){ let b = 0, q = 0, it = 0; for (let k = 0; k < N; k++){ const d = sq * nrm(r); it += 2 * b * d; b += d; q += d * d; } QV.push(q); IT.push(it); B2.push(b * b); }
+    Object.assign(If, { B, I, Q, L, QV, IT, B2, k2: key }); }
+  If.N = N; return true;
+}
+function drawI(){
+  const svg = $('iSvg'); svg.innerHTML = ''; const { N, B, I, Q } = If, cur = Math.max(1, Math.round(N * If.e));
+  let lo = 0, hi = 1.2; for (let k = 0; k <= N; k++){ lo = Math.min(lo, I[k], Q[k]); hi = Math.max(hi, B[k] * B[k], I[k], Q[k]); }
+  const F = frame(svg, { x: 60, y: 20, w: 520, h: 260, x0: 0, x1: 1, y0: lo - .1, y1: hi + .1, xl: 'time t', xf: v => num(v) }), g = clipG(svg, 'iC', 60, 20, 520, 260);
+  mk('line', { x1: F.X(0), y1: F.Y(0), x2: F.X(1), y2: F.Y(1), style: 'stroke:var(--th);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  const st = Math.max(1, Math.floor(cur / 1200)), series = [[k => B[k] * B[k], 'var(--ink)', 2], [k => I[k], 'var(--dr)', 2], [k => Q[k], 'var(--nz)', 2.4]];
+  series.forEach(([f, c, w]) => { const pts = []; for (let k = 0; k <= cur; k += st) pts.push([k / N, f(k)]); if (cur % st) pts.push([cur / N, f(cur)]); mk('path', { d: poly(F, pts), style: `fill:none;stroke:${c};stroke-width:${w}` }, g); });
+  // right: Σ(ΔB)² at t = 1 for 400 paths
+  const H = frame(svg, { x: 640, y: 20, w: 240, h: 260, x0: 0, x1: 2.5, y0: 0, y1: 1, xl: 'Σ(ΔB)² over [0, 1]', xf: v => num(v) }), nb = 25, bw = 2.5 / nb, cnt = new Array(nb).fill(0);
+  If.QV.forEach(v => { const j = Math.floor(v / bw); if (j >= 0 && j < nb) cnt[j]++; }); const mx = Math.max(...cnt);
+  if (If.e >= 1) cnt.forEach((c, j) => { if (c) mk('rect', { x: H.X(j * bw) + .5, y: H.Y(c / mx), width: H.X(bw) - H.X(0) - 1, height: H.Y(0) - H.Y(c / mx), style: 'fill:var(--nz);fill-opacity:.55' }, svg); });
+  mk('line', { x1: H.X(1), y1: 20, x2: H.X(1), y2: 280, style: 'stroke:var(--th);stroke-width:1.6;stroke-dasharray:6 4' }, svg);
+  const t = cur / N, R = [`At t = ${sg(t)}: B² = ${sg(B[cur] ** 2)}, Σ 2BΔB = <span class="kdr">${sg(I[cur])}</span>, Σ(ΔB)² = <span class="knz">${sg(Q[cur])}</span>; and B² = Σ 2BΔB + Σ(ΔB)² exactly, step by step.`];
+  if (If.e >= 1){ R.push(`Over 400 paths at t = 1: average B(1)² = ${sg(mean(If.B2))} (theory 1); average Σ 2BΔB = ${sg(mean(If.IT))} (theory 0: fair bets); Σ(ΔB)² has mean ${sg(mean(If.QV))} and SD ${sg(sdv(If.QV))} (theory √(2/N) = ${sg(Math.sqrt(2 / N))}).`);
+    R.push(`The ordinary chain rule keeps only the gold term and would predict E[B(1)²] = 0. Meanwhile this path’s total length Σ|ΔB| = ${sg(If.L)}, about √(2N/π) = ${sg(Math.sqrt(2 * N / Math.PI))}: it grows without limit as the steps shrink.`); }
+  $('iOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aI = anim(If, 'iPlay', () => drawI(), 3500);
+$('iPlay').onclick = () => { if (If.anim){ aI.stop(); If.e = 1; drawI(); } else if (readI()) aI.play(); };
+$('iNew').onclick = () => { aI.stop(); If.seed++; If.e = 1; if (readI()) aI.play(); };
+hookInputs(['iN'], () => { markI(-1); aI.stop(); If.e = 1; $('iDesc').textContent = 'Custom value.'; if (readI()) drawI(); });
+
+/* =====================================================================
+   6. SAME NOISE, FINER STEPS
+   ===================================================================== */
+const CM = { gbm: { eq: 'Noisy growth: d<i>X</i> = 0.5 <i>X</i> d<i>t</i> + 0.8 <i>X</i> d<i>B</i>, <i>X</i>(0) = 1, exact solution <i>X</i>(<i>t</i>) = exp(0.18<i>t</i> + 0.8<i>B</i>(<i>t</i>))', a: x => .5 * x, b: x => .8 * x },
+  stiff: { eq: 'Stiff bowl: d<i>X</i> = −30 <i>X</i> d<i>t</i> + d<i>B</i>, <i>X</i>(0) = 1; reference: 4,096 fine steps. Stable only for Δ<i>t</i> &lt; 2/30, that is <i>N</i> &gt; 15.', a: x => -30 * x, b: x => 1 } };
+const CPR = [
+  { name: 'Noisy growth, N = 4', key: 'gbm', v: [4], desc: 'Four steps: the coarse path misses the reference by a lot.' },
+  { name: 'N = 16', key: 'gbm', v: [16], desc: '16 steps: closer. Each 4× more steps roughly halves the average error.' },
+  { name: 'N = 256', key: 'gbm', v: [256], desc: '256 steps: the coarse path is hard to tell from the exact one.' },
+  { name: 'Stiff bowl, N = 8', key: 'stiff', v: [8], desc: 'Δt = 1/8 is more than 2/30: every step overshoots by more than it started, and the path explodes.' },
+  { name: 'Stiff bowl, N = 32', key: 'stiff', v: [32], desc: 'Δt = 1/32 is below 2/30: stable, though still rough.' }
+];
+const Cf = { i: 0, e: 1, anim: null, seed: 1 }, NF = 4096, NPOW = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const p = CPR[i]; Cf.i = i; Cf.key = p.key; markC(i); $('cEq').innerHTML = CM[p.key].eq; $('cN').value = String(p.v[0]); $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+function emCoarse(M, inc, n){ const m = NF / n, dt = 1 / n, X = [1]; let x = 1; for (let k = 0; k < n; k++){ let dB = 0; for (let j = k * m; j < (k + 1) * m; j++) dB += inc[j]; x = x + M.a(x) * dt + M.b(x) * dB; if (!isFinite(x) || Math.abs(x) > 1e12) x = Math.sign(x || 1) * 1e12; X.push(x); } return X; }
+function refPath(key, inc){ if (key === 'gbm'){ const X = [1]; let b = 0; for (let j = 0; j < NF; j++){ b += inc[j]; X.push(Math.exp(.18 * (j + 1) / NF + .8 * b)); } return X; } return emCoarse(CM.stiff, inc, NF); }
+function readC(){
+  const N = parseNum($('cN').value); let e = '';
+  if (isNaN(N)) e = 'Fill in the box with a number.'; else if (!NPOW.includes(N)) e = 'Steps: a power of 2 from 1 to 4,096 (1, 2, 4, 8, …), so coarse steps line up with the fine ones.';
+  $('cErr').textContent = e; if (e) return false;
+  const key = `${Cf.key}|${Cf.seed}`;
+  if (Cf.k2 !== key){ const r = rng(Cf.seed * 3571 + (Cf.key === 'gbm' ? 1 : 2)), sq = Math.sqrt(1 / NF), M = CM[Cf.key], mk2 = () => Float64Array.from({ length: NF }, () => sq * nrm(r));
+    const inc = mk2(), ref = refPath(Cf.key, inc), err = NPOW.map(() => 0), P = 200;
+    for (let p = 0; p < P; p++){ const ii = p === 0 ? inc : mk2(), rf = p === 0 ? ref : refPath(Cf.key, ii), xT = rf[NF]; NPOW.forEach((n, j) => { if (n === NF && Cf.key === 'stiff') return; err[j] += Math.min(1e12, Math.abs(emCoarse(M, ii, n)[n] - xT)) / P; }); }
+    Object.assign(Cf, { inc, ref, err, k2: key }); }
+  Cf.N = N; Cf.path = emCoarse(CM[Cf.key], Cf.inc, N); return true;
+}
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const { N, ref, path } = Cf, cur = Math.max(1, Math.round(N * Cf.e)), stiff = Cf.key === 'stiff';
+  let lo = Math.min(...ref), hi = Math.max(...ref); const blown = path.some(v => Math.abs(v) > 50 * (hi - lo + 1)); if (!blown){ lo = Math.min(lo, ...path); hi = Math.max(hi, ...path); } const pad = (hi - lo) * .08 || 1;
+  const F = frame(svg, { x: 60, y: 20, w: 470, h: 260, x0: 0, x1: 1, y0: lo - pad, y1: hi + pad, xl: 'time', yl: 'X', xf: v => num(v) }), g = clipG(svg, 'cC', 60, 20, 470, 260);
+  const rp = []; for (let j = 0; j <= NF; j += 4) rp.push([j / NF, ref[j]]); mk('path', { d: poly(F, rp), style: 'fill:none;stroke:var(--ink);stroke-width:1.4' }, g);
+  const pts = path.slice(0, cur + 1).map((v, k) => [k / N, Math.max(lo - 10 * (hi - lo + 1), Math.min(hi + 10 * (hi - lo + 1), v))]);
+  mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--dr);stroke-width:2.2' }, g);
+  if (N <= 64) pts.forEach(([t, v]) => mk('circle', { cx: F.X(t), cy: F.Y(v), r: 3, style: 'fill:var(--dr)' }, g));
+  // right: average error vs N, log–log
+  const x0 = 600, w = 270, y0 = 20, h = 260, errs = Cf.err.map((v, j) => [NPOW[j], v]).filter(([n, v]) => v > 0);
+  const lmin = Math.log10(Math.max(1e-4, Math.min(...errs.map(e => e[1])))) - .2, lmax = Math.log10(Math.max(...errs.map(e => e[1]))) + .2, X = n => x0 + Math.log2(n) / 12 * w, Y = v => y0 + h - (Math.log10(v) - lmin) / (lmax - lmin) * h;
+  mk('rect', { x: x0, y: y0, width: w, height: h, style: 'fill:none;stroke:var(--line2)' }, svg);
+  [1, 16, 256, 4096].forEach(n => { mk('line', { x1: X(n), y1: y0, x2: X(n), y2: y0 + h, style: 'stroke:var(--line)' }, svg); tx(svg, X(n), y0 + h + 15, gn(n), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); });
+  for (let p = Math.ceil(lmin); p <= Math.floor(lmax); p++){ mk('line', { x1: x0, y1: Y(10 ** p), x2: x0 + w, y2: Y(10 ** p), style: 'stroke:var(--line)' }, svg); tx(svg, x0 - 4, Y(10 ** p) + 4, p >= 3 ? `10${sup(p)}` : num(10 ** p), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  tx(svg, x0 + w, y0 + h + 30, 'steps N (log scale)', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' }); tx(svg, x0 + 4, y0 - 6, 'average error at t = 1 (log scale)', { style: 'font-size:11.5px;fill:var(--muted)' });
+  const gc = clipG(svg, 'cE', x0, y0, w, h);
+  let d = ''; errs.forEach(([n, v], i) => d += (i ? 'L' : 'M') + X(n).toFixed(1) + ' ' + Y(v).toFixed(1)); mk('path', { d, style: 'fill:none;stroke:var(--nz);stroke-width:2' }, gc);
+  errs.forEach(([n, v]) => mk('circle', { cx: X(n), cy: Y(v), r: n === N ? 6 : 3, style: `fill:${n === N ? 'var(--dr)' : 'var(--nz)'}` }, gc));
+  if (!stiff){ const e16 = Cf.err[4]; mk('line', { x1: X(1), y1: Y(e16 * 4), x2: X(4096), y2: Y(e16 * 4 / 64), style: 'stroke:var(--th);stroke-width:1.5;stroke-dasharray:6 4' }, gc); }
+  const j = NPOW.indexOf(N), R = [`N = ${gn(N)}, Δt = 1/${gn(N)}. This path at t = 1: Euler–Maruyama ${sg(path[N])}, reference ${sg(ref[NF])}.`];
+  R.push(N === NF && stiff ? 'With N = 4,096 the coarse path is the reference itself.' : `Average error at t = 1 over 200 paths: <b>${sg(Cf.err[j])}</b>.${j >= 2 && Cf.err[j - 2] > 0 && !stiff ? ` With N/4 = ${gn(N / 4)} steps it was ${sg(Cf.err[j - 2])}: ${Cf.err[j] > 0 ? `a factor ${sg(Cf.err[j - 2] / Cf.err[j])}` : ''} (order ½ predicts 2).` : ''}`);
+  if (stiff) R.push(N < 16 ? `Δt = ${sg(1 / N)} &gt; 2/30 ≈ 0.067: each drift step multiplies X by (1 − 30Δt) = ${sg(1 - 30 / N)}, which has size more than 1, so the path explodes.` : `Δt = ${sg(1 / N)} &lt; 2/30: the factor (1 − 30Δt) = ${sg(1 - 30 / N)} has size less than 1, so the simulation is stable.`);
+  $('cOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aC = anim(Cf, 'cPlay', () => drawC(), 3500);
+$('cPlay').onclick = () => { if (Cf.anim){ aC.stop(); Cf.e = 1; drawC(); } else if (readC()) aC.play(); };
+$('cNew').onclick = () => { aC.stop(); Cf.seed++; Cf.e = 1; if (readC()) aC.play(); };
+hookInputs(['cN'], () => { markC(-1); aC.stop(); Cf.e = 1; $('cDesc').textContent = `Custom N (${Cf.key === 'gbm' ? 'noisy growth' : 'stiff bowl'}).`; if (readC()) drawC(); });
+
+/* =====================================================================
+   7. NON-EXAMPLE: NOISE × Δt
+   ===================================================================== */
+function drawND(){
+  const svg = $('ndSvg'); svg.innerHTML = ''; const cols = ['var(--md)', 'var(--nz)', 'var(--mn)'], T = 5, exact = ode(MODELS.bowl, 2, 1, T, 500);
+  [[30, 'wrong: noise kick σ·Δt·Z', false], [470, 'right: noise kick σ·√Δt·Z', true]].forEach(([x0, title, right], k) => {
+    const F = frame(svg, { x: x0 + 30, y: 26, w: 380, h: 220, x0: 0, x1: T, y0: -1.6, y1: 2.6, xl: 'time', xf: v => num(v) }), g = clipG(svg, 'ndC' + k, x0 + 30, 26, 380, 220);
+    tx(svg, x0 + 34, 18, title, { style: `font-size:12.5px;font-weight:600;fill:${right ? 'var(--md)' : 'var(--bad)'}` });
+    [10, 100, 1000].forEach((n, j) => { const r = rng(77 + j * 13), dt = T / n; let x = 2; const pts = [[0, 2]];
+      for (let i = 0; i < n; i++){ x += -x * dt + .6 * (right ? Math.sqrt(dt) : dt) * nrm(r); pts.push([(i + 1) * dt, x]); }
+      mk('path', { d: poly(F, pts), style: `fill:none;stroke:${cols[j]};stroke-width:${j === 2 ? 1.2 : 1.6}` }, g); });
+    mk('path', { d: poly(F, exact.map((v, i) => [T * i / 500, v])), style: 'fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 4' }, g);
+  });
+  tx(svg, 230, 284, 'finer steps → the noise disappears', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--bad);font-weight:600' });
+  tx(svg, 680, 284, 'finer steps → the same roughness', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--md);font-weight:600' });
+}
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { step: 'One Euler–Maruyama step', ito: 'Itô’s formula', ou: 'Long-run mean and variance', read: 'Read the drift and the noise', gbm: 'Mean versus median growth' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const co = v => v === 1 ? '' : num(v);   // omit a coefficient of 1 in an equation
+function qStep(){
+  const [x, k, sg0, dt, z] = [pick([2, 4, 5, 10]), pick([.5, 1, 2]), pick([.5, 1, 2]), pick([.01, .04, .25]), pick([1.2, -0.8, 0.5, -1.5, 2])];
+  const sq = Math.sqrt(dt), drift = -k * x * dt, kick = sg0 * sq * z, ans = x + drift + kick, r = v => sg(Math.round(v * 10000) / 10000);
+  qMC(`Simulate d<i>X</i> = −${co(k)}<i>X</i> d<i>t</i> + ${co(sg0)} d<i>B</i> with Euler–Maruyama. From <i>X</i> = ${x}, with Δ<i>t</i> = ${num(dt)} and the normal draw <i>Z</i> = ${num(z)}, what is the next value?`, r(ans),
+    [[r(x + drift + sg0 * dt * z), 'That scales the noise by Δt; it should be √Δt.'], [r(x + kick), 'That leaves out the drift step −kXΔt.'], [r(x + drift + sg0 * z), 'That leaves out the √Δt on the noise kick.'], [r(x - k * x + kick), 'The drift step needs the Δt: −kXΔt.']],
+    `X + (−${num(k)} × ${x}) × ${num(dt)} + ${num(sg0)} × √${num(dt)} × ${num(z)} = ${x} + (${r(drift)}) + (${r(kick)}) = ${r(ans)}.`);
+}
+const ITO = [
+  ['<i>B</i>²', '2<i>B</i> d<i>B</i> + d<i>t</i>', '2<i>B</i> d<i>B</i>', '2<i>B</i> d<i>B</i> + 2 d<i>t</i>', '2<i>B</i> d<i>B</i> + ½ d<i>t</i>', 'f = x²: f ′ = 2x, f ″ = 2, so ½f ″ = 1.'],
+  ['<i>B</i>³', '3<i>B</i>² d<i>B</i> + 3<i>B</i> d<i>t</i>', '3<i>B</i>² d<i>B</i>', '3<i>B</i>² d<i>B</i> + 6<i>B</i> d<i>t</i>', '3<i>B</i>² d<i>B</i> + 3<i>B</i>² d<i>t</i>', 'f = x³: f ′ = 3x², f ″ = 6x, so ½f ″ = 3x.'],
+  ['<i>e</i><sup><i>B</i></sup>', '<i>e</i><sup><i>B</i></sup> d<i>B</i> + ½<i>e</i><sup><i>B</i></sup> d<i>t</i>', '<i>e</i><sup><i>B</i></sup> d<i>B</i>', '<i>e</i><sup><i>B</i></sup> d<i>B</i> + <i>e</i><sup><i>B</i></sup> d<i>t</i>', '<i>e</i><sup><i>B</i></sup> d<i>B</i> − ½<i>e</i><sup><i>B</i></sup> d<i>t</i>', 'f = eˣ: f ′ = f ″ = eˣ, so the correction is ½eᴮ dt.'],
+  ['ln <i>X</i>, where d<i>X</i> = <i>rX</i> d<i>t</i> + σ<i>X</i> d<i>B</i>', '(<i>r</i> − σ²/2) d<i>t</i> + σ d<i>B</i>', '<i>r</i> d<i>t</i> + σ d<i>B</i>', '(<i>r</i> + σ²/2) d<i>t</i> + σ d<i>B</i>', '(<i>r</i> − σ²) d<i>t</i> + σ d<i>B</i>', 'f = ln x: f ′ = 1/x, f ″ = −1/x², and b = σX, so ½f ″b² = −σ²/2.']
+];
+function qIto(){
+  const [f, ok, plain, dbl, other, why] = pick(ITO);
+  qMC(`Use Itô’s formula: what is d(${f})?`, ok, [[plain, 'That is the ordinary chain rule: it leaves out the Itô correction ½f ″ b² dt.'], [dbl, 'The correction has a factor ½: it is ½f ″ b² dt, not f ″ b² dt.'], [other, 'Check the sign and size of f ″: the correction is ½f ″ b² dt.']],
+    `${why} Itô: df = f ′ dX + ½ f ″ b² dt.`);
+}
+function qOu(){
+  const k = pick([.5, 1, 2, 4]), s = pick([.2, .4, 1, 2]), m = pick([0, 5, 20, 37]), v = s * s / (2 * k), x0 = m + pick([-3, 2, 6]);
+  const which = rint(0, 2);
+  if (which === 0) qMC(`For d<i>X</i> = ${co(k)}(${m} − <i>X</i>) d<i>t</i> + ${co(s)} d<i>B</i>, starting at <i>X</i>(0) = ${x0}, what is the long-run mean?`, num(m),
+    [[num(x0), 'The start is forgotten: the pull brings the mean to m.'], [num(m + (x0 - m) / 2), 'In the long run e^(−kt) → 0, so the starting gap vanishes completely.'], [num(m * k), 'The mean is the level m itself; k sets how fast it gets there.']], `The mean is m + (X(0) − m)e<sup>−kt</sup> → m = ${m}.`);
+  else if (which === 1) qMC(`For d<i>X</i> = ${co(k)}(${m} − <i>X</i>) d<i>t</i> + ${co(s)} d<i>B</i>, what is the long-run variance?`, sg(v),
+    [[sg(s * s / k), 'Divide by 2k, not k.'], [sg(s / (2 * k)), 'Use σ² on top: the variance is σ²/(2k).'], [sg(s * s), 'The pull k shrinks the variance: σ²/(2k).'], [sg(s * s * 2 * k), 'A stronger pull gives a smaller variance, so k goes in the denominator.'], [sg(s * s / (4 * k)), 'The denominator is 2k, not 4k.'], [sg(2 * s * s / k), 'The variance is σ²/(2k): divide by 2k rather than multiplying by 2.'], [sg(s * s * k), 'k belongs in the denominator: σ²/(2k).']], `Stationary variance σ²/(2k) = ${num(s)}²/(2 × ${num(k)}) = ${sg(v)}.`);
+  else qMC(`For d<i>X</i> = ${co(k)}(${m} − <i>X</i>) d<i>t</i> + ${co(s)} d<i>B</i>, about how long does it take for most of the starting gap X(0) − ${m} to fade (the relaxation time)?`, sg(1 / k),
+    [[sg(k), 'The gap fades like e^(−kt): the time scale is 1/k, not k.'], [sg(3 / k), 'After 3/k the gap is down to about 5%; the relaxation time, when it is down to about 37%, is 1/k.'], [sg(1 / (2 * k)), '1/(2k) is the time scale of the variance; the mean’s gap fades on the time scale 1/k.'], [sg(s * s / (2 * k)), 'That is the stationary variance, not a time.']], `The gap shrinks like e<sup>−kt</sup>: by the factor e after 1/k = ${sg(1 / k)}.`);
+}
+function qRead(){
+  const c = pick([2, 3, 5]), d = pick([.5, 2, 3]), s = pick([.2, .5, 1.5]), x = pick([1, 2, 4]);
+  if (Math.random() < .5) qMC(`For d<i>X</i> = (${c} − ${num(d)}<i>X</i>) d<i>t</i> + ${num(s)}<i>X</i> d<i>B</i>, what is the drift when <i>X</i> = ${x}?`, sg(c - d * x),
+    [[sg(s * x), 'That is the noise coefficient b(X) = σX, the part multiplying dB.'], [sg(c), 'Put X into the drift: c − dX.'], [sg(c + d * x), 'Mind the minus sign: the drift is c − dX.'], [sg(c - d * x + s * x), 'The drift is only the part multiplying dt.']], `The drift multiplies dt: ${c} − ${num(d)} × ${x} = ${sg(c - d * x)}.`);
+  else qMC(`For d<i>X</i> = (${c} − ${num(d)}<i>X</i>) d<i>t</i> + ${num(s)}<i>X</i> d<i>B</i>, what is the diffusion (noise) coefficient when <i>X</i> = ${x}?`, sg(s * x),
+    [[sg(c - d * x), 'That is the drift, the part multiplying dt.'], [sg(s), 'The noise here is proportional to X: b(X) = σX.'], [sg(s * s * x * x), 'b is σX itself; b² = (σX)² is what appears in Itô’s correction.'], [sg(s * x * x), 'The noise coefficient is σX, not σX².']], `The diffusion coefficient multiplies dB: ${num(s)} × ${x} = ${sg(s * x)}.`);
+}
+function qGbm(){
+  const r = pick([.1, .2, .3]), s = pick([.3, .4, .5, .6]), T = pick([2, 5, 10]), X0 = 100, mn = X0 * Math.exp(r * T), md = X0 * Math.exp((r - s * s / 2) * T), mdBad = X0 * Math.exp((r - s * s) * T), mdPlus = X0 * Math.exp((r + s * s / 2) * T);
+  if (Math.random() < .5) qMC(`A population of ${X0} (thousand) follows d<i>X</i> = ${num(r)}<i>X</i> d<i>t</i> + ${num(s)}<i>X</i> d<i>B</i>. What is its median after ${T} years?`, sg(md),
+    [[sg(mn), 'That is the mean, X(0)e^(rT). The median, the typical outcome, is lower: X(0)e^((r − σ²/2)T).'], [sg(mdBad), 'The correction is σ²/2, not σ².'], [sg(mdPlus), 'The correction lowers the growth rate: r − σ²/2.']],
+    `ln X(T) is normal with mean ln ${X0} + (r − σ²/2)T, so the median is ${X0}e<sup>(${num(r)} − ${num(s * s / 2)}) × ${T}</sup> = ${sg(md)}.`);
+  else qMC(`A population of ${X0} (thousand) follows d<i>X</i> = ${num(r)}<i>X</i> d<i>t</i> + ${num(s)}<i>X</i> d<i>B</i>. What is its mean after ${T} years?`, sg(mn),
+    [[sg(md), 'That is the median, the typical path. The mean is higher: a few very large outcomes pull it up to X(0)e^(rT).'], [sg(mdPlus), 'The mean is exactly X(0)e^(rT): the noise term has mean 0.'], [sg(X0 * (1 + r * T)), 'Growth compounds continuously: X(0)e^(rT), not X(0)(1 + rT).']],
+    `E[X(T)] = X(0)e<sup>rT</sup> = ${X0}e<sup>${num(r * T)}</sup> = ${sg(mn)}, the same as the noiseless path.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['step', 'ito', 'ou', 'read', 'gbm']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ step: qStep, ito: qIto, ou: qOu, read: qRead, gbm: qGbm })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setE(0); setF(0); setO(0); setI(0); setC(0); drawND();
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>

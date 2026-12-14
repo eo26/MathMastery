@@ -169,7 +169,7 @@ window.MM_TOC = [
     { id: '9.U.7', title: 'The Law of Large Numbers and the Central Limit Theorem', built: true, url: 'https://claude.ai/artifact/Dx2q8WyNGqgtpnkSKCAi3A' },
     { id: '9.M.1', title: 'Markov Chains', built: true, url: 'https://claude.ai/artifact/LaaJr6w83CQqTuJTV6MSNv' },
     { id: '9.M.2', title: 'Random Walks and Brownian Motion', built: true, url: 'https://claude.ai/artifact/Ba3qkxSPGU83ssxnx5cLyx' },
-    { id: '9.M.3', title: 'Stochastic Differential Equations' },
+    { id: '9.M.3', title: 'Stochastic Differential Equations', built: true, url: 'https://claude.ai/artifact/YTKtCu5reDmntm83bPK6Ek' },
     { id: '9.M.4', title: 'Monte Carlo Methods' },
     { id: '9.M.5', title: 'Probability on Solid Ground: Measure Theory' },
   ]},
