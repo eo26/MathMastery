@@ -1,0 +1,964 @@
+<style>
+/* ===================== Page-specific styles (9.M.2) ===================== */
+/* Walk paths grey; the mean or drift gold; the ±2 SD funnel blue; the normal and arcsine curves purple;
+   barriers red and reflected paths purple; ahead green, behind orange; dimensions 1, 2, 3 blue, green, purple. */
+:root{ --path:#5F5E5A; --mu:#C9A227; --band:#3B7DD8; --nrm:#7F4FC9; --bar:#D8443A; --ref:#7F4FC9; --up:#1D9E75; --dn:#E0702E; --d1:#3B7DD8; --d2:#1D9E75; --d3:#7F4FC9; }
+@media (prefers-color-scheme:dark){ :root{ --path:#C9C7BF; --mu:#E8C860; --band:#7FB0F0; --nrm:#C4A6FF; --bar:#F07B72; --ref:#C4A6FF; --up:#5DCAA5; --dn:#F29A62; --d1:#7FB0F0; --d2:#5DCAA5; --d3:#C4A6FF; } }
+.kmu{color:var(--mu);font-weight:700}.kband{color:var(--band);font-weight:700}.knrm{color:var(--nrm);font-weight:700}.kbar{color:var(--bar);font-weight:700}.kref{color:var(--ref);font-weight:700}
+.kup{color:var(--up);font-weight:700}.kdn{color:var(--dn);font-weight:700}.kd1{color:var(--d1);font-weight:700}.kd2{color:var(--d2);font-weight:700}.kd3{color:var(--d3);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg text.lab{fill:var(--ink);font:13px var(--sans);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--nrm);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.nt{text-transform:none}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 9 · Probability › Masters</span>
+  <span class="pid">9.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 9 · Probability</div>
+  <h1>Random Walks and Brownian Motion</h1>
+  <p class="dek">Add up coin flips and you get a path that wanders like √n, looks the same at every zoom, and hides some surprising laws.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See why a <b>random walk</b> spreads like √<i>n</i>, and how a <b>drift</b> eventually wins.</li>
+      <li>Zoom out to <b>Brownian motion</b>, a path that is continuous, <b>self-similar</b> and nowhere smooth.</li>
+      <li>Learn when walks come home (<b>recurrent</b>) and when they may not (<b>transient</b>): Pólya’s theorem.</li>
+      <li>Use the <b>reflection principle</b>, the <b>arcsine law</b> and the <b>ballot theorem</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Steps that add up</h2>
+  <p>Play a coin game: heads you win a point, tails you lose one. Your score after <i>n</i> flips is <i>S<sub>n</sub></i> = <i>X</i><sub>1</sub> + … + <i>X<sub>n</sub></i>, with each step <i>X<sub>i</sub></i> = ±1. This is the <b>simple random walk</b>, the most basic <b>random walk</b> (any sum of independent steps). Each step has mean 0 and variance 1, and variances add, so <i>S<sub>n</sub></i> has mean 0 and variance <i>n</i>: its SD is √<i>n</i>. After 100 flips a typical score is about ±10; after 10,000, about ±100. Spread grows like √<i>n</i>, not like <i>n</i>.</p>
+  <p>If the coin is biased, with P(heads) = <i>p</i>, each step has mean 2<i>p</i> − 1, the <b>drift</b>. The drift adds up like <i>n</i> while the noise grows like √<i>n</i>, so the drift always wins in the end, but early on it is buried in the noise.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Many walks and the √<i>n</i> funnel</h3>
+      <span class="sub">Left: several coin games, each a <span style="color:var(--path);font-weight:700">grey path</span>. The <span class="kmu">gold line</span> is the mean, <i>n</i>(2<i>p</i> − 1); the <span class="kband">blue funnel</span> is the mean ± 2 SD. Right: where 1,000 games end after all <i>n</i> steps, against the <span class="knrm">normal curve</span>. Type the steps, the number of games shown, and the chance of heads <i>p</i>. (Games are simulated.)</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>games shown</span><input id="fK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>P(heads) <i>p</i></span><input id="fP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button><button id="fNew">New games</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 350" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>one game’s score</span></span>
+      <span><i class="sw" style="background:var(--mu)"></i><span>mean n(2p − 1)</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>mean ± 2 SD, SD = 2√(np(1 − p))</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>normal curve for the final score</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Zoom out: Brownian motion</h2>
+  <p>Take a walk of <i>n</i> steps and squeeze it into the time interval [0, 1]: each step lasts 1/<i>n</i> and has height ±1/√<i>n</i>. The √<i>n</i> is exactly what keeps the spread fixed: at time <i>t</i> the variance is <i>t</i>, whatever <i>n</i> is. As <i>n</i> grows, the jagged lattice path turns into a limit object, <b>Brownian motion</b> <i>B</i>(<i>t</i>) (also called the <b>Wiener process</b>). That every walk with independent steps of mean 0 and variance 1, not just coin flips, has this same limit is <b>Donsker’s theorem</b>, the central limit theorem for whole paths.</p>
+  <div class="box2"><i>B</i>(0) = 0; increments over separate time intervals are independent; <i>B</i>(<i>t</i>) − <i>B</i>(<i>s</i>) is normal with mean 0 and variance <i>t</i> − <i>s</i>; and the path is continuous.</div>
+  <p>It is named after the botanist Robert Brown, who in 1827 saw pollen particles in water jitter endlessly; in 1905 Einstein explained the jitter as the net effect of countless molecular collisions, and used it to argue that molecules are real. The same mathematics describes ink spreading in still water: each ink particle does its own Brownian motion, so the cloud’s width grows like √<i>t</i>. This is <b>diffusion</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sc">
+    <div class="card-h"><span class="tag">Explore</span><h3>From lattice walk to Brownian path</h3>
+      <span class="sub">Left: one walk of <i>n</i> steps, rescaled so time runs from 0 to 1 and each step is ±1/√<i>n</i>, with the <span class="kband">±2√t band</span>. Right: the end value <i>S<sub>n</sub></i>/√<i>n</i> of 2,000 such walks, against the <span class="knrm">standard normal curve</span>. Type <i>n</i>; Play draws the path. (Walks are simulated.)</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="sN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button><button id="sNew">New walk</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>rescaled walk Sₖ/√n at time k/n</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>±2√t: about 95% of paths at each time</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>standard normal curve</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Rough at every scale</h2>
+  <p>Brownian motion has a scaling symmetry: <i>B</i>(<i>ct</i>) has the same distribution as √<i>c</i> <i>B</i>(<i>t</i>). Zoom in on a piece of the path by a factor <i>c</i> in time and √<i>c</i> in height and you see another Brownian path, just as rough. This is <b>self-similarity</b>. A smooth curve behaves completely differently: zoomed in far enough it looks like a straight line (that is what having a derivative means), and under the √<i>c</i> rescaling it flattens out. Brownian motion never does: it is continuous but <b>nowhere differentiable</b>. Over a time step <i>h</i> it moves about √<i>h</i>, so its “slope” √<i>h</i>/<i>h</i> = 1/√<i>h</i> blows up as <i>h</i> → 0.</p>
+</section>
+<section class="wide">
+  <div class="card" id="zm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Zoom in: Brownian versus smooth</h3>
+      <span class="sub">The same window of each curve, stretched by the zoom <i>z</i> in time and √<i>z</i> in height. Left: a <span class="kband">Brownian path</span> (simulated with 32,769 points). Right: a <span class="kmu">smooth curve</span>, sin 2π<i>t</i> + ½ sin(6π<i>t</i> + 1). Type the zoom and the center of the window; Play zooms in from ×1.</span></div>
+    <div class="row" id="zPresets"></div>
+    <div class="desc" id="zDesc"></div>
+    <div class="cin">
+      <label class="field"><span>zoom <i>z</i></span><input id="zZ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>center <i>t</i></span><input id="zC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="zPlay">Play</button><button id="zNew">New path</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <svg class="box" id="zSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="zOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--band)"></i><span>Brownian path, rescaled</span></span>
+      <span><i class="sw" style="background:var(--mu)"></i><span>smooth curve, rescaled the same way</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Do walkers come home?</h2>
+  <p>A fair walk on a line returns to its start with probability 1, and then, starting afresh, returns again, infinitely often: it is <b>recurrent</b>. The same holds for a walk on a city grid, a drunkard stepping north, south, east or west at random. But in three dimensions, stepping along one of six directions, the walk returns with probability only about 0.34; with probability 0.66 it wanders off and never comes back: it is <b>transient</b>. This is <b>Pólya’s theorem</b> (1921), often summed up as “a drunk man will find his way home, but a drunk bird may get lost forever”. Roughly, the chance of being back at the start at time 2<i>n</i> is about <i>c</i>/<i>n</i><sup><i>d</i>/2</sup> in <i>d</i> dimensions, and the expected number of returns, the sum of those chances, is infinite only for <i>d</i> = 1 and 2.</p>
+  <p>A walk with drift is transient even on a line: the drift carries it away. Returns in two dimensions are certain but slow; many walkers haven’t come home after thousands of steps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Walks in 1, 2 and 3 dimensions</h3>
+      <span class="sub">Left: every walker’s current position (for 3D, seen from above), the path of one walker, and the circle at the typical distance √(steps) (for 3D, the typical distance in the view from above). Right: the share of walkers that have been back to the start, by each step (log scale), in <span class="kd1">1D</span>, <span class="kd2">2D</span> and <span class="kd3">3D</span>, with dashed long-run limits. Type the dimension, the steps and the walkers. (Walks are simulated.)</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <label class="field"><span>dimension <i>d</i></span><input id="dD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps <i>n</i></span><input id="dN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>walkers</span><input id="dW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="dPlay">Play</button><button id="dNew">New walks</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>walkers now, and one walker’s path</span></span>
+      <span><i class="sw" style="background:var(--bar)"></i><span>the start</span></span>
+      <span><i class="sw" style="background:var(--d1)"></i><span>1D</span></span>
+      <span><i class="sw" style="background:var(--d2)"></i><span>2D</span></span>
+      <span><i class="sw" style="background:var(--d3)"></i><span>3D (limit ≈ 0.34)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The reflection principle</h2>
+  <p>What is the chance that a fair walk reaches a level <i>a</i> &gt; 0 within <i>n</i> steps? Take any path that reaches <i>a</i> and ends below it. Flip everything after the first visit to <i>a</i> upside down, mirrored in the line at height <i>a</i>: the new path ends above <i>a</i>, and it is just as likely (each flip of a fair step is). This pairing is one-to-one, so the paths that hit <i>a</i> and end below are exactly as many as the paths that end above. That is the <b>reflection principle</b>:</p>
+  <div class="box2">P(max<sub><i>k</i>≤<i>n</i></sub> <i>S<sub>k</sub></i> ≥ <i>a</i>) = P(<i>S<sub>n</sub></i> ≥ <i>a</i>) + P(<i>S<sub>n</sub></i> &gt; <i>a</i>) ≈ 2 P(<i>S<sub>n</sub></i> ≥ <i>a</i>); for Brownian motion exactly P(max<sub><i>s</i>≤<i>t</i></sub> <i>B</i>(<i>s</i>) ≥ <i>a</i>) = 2 P(<i>B</i>(<i>t</i>) ≥ <i>a</i>).</div>
+  <p>The first time the walk reaches <i>a</i> is its <b>hitting time</b> (or first-passage time). The formula above is the chance that the hitting time is at most <i>n</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Reflect a path at the barrier</h3>
+      <span class="sub">One fair walk that reaches the <span class="kbar">barrier at height a</span>. After its first visit (the hitting time τ) its <span class="kref">mirror image</span> is drawn too. The readout compares the share of 4,000 simulated walks that reach <i>a</i> with the reflection formula. Type the steps and the barrier height; Play draws the walk. (Walks are simulated.)</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="rN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>barrier <i>a</i></span><input id="rA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button><button id="rNew">New walk</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>the walk</span></span>
+      <span><i class="sw" style="background:var(--bar)"></i><span>barrier a and the hitting time τ</span></span>
+      <span><i class="sw" style="background:var(--ref)"></i><span>the walk reflected in the barrier after τ</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Who’s ahead? The arcsine law</h2>
+  <p>In a fair coin game, you might expect each player to be ahead about half the time, with the lead changing hands often. The opposite is true. The share of time one player is ahead has the <b>arcsine distribution</b>, with density 1/(π√(<i>x</i>(1 − <i>x</i>))): U-shaped, so the most likely outcomes are that one player leads almost all the time. In about 41% of long fair games, one player is ahead at least 90% of the time; a share near 50–50 is the <i>least</i> likely. This is the <b>arcsine law</b>. Ties become rare as the game goes on because the walk drifts away from 0 like √<i>n</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ar">
+    <div class="card-h"><span class="tag">Explore</span><h3>Time spent ahead</h3>
+      <span class="sub">Left: one fair game, <span class="kup">green while you are ahead</span>, <span class="kdn">orange while you are behind</span>. Right: the share of time ahead in many games, against the <span class="knrm">arcsine density</span>. Type the flips per game and the number of games. (Games are simulated.)</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flips <i>n</i></span><input id="aN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>games</span><input id="aG" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="aPlay">Play</button><button id="aNew">New games</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--up)"></i><span>ahead</span></span>
+      <span><i class="sw" style="background:var(--dn)"></i><span>behind</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>simulated share of games</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>arcsine density</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>The ballot problem</h2>
+  <p>In an election, candidate A gets <i>a</i> votes and B gets <i>b</i> &lt; <i>a</i>. The ballots are counted in a random order. What is the chance that A is strictly ahead at every point of the count? The running lead is a walk with <i>a</i> up-steps and <i>b</i> down-steps, and the reflection principle answers it: the bad counts that start with a B vote match one-to-one the bad counts that start with an A vote, which gives the <b>ballot theorem</b> (Bertrand, 1887):</p>
+  <div class="box2">P(A strictly ahead throughout the count) = (<i>a</i> − <i>b</i>)/(<i>a</i> + <i>b</i>).</div>
+  <p>A 60–40 win stays ahead the whole way only 20% of the time; a 51–49 squeaker only 2%.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Counting the votes</h3>
+      <span class="sub">Left: a few random counting orders, A’s lead (A − B) after each ballot; counts where <span class="kup">A leads all the way</span> are green, the others grey. Right: the share of all simulated counts where A leads throughout, against <span class="knrm">(a − b)/(a + b)</span>. Type the votes and the number of counts. (Counts are simulated.)</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>A’s votes <i>a</i></span><input id="bA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>B’s votes <i>b</i></span><input id="bB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>counts</span><input id="bT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button><button id="bNew">New counts</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--up)"></i><span>A ahead throughout</span></span>
+      <span><i class="sw" style="background:var(--path)"></i><span>tied or behind at some point</span></span>
+      <span><i class="sw" style="background:var(--band)"></i><span>simulated share</span></span>
+      <span><i class="sw" style="background:var(--nrm)"></i><span>(a − b)/(a + b)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Spread like <i>n</i></h4><p>The SD of a fair walk is √<i>n</i>, not <i>n</i>: four times as many steps only doubles the typical distance. The same √<i>t</i> rule sets how fast ink spreads.</p></div>
+    <div class="t"><h4>“The lead changes often”</h4><p>The arcsine law says the opposite: long stretches with one player ahead are typical, and an even split of the time is the least likely outcome.</p></div>
+    <div class="t"><h4>“Walks always come home”</h4><p>True in 1 and 2 dimensions, false in 3 or more (and false with any drift): a 3D walk escapes for good with probability about 0.66.</p></div>
+    <div class="t"><h4>“Zoom in and it gets smooth”</h4><p>Brownian paths look equally rough at every scale; they have no slope anywhere. Only smooth curves straighten out.</p></div>
+    <div class="t"><h4>“A small drift shows up quickly”</h4><p>A drift of μ per step beats the noise only after about 4σ²/μ² steps: with P(heads) = 0.55 that is about 400 flips.</p></div>
+    <div class="t"><h4>Forgetting the reflection</h4><p>P(reaching <i>a</i>) is about twice P(ending above <i>a</i>): paths that touch <i>a</i> and fall back count too.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Now, in symbols</h2>
+  <div class="math">\[ S_n = \sum_{i=1}^n X_i,\quad P(X_i=1)=p,\ P(X_i=-1)=1-p:\qquad E[S_n] = n(2p-1),\qquad \operatorname{Var}(S_n) = 4np(1-p) \]</div>
+  <div class="math">\[ \text{Donsker: } \Big(\tfrac{1}{\sqrt n}\,S_{\lfloor nt\rfloor}\Big)_{0\le t\le 1} \xrightarrow{d} \big(B(t)\big)_{0\le t\le 1},\qquad B(t)-B(s)\sim N(0,\,t-s) \text{ independent of the past} \]</div>
+  <div class="math">\[ \text{Scaling: } \big(B(ct)\big)_t \overset{d}{=} \big(\sqrt c\,B(t)\big)_t,\qquad E\big[(B(t+h)-B(t))^2\big] = h \]</div>
+  <div class="math">\[ \text{Pólya: } P(\text{return}) = 1 \iff \sum_n P(S_{2n}=0) = \infty;\qquad P(S_{2n}=0) \sim \frac{c_d}{n^{d/2}} \ \Rightarrow\ \text{recurrent for } d\le 2,\ \text{transient for } d\ge 3 \]</div>
+  <div class="math">\[ \text{Reflection: } P\Big(\max_{k\le n} S_k \ge a\Big) = P(S_n\ge a) + P(S_n>a),\qquad P\Big(\max_{s\le t} B(s)\ge a\Big) = 2\,P\big(B(t)\ge a\big) \]</div>
+  <div class="math">\[ \text{Arcsine law: } P\Big(\tfrac{1}{n}\#\{k\le n: S_k>0\}\le x\Big) \to \frac{2}{\pi}\arcsin\sqrt x;\qquad \text{Ballot: } P(\text{A ahead throughout}) = \frac{a-b}{a+b} \]</div>
+  <p>Simulation checks each law:</p>
+<pre class="py">import numpy as np                                               # arrays and random numbers
+from scipy import stats                                          # binomial and normal distributions
+rng = np.random.default_rng(3)                                   # seeded, so the run repeats
+steps = rng.choice([-1, 1], size=(20_000, 400))                  # 20,000 fair walks of 400 steps each
+S = steps.cumsum(axis=1)                                         # positions after each step
+print(S[:, -1].std(), np.sqrt(400))                              # SD after 400 steps ≈ 19.8, against √400 = 20
+print(S[:, 99].std(), S[:, -1].std() / S[:, 99].std())           # after 100 steps ≈ 10: 4× the steps, 2× the spread
+hit = (S.max(axis=1) &gt;= 20).mean()                               # share of walks that reach +20 within 400 steps
+exact = stats.binom.sf(209, 400, .5) + stats.binom.sf(210, 400, .5)   # reflection: P(S ≥ 20) + P(S &gt; 20), with S = 2·heads − 400
+print(hit, exact, 2 * stats.norm.sf(20 / 20))                    # ≈ 0.322 simulated, 0.318 exact, 0.317 Brownian approximation
+ahead = (S &gt; 0).mean(axis=1)                                     # share of the 400 steps each walk spent ahead
+print(((ahead &gt;= .9) | (ahead &lt;= .1)).mean())                    # one side ahead at least 90% of the time: ≈ 0.41
+print(1 - 2 / np.pi * (np.arcsin(np.sqrt(.9)) - np.arcsin(np.sqrt(.1))))  # the arcsine law's answer ≈ 0.41
+def returned(d, n=2000, walkers=2000):                           # share of walks in d dimensions back at the start within n steps
+    axis = rng.integers(0, d, size=(walkers, n))                 # which coordinate each step moves
+    sign = rng.choice([-1, 1], size=(walkers, n))                # and in which direction
+    pos = np.zeros((walkers, d), int)                            # every walker starts at the origin
+    back = np.zeros(walkers, bool)                               # nobody has returned yet
+    for t in range(n):                                           # step every walker at once
+        pos[np.arange(walkers), axis[:, t]] += sign[:, t]        # move each walker one unit
+        back |= ~pos.any(axis=1)                                 # mark walkers sitting at the origin
+    return back.mean()                                           # share that have been back
+print([returned(d) for d in (1, 2, 3)])                          # ≈ [0.98, 0.71, 0.33]: 1D and 2D creep toward 1, 3D stalls below 0.34
+order = rng.permuted(np.tile([1] * 60 + [-1] * 40, (20_000, 1)), axis=1).cumsum(axis=1)  # 20,000 random counts: 60 A votes, 40 B votes
+print((order.min(axis=1) &gt; 0).mean(), (60 - 40) / (60 + 40))    # A ahead throughout ≈ 0.201, against (a − b)/(a + b) = 0.2</pre>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> stochastic differential equations (9.M.3), which add Brownian noise to a differential equation: d<i>X</i> = μ d<i>t</i> + σ d<i>B</i>.</li>
+    <li><b>Later in this book:</b> stochastic calculus and Itô’s formula (8.M.4), where (d<i>B</i>)² = d<i>t</i> comes from the √<i>h</i> scaling; the heat equation among partial differential equations (8.M.1), which describes the density of Brownian motion; Monte Carlo methods (9.M.4).</li>
+    <li><b>In the world:</b> diffusion of heat, ink and molecules; the movement of bacteria and animals searching for food; polymer chains; noise in electronics; election counts; models of prices and of measurement error.</li>
+  </ul>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Random walk</b>A running sum of independent random steps.</div>
+    <div class="term"><b>Simple random walk</b>A walk whose steps are +1 or −1 (in higher dimensions, one unit along one axis).</div>
+    <div class="term"><b>Drift</b>The mean of one step; it adds up like <i>n</i>, while the noise grows like √<i>n</i>.</div>
+    <div class="term"><b>Brownian motion</b><i>B</i>(<i>t</i>): the continuous limit of rescaled random walks, with independent normal increments of variance equal to the elapsed time.</div>
+    <div class="term"><b>Wiener process</b>Another name for Brownian motion, after Norbert Wiener.</div>
+    <div class="term"><b>Donsker’s theorem</b>Rescaled walks with mean-0, variance-1 steps converge to Brownian motion as whole paths.</div>
+    <div class="term"><b>Diffusion</b>Spreading by random motion; the width grows like √<i>t</i>.</div>
+    <div class="term"><b>Self-similarity</b>Brownian motion zoomed by <i>c</i> in time and √<i>c</i> in height looks the same.</div>
+    <div class="term"><b>Nowhere differentiable</b>Having no slope at any point: Brownian paths are like this.</div>
+    <div class="term"><b>Recurrent</b>A walk that returns to its start with probability 1 (and so infinitely often).</div>
+    <div class="term"><b>Transient</b>A walk that may never return: it returns with probability less than 1.</div>
+    <div class="term"><b>Pólya’s theorem</b>Simple random walk is recurrent in 1 and 2 dimensions and transient in 3 or more.</div>
+    <div class="term"><b>Reflection principle</b>Mirroring a path after it first hits a level pairs paths one-to-one, so P(max ≥ <i>a</i>) ≈ 2P(end ≥ <i>a</i>).</div>
+    <div class="term"><b>Hitting time</b>The first time a walk reaches a given level; also called the first-passage time.</div>
+    <div class="term"><b>Arcsine law</b>The share of time a fair walk spends ahead has the U-shaped arcsine distribution.</div>
+    <div class="term"><b>Arcsine distribution</b>Density 1/(π√(<i>x</i>(1 − <i>x</i>))) on (0, 1); its distribution function is (2/π) arcsin √<i>x</i>.</div>
+    <div class="term"><b>Ballot theorem</b>With <i>a</i> &gt; <i>b</i> votes counted in random order, A leads all the way with probability (<i>a</i> − <i>b</i>)/(<i>a</i> + <i>b</i>).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">12</span>Check yourself</h2>
+  <p>Five kinds of questions: the mean and SD after <i>n</i> steps, the reflection principle, Brownian scaling, recurrent or transient, and the ballot problem.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">9.M.2 · Prerequisites: 9.U.7 (the central limit theorem), 9.M.1 (Markov chains), 9.U.4 (the normal curve) · Leads to: 9.M.3 (stochastic differential equations), 8.M.4 (stochastic calculus), 8.M.1 (partial differential equations)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100), f1 = v => num(Math.round(v * 10) / 10);
+const sg = v => String(Number(v.toPrecision(3))).replace('-', '−');
+const pc = v => f1(100 * v) + '%';
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+const npdf = (x, m, s) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+function Phi(z){ const t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z / 2); return z >= 0 ? .5 * (1 + y) : .5 * (1 - y); }
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }   // an SVG path through data points
+function popc(v){ v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; }   // count the 1 bits
+function fairSum(n, r){ let h = 0, k = n; while (k > 0){ const b = Math.min(32, k), x = (r() * 4294967296) >>> 0; h += popc(b === 32 ? x : x & ((1 << b) - 1)); k -= b; } return 2 * h - n; }   // the end of a fair ±1 walk, 32 flips at a time
+const lbin = (n, k) => lgam(n + 1) - lgam(k + 1) - lgam(n - k + 1) - n * Math.LN2;     // log of P(Binomial(n, ½) = k)
+function tailH(n, h){ let s = 0; for (let k = Math.max(0, h); k <= n; k++) s += Math.exp(lbin(n, k)); return s; }   // P(heads ≥ h) in n fair flips
+const asinCDF = x => 2 / Math.PI * Math.asin(Math.sqrt(Math.max(0, Math.min(1, x))));
+function logX(svg, x, y, w, h, N, yl, xl){                 // a log-scale x axis from 1 to N and a y axis from 0 to 1
+  const lx = Math.log10(N), X = n => x + Math.log10(Math.max(1, n)) / lx * w, Y = v => y + h - v * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  for (let p = 0; p <= Math.floor(lx); p++){ const n = 10 ** p; mk('line', { x1: X(n), y1: y, x2: X(n), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(n), y + h + 15, gn(n), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = 0; v <= 1.001; v += .25){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(v), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+
+/* =====================================================================
+   2. MANY WALKS AND THE √n FUNNEL
+   ===================================================================== */
+const FPR = [
+  { name: 'Coin game', v: [400, 20, '0.5'], desc: 'A fair coin, 400 flips: most scores end within ±40 (2 × √400), and the spread at 100 flips is half the spread at 400.' },
+  { name: 'Short games', v: [25, 30, '0.5'], desc: '25 flips: the lattice shows. Scores after an odd number of flips are odd.' },
+  { name: 'One long game', v: [10000, 1, '0.5'], desc: 'One game of 10,000 flips: a typical final score is about ±100, and the path wanders far from 0 for long stretches.' },
+  { name: 'Slight drift', v: [2000, 20, '0.55'], desc: 'P(heads) = 0.55, a drift of 0.1 per flip. For the first few hundred flips it is lost in the noise; only after about 400 flips does the mean pull clear of 0 by 2 SDs.' },
+  { name: 'Strong drift', v: [400, 20, '0.7'], desc: 'P(heads) = 0.7: the drift of 0.4 per flip dominates after a couple of dozen flips.' }
+];
+const Ff = { i: 0, e: 1, anim: null, seed: 1 };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const p = FPR[i]; Ff.i = i; markF(i); [$('fN').value, $('fK').value, $('fP').value] = p.v; $('fDesc').textContent = p.desc; if (readF()) aF.play(); }
+function readF(){
+  const [n, k, p] = ['fN', 'fK', 'fP'].map(id => parseNum($(id).value)); let e = '';
+  if ([n, k, p].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 10 || n > 10000) e = 'Steps: a whole number from 10 to 10,000.';
+  else if (!isInt(k) || k < 1 || k > 40) e = 'Games shown: a whole number from 1 to 40.'; else if (p < 0 || p > 1) e = 'P(heads) is a probability: between 0 and 1.';
+  $('fErr').textContent = e; if (e) return false;
+  const key = `${n}|${k}|${p}|${Ff.seed}`;
+  if (Ff.key !== key){ const r = rng(Ff.seed * 911 + n);
+    Ff.paths = Array.from({ length: k }, () => { const a = new Int32Array(n + 1); for (let j = 1; j <= n; j++) a[j] = a[j - 1] + (r() < p ? 1 : -1); return a; });
+    Ff.ends = Array.from({ length: 1000 }, () => { if (p === .5) return fairSum(n, r); let s = 0; for (let j = 0; j < n; j++) s += r() < p ? 1 : -1; return s; });
+    Ff.key = key; }
+  Object.assign(Ff, { n, k, p }); return true;
+}
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const { n, p } = Ff, mu = 2 * p - 1, sd = 2 * Math.sqrt(p * (1 - p)), cur = Math.max(1, Math.round(n * Ff.e));
+  const lo = Math.min(0, n * mu) - 3.2 * sd * Math.sqrt(n) - 1, hi = Math.max(0, n * mu) + 3.2 * sd * Math.sqrt(n) + 1;
+  const F = frame(svg, { x: 60, y: 20, w: 600, h: 290, x0: 0, x1: n, y0: lo, y1: hi, xl: 'flips', yl: 'score (heads − tails)', xf: v => gn(v) }), g = clipG(svg, 'fC', 60, 20, 600, 290);
+  const band = []; for (let i = 0; i <= 200; i++){ const m = n * i / 200; band.push([m, mu * m + 2 * sd * Math.sqrt(m)]); }
+  for (let i = 200; i >= 0; i--){ const m = n * i / 200; band.push([m, mu * m - 2 * sd * Math.sqrt(m)]); }
+  mk('path', { d: poly(F, band) + 'Z', style: 'fill:var(--band);fill-opacity:.13;stroke:var(--band);stroke-width:1.2' }, g);
+  mk('line', { x1: F.X(0), y1: F.Y(0), x2: F.X(n), y2: F.Y(mu * n), style: 'stroke:var(--mu);stroke-width:2.4' }, g);
+  const st = Math.max(1, Math.floor(cur / 700));
+  Ff.paths.forEach(a => { const pts = []; for (let j = 0; j <= cur; j += st) pts.push([j, a[j]]); if ((cur % st) !== 0) pts.push([cur, a[cur]]);
+    mk('path', { d: poly(F, pts), style: `fill:none;stroke:var(--path);stroke-opacity:${Ff.k === 1 ? .95 : .55};stroke-width:1.3` }, g); });
+  // right: where 1,000 games end, on the same vertical scale
+  const X0 = 700, W = 170; tx(svg, X0, 14, `final scores of 1,000 games`, { style: 'font-size:11.5px;fill:var(--muted)' });
+  mk('line', { x1: X0, y1: 20, x2: X0, y2: 310, style: 'stroke:var(--line2)' }, svg);
+  const bw = 2 * Math.max(1, Math.ceil((hi - lo) / 70)), off = (n % 2) - 1, start = Math.floor((lo - off) / bw) * bw + off, nb = Math.ceil((hi - start) / bw), cnt = new Array(nb).fill(0);
+  Ff.ends.forEach(v => { const j = Math.floor((v - start) / bw); if (j >= 0 && j < nb) cnt[j]++; });
+  const dens = cnt.map(c => c / 1000 / bw), sdn = sd * Math.sqrt(n), top = Math.max(...dens, sdn > 0 ? npdf(0, 0, sdn) : 0) * 1.1 || 1, Xd = v => X0 + v / top * W;
+  if (Ff.e >= 1) dens.forEach((d, j) => { if (!d) return; const y1 = F.Y(start + (j + 1) * bw), y2 = F.Y(start + j * bw); mk('rect', { x: X0, y: Math.max(20, y1), width: Xd(d) - X0, height: Math.max(0, Math.min(310, y2) - Math.max(20, y1)), style: 'fill:var(--band);fill-opacity:.5' }, svg); });
+  if (sdn > 0){ const pts = []; for (let i = 0; i <= 120; i++){ const v = lo + (hi - lo) * i / 120; pts.push([Xd(npdf(v, n * mu, sdn)), F.Y(v)]); } let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)); mk('path', { d, style: 'fill:none;stroke:var(--nrm);stroke-width:2' }, svg); }
+  // readout
+  const now = Ff.paths.map(a => a[cur]), sdc = sd * Math.sqrt(cur), R = [];
+  R.push(`After ${gn(cur)} flips: mean <span class="kmu">${sg(mu * cur)}</span>, SD 2√(n·p(1 − p)) = <span class="kband">${sg(sdc)}</span>. The ${Ff.k} game${Ff.k > 1 ? 's' : ''} shown ${Ff.k > 1 ? `range from ${gn(Math.min(...now))} to ${gn(Math.max(...now))}` : `is at ${gn(now[0])}`}.`);
+  if (cur >= 4) R.push(`At a quarter of the flips (${sg(cur / 4)}) the SD was ${sg(sd * Math.sqrt(cur / 4))}: four times the flips, only twice the spread.`);
+  if (p !== .5 && p > 0 && p < 1){ const ns = 4 * sd * sd / (mu * mu); R.push(`The drift beats 2 SDs of noise once |μ|n &gt; 2σ√n, that is after about 4σ²/μ² = <b>${gn(Math.ceil(ns))}</b> flips. ${cur < ns ? 'Not yet: here the drift is still inside the noise.' : 'Here it already is.'}`); }
+  if (Ff.e >= 1) R.push(`Final scores of 1,000 games: mean ${sg(mean(Ff.ends))}, SD ${sg(sdv(Ff.ends))} (theory ${sg(n * mu)} and ${sg(sdn)}).`);
+  $('fOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aF = anim(Ff, 'fPlay', () => drawF(), 3600);
+$('fPlay').onclick = () => { if (Ff.anim){ aF.stop(); Ff.e = 1; drawF(); } else if (readF()) aF.play(); };
+$('fNew').onclick = () => { aF.stop(); Ff.seed++; Ff.e = 1; if (readF()) aF.play(); };
+hookInputs(['fN', 'fK', 'fP'], () => { markF(-1); aF.stop(); Ff.e = 1; $('fDesc').textContent = 'Custom values.'; if (readF()) drawF(); });
+
+/* =====================================================================
+   3. FROM LATTICE WALK TO BROWNIAN PATH
+   ===================================================================== */
+const SPR = [
+  { name: 'n = 4', v: [4], desc: 'Four steps of ±½: a crude zigzag. The end value can only be −2, −1, 0, 1 or 2.' },
+  { name: 'n = 16', v: [16], desc: 'Steps of ±¼: still clearly a lattice path.' },
+  { name: 'n = 100', v: [100], desc: 'Steps of ±0.1: the end values already follow the bell closely.' },
+  { name: 'n = 1,000', v: [1000], desc: 'Individual steps are hard to see: the path starts to look like Brownian motion.' },
+  { name: 'n = 10,000', v: [10000], desc: 'Steps of ±0.01 in height and 0.0001 in time: to the eye, a Brownian path.' }
+];
+const Sf = { i: 0, e: 1, anim: null, seed: 1 };
+const markS = buttons('sPresets', SPR, i => setS(i));
+function setS(i){ const p = SPR[i]; Sf.i = i; markS(i); $('sN').value = p.v[0]; $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){
+  const n = parseNum($('sN').value); let e = '';
+  if (isNaN(n)) e = 'Fill in the box with a number.'; else if (!isInt(n) || n < 1 || n > 20000) e = 'Steps: a whole number from 1 to 20,000.';
+  $('sErr').textContent = e; if (e) return false;
+  const key = `${n}|${Sf.seed}`;
+  if (Sf.key !== key){ const r = rng(Sf.seed * 4243 + n), a = new Int32Array(n + 1); for (let j = 1; j <= n; j++) a[j] = a[j - 1] + (r() < .5 ? 1 : -1);
+    Sf.path = a; Sf.ends = Array.from({ length: 2000 }, () => fairSum(n, r) / Math.sqrt(n)); Sf.key = key; }
+  Sf.n = n; return true;
+}
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const { n, path } = Sf, sq = Math.sqrt(n), cur = Math.max(1, Math.round(n * Sf.e));
+  const F = frame(svg, { x: 60, y: 20, w: 560, h: 270, x0: 0, x1: 1, y0: -3.2, y1: 3.2, xl: 'time t = k/n', yl: 'Sₖ/√n' }), g = clipG(svg, 'sC', 60, 20, 560, 270);
+  const band = []; for (let i = 0; i <= 120; i++) band.push([i / 120, 2 * Math.sqrt(i / 120)]); for (let i = 120; i >= 0; i--) band.push([i / 120, -2 * Math.sqrt(i / 120)]);
+  mk('path', { d: poly(F, band) + 'Z', style: 'fill:var(--band);fill-opacity:.12;stroke:var(--band);stroke-width:1.2' }, g);
+  mk('line', { x1: F.X(0), y1: F.Y(0), x2: F.X(1), y2: F.Y(0), style: 'stroke:var(--line2)' }, g);
+  const st = Math.max(1, Math.floor(cur / 1500)), pts = []; for (let j = 0; j <= cur; j += st) pts.push([j / n, path[j] / sq]); if (cur % st) pts.push([cur / n, path[cur] / sq]);
+  mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--path);stroke-width:1.5' }, g);
+  if (n <= 40) for (let j = 0; j <= cur; j++) mk('circle', { cx: F.X(j / n), cy: F.Y(path[j] / sq), r: 3, style: 'fill:var(--path)' }, g);
+  // right: end values of 2,000 rescaled walks against N(0, 1)
+  const H = frame(svg, { x: 660, y: 20, w: 220, h: 270, x0: -3.5, x1: 3.5, y0: 0, y1: .62, xl: 'Sₙ/√n' }), K = 28, w = 7 / K, cnt = new Array(K).fill(0);
+  if (Sf.e >= 1){ if (n <= 60){ const vals = {}; Sf.ends.forEach(v => { const k = Math.round(v * sq); vals[k] = (vals[k] || 0) + 1; });   // a lattice: draw one bar per possible value
+      const gap = 2 / sq; for (const k in vals){ const x = k / sq, d = vals[k] / 2000 / gap; mk('rect', { x: H.X(x - gap * .4), y: H.Y(Math.min(.62, d)), width: H.X(gap * .8) - H.X(0), height: H.Y(0) - H.Y(Math.min(.62, d)), style: 'fill:var(--band);fill-opacity:.5' }, svg); } }
+    else { Sf.ends.forEach(v => { const j = Math.floor((v + 3.5) / w); if (j >= 0 && j < K) cnt[j]++; }); cnt.forEach((c, j) => { const d = c / 2000 / w; if (c) mk('rect', { x: H.X(-3.5 + j * w), y: H.Y(d), width: H.X(w) - H.X(0) - 1, height: H.Y(0) - H.Y(d), style: 'fill:var(--band);fill-opacity:.5' }, svg); }); } }
+  const np = []; for (let i = 0; i <= 120; i++){ const x = -3.5 + 7 * i / 120; np.push([x, npdf(x, 0, 1)]); } mk('path', { d: poly(H, np), style: 'fill:none;stroke:var(--nrm);stroke-width:2' }, svg);
+  const R = [`n = ${gn(n)}: each step lasts 1/${gn(n)} in time and is ±1/√${gn(n)} = ±${sg(1 / sq)} in height. At time t the variance is (nt) × (1/n) = t, for every n.`];
+  R.push(`At t = ${sg(cur / n)} the path is at ${sg(path[cur] / sq)}.${Sf.e >= 1 ? ` End values of 2,000 walks: mean ${sg(mean(Sf.ends))}, SD ${sg(sdv(Sf.ends))} (Brownian motion: 0 and 1).` : ''}`);
+  if (n <= 60) R.push(`With so few steps the end value takes only ${n + 1} possible values, spaced ${sg(2 / sq)} apart, but their heights already trace the bell.`);
+  $('sOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aS = anim(Sf, 'sPlay', () => drawS(), 3000);
+$('sPlay').onclick = () => { if (Sf.anim){ aS.stop(); Sf.e = 1; drawS(); } else if (readS()) aS.play(); };
+$('sNew').onclick = () => { aS.stop(); Sf.seed++; Sf.e = 1; if (readS()) aS.play(); };
+hookInputs(['sN'], () => { markS(-1); aS.stop(); Sf.e = 1; $('sDesc').textContent = 'Custom value.'; if (readS()) drawS(); });
+
+/* =====================================================================
+   4. ZOOM IN: BROWNIAN VERSUS SMOOTH
+   ===================================================================== */
+const NB = 32768;                                          // the Brownian path has NB + 1 points on [0, 1]
+function brown(seed){                                      // random midpoint displacement: an exact Brownian path at the grid points
+  const r = rng(seed), B = new Float64Array(NB + 1); B[NB] = nrm(r);
+  for (let step = NB; step > 1; step /= 2){ const h = step / 2, sdm = Math.sqrt(h / NB / 2);   // midpoint: average of the ends plus N(0, dt/4)
+    for (let i = 0; i < NB; i += step) B[i + h] = (B[i] + B[i + step]) / 2 + sdm * nrm(r); }
+  return B;
+}
+const smooth = t => Math.sin(2 * Math.PI * t) + .5 * Math.sin(6 * Math.PI * t + 1);
+const ZPR = [
+  { name: '×1', v: [1, '0.5'], desc: 'The whole interval [0, 1]: one rough path, one smooth curve.' },
+  { name: '×8', v: [8, '0.5'], desc: 'An eighth of the interval, stretched 8× across and √8 ≈ 2.8× up: the Brownian piece looks just like the whole path; the smooth curve is already gentler.' },
+  { name: '×64', v: [64, '0.5'], desc: 'Zoom 64 (heights ×8): the Brownian path is as rough as ever; the smooth curve is a straight line, getting flatter.' },
+  { name: '×512', v: [512, '0.5'], desc: 'Zoom 512: only 65 points of the simulated path are left in the window, but they still wiggle at full size. The smooth curve is a straight line, flatter still.' },
+  { name: 'Elsewhere ×64', v: [64, '0.83'], desc: 'Another window: self-similarity holds everywhere along the path, not just in one spot.' }
+];
+const Zf = { i: 0, e: 1, anim: null, seed: 1 };
+const markZ = buttons('zPresets', ZPR, i => setZ(i));
+function setZ(i){ const p = ZPR[i]; Zf.i = i; markZ(i); [$('zZ').value, $('zC').value] = p.v; $('zDesc').textContent = p.desc; if (readZ()) aZ.play(); }
+function readZ(){
+  const z = parseNum($('zZ').value), c = parseNum($('zC').value); let e = '';
+  if (isNaN(z) || isNaN(c)) e = 'Fill in every box with a number.'; else if (z < 1 || z > 512) e = 'Zoom: a number from 1 to 512.'; else if (c < 0 || c > 1) e = 'Center: a time between 0 and 1.';
+  $('zErr').textContent = e; if (e) return false;
+  if (Zf.bseed !== Zf.seed){ Zf.B = brown(Zf.seed * 7717 + 5); Zf.bseed = Zf.seed; }
+  Object.assign(Zf, { z, c }); return true;
+}
+function drawZ(){
+  const svg = $('zSvg'); svg.innerHTML = ''; const zc = Zf.z ** Zf.e, half = .5 / zc, lo = Math.max(0, Math.min(1 - 2 * half, Zf.c - half)), B = Zf.B;
+  const i0 = Math.round(lo * NB), i1 = Math.min(NB, Math.round((lo + 2 * half) * NB)), sq = Math.sqrt(zc), st = Math.max(1, Math.floor((i1 - i0) / 1400));
+  const panels = [[40, 'Brownian path', i => (B[i] - B[i0]) * sq, 'var(--band)'], [480, 'smooth curve', i => (smooth(i / NB) - smooth(i0 / NB)) * sq, 'var(--mu)']], R = [];
+  panels.forEach(([x0, name, f, col], k) => {
+    const F = frame(svg, { x: x0 + 20, y: 26, w: 380, h: 230, x0: 0, x1: 1, y0: -3, y1: 3, xl: `time within the window (×${sg(zc)})`, xf: v => num(v) }), g = clipG(svg, 'zC' + k, x0 + 20, 26, 380, 230);
+    tx(svg, x0 + 24, 18, `${name}: height × √${sg(zc)} (centered)`, { style: 'font-size:12px;font-weight:600' });
+    const pts = []; let mn = 1e9, mx = -1e9; for (let i = i0; i <= i1; i += st){ const v = f(i); pts.push([(i - i0) / (i1 - i0), v]); mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    const mid = (mn + mx) / 2; pts.forEach(p => p[1] -= mid);
+    mk('path', { d: poly(F, pts), style: `fill:none;stroke:${col};stroke-width:1.6` }, g); R.push(mx - mn); });
+  $('zOut').innerHTML = [`Window: t from ${f3(lo)} to ${f3(lo + 2 * half)} (${gn(i1 - i0 + 1)} simulated points), stretched ×${sg(zc)} across and ×${sg(sq)} up.`,
+    `Height range in the window after rescaling: Brownian <span class="kband">${sg(R[0])}</span>, smooth <span class="kmu">${sg(R[1])}</span>. ${zc >= 16 ? 'The smooth curve has become a straight line, and it keeps flattening: its change over the window is about slope × width, which shrinks like 1/z, faster than the √z stretch. The Brownian change shrinks only like 1/√z, exactly undone by the stretch, so it stays rough and the same size.' : 'Zoom further: the smooth curve will straighten and flatten; the Brownian path won’t.'}`]
+    .map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aZ = anim(Zf, 'zPlay', () => drawZ(), 3500);
+$('zPlay').onclick = () => { if (Zf.anim){ aZ.stop(); Zf.e = 1; drawZ(); } else if (readZ()) aZ.play(); };
+$('zNew').onclick = () => { aZ.stop(); Zf.seed++; Zf.e = 1; if (readZ()) aZ.play(); };
+hookInputs(['zZ', 'zC'], () => { markZ(-1); aZ.stop(); Zf.e = 1; $('zDesc').textContent = 'Custom values.'; if (readZ()) drawZ(); });
+
+/* =====================================================================
+   5. WALKS IN 1, 2 AND 3 DIMENSIONS
+   ===================================================================== */
+const DPR = [
+  { name: 'Drunkard on a grid', v: [2, 2000, 200], desc: 'Each step: one block north, south, east or west at random. About 7 in 10 walkers have been home within 2,000 steps; the rest will get there eventually, slowly.' },
+  { name: 'Ink drop', v: [2, 400, 300], desc: 'Many particles from one point: the cloud’s width grows like √(steps), so 4 times the time gives a cloud twice as wide.' },
+  { name: 'On a line', v: [1, 2000, 200], desc: 'In one dimension almost everyone is back within a few hundred steps.' },
+  { name: 'Drunk bird (3D)', v: [3, 2000, 200], desc: 'Six directions to choose from: the share that has come home levels off around a third. About two thirds never return.' },
+  { name: 'Long run', v: [2, 10000, 200], desc: 'Ten thousand steps in 2D: the return curve keeps creeping up, roughly in proportion to log(steps).' }
+];
+const Df = { i: 0, e: 1, anim: null, seed: 1 }, SNAP = 200, LIM = [1, 1, .3405];
+const markD = buttons('dPresets', DPR, i => setD(i));
+function setD(i){ const p = DPR[i]; Df.i = i; markD(i); [$('dD').value, $('dN').value, $('dW').value] = p.v; $('dDesc').textContent = p.desc; if (readD()) aD.play(); }
+function readD(){
+  const [d, n, W] = ['dD', 'dN', 'dW'].map(id => parseNum($(id).value)); let e = '';
+  if ([d, n, W].some(isNaN)) e = 'Fill in every box with a number.'; else if (![1, 2, 3].includes(d)) e = 'Dimension: 1, 2 or 3.';
+  else if (!isInt(n) || n < 10 || n > 10000) e = 'Steps: a whole number from 10 to 10,000.'; else if (!isInt(W) || W < 10 || W > 300) e = 'Walkers: a whole number from 10 to 300.';
+  $('dErr').textContent = e; if (e) return false;
+  const key = `${d}|${n}|${W}|${Df.seed}`;
+  if (Df.key !== key){ const r = rng(Df.seed * 3011 + d * 7 + n), ret = [];
+    let snaps = null, trail = null;
+    for (let D = 1; D <= 3; D++){ const first = new Float64Array(W).fill(Infinity), keep = D === d;
+      if (keep){ snaps = Array.from({ length: SNAP + 1 }, () => new Int16Array(W * D)); trail = new Int16Array((n + 1) * D); }
+      for (let w = 0; w < W; w++){ const pos = [0, 0, 0]; let next = 1;
+        for (let t = 1; t <= n; t++){ const ax = D === 1 ? 0 : Math.floor(r() * D); pos[ax] += r() < .5 ? 1 : -1;
+          if (first[w] === Infinity && pos[0] === 0 && pos[1] === 0 && pos[2] === 0) first[w] = t;
+          if (keep){ if (w === 0) for (let a = 0; a < D; a++) trail[t * D + a] = pos[a]; while (next <= SNAP && Math.round(n * next / SNAP) === t){ for (let a = 0; a < D; a++) snaps[next][w * D + a] = pos[a]; next++; } } } }
+      ret.push(Array.from(first).sort((a, b) => a - b)); }
+    Object.assign(Df, { ret, snaps, trail, key }); }
+  Object.assign(Df, { d, n, W }); return true;
+}
+const backBy = (Ts, k) => { let lo = 0, hi = Ts.length; while (lo < hi){ const m = (lo + hi) >> 1; Ts[m] <= k ? lo = m + 1 : hi = m; } return lo / Ts.length; };   // share returned by step k
+function drawD(){
+  const svg = $('dSvg'); svg.innerHTML = ''; const { d, n, W } = Df, j = Math.max(1, Math.round(SNAP * Df.e)), cur = Math.round(n * j / SNAP);
+  const L = 3 * Math.sqrt(n / d) + 2, cx = 190, cy = 180, S = 155 / L, P = (x, y) => [cx + x * S, cy - y * S];
+  mk('rect', { x: 30, y: 20, width: 320, height: 320, style: 'fill:none;stroke:var(--line2)' }, svg);
+  const g = clipG(svg, 'dC', 30, 20, 320, 320);
+  const rms = Math.sqrt(cur * (d === 3 ? 2 / 3 : 1));   // typical distance in the drawn coordinates: √t in 1D and 2D, √(2t/3) for 3D seen from above
+  if (d === 1){ [-1, 1].forEach(s => mk('line', { x1: P(s * rms, 0)[0], y1: 20, x2: P(s * rms, 0)[0], y2: 340, style: 'stroke:var(--band);stroke-width:1.5;stroke-dasharray:5 4' }, g)); }
+  else mk('circle', { cx, cy, r: rms * S, style: 'fill:none;stroke:var(--band);stroke-width:1.5;stroke-dasharray:5 4' }, g);
+  if (d > 1){ const pts = [], st = Math.max(1, Math.floor(cur / 1500)); for (let t = 0; t <= cur; t += st) pts.push(P(Df.trail[t * d], Df.trail[t * d + 1]));
+    let pd = ''; pts.forEach(([x, y], i) => pd += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)); mk('path', { d: pd, style: 'fill:none;stroke:var(--path);stroke-width:1;stroke-opacity:.7' }, g); }
+  const sn = Df.snaps[j]; for (let w = 0; w < W; w++){ const x = sn[w * d], y = d === 1 ? (w + .5) / W * 2 * L - L : sn[w * d + 1], q = P(x, y);
+    mk('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 2.6, style: `fill:${w === 0 && d > 1 ? 'var(--ink)' : `var(--d${d})`};fill-opacity:.75` }, g); }
+  mk('circle', { cx, cy, r: 4.5, style: 'fill:var(--bar)' }, g);
+  tx(svg, 34, 14, `${d}D, step ${gn(cur)}${d === 1 ? ' (walkers spread out vertically for visibility)' : d === 3 ? ' (seen from above)' : ''}`, { style: 'font-size:12px;fill:var(--muted)' });
+  // right: share returned by each step, all three dimensions
+  const F = logX(svg, 430, 20, 440, 290, n, 'share of walkers that have been back to the start', 'step (log scale)');
+  for (let D = 1; D <= 3; D++){ const Ts = Df.ret[D - 1], pts = []; for (let i = 0; i <= 200; i++){ const k = Math.min(cur, Math.round(n ** (i / 200))); pts.push([k, backBy(Ts, k)]); }
+    mk('path', { d: poly(F, pts), style: `fill:none;stroke:var(--d${D});stroke-width:${D === d ? 3 : 1.6};stroke-opacity:${D === d ? 1 : .7}` }, svg);
+    mk('line', { x1: 430, y1: F.Y(LIM[D - 1]) + (D === 1 ? -1.5 : D === 2 ? 1.5 : 0), x2: 870, y2: F.Y(LIM[D - 1]) + (D === 1 ? -1.5 : D === 2 ? 1.5 : 0), style: `stroke:var(--d${D});stroke-width:1.4;stroke-dasharray:6 4` }, svg); }
+  tx(svg, 866, F.Y(LIM[2]) - 6, '3D limit ≈ 0.34', { 'text-anchor': 'end', style: 'font-size:11.5px' });
+  const back = [1, 2, 3].map(D => backBy(Df.ret[D - 1], cur));
+  const R = [`After ${gn(cur)} steps, share that has been back to the start: <span class="kd1">1D ${pc(back[0])}</span>, <span class="kd2">2D ${pc(back[1])}</span>, <span class="kd3">3D ${pc(back[2])}</span> (long run: 100%, 100%, about 34%).`];
+  const dist = []; for (let w = 0; w < W; w++){ let s = 0; for (let a = 0; a < d; a++) s += sn[w * d + a] ** 2; dist.push(s); }
+  R.push(`Root-mean-square distance from the start in ${d}D: ${sg(Math.sqrt(mean(dist)))} (theory √${gn(cur)} = ${sg(Math.sqrt(cur))}): ${d === 2 ? 'the ink cloud grows like √t' : 'distance grows like √t in every dimension'}.`);
+  R.push(d === 3 ? 'In 3D, returns that haven’t happened by now mostly never will: the chance of being at the start at time 2n falls like n<sup>−3/2</sup>, fast enough that the walk escapes.' : `In ${d}D the chance of being at the start at time 2n falls like ${d === 1 ? 'n<sup>−1/2</sup>' : '1/n'}, slowly enough that the walk always comes back${d === 2 ? ', though it can take a very long time' : ''}.`);
+  $('dOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aD = anim(Df, 'dPlay', () => drawD(), 6000);
+$('dPlay').onclick = () => { if (Df.anim){ aD.stop(); Df.e = 1; drawD(); } else if (readD()) aD.play(); };
+$('dNew').onclick = () => { aD.stop(); Df.seed++; Df.e = 1; if (readD()) aD.play(); };
+hookInputs(['dD', 'dN', 'dW'], () => { markD(-1); aD.stop(); Df.e = 1; $('dDesc').textContent = 'Custom values.'; if (readD()) drawD(); });
+
+/* =====================================================================
+   6. REFLECT A PATH AT THE BARRIER
+   ===================================================================== */
+const RPR = [
+  { name: 'a = 10, n = 100', v: [100, 10], desc: 'A barrier one SD up: about a third of walks of 100 steps reach it, twice the share that end at or above it.' },
+  { name: 'a = 20, n = 100', v: [100, 20], desc: 'Two SDs up: only about 5% of walks reach it.' },
+  { name: 'a = 5, n = 400', v: [400, 5], desc: 'A low barrier and a long walk: most walks reach it (a quarter of an SD up).' },
+  { name: 'a = 30, n = 1,000', v: [1000, 30], desc: 'About one SD up again (√1000 ≈ 32): the chance is close to the Brownian value 2P(Z ≥ 0.95) ≈ 0.34.' }
+];
+const Rf = { i: 0, e: 1, anim: null, seed: 1 };
+const markR = buttons('rPresets', RPR, i => setR(i));
+function setR(i){ const p = RPR[i]; Rf.i = i; markR(i); [$('rN').value, $('rA').value] = p.v; $('rDesc').textContent = p.desc; if (readR()) aR.play(); }
+function readR(){
+  const n = parseNum($('rN').value), a = parseNum($('rA').value); let e = '';
+  if (isNaN(n) || isNaN(a)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 10 || n > 2000) e = 'Steps: a whole number from 10 to 2,000.';
+  else if (!isInt(a) || a < 1 || a > n) e = 'Barrier: a whole number from 1 up to the number of steps.';
+  $('rErr').textContent = e; if (e) return false;
+  const key = `${n}|${a}|${Rf.seed}`;
+  if (Rf.key !== key){ let path, tau = -1;
+    for (let s = 0; s < 400 && tau < 0; s++){ const r = rng(Rf.seed * 100003 + s * 31 + n); path = new Int32Array(n + 1); for (let j = 1; j <= n; j++){ path[j] = path[j - 1] + (r() < .5 ? 1 : -1); if (tau < 0 && path[j] === a) tau = j; } }   // keep trying until a walk reaches a
+    const r = rng(Rf.seed * 7 + a), sims = 4000; let hit = 0, above = 0;
+    for (let k = 0; k < sims; k++){ let s = 0, h = false; for (let j = 0; j < n; j++){ s += r() < .5 ? 1 : -1; if (s >= a) h = true; } if (h) hit++; if (s >= a) above++; }
+    const ge = tailH(n, Math.ceil((n + a) / 2)), gt = tailH(n, Math.floor((n + a) / 2) + 1);   // S = 2·heads − n
+    Object.assign(Rf, { path, tau, hit: hit / sims, above: above / sims, exact: ge + gt, ge, key }); }
+  Object.assign(Rf, { n, a }); return true;
+}
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const { n, a, path, tau } = Rf, cur = Math.max(1, Math.round(n * Rf.e));
+  let lo = 0, hi = a; for (let j = 0; j <= n; j++){ lo = Math.min(lo, path[j], tau >= 0 && j >= tau ? 2 * a - path[j] : 0); hi = Math.max(hi, path[j], tau >= 0 && j >= tau ? 2 * a - path[j] : 0); }
+  const [y0, y1] = [lo - .08 * (hi - lo) - 1, hi + .08 * (hi - lo) + 1];
+  const F = frame(svg, { x: 60, y: 20, w: 810, h: 270, x0: 0, x1: n, y0, y1, xl: 'step', yl: 'position', xf: v => gn(v) }), g = clipG(svg, 'rC', 60, 20, 810, 270);
+  mk('line', { x1: 60, y1: F.Y(a), x2: 870, y2: F.Y(a), style: 'stroke:var(--bar);stroke-width:2;stroke-dasharray:7 4' }, g);
+  mk('line', { x1: 60, y1: F.Y(0), x2: 870, y2: F.Y(0), style: 'stroke:var(--line2)' }, g);
+  tx(svg, 66, F.Y(a) - 6, `barrier a = ${a}`, { style: 'font-size:12px;fill:var(--bar);font-weight:600' });
+  const st = Math.max(1, Math.floor(cur / 900)), pts = []; for (let j = 0; j <= cur; j += st) pts.push([j, path[j]]); if (cur % st) pts.push([cur, path[cur]]);
+  mk('path', { d: poly(F, pts), style: 'fill:none;stroke:var(--path);stroke-width:1.6' }, g);
+  if (tau >= 0 && cur >= tau){ const q = []; for (let j = tau; j <= cur; j += st) q.push([j, 2 * a - path[j]]); q.push([cur, 2 * a - path[cur]]);
+    mk('path', { d: poly(F, q), style: 'fill:none;stroke:var(--ref);stroke-width:1.8;stroke-dasharray:5 3' }, g);
+    mk('line', { x1: F.X(tau), y1: 20, x2: F.X(tau), y2: 290, style: 'stroke:var(--bar);stroke-width:1' }, g);
+    mk('circle', { cx: F.X(tau), cy: F.Y(a), r: 5, style: 'fill:var(--bar)' }, g);
+    tx(svg, F.X(tau) + 5, 36, `τ = ${tau}`, { style: 'font-size:12px;fill:var(--bar);font-weight:600' });
+    if (cur === n){ [[path[n], 'var(--path)', 'end'], [2 * a - path[n], 'var(--ref)', 'mirror']].forEach(([v, c, s]) => tx(svg, 866, F.Y(v) + (v === path[n] ? 14 : -6), `${s}: ${gn(v)}`, { 'text-anchor': 'end', style: `font-size:12px;fill:${c};font-weight:600` })); } }
+  const R = [];
+  if (tau < 0) R.push(`No walk among 400 tries reached ${a} in ${n} steps (the chance is about ${sg(Rf.exact)}).`);
+  else R.push(`This walk first reaches ${a} at step τ = ${tau} and ends at ${gn(path[n])}; its mirror image after τ ends at 2a − ${path[n] < 0 ? `(${gn(path[n])})` : gn(path[n])} = ${gn(2 * a - path[n])}. Every hitting path that ends below a has exactly one mirror partner ending above a.`);
+  R.push(`Share of 4,000 simulated walks that reach ${a}: <b>${f3(Rf.hit)}</b>; that end at or above it: ${f3(Rf.above)}. Reflection formula P(S ≥ a) + P(S &gt; a) = ${f3(Rf.ge)} + ${f3(Rf.exact - Rf.ge)} = <b>${f3(Rf.exact)}</b>; Brownian approximation 2(1 − Φ(a/√n)) = ${f3(2 * (1 - Phi(a / Math.sqrt(n))))}.`);
+  $('rOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aR = anim(Rf, 'rPlay', () => drawR(), 4000);
+$('rPlay').onclick = () => { if (Rf.anim){ aR.stop(); Rf.e = 1; drawR(); } else if (readR()) aR.play(); };
+$('rNew').onclick = () => { aR.stop(); Rf.seed++; Rf.e = 1; if (readR()) aR.play(); };
+hookInputs(['rN', 'rA'], () => { markR(-1); aR.stop(); Rf.e = 1; $('rDesc').textContent = 'Custom values.'; if (readR()) drawR(); });
+
+/* =====================================================================
+   7. TIME SPENT AHEAD
+   ===================================================================== */
+const APR = [
+  { name: '100 flips', v: [100, 2000], desc: 'Already U-shaped: one player usually leads most of the game.' },
+  { name: '1,000 flips', v: [1000, 2000], desc: 'Close to the arcsine curve: games that are evenly shared are the least common.' },
+  { name: 'Long games', v: [5000, 1000], desc: '5,000 flips per game: ties get rarer, and long leads more typical.' },
+  { name: 'A few games', v: [1000, 100], desc: 'Only 100 games: a rough histogram, but the U shape already shows.' }
+];
+const Af = { i: 0, e: 1, anim: null, seed: 1 };
+const markA = buttons('aPresets', APR, i => setA(i));
+function setA(i){ const p = APR[i]; Af.i = i; markA(i); [$('aN').value, $('aG').value] = p.v; $('aDesc').textContent = p.desc; if (readA()) aA.play(); }
+function readA(){
+  const n = parseNum($('aN').value), G = parseNum($('aG').value); let e = '';
+  if (isNaN(n) || isNaN(G)) e = 'Fill in every box with a number.'; else if (!isInt(n) || n < 10 || n > 5000) e = 'Flips: a whole number from 10 to 5,000.';
+  else if (!isInt(G) || G < 50 || G > 2000) e = 'Games: a whole number from 50 to 2,000.';
+  $('aErr').textContent = e; if (e) return false;
+  const key = `${n}|${G}|${Af.seed}`;
+  if (Af.key !== key){ const r = rng(Af.seed * 5501 + n), frac = [];
+    let ex = null;
+    for (let k = 0; k < G; k++){ let s = 0, up = 0; const keep = k === 0; if (keep) ex = new Int32Array(n + 1);
+      for (let j = 1; j <= n; j++){ const prev = s; s += r() < .5 ? 1 : -1; if (s > 0 || (s === 0 && prev > 0)) up++; if (keep) ex[j] = s; }   // a step counts as “ahead” if that stretch of the path is above 0
+      frac.push(up / n); }
+    Object.assign(Af, { frac, ex, key }); }
+  Object.assign(Af, { n, G }); return true;
+}
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; const { n, ex } = Af, cur = Math.max(1, Math.round(n * Math.min(1, Af.e * 1.4))), done = Math.max(1, Math.round(Af.G * Af.e));
+  let lo = -1, hi = 1; for (let j = 0; j <= n; j++){ lo = Math.min(lo, ex[j]); hi = Math.max(hi, ex[j]); }
+  const F = frame(svg, { x: 60, y: 20, w: 440, h: 260, x0: 0, x1: n, y0: lo - 1, y1: hi + 1, xl: 'flip', yl: 'your score in one game', xf: v => gn(v) }), g = clipG(svg, 'aC', 60, 20, 440, 260);
+  mk('line', { x1: 60, y1: F.Y(0), x2: 500, y2: F.Y(0), style: 'stroke:var(--ink);stroke-width:1' }, g);
+  const st = Math.max(1, Math.floor(cur / 800));
+  for (let j = 0; j < cur; j += st){ const k = Math.min(cur, j + st), mid = (ex[j] + ex[k]) / 2, up = mid > 0 || (mid === 0 && ex[j] > 0);
+    mk('line', { x1: F.X(j), y1: F.Y(ex[j]), x2: F.X(k), y2: F.Y(ex[k]), style: `stroke:var(--${up ? 'up' : 'dn'});stroke-width:1.6` }, g); }
+  let upn = 0, ch = 0, side = 0; for (let j = 1; j <= cur; j++){ const s = ex[j] > 0 || (ex[j] === 0 && ex[j - 1] > 0) ? 1 : -1; if (s > 0) upn++; if (side && s !== side) ch++; side = s; }
+  // right: histogram of the share of time ahead, against the arcsine density
+  const H = frame(svg, { x: 570, y: 20, w: 300, h: 260, x0: 0, x1: 1, y0: 0, y1: 4.2, xl: 'share of time ahead', yl: 'density', xf: v => num(v) }), K = 20, cnt = new Array(K).fill(0);
+  Af.frac.slice(0, done).forEach(v => cnt[Math.min(K - 1, Math.floor(v * K))]++);
+  cnt.forEach((c, k) => { const d = Math.min(4.2, c / done * K); if (c) mk('rect', { x: H.X(k / K) + .5, y: H.Y(d), width: H.X(1 / K) - H.X(0) - 1, height: H.Y(0) - H.Y(d), style: 'fill:var(--band);fill-opacity:.5' }, svg); });
+  const ap = []; for (let i = 1; i < 200; i++){ const x = i / 200; ap.push([x, Math.min(4.2, 1 / (Math.PI * Math.sqrt(x * (1 - x))))]); }
+  mk('path', { d: poly(H, ap), style: 'fill:none;stroke:var(--nrm);stroke-width:2' }, svg);
+  const fr = Af.frac.slice(0, done), ext = fr.filter(v => v >= .9 || v <= .1).length / fr.length, midS = fr.filter(v => v >= .45 && v <= .55).length / fr.length;
+  const R = [`This game, after ${gn(cur)} flips: ahead ${pc(upn / cur)} of the time; the lead changed hands ${ch} time${ch === 1 ? '' : 's'}.`,
+    `In ${gn(done)} games: one player ahead at least 90% of the time in <b>${pc(ext)}</b> (arcsine law ${pc(1 - (asinCDF(.9) - asinCDF(.1)))}); a near-even split, 45–55%, in only ${pc(midS)} (arcsine law ${pc(asinCDF(.55) - asinCDF(.45))}).`];
+  $('aOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aA = anim(Af, 'aPlay', () => drawA(), 4500);
+$('aPlay').onclick = () => { if (Af.anim){ aA.stop(); Af.e = 1; drawA(); } else if (readA()) aA.play(); };
+$('aNew').onclick = () => { aA.stop(); Af.seed++; Af.e = 1; if (readA()) aA.play(); };
+hookInputs(['aN', 'aG'], () => { markA(-1); aA.stop(); Af.e = 1; $('aDesc').textContent = 'Custom values.'; if (readA()) drawA(); });
+
+/* =====================================================================
+   8. COUNTING THE VOTES
+   ===================================================================== */
+const BPR = [
+  { name: '6 to 4', v: [6, 4, 3000], desc: 'Ten ballots: A ends 2 ahead, but leads all the way in only (6 − 4)/10 = 20% of counting orders.' },
+  { name: '3 to 2', v: [3, 2, 3000], desc: 'Five ballots, 10 possible orders: only AABAB and ABABA keep A strictly ahead throughout. 2/10 = (3 − 2)/5.' },
+  { name: '60 to 40', v: [60, 40, 3000], desc: 'A comfortable 60–40 win: still only a 20% chance of leading from the first ballot to the last.' },
+  { name: '51 to 49', v: [51, 49, 3000], desc: 'A narrow win: A leads throughout in only 2% of orders. Expect the count to see-saw.' },
+  { name: '90 to 10', v: [90, 10, 3000], desc: 'A landslide: (90 − 10)/100 = 80%.' }
+];
+const Bf = { i: 0, e: 1, anim: null, seed: 1 };
+const markB = buttons('bPresets', BPR, i => setB(i));
+function setB(i){ const p = BPR[i]; Bf.i = i; markB(i); [$('bA').value, $('bB').value, $('bT').value] = p.v; $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function readB(){
+  const [a, b, T] = ['bA', 'bB', 'bT'].map(id => parseNum($(id).value)); let e = '';
+  if ([a, b, T].some(isNaN)) e = 'Fill in every box with a number.'; else if (!isInt(a) || !isInt(b) || b < 0 || a < 1 || a + b > 1000) e = 'Votes: whole numbers, at most 1,000 in total.';
+  else if (a <= b) e = 'A must win: make a bigger than b.'; else if (!isInt(T) || T < 100 || T > 5000) e = 'Counts: a whole number from 100 to 5,000.';
+  $('bErr').textContent = e; if (e) return false;
+  const key = `${a}|${b}|${T}|${Bf.seed}`;
+  if (Bf.key !== key){ const r = rng(Bf.seed * 6007 + a * 3 + b), ex = []; let good = 0;
+    for (let k = 0; k < T; k++){ let ra = a, rb = b, s = 0, ok = true; const keep = k < 12, pts = keep ? [0] : null;
+      while (ra + rb > 0){ if (r() < ra / (ra + rb)){ ra--; s++; } else { rb--; s--; } if (s <= 0) ok = false; if (keep) pts.push(s); }   // draw the next ballot from those left
+      if (ok) good++; if (keep) ex.push({ pts, ok }); }
+    Object.assign(Bf, { ex, good: good / T, key }); }
+  Object.assign(Bf, { a, b, T }); return true;
+}
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { a, b, ex } = Bf, N = a + b, cur = Math.max(1, Math.round(N * Bf.e));
+  let lo = -1, hi = 1; ex.forEach(o => o.pts.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+  const F = frame(svg, { x: 60, y: 20, w: 560, h: 260, x0: 0, x1: N, y0: lo - 1, y1: hi + 1, xl: 'ballots counted', yl: 'A’s lead (A − B)', xf: v => gn(v) }), g = clipG(svg, 'bC', 60, 20, 560, 260);
+  mk('line', { x1: 60, y1: F.Y(0), x2: 620, y2: F.Y(0), style: 'stroke:var(--ink);stroke-width:1' }, g);
+  ex.forEach(o => { const pts = o.pts.slice(0, cur + 1).map((v, j) => [j, v]); mk('path', { d: poly(F, pts), style: `fill:none;stroke:var(--${o.ok ? 'up' : 'path'});stroke-width:${o.ok ? 2 : 1.2};stroke-opacity:${o.ok ? .95 : .45}` }, g); });
+  // right: simulated share against the formula
+  const th = (a - b) / N, X0 = 690, Y = v => 280 - v * 240;
+  mk('line', { x1: X0 - 10, y1: 280, x2: 870, y2: 280, style: 'stroke:var(--line2)' }, svg);
+  [0, .5, 1].forEach(v => { mk('line', { x1: X0 - 10, y1: Y(v), x2: 870, y2: Y(v), style: 'stroke:var(--line)' }, svg); tx(svg, X0 - 14, Y(v) + 4, num(v), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); });
+  const sim = Bf.e >= 1 ? Bf.good : Bf.good * Bf.e;
+  mk('rect', { x: X0 + 10, y: Y(sim), width: 60, height: 280 - Y(sim), style: 'fill:var(--band);fill-opacity:.6' }, svg);
+  mk('rect', { x: X0 + 95, y: Y(th), width: 60, height: 280 - Y(th), style: 'fill:var(--nrm);fill-opacity:.6' }, svg);
+  tx(svg, X0 + 40, 298, 'simulated', { 'text-anchor': 'middle', style: 'font-size:11.5px' }); tx(svg, X0 + 125, 298, '(a − b)/(a + b)', { 'text-anchor': 'middle', style: 'font-size:11.5px' });
+  tx(svg, X0 + 40, Y(sim) - 5, f3(sim), { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, X0 + 125, Y(th) - 5, f3(th), { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  tx(svg, X0 - 10, 14, 'A ahead throughout', { style: 'font-size:11.5px;fill:var(--muted)' });
+  const shown = ex.filter(o => o.ok).length;
+  $('bOut').innerHTML = [`${a} votes for A, ${b} for B. Of the ${ex.length} counts drawn, ${shown} keep A strictly ahead from the first ballot on.`,
+    Bf.e >= 1 ? `Of ${gn(Bf.T)} simulated counts, <b>${pc(Bf.good)}</b> keep A ahead throughout; the ballot theorem says (${a} − ${b})/(${a} + ${b}) = <b>${pc(th)}</b>. A count that starts with a B vote is never “always ahead”, and reflection pairs each other bad count with one of those.` : 'Counting…']
+    .map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aB = anim(Bf, 'bPlay', () => drawB(), 4000);
+$('bPlay').onclick = () => { if (Bf.anim){ aB.stop(); Bf.e = 1; drawB(); } else if (readB()) aB.play(); };
+$('bNew').onclick = () => { aB.stop(); Bf.seed++; Bf.e = 1; if (readB()) aB.play(); };
+hookInputs(['bA', 'bB', 'bT'], () => { markB(-1); aB.stop(); Bf.e = 1; $('bDesc').textContent = 'Custom values.'; if (readB()) drawB(); });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { msd: 'Mean and SD after n steps', refl: 'The reflection principle', scal: 'Brownian scaling', rec: 'Recurrent or transient?', bal: 'The ballot problem' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qMsd(){
+  if (Math.random() < .5){ const n = pick([100, 400, 900, 2500, 10000]), sd = Math.sqrt(n);
+    qMC(`You play a fair coin game, +1 for heads and −1 for tails, ${gn(n)} times. What is the SD of your final score?`, gn(sd),
+      [[gn(n), `${gn(n)} is the variance; the SD is its square root.`], [gn(n / 2), 'Each step has variance 1, so the total has variance n and SD √n; n/2 is the expected number of heads.'], [gn(sd / 2), `√n/2 = ${gn(sd / 2)} is the SD of the number of heads, not of heads − tails.`]],
+      `Each ±1 step has variance 1; variances add, so Var = ${gn(n)} and SD = √${gn(n)} = ${gn(sd)}.`); }
+  else { const p = pick([.55, .6, .7, .45, .4]), n = pick([100, 200, 500]), m = n * (2 * p - 1);
+    qMC(`A biased coin lands heads with probability ${num(p)}. Score +1 for heads, −1 for tails. What is the expected score after ${n} flips?`, gn(Math.round(m)),
+      [[gn(Math.round(n * p)), `${gn(Math.round(n * p))} is the expected number of heads; the score also subtracts the tails.`], [gn(Math.round(n * (p - .5))), 'Each flip’s mean is p − (1 − p) = 2p − 1, not p − ½.'], [gn(Math.round(m * 2)), 'Each flip contributes 2p − 1 on average: no extra factor of 2.']],
+      `Each flip has mean (+1)(${num(p)}) + (−1)(${num(1 - p)}) = ${num(2 * p - 1)}, so after ${n} flips the mean is ${n} × ${num(2 * p - 1)} = ${gn(Math.round(m))}.`); }
+}
+function qRefl(){
+  const [n, a, z] = pick([[100, 10, 1], [400, 20, 1], [100, 20, 2], [400, 30, 1.5], [900, 30, 1], [2500, 100, 2]]), P = 2 * (1 - Phi(z));
+  qMC(`A fair ±1 walk takes ${gn(n)} steps. Using the Brownian approximation, what is the probability that it reaches +${a} at some point? (Φ(${z}) ≈ ${f3(Phi(z))}, where ${a}/√${gn(n)} = ${z}.)`, f3(P),
+    [[f3(1 - Phi(z)), 'That is the chance of ending above the level. Paths that reach it and fall back count too: double it (the reflection principle).'], [f3(Phi(z)), 'That is the chance of ending below the level.'], [f3(Math.min(1, 2 * Phi(z) - 1)), 'That is the chance of ending within ±' + a + ', not of reaching +' + a + '.']],
+    `By reflection, P(max ≥ a) ≈ 2 P(S ≥ a) = 2(1 − Φ(${z})) = ${f3(P)}.`);
+}
+function qScal(){
+  const k = rint(0, 2);
+  if (k === 0){ const s = pick([2, 3, 5]), t = pick([4, 9, 16, 25]);
+    qMC(`A drop of ink spreads by diffusion; after 1 minute its cloud has SD ${s} mm. What is its SD after ${t} minutes?`, `${gn(s * Math.sqrt(t))} mm`,
+      [[`${gn(s * t)} mm`, 'Spread grows like √t, not t.'], [`${gn(s * t * t)} mm`, 'That squares the time; the SD grows like √t.'], [`${f1(s * Math.sqrt(t) / 2)} mm`, 'The SD at time t is (SD at time 1) × √t.']],
+      `SD ∝ √t: ${s} × √${t} = ${gn(s * Math.sqrt(t))} mm.`); }
+  else if (k === 1){ const f = pick([2, 3, 4, 10]);
+    qMC(`A particle in Brownian motion has moved a typical distance d after time T. How long does it take, on average, to have a typical distance ${f}d?`, `${f * f}T`,
+      [[`${f}T`, 'Distance grows like √time, so ' + f + ' times the distance needs ' + f + '² times the time.'], [`${gn(Math.round(f * Math.sqrt(f) * 100) / 100)}T`, 'Square the factor: time ∝ distance².'], [`√${f} T`, 'That would mean distance grows faster than time; it grows more slowly, like √t.']],
+      `Typical distance ∝ √t, so time ∝ distance²: ${f}² = ${f * f}, giving ${f * f}T.`); }
+  else { const c = pick([4, 9, 16, 100]);
+    qMC(`For Brownian motion B, which process has the same distribution as B(${c}t)?`, `${Math.sqrt(c)} B(t)`,
+      [[`${c} B(t)`, `Var B(${c}t) = ${c}t, while Var(${c}B(t)) = ${c * c}t: too big.`], [`B(t) + ${Math.sqrt(c)}`, 'Adding a constant shifts the mean; B(ct) still has mean 0.'], [`B(t)/${Math.sqrt(c)}`, `That shrinks the variance to t/${c}; B(${c}t) has variance ${c}t.`]],
+      `Var B(${c}t) = ${c}t = (√${c})² t, so B(${c}t) has the same distribution as √${c} B(t) = ${Math.sqrt(c)} B(t) (as whole paths, too).`); }
+}
+const RECO = ['Certain to return, again and again (recurrent)', 'Returns with probability about 0.34 (transient)', 'May never return: the drift carries it away (transient)', 'Certain to return, but only finitely many times'];
+function qRec(){
+  const S = [['a fair ±1 walk on a line', 0, 'A fair walk on a line is recurrent.'], ['a drunkard on a city grid, stepping north, south, east or west with equal chances', 0, 'In 2D a simple walk is still recurrent (Pólya), though returns can take a very long time.'],
+    ['a walk in 3D space, stepping one unit along one of the 6 directions with equal chances', 1, 'In 3D the walk is transient: it returns with probability about 0.34 (Pólya).'],
+    ['a walk on a line that steps +1 with probability 0.6 and −1 with probability 0.4', 2, 'With drift 0.2 per step the walk heads to +∞; returning has probability below 1.'],
+    ['a walk on a grid that steps east with probability 0.4 and north, south or west with 0.2 each', 2, 'The eastward drift of 0.2 per step carries the walk away: it is transient even in 2D.']], [s, k, why] = pick(S);
+  const MSG = ['Check the dimension and whether the steps have a drift.', 'Only fair walks in 3 or more dimensions have this kind of escape, about 0.66 in 3D.', 'A drift needs steps with a nonzero mean; check the step probabilities.', 'Once a walk returns, it starts afresh, so it returns again with the same probability: if that is 1, it returns infinitely often.'];
+  qMC(`Consider ${s}, starting at the origin. Does it come back?`, RECO[k], RECO.filter((_, j) => j !== k).map(o => [o, MSG[RECO.indexOf(o)]]), why, RECO);
+}
+function qBal(){
+  let a, b; do { a = rint(3, 12) * 5; b = rint(1, 11) * 5; } while (b >= a);
+  const th = (a - b) / (a + b);
+  qMC(`In an election A gets ${a} votes and B gets ${b}. The ballots are counted in a random order. What is the probability that A is strictly ahead throughout the count?`, f3(th),
+    [[f3(a / (a + b)), `That is A’s share of the votes; staying ahead the whole way is much harder.`], [f3((a - b) / a), 'The ballot theorem divides by the total number of votes, a + b.'], [f3(b / a), 'Use (a − b)/(a + b).'], [f3(1), 'Winning at the end doesn’t mean leading at every stage: early B votes can put B ahead.']],
+    `Ballot theorem: (a − b)/(a + b) = (${a} − ${b})/${a + b} = ${f3(th)}.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['msd', 'refl', 'scal', 'rec', 'bal']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ msd: qMsd, refl: qRefl, scal: qScal, rec: qRec, bal: qBal })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setF(0); setS(0); setZ(0); setD(0); setR(0); setA(0); setB(0);
+qNew();
+</script>
+</body></html>
