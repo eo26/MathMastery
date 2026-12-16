@@ -146,7 +146,7 @@ window.MM_TOC = [
     { id: '8.U.5', title: 'Gradients and Optimization in Several Variables', built: true, url: 'https://claude.ai/artifact/1i85UTgGgrxdeNBKkFjBYj' },
     { id: '8.U.6', title: 'Multiple Integrals', built: true, url: 'https://claude.ai/artifact/HZB5NsxDqdzmff45Leo6WX' },
     { id: '8.U.7', title: 'Vector Calculus', built: true, url: 'https://claude.ai/artifact/RTAUZrH2JozP6qWdtj9o4X' },
-    { id: '8.U.8', title: 'Ordinary Differential Equations' },
+    { id: '8.U.8', title: 'Ordinary Differential Equations', built: true, url: 'https://claude.ai/artifact/N4uJn3w1qpe4BRupNg7422' },
     { id: '8.U.9', title: 'Systems of Differential Equations' },
     { id: '8.M.1', title: 'Partial Differential Equations' },
     { id: '8.M.2', title: 'Numerical Methods for Differential Equations' },
