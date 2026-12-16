@@ -142,7 +142,7 @@ window.MM_TOC = [
     { id: '8.U.1', title: 'Infinite Series', url: 'https://claude.ai/artifact/RT5XL4SNFJ841QbHQozsqL', built: true },
     { id: '8.U.2', title: 'Power Series', url: 'https://claude.ai/artifact/WeHrjY1brY3EK8pqNygSEU', built: true },
     { id: '8.U.3', title: 'Taylor Approximations', url: 'https://claude.ai/artifact/3NrwDZET35q3HvkjCBMBMo', built: true },
-    { id: '8.U.4', title: 'Functions of Several Variables and Partial Derivatives' },
+    { id: '8.U.4', title: 'Functions of Several Variables and Partial Derivatives', built: true, url: 'https://claude.ai/artifact/7nnkQuZLsFLAwoW28RmQxD' },
     { id: '8.U.5', title: 'Gradients and Optimization in Several Variables' },
     { id: '8.U.6', title: 'Multiple Integrals' },
     { id: '8.U.7', title: 'Vector Calculus' },
