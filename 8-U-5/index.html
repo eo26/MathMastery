@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradients and Optimization in Several Variables</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (8.U.5) ===================== */
+/* Gradient (uphill) arrows burnt orange; the chosen point purple; a direction u gold; the constraint's gradient teal;
+   maxima red, minima blue, saddles green; contour lines slate. */
+:root{ --gr:#D4602A; --pt:#7F4FC9; --u:#B8900F; --cg:#1D9E75; --mx:#D8443A; --mn:#3B7DD8; --sd:#2E9E5B; --lev:#5F6B80; --dx:#D9772B; --dy:#3B7DD8; --pl:#1D9E75; --bad2:#D8443A; --path:#B8900F; }
+@media (prefers-color-scheme:dark){ :root{ --gr:#F2905E; --pt:#C4A6FF; --u:#E8C860; --cg:#5DCAA5; --mx:#F07B72; --mn:#7FB0F0; --sd:#6FD49A; --lev:#C9CED8; --dx:#F2A15E; --dy:#7FB0F0; --pl:#5DCAA5; --bad2:#F07B72; --path:#E8C860; } }
+.kgr{color:var(--gr);font-weight:700}.kpt{color:var(--pt);font-weight:700}.ku{color:var(--u);font-weight:700}.kcg{color:var(--cg);font-weight:700}.kmx{color:var(--mx);font-weight:700}.kmn{color:var(--mn);font-weight:700}.ksd{color:var(--sd);font-weight:700}.kbad{color:var(--bad2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:92px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.box2{border-left:4px solid var(--pt);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.qtext svg{display:block;margin:8px 0;max-width:300px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+table.cand{border-collapse:collapse;margin:6px 0;font:13.5px var(--mono)}
+table.cand td,table.cand th{border:1px solid var(--line);padding:3px 9px;text-align:right}
+table.cand th{font:600 12.5px var(--sans);color:var(--muted)}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Undergraduate</span>
+  <span class="pid">8.U.5</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Gradients and Optimization in Several Variables</h1>
+  <p class="dek">Put the two partial derivatives side by side and you get an arrow that points straight uphill; where that arrow shrinks to nothing, the peaks, pits and passes are waiting.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Build the <b>gradient</b> ∇<i>f</i> from the partials and see that it points uphill, across the contours.</li>
+      <li>Find the slope in any direction with the <b>directional derivative</b> ∇<i>f</i> · <i>u</i>.</li>
+      <li>Locate <b>critical points</b> and sort them into peaks, pits and <b>saddle points</b> with the <b>second derivative test</b>.</li>
+      <li>Find the <b>absolute maximum</b> and <b>minimum</b> on a region, and optimize along a <b>constraint</b> with <b>Lagrange multipliers</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The gradient: an arrow that points uphill</h2>
+  <p>In 8.U.4 a hiker standing at (<i>x</i>, <i>y</i>) on a hill learned two slopes: <i>f<sub>x</sub></i> (walking east) and <i>f<sub>y</sub></i> (walking north). Put them together as one vector and you get the <b>gradient</b>:</p>
+  <div class="box2">∇<i>f</i>(<i>x</i>, <i>y</i>) = ( <i>f<sub>x</sub></i>(<i>x</i>, <i>y</i>), <i>f<sub>y</sub></i>(<i>x</i>, <i>y</i>) ), read “grad <i>f</i>” or “del <i>f</i>”.</div>
+  <p>This arrow, drawn on the map at the hiker’s feet, has three properties that make it the most useful object in this chapter. It points in the direction of <b>steepest ascent</b>: the way a ball would roll if “up” were down. Its length |∇<i>f</i>| is how steep that steepest climb is. And it is always <b>perpendicular to the contour</b> through the point, because walking along a contour doesn’t change the height at all. Draw the gradient at every point and you get a <b>gradient field</b>: a map full of arrows, long where the ground is steep, short where it is flat.</p>
+  <p>Example: <i>f</i> = <i>x</i>² + 3<i>y</i> has ∇<i>f</i> = (2<i>x</i>, 3). At (1, 2) the gradient is (2, 3): uphill is “2 east and 3 north”, and the steepest slope is √(2² + 3²) = √13 ≈ 3.6 per unit walked.</p>
+</section>
+<section class="wide">
+  <div class="card" id="gf">
+    <div class="card-h"><span class="tag">Explore</span><h3>The gradient field</h3>
+      <span class="sub">Left: the contour map with a <span class="kgr">gradient arrow</span> at every grid point, the <span class="kpt">point</span> with its own big arrow, and the dashed contour through it. Right: the same landscape as a surface. Play sends a walker along the path of steepest ascent (or descent, for the line fit) from the point. Type the point.</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="gAl"><i>x</i></span><input id="gA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="gBl"><i>y</i></span><input id="gB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="gPlay">Play</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--gr)"></i><span>gradient arrows ∇f (uphill)</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>the point; the steepest path from it</span></span>
+      <span><i class="sw" style="background:var(--lev)"></i><span>contours; dashed: the one through the point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The slope in any direction</h2>
+  <p>East and north are just two of the infinitely many directions the hiker could walk. Pick a direction as a <b>unit vector</b> <i>u</i> = (<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>), an arrow of length 1. The <b>directional derivative</b> is the slope you feel walking that way, and it is a dot product (7.B.3):</p>
+  <div class="box2"><i>D<sub>u</sub> f</i> = ∇<i>f</i> · <i>u</i> = <i>f<sub>x</sub></i> <i>u</i><sub>1</sub> + <i>f<sub>y</sub></i> <i>u</i><sub>2</sub> = |∇<i>f</i>| cos θ, where θ is the angle between <i>u</i> and ∇<i>f</i>.</div>
+  <p>Read the cosine and all three gradient facts fall out. The slope is largest, |∇<i>f</i>|, when θ = 0 (walk along the gradient). It is 0 when θ = 90° (walk along the contour). It is most negative, −|∇<i>f</i>|, when θ = 180° (walk straight downhill). Every other direction gets a share in between. If the direction is given by a vector <i>v</i> that is not of length 1, divide by its length first: <i>u</i> = <i>v</i> / |<i>v</i>|. Otherwise the answer is |<i>v</i>| times too big, as if you had walked |<i>v</i>| steps and called it one.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dd">
+    <div class="card-h"><span class="tag">Explore</span><h3>A compass for slopes</h3>
+      <span class="sub">Left: the map, the <span class="kgr">gradient</span>, and your <span class="ku">direction u</span> (a dashed ghost shows the vector <i>v</i> you typed, before it is scaled to length 1). Right, top: the slope <i>D<sub>u</sub> f</i> for every compass direction, a cosine wave. Right, bottom: the height along the line through the point in direction <i>u</i>, with its tangent, slope <i>D<sub>u</sub> f</i>. Play turns the direction once around.</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="dAl"><i>x</i></span><input id="dA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="dBl"><i>y</i></span><input id="dB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>v</i><sub>1</sub></span><input id="dV1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>v</i><sub>2</sub></span><input id="dV2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="dPlay">Play</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--gr)"></i><span>gradient ∇f</span></span>
+      <span><i class="sw" style="background:var(--u)"></i><span>direction u; the slope along it</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>the point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Peaks, pits and passes</h2>
+  <p>At the top of a smooth hill there is no uphill direction left, so the gradient must be the zero vector. A point where ∇<i>f</i> = (0, 0) is a <b>critical point</b> (also called a stationary point). To find them, solve the two equations <i>f<sub>x</sub></i> = 0 and <i>f<sub>y</sub></i> = 0 together. Every <b>local maximum</b> (higher than everything nearby) and every <b>local minimum</b> (lower than everything nearby) of a smooth function, away from the edge of its domain, is a critical point.</p>
+  <p>But the reverse fails. A mountain pass is flat at its lowest point on the ridge, yet it is a peak if you walk along the trail through the pass and a pit if you walk along the ridge. Such a point is a <b>saddle point</b>: flat, but neither a maximum nor a minimum. To tell the three apart, look at the curvature, collected in the <b>Hessian matrix</b> of second partials and its determinant, the <b>discriminant</b> <i>D</i>:</p>
+  <div class="box2"><i>H</i> = [ <i>f<sub>xx</sub></i>  <i>f<sub>xy</sub></i> ; <i>f<sub>xy</sub></i>  <i>f<sub>yy</sub></i> ],  <i>D</i> = <i>f<sub>xx</sub></i> <i>f<sub>yy</sub></i> − <i>f<sub>xy</sub></i>²</div>
+  <p>The <b>second derivative test</b> at a critical point: if <i>D</i> &gt; 0 and <i>f<sub>xx</sub></i> &gt; 0, it is a local minimum (curving up every way); if <i>D</i> &gt; 0 and <i>f<sub>xx</sub></i> &lt; 0, a local maximum; if <i>D</i> &lt; 0, a saddle (up some ways, down others); if <i>D</i> = 0, the test says nothing, and you must look closer. Notice that <i>f<sub>xx</sub></i> and <i>f<sub>yy</sub></i> both positive is not enough: a large mixed term <i>f<sub>xy</sub></i> can make <i>D</i> negative and turn the point into a saddle along a diagonal.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Critical points and the second derivative test</h3>
+      <span class="sub">Left: the contour map with every critical point marked: <span class="kmx">maxima</span>, <span class="kmn">minima</span>, <span class="ksd">saddles</span>, and grey where the test is inconclusive. Right: a close-up of the surface around the <span class="kpt">chosen point</span>, with its <span style="color:var(--dx);font-weight:700">x-slice</span> and <span style="color:var(--dy);font-weight:700">y-slice</span>. Pick a preset or type any point; Play turns the close-up around.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="cAl"><i>x</i></span><input id="cA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="cBl"><i>y</i></span><input id="cB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mx)"></i><span>local maximum</span></span>
+      <span><i class="sw" style="background:var(--mn)"></i><span>local minimum</span></span>
+      <span><i class="sw" style="background:var(--sd)"></i><span>saddle point</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>test inconclusive</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>the chosen point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The biggest and smallest values on a region</h2>
+  <p>Often the inputs are fenced in: a plate has edges, a budget has limits. On a <b>closed, bounded region</b> (one that includes its edge and doesn’t run off to infinity), a continuous function always reaches an <b>absolute maximum</b> and an <b>absolute minimum</b>: this is the <b>Extreme Value Theorem</b>. But they may sit on the <b>boundary</b>, where the gradient need not be zero at all. The recipe has three steps:</p>
+  <ol>
+    <li>Find the critical points inside the region and their values.</li>
+    <li>Find the largest and smallest values along the boundary (walk it like a one-variable problem).</li>
+    <li>Compare every candidate: the biggest is the absolute maximum, the smallest the absolute minimum.</li>
+  </ol>
+</section>
+<section class="wide">
+  <div class="card" id="rg">
+    <div class="card-h"><span class="tag">Non-example</span><h3>Forgetting the edge</h3>
+      <span class="sub">Left: the region (outside is faded) with its interior critical points and the <span class="ku">walker on the boundary</span>. Right: the height along the boundary as the walker goes once around; dashed lines show the heights of the interior critical points. Type the position <i>s</i> (0 to 1) along the boundary; Play walks it.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span>position <i>s</i></span><input id="rS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--u)"></i><span>the boundary and the height along it</span></span>
+      <span><i class="sw" style="background:var(--mx)"></i><span>absolute maximum</span></span>
+      <span><i class="sw" style="background:var(--mn)"></i><span>absolute minimum</span></span>
+      <span><i class="sw" style="background:var(--sd)"></i><span>interior critical point</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Optimizing along a constraint: Lagrange multipliers</h2>
+  <p>A farmer has 12 m of fence to make a rectangular pen against a straight river, so only three sides need fence: 2<i>x</i> + <i>y</i> = 12. Which <i>x</i> and <i>y</i> give the most area <i>xy</i>? The inputs aren’t free; they must stay on the line 2<i>x</i> + <i>y</i> = 12. Such a condition, written <i>g</i>(<i>x</i>, <i>y</i>) = <i>c</i>, is a <b>constraint</b>, and its points form a curve on the map.</p>
+  <p>Walk along the constraint curve and watch the contours of <i>f</i>. Where the curve crosses contours, you are still climbing or falling, so you can do better. At the best point the curve can’t cross a contour: it just touches one. Touching curves share a tangent line, so their perpendiculars line up: ∇<i>f</i> is parallel to ∇<i>g</i>. That gives the <b>method of Lagrange multipliers</b>:</p>
+  <div class="box2">∇<i>f</i> = λ ∇<i>g</i>  and  <i>g</i>(<i>x</i>, <i>y</i>) = <i>c</i>: three equations for <i>x</i>, <i>y</i> and the <b>Lagrange multiplier</b> λ.</div>
+  <p>For the pen: ∇(<i>xy</i>) = (<i>y</i>, <i>x</i>) and ∇(2<i>x</i> + <i>y</i>) = (2, 1), so <i>y</i> = 2λ and <i>x</i> = λ; with 2<i>x</i> + <i>y</i> = 12 that gives <i>x</i> = 3, <i>y</i> = 6, area 18 m². The multiplier has a meaning too: λ = 3 says one more metre of fence would buy about 3 m² more area. If the constraint curve has ends, check them as well, just like the boundary in §4.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Lagrange multipliers: where the constraint touches a contour</h3>
+      <span class="sub">Left: contours of <i>f</i>, the <span class="ku">constraint curve</span> <i>g</i> = <i>c</i>, the walker, and two arrows drawn the same length: the <span class="kgr">direction of ∇f</span> and the <span class="kcg">direction of ∇g</span>. The dashed contour is the one through the walker. Right: <i>f</i> along the constraint. Type <i>t</i> (0 to 1); Play walks the curve.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span>position <i>t</i></span><input id="lT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lPlay">Play</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--u)"></i><span>constraint g = c; f along it</span></span>
+      <span><i class="sw" style="background:var(--gr)"></i><span>direction of ∇f</span></span>
+      <span><i class="sw" style="background:var(--cg)"></i><span>direction of ∇g</span></span>
+      <span><i class="sw" style="background:var(--mx)"></i><span>largest on the curve</span></span>
+      <span><i class="sw" style="background:var(--mn)"></i><span>smallest on the curve</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>“∇f = 0, so it’s a maximum”</h4><p>A zero gradient only says the ground is flat there. It could be a peak, a pit, or a saddle like the centre of <i>x</i>² − <i>y</i>². Always classify, with the second derivative test or by looking closer.</p></div>
+    <div class="t"><h4>Drawing the gradient along the contour</h4><p>The gradient is perpendicular to the contour, pointing toward higher labels. Along the contour the slope is 0, which is the one direction the gradient never points (unless it is zero).</p></div>
+    <div class="t"><h4>Forgetting the edge</h4><p>On a closed region the absolute maximum or minimum is often on the boundary, where ∇<i>f</i> isn’t zero. Setting ∇<i>f</i> = 0 and stopping misses it, and on a saddle-shaped surface finds no extreme at all.</p></div>
+    <div class="t"><h4>When the test says nothing</h4><p><i>D</i> = 0 means the test is inconclusive, not that the point is a saddle. <i>x</i>⁴ + <i>y</i>⁴ (a minimum), −<i>x</i>⁴ − <i>y</i>⁴ (a maximum) and <i>x</i>³ − 3<i>xy</i>² (a “monkey saddle”) all have <i>D</i> = 0 at the origin.</p></div>
+    <div class="t"><h4>Using a direction that isn’t length 1</h4><p>For the direction (3, 4), ∇<i>f</i> · (3, 4) is 5 times the slope, because (3, 4) has length 5. Use <i>u</i> = (3/5, 4/5).</p></div>
+    <div class="t"><h4>Mixing up f<sub>xx</sub> and D</h4><p><i>f<sub>xx</sub></i> &gt; 0 and <i>f<sub>yy</sub></i> &gt; 0 don’t make a minimum on their own. For <i>x</i>² + 4<i>xy</i> + <i>y</i>², <i>D</i> = 2·2 − 4² = −12 &lt; 0: a saddle, falling along the diagonal <i>y</i> = −<i>x</i>.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ \nabla f = \Big(\frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}\Big),\qquad D_{\mathbf u} f = \nabla f\cdot\mathbf u = |\nabla f|\cos\theta \ \ (|\mathbf u| = 1) \]</div>
+  <div class="math">\[ \max_{|\mathbf u|=1} D_{\mathbf u} f = |\nabla f| \text{ at } \mathbf u = \frac{\nabla f}{|\nabla f|},\qquad \nabla f \perp \{ f = c \} \]</div>
+  <div class="math">\[ \nabla f(a,b) = \mathbf 0,\quad H = \begin{pmatrix} f_{xx} & f_{xy} \\ f_{xy} & f_{yy}\end{pmatrix},\quad D = \det H = f_{xx}f_{yy} - f_{xy}^2 \]</div>
+  <div class="math">\[ D>0,\ f_{xx}>0:\ \text{local min};\quad D>0,\ f_{xx}<0:\ \text{local max};\quad D<0:\ \text{saddle};\quad D=0:\ \text{no conclusion} \]</div>
+  <div class="math">\[ \nabla f = \lambda\,\nabla g,\quad g(x,y) = c \]</div>
+  <p>The line of best fit is a minimum problem. For made-up data, <i>E</i>(<i>m</i>, <i>b</i>) = Σ(<i>y<sub>i</sub></i> − <i>mx<sub>i</sub></i> − <i>b</i>)² measures how badly the line <i>y</i> = <i>mx</i> + <i>b</i> misses the points. Python sets ∇<i>E</i> = 0, solves, and runs the second derivative test (this is the “line fit” preset in the explorers above):</p>
+<pre class="py">import numpy as np                                   # arrays and linear algebra
+x = np.array([1, 2, 3, 4, 5], dtype=float)           # made-up inputs
+y = np.array([2.1, 3.9, 6.2, 7.8, 10.1])             # made-up outputs
+# E(m, b) = Σ (y − m·x − b)²; ∂E/∂m = 0 and ∂E/∂b = 0 are two linear equations in m and b
+A = np.array([[np.sum(x*x), np.sum(x)],              # coefficients of m and b in ∂E/∂m = 0 (after dividing by −2)
+              [np.sum(x),   len(x)]])                # coefficients of m and b in ∂E/∂b = 0
+r = np.array([np.sum(x*y), np.sum(y)])               # the right-hand sides
+m, b = np.linalg.solve(A, r)                         # the one critical point of E
+print(round(m, 4), round(b, 4))                      # 1.99 0.05: the best slope and intercept
+print(np.polyfit(x, y, 1).round(4))                  # [1.99 0.05]: numpy's own line fit agrees
+H = 2*A                                              # the Hessian of E: [[E_mm, E_mb], [E_bm, E_bb]]
+print(H[0, 0] > 0, round(np.linalg.det(H), 1))       # True 200.0: E_mm > 0 and D > 0, so a minimum</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> multiple integrals (8.U.6): adding up a quantity over a whole region instead of finding its best point.</li>
+    <li><b>Later in this book:</b> gradient descent (11.U.3) walks downhill by following −∇<i>f</i>; least squares (7.U.7) solves the line-fit problem with matrices; Lagrange multipliers and duality (11.M.1) handle many constraints at once.</li>
+    <li><b>In the world:</b> training machine-learning models, fitting lines and curves to data, designing containers that use the least material, finding the warmest or coldest spot on a weather map, and routing heat or water downhill.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Gradient</b>∇f = (fₓ, f_y): the vector of partial derivatives.</div>
+    <div class="term"><b>Gradient field</b>The gradient drawn as an arrow at every point of the map.</div>
+    <div class="term"><b>Steepest ascent</b>The uphill direction ∇f; its slope is |∇f|. Steepest descent is −∇f.</div>
+    <div class="term"><b>Unit vector</b>A vector of length 1, used to name a direction: u = v/|v|.</div>
+    <div class="term"><b>Directional derivative</b>D_u f = ∇f · u: the slope walking in direction u.</div>
+    <div class="term"><b>Perpendicular to the contour</b>The gradient crosses each contour at a right angle.</div>
+    <div class="term"><b>Critical point</b>A point where ∇f = 0 (or where it doesn’t exist).</div>
+    <div class="term"><b>Local maximum / minimum</b>Higher / lower than every nearby point.</div>
+    <div class="term"><b>Saddle point</b>A critical point that rises in some directions and falls in others.</div>
+    <div class="term"><b>Hessian matrix</b>The 2×2 table of second partials [fₓₓ fₓᵧ; fₓᵧ f_yy].</div>
+    <div class="term"><b>Discriminant D</b>D = fₓₓ f_yy − fₓᵧ², the determinant of the Hessian.</div>
+    <div class="term"><b>Second derivative test</b>Classifies a critical point from D and fₓₓ; silent when D = 0.</div>
+    <div class="term"><b>Absolute maximum / minimum</b>The largest / smallest value over the whole region.</div>
+    <div class="term"><b>Closed, bounded region</b>A region that includes its edge and fits inside some circle.</div>
+    <div class="term"><b>Boundary</b>The edge of a region.</div>
+    <div class="term"><b>Extreme Value Theorem</b>A continuous f on a closed, bounded region has an absolute max and min.</div>
+    <div class="term"><b>Constraint</b>A condition g(x, y) = c that the inputs must satisfy.</div>
+    <div class="term"><b>Lagrange multiplier</b>The λ in ∇f = λ∇g; how much the best value changes per unit of c.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: compute a gradient, find a directional derivative, classify a critical point, read the gradient off a contour map, and solve a Lagrange problem.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.U.5 · Prerequisites: 8.U.4 (partial derivatives), 7.B.3 (the dot product) · Leads to: 8.U.6 (multiple integrals), 11.U.3 (gradient descent), 11.M.1 (Lagrange multipliers and duality)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS, FUNCTIONS, CONTOUR MAP AND SURFACE (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. MORE FUNCTIONS, CRITICAL POINTS, ARROWS
+   ===================================================================== */
+const LSX = [1, 2, 3, 4, 5], LSY = [2.1, 3.9, 6.2, 7.8, 10.1];   // made-up data for the line fit
+Object.assign(FN, {
+  cub: { name: 'x³ − 3x + y²', f: (x, y) => x ** 3 - 3 * x + y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '' },
+  quart: { name: 'x⁴ + y⁴ − 4xy', f: (x, y) => x ** 4 + y ** 4 - 4 * x * y, X: [-1.8, 1.8], Y: [-1.8, 1.8], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '' },
+  obox: { name: 'material for an open box holding 32 cm³', f: (x, y) => x * y + 64 / x + 64 / y, X: [1.5, 9], Y: [1.5, 9], xl: 'base length x (cm)', yl: 'base width y (cm)', zl: 'material (cm²)', xs: 'x', ys: 'y', zu: 'cm²' },
+  lsq: { name: 'line-fit error E(m, b)', f: (m, b) => LSX.reduce((s, x, i) => s + (LSY[i] - m * x - b) ** 2, 0), X: [1, 3], Y: [-1, 1], xl: 'slope m', yl: 'intercept b', zl: 'error E', xs: 'm', ys: 'b', zu: '' },
+  monkey: { name: 'monkey saddle x³ − 3xy²', f: (x, y) => x ** 3 - 3 * x * y * y, X: [-1.5, 1.5], Y: [-1.5, 1.5], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', crit: [[0, 0]] },
+  flat: { name: 'x⁴ + y⁴', f: (x, y) => x ** 4 + y ** 4, X: [-1.5, 1.5], Y: [-1.5, 1.5], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', crit: [[0, 0]] },
+  bowl: { name: '(x − 0.5)² + y²', f: (x, y) => (x - .5) ** 2 + y * y, X: [-1.5, 1.5], Y: [-1.5, 1.5], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '' },
+  lin: { name: 'x + 2y', f: (x, y) => x + 2 * y, X: [-3, 3], Y: [-3, 3], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '' },
+  dist: { name: 'x² + y² (squared distance to the origin)', f: (x, y) => x * x + y * y, X: [-2, 6], Y: [-2, 6], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '' },
+  area: { name: 'pen area A = xy', f: (x, y) => x * y, X: [0, 13], Y: [0, 13], xl: 'x (m, sides)', yl: 'y (m, along the river)', zl: 'area (m²)', xs: 'x', ys: 'y', zu: 'm²' }
+});
+FN.sad.X = [-2, 2]; FN.sad.Y = [-2, 2];
+function hess(D, a, b){   // second partials by central differences: [fxx, fyy, fxy]
+  const hx = 1e-3 * (D.X[1] - D.X[0]), hy = 1e-3 * (D.Y[1] - D.Y[0]), f0 = D.f(a, b);
+  return [(D.f(a + hx, b) - 2 * f0 + D.f(a - hx, b)) / (hx * hx), (D.f(a, b + hy) - 2 * f0 + D.f(a, b - hy)) / (hy * hy),
+    (D.f(a + hx, b + hy) - D.f(a + hx, b - hy) - D.f(a - hx, b + hy) + D.f(a - hx, b - hy)) / (4 * hx * hy)];
+}
+function classify(D, a, b){   // the second derivative test; returns the kind and the numbers
+  const [fxx, fyy, fxy] = hess(D, a, b), [lo, hi] = zRange(D), sc = (hi - lo) / ((D.X[1] - D.X[0]) * (D.Y[1] - D.Y[0])), tol = 1e-4 * sc;
+  const c = v => Math.abs(v) < tol ? 0 : v, A = c(fxx), C = c(fyy), B = c(fxy), Dv = A * C - B * B, Dc = Math.abs(Dv) < tol * tol * 10 ? 0 : Dv;
+  return { fxx: A, fyy: C, fxy: B, D: Dc, kind: Dc < 0 ? 'saddle' : Dc === 0 ? 'none' : A > 0 ? 'min' : 'max' };
+}
+const KIND = { max: 'local maximum', min: 'local minimum', saddle: 'saddle point', none: 'test inconclusive' }, KCOL = { max: 'var(--mx)', min: 'var(--mn)', saddle: 'var(--sd)', none: 'var(--muted)' };
+function crits(D){   // all critical points in the picture, found by Newton’s method from a grid of starting points
+  if (D.cr) return D.cr; const out = [], sx = D.X[1] - D.X[0], sy = D.Y[1] - D.Y[0];
+  if (D.crit) D.crit.forEach(([a, b]) => out.push([a, b]));
+  else for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++){
+    let x = D.X[0] + sx * i / 12, y = D.Y[0] + sy * j / 12, ok = false;
+    for (let k = 0; k < 60; k++){
+      const gx = pfx(D, x, y), gy = pfy(D, x, y), [fxx, fyy, fxy] = hess(D, x, y), det = fxx * fyy - fxy * fxy;
+      if (!isFinite(det) || Math.abs(det) < 1e-12) break;
+      const dx = (fyy * gx - fxy * gy) / det, dy = (fxx * gy - fxy * gx) / det; x -= dx; y -= dy;
+      if (!isFinite(x) || x < D.X[0] - .2 * sx || x > D.X[1] + .2 * sx || y < D.Y[0] - .2 * sy || y > D.Y[1] + .2 * sy) break;
+      if (Math.abs(dx) / sx + Math.abs(dy) / sy < 1e-11){ ok = true; break; }
+    }
+    if (ok && x >= D.X[0] && x <= D.X[1] && y >= D.Y[0] && y <= D.Y[1] && !out.some(([p, q]) => Math.abs(p - x) / sx + Math.abs(q - y) / sy < 1e-5)) out.push([x, y]);
+  }
+  return D.cr = out.map(([a, b]) => ({ a, b, z: D.f(a, b), ...classify(D, a, b) }));
+}
+function arrow(g, x1, y1, x2, y2, col, w, s){   // an arrow with a head sized to the line
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < .5) return; const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(s || 9, L * .45);
+  mk('line', { x1, y1, x2: x2 - .6 * hs * Math.cos(a), y2: y2 - .6 * hs * Math.sin(a), style: `stroke:${col};stroke-width:${w || 2.4}` }, g);
+  mk('path', { d: `M${x2} ${y2}L${x2 - hs * Math.cos(a - .42)} ${y2 - hs * Math.sin(a - .42)}L${x2 - hs * Math.cos(a + .42)} ${y2 - hs * Math.sin(a + .42)}Z`, style: `fill:${col}` }, g);
+}
+const deg = r => { let d = r * 180 / Math.PI; d = ((d % 360) + 360) % 360; return Math.round(d) % 360; };   // an angle in whole degrees 0–359
+const vec = (a, b) => `(${sg(a)}, ${sg(b)})`;
+function markCrit(g, F, c, r){ mk('circle', { cx: F.X(c.a), cy: F.Y(c.b), r: r || 6, style: `fill:${KCOL[c.kind]};stroke:var(--ink);stroke-width:1.3` }, g); }
+function levelThrough(g, F, D, z){ mk('path', { d: contour(F, D.f, z, D.X[0], D.X[1], D.Y[0], D.Y[1], 80), style: 'fill:none;stroke:var(--ink);stroke-width:1.8;stroke-dasharray:6 4' }, g); }
+
+/* =====================================================================
+   3. THE GRADIENT FIELD
+   ===================================================================== */
+const GPR = [
+  { name: 'Hiker on a hill', k: 'hill', v: ['-0.5', '0.3'], dir: 1, desc: 'Two hills (made-up heights). The arrows point uphill and grow where the slope is steep. From the point, the steepest path climbs to the big summit, crossing every contour at a right angle.' },
+  { name: 'Bug on a hot plate', k: 'plate', v: ['-2', '1.5'], dir: 1, desc: 'A bug that always heads where it gets warmest fastest follows the gradient of temperature (made-up plate). Every arrow points at the hot spot, because the isotherms are circles around it.' },
+  { name: 'Saddle', k: 'sad', v: ['0.4', '1.6'], dir: 1, desc: 'On x² − y² the arrows point away from the y-axis and toward the x-axis. The climber first slides toward y = 0, then heads out along x: the flat centre is not a summit.' },
+  { name: 'Pit and pass', k: 'cub', v: ['-1.6', '1.5'], dir: 1, desc: 'f = x³ − 3x + y² has a pit at (1, 0) and a pass at (−1, 0). The arrows shrink to nothing at both: flat ground.' },
+  { name: 'Line fit, downhill', k: 'lsq', v: ['2.8', '0.8'], dir: -1, desc: 'Each point of this map is a line y = mx + b; the height is how badly it fits the made-up data. Walking downhill (−∇E) slides into a long, narrow valley and along it to the best line, m = 1.99, b = 0.05.' }
+];
+const Gs = { i: 0, e: 1, anim: null };
+const markG = buttons('gPresets', GPR, i => setG(i));
+function setG(i){ const p = GPR[i]; Gs.i = i; Gs.k = p.k; Gs.dir = p.dir; markG(i); labelPt(FN[Gs.k], 'gAl', 'gBl'); [$('gA').value, $('gB').value] = p.v; $('gDesc').textContent = p.desc; if (readG()) aG.play(); }
+function readG(){ const p = readPt(FN[Gs.k], 'gA', 'gB', 'gErr'); if (!p) return false; [Gs.a, Gs.b] = p; Gs.path = steepPath(FN[Gs.k], Gs.a, Gs.b, Gs.dir); return true; }
+function steepPath(D, a, b, dir){   // follow ±∇f in small steps; the step shrinks where the surface curves sharply, so it can't overshoot
+  const s = D.X[1] - D.X[0], h = .006 * s, P = [[a, b]]; let x = a, y = b;
+  for (let k = 0; k < 2500; k++){
+    const gx = pfx(D, x, y), gy = pfy(D, x, y), n = Math.hypot(gx, gy); if (!(n > 1e-9)) break;
+    const [fxx, fyy, fxy] = hess(D, x, y), lam = Math.abs((fxx + fyy) / 2) + Math.sqrt(((fxx - fyy) / 2) ** 2 + fxy * fxy);   // biggest curvature
+    const dt = Math.min(h / n, .5 / (lam || 1e-9)); x += dir * dt * gx; y += dir * dt * gy;
+    if (x < D.X[0] || x > D.X[1] || y < D.Y[0] || y > D.Y[1]) break;
+    P.push([x, y]); if (dt * n < 2e-5 * s) break;
+  }
+  return P;
+}
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; const D = FN[Gs.k], { a, b } = Gs, box = { x: 55, y: 20, w: 340, h: 340 }, F = drawMap(svg, D, box, 'g' + Gs.k);
+  // the arrow field: 13 × 13 arrows, longest = 0.85 of a cell
+  const n = 13, G = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; G.push([x, y, pfx(D, x, y) * box.w / (D.X[1] - D.X[0]), pfy(D, x, y) * box.h / (D.Y[1] - D.Y[0])]); }
+  const mx = Math.max(...G.map(q => Math.hypot(q[2], q[3]))), cell = box.w / n * .85;
+  G.forEach(([x, y, u, v]) => { const k = cell / mx; if (Math.hypot(u, v) * k < 2.5) mk('circle', { cx: F.X(x), cy: F.Y(y), r: 1.4, style: 'fill:var(--gr)' }, F.g); else arrow(F.g, F.X(x), F.Y(y), F.X(x) + u * k, F.Y(y) - v * k, 'var(--gr)', 1.4, 6); });
+  levelThrough(F.g, F, D, D.f(a, b));
+  const P = Gs.path, m = Math.max(1, Math.round((P.length - 1) * (Gs.anim ? Gs.e : 1)));
+  mk('path', { d: poly(F, P.slice(0, m + 1)), style: 'fill:none;stroke:var(--pt);stroke-width:2.6' }, F.g);
+  const fx = pfx(D, a, b), fy = pfy(D, a, b), gs = Math.hypot(fx * box.w / (D.X[1] - D.X[0]), fy * box.h / (D.Y[1] - D.Y[0])), big = gs > 1e-9 ? 70 / gs : 0;
+  if (big) arrow(F.g, F.X(a), F.Y(b), F.X(a) + fx * box.w / (D.X[1] - D.X[0]) * big, F.Y(b) - fy * box.h / (D.Y[1] - D.Y[0]) * big, 'var(--gr)', 3.4, 12);
+  mk('circle', { cx: F.X(a), cy: F.Y(b), r: 6.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, F.g);
+  const [wx, wy] = P[m]; if (Gs.anim) mk('circle', { cx: F.X(wx), cy: F.Y(wy), r: 5.5, style: 'fill:var(--bg);stroke:var(--pt);stroke-width:2.5' }, F.g);
+  // right: the surface with the path lifted onto it
+  const S3 = surface(svg, D, { x: 440, y: 10, w: 440, h: 380, az: -.6, el: .6 });
+  slice3(svg, S3, P.slice(0, m + 1).map(([x, y]) => [x, y, D.f(x, y)]), 'var(--pt)', 3);
+  const q0 = S3(a, b, D.f(a, b)), q1 = S3(wx, wy, D.f(wx, wy));
+  mk('circle', { cx: q0[0], cy: q0[1], r: 6, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, svg);
+  mk('circle', { cx: q1[0], cy: q1[1], r: 5, style: 'fill:var(--bg);stroke:var(--pt);stroke-width:2.5' }, svg);
+  const n0 = Math.hypot(fx, fy), u = D.zu ? ' ' + D.zu : '', R = [];
+  R.push(`At (${sg(a)}, ${sg(b)}): <span class="kgr">∇f = ${vec(fx, fy)}</span>. Steepest slope |∇f| = √(${pm(fx)}² + ${pm(fy)}²) = ${sg(n0)}${D.fxU ? ' ' + D.fxU : ''}, heading ${deg(Math.atan2(fy, fx))}° (measured counter-clockwise from the +${D.xs} direction).`);
+  R.push(`The contour through the point runs along ${vec(-fy, fx)}; its dot product with ∇f is ${pm(fx)}·${pm(-fy)} + ${pm(fy)}·${pm(fx)} = 0, so they are perpendicular.`);
+  const [ex, ey] = P[P.length - 1], gEnd = Math.hypot(pfx(D, ex, ey), pfy(D, ex, ey)), inside = !(Math.abs(ex - D.X[0]) < .01 * (D.X[1] - D.X[0]) || Math.abs(ex - D.X[1]) < .01 * (D.X[1] - D.X[0]) || Math.abs(ey - D.Y[0]) < .01 * (D.Y[1] - D.Y[0]) || Math.abs(ey - D.Y[1]) < .01 * (D.Y[1] - D.Y[0]));
+  R.push(`The <span class="kpt">steepest ${Gs.dir > 0 ? 'ascent' : 'descent'} path</span> ${gEnd < .01 * n0 + 1e-6 && inside ? `ends at (${f3(ex)}, ${f3(ey)}), height ${f3(D.f(ex, ey))}${u}, where ∇f ≈ 0` : `leaves the picture at (${sg(ex)}, ${sg(ey)}), still ${Gs.dir > 0 ? 'climbing' : 'falling'}`}.`);
+  $('gOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aG = anim(Gs, 'gPlay', () => drawG(), 3500);
+$('gPlay').onclick = () => { if (Gs.anim){ aG.stop(); Gs.e = 1; drawG(); } else if (readG()) aG.play(); };
+hookInputs(['gA', 'gB'], () => { markG(-1); aG.stop(); Gs.e = 1; $('gDesc').textContent = `Custom point (${FN[Gs.k].name}).`; if (readG()) drawG(); });
+
+/* =====================================================================
+   4. DIRECTIONAL DERIVATIVE
+   ===================================================================== */
+const DPR = [
+  { name: 'Hiker heads north-east', k: 'hill', v: ['0', '-0.5', '1', '1'], desc: 'v = (1, 1) has length √2, so u = (0.707, 0.707). Here the gradient points almost due north, so north-east is 49° away from it: the slope is |∇f| cos 49°, about two-thirds of the steepest.' },
+  { name: 'Straight up the gradient', k: 'hill', v: ['0', '-0.5', 'grad', ''], desc: 'Walking along ∇f gives the biggest slope of all, |∇f|: the peak of the cosine wave.' },
+  { name: 'Along the contour', k: 'sad', v: ['1', '0.5', '1', '2'], desc: 'On x² − y² at (1, 0.5), ∇f = (2, −1). The direction (1, 2) is perpendicular to it, along the contour, so the slope is exactly 0.' },
+  { name: 'Toward the hot spot', k: 'plate', v: ['-1.5', '1', '2', '-1'], desc: 'A bug at (−1.5, 1) on the plate heads along (2, −1), straight at the hot spot at (0.5, 0). The circles of equal temperature make that the gradient direction, so the bug warms as fast as it possibly can: the slope equals |∇f|.' },
+  { name: 'Unscaled direction', k: 'hill', v: ['0', '-0.5', '3', '4'], desc: 'v = (3, 4) has length 5. The slope uses u = (0.6, 0.8); plugging v in directly gives an answer 5 times too big.' }
+];
+const Dd = { i: 0, e: 1, anim: null };
+const markD = buttons('dPresets', DPR, i => setD(i));
+function setD(i){ const p = DPR[i]; Dd.i = i; Dd.k = p.k; markD(i); labelPt(FN[Dd.k], 'dAl', 'dBl'); const D = FN[Dd.k];
+  [$('dA').value, $('dB').value] = [p.v[0], p.v[1]];
+  if (p.v[2] === 'grad'){ const a = parseNum(p.v[0]), b = parseNum(p.v[1]); $('dV1').value = f3(pfx(D, a, b)); $('dV2').value = f3(pfy(D, a, b)); } else [$('dV1').value, $('dV2').value] = [p.v[2], p.v[3]];
+  $('dDesc').textContent = p.desc; Dd.e = 1; aD.stop(); if (readD()) drawD(); }
+function readD(){
+  const p = readPt(FN[Dd.k], 'dA', 'dB', 'dErr'); if (!p) return false;
+  const v1 = parseNum($('dV1').value), v2 = parseNum($('dV2').value); let e = '';
+  if (isNaN(v1) || isNaN(v2)) e = 'Fill in every box with a number.'; else if (v1 === 0 && v2 === 0) e = 'The direction can’t be (0, 0): it points nowhere.';
+  $('dErr').textContent = e; if (e) return false; [Dd.a, Dd.b] = p; Dd.v1 = v1; Dd.v2 = v2; return true;
+}
+function drawD(){
+  const svg = $('dSvg'); svg.innerHTML = ''; const D = FN[Dd.k], { a, b } = Dd, box = { x: 55, y: 15, w: 300, h: 300 }, F = drawMap(svg, D, box, 'd' + Dd.k);
+  const vl = Math.hypot(Dd.v1, Dd.v2), th0 = Math.atan2(Dd.v2, Dd.v1), th = Dd.anim ? th0 + 2 * Math.PI * Dd.e : th0, u1 = Math.cos(th), u2 = Math.sin(th);
+  const fx = pfx(D, a, b), fy = pfy(D, a, b), gn = Math.hypot(fx, fy), Du = fx * u1 + fy * u2, phi = Math.atan2(fy, fx);
+  const sx = box.w / (D.X[1] - D.X[0]), sy = box.h / (D.Y[1] - D.Y[0]), L = 60;
+  mk('line', { x1: F.X(a) - u1 * 400, y1: F.Y(b) + u2 * 400, x2: F.X(a) + u1 * 400, y2: F.Y(b) - u2 * 400, style: 'stroke:var(--u);stroke-width:1.3;stroke-dasharray:4 4' }, F.g);
+  if (!Dd.anim && Math.abs(vl - 1) > 1e-6) arrow(F.g, F.X(a), F.Y(b), F.X(a) + u1 * L * Math.min(vl, 2.6), F.Y(b) - u2 * L * Math.min(vl, 2.6), 'var(--u)', 1.6, 8), F.g.lastChild.previousSibling.setAttribute('style', 'stroke:var(--u);stroke-width:1.6;stroke-dasharray:5 3'), F.g.lastChild.setAttribute('style', 'fill:none;stroke:var(--u);stroke-width:1.3');
+  if (gn > 1e-9) arrow(F.g, F.X(a), F.Y(b), F.X(a) + fx / gn * 75, F.Y(b) - fy / gn * 75, 'var(--gr)', 3, 11);
+  arrow(F.g, F.X(a), F.Y(b), F.X(a) + u1 * L, F.Y(b) - u2 * L, 'var(--u)', 3.2, 11);
+  mk('circle', { cx: F.X(a), cy: F.Y(b), r: 6, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, F.g);
+  // right top: slope against compass direction
+  const A = frame(svg, { x: 450, y: 15, w: 420, h: 130, x0: 0, x1: 360, y0: -gn * 1.25 - 1e-9, y1: gn * 1.25 + 1e-9, xl: 'direction of u (degrees from +' + D.xs + ')', yl: 'slope D_u f', xf: v => num(v) + '°', yf: v => sg(v) }), ga = clipG(svg, 'dC1', 450, 15, 420, 130);
+  mk('line', { x1: 450, y1: A.Y(0), x2: 870, y2: A.Y(0), style: 'stroke:var(--line2)' }, ga);
+  mk('path', { d: poly(A, Array.from({ length: 181 }, (_, i) => [2 * i, gn * Math.cos(2 * i * Math.PI / 180 - phi)])), style: 'fill:none;stroke:var(--u);stroke-width:2.2' }, ga);
+  if (gn > 1e-9){ const pd = deg(phi); mk('line', { x1: A.X(pd), y1: 15, x2: A.X(pd), y2: 145, style: 'stroke:var(--gr);stroke-width:1.3;stroke-dasharray:4 3' }, ga); tx(svg, Math.min(A.X(pd) + 4, 820), 30, '∇f', { style: 'font-size:12px;fill:var(--gr);font-weight:700' }); }
+  const td = ((th * 180 / Math.PI) % 360 + 360) % 360; mk('circle', { cx: A.X(td), cy: A.Y(Du), r: 5.5, style: 'fill:var(--u);stroke:var(--ink)' }, ga);
+  // right bottom: height along the line in direction u
+  const r = .35 * (D.X[1] - D.X[0]), hs = s => D.f(a + s * u1, b + s * u2);
+  sliceGraph(svg, { x: 450, y: 195, w: 420, h: 125 }, -r, r, hs, 0, 'var(--u)', 'distance s walked in direction u', D.zl.replace(/ \(.*\)/, ''), 'dC2');
+  const thr = 1e-6 * (1 + gn), cl = v => Math.abs(v) < thr ? 0 : v, R = [];
+  R.push(`∇f = ${vec(fx, fy)}, |∇f| = ${sg(gn)}. ${Dd.anim ? `u = ${vec(u1, u2)}` : `v = ${vec(Dd.v1, Dd.v2)} has length ${sg(vl)}, so u = v/|v| = ${vec(u1, u2)}`}.`);
+  R.push(`<span class="ku">D<sub>u</sub> f</span> = ∇f · u = ${pm(fx)}·${pm(u1)} + ${pm(fy)}·${pm(u2)} = <b>${sg(cl(Du))}</b>. The angle between u and ∇f is ${gn > 1e-9 ? Math.round(Math.acos(Math.max(-1, Math.min(1, Du / gn))) * 180 / Math.PI) + '°' : 'undefined (∇f = 0)'}, and |∇f| cos θ gives the same number.`);
+  if (!Dd.anim && Math.abs(vl - 1) > 1e-6 && Math.abs(Du) > thr) R.push(`<span class="kbad">Trap:</span> ∇f · v without dividing by |v| gives ${sg(cl(fx * Dd.v1 + fy * Dd.v2))}, which is ${sg(vl)} times the true slope.`);
+  $('dOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+function sliceGraph(svg, box, lo, hi, fun, at, col, xl, yl, id){   // a curve with its tangent line at x = at
+  const xs = Array.from({ length: 201 }, (_, i) => lo + (hi - lo) * i / 200), ys = xs.map(fun), mn = Math.min(...ys), mx = Math.max(...ys), pd = (mx - mn) * .15 || 1;
+  const F = frame(svg, { ...box, x0: lo, x1: hi, y0: mn - pd, y1: mx + pd, xl, yl, xf: v => num(Math.round(v * 100) / 100), yf: v => sg(v) }), g = clipG(svg, id, box.x, box.y, box.w, box.h);
+  mk('path', { d: poly(F, xs.map((x, i) => [x, ys[i]])), style: `fill:none;stroke:${col};stroke-width:2.4` }, g);
+  const h = 1e-5 * (hi - lo), s = (fun(at + h) - fun(at - h)) / (2 * h), w = (hi - lo) * .22, y0 = fun(at);
+  mk('line', { x1: F.X(at - w), y1: F.Y(y0 - s * w), x2: F.X(at + w), y2: F.Y(y0 + s * w), style: 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:6 3' }, g);
+  mk('circle', { cx: F.X(at), cy: F.Y(y0), r: 5.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.3' }, g);
+  return s;
+}
+const aD = anim(Dd, 'dPlay', () => drawD(), 6000);
+$('dPlay').onclick = () => { if (Dd.anim){ aD.stop(); Dd.e = 1; drawD(); } else if (readD()) aD.play(); };
+hookInputs(['dA', 'dB', 'dV1', 'dV2'], () => { markD(-1); aD.stop(); Dd.e = 1; $('dDesc').textContent = `Custom point and direction (${FN[Dd.k].name}).`; if (readD()) drawD(); });
+
+/* =====================================================================
+   5. CRITICAL POINTS AND THE SECOND DERIVATIVE TEST
+   ===================================================================== */
+const CPR = [
+  { name: 'Two hills and a pass', k: 'hill', near: [-.4, 0], desc: 'Between the two summits lies a pass: the lowest point of the ridge that joins them. It is flat, but it is a saddle. Here fₓₓ and f_yy are both positive, yet the mixed partial fₓᵧ is big enough to make D < 0.' },
+  { name: 'Pit and pass', k: 'cub', near: [1, 0], desc: 'f = x³ − 3x + y²: fₓ = 3x² − 3 and f_y = 2y vanish at (1, 0) and (−1, 0). At (1, 0), fₓₓ = 6x = 6 and f_yy = 2: a pit. At (−1, 0), fₓₓ = −6: a pass.' },
+  { name: 'Two pits', k: 'quart', near: [0, 0], desc: 'f = x⁴ + y⁴ − 4xy has pits at (1, 1) and (−1, −1) and a pass between them at the origin, where fₓₓ = f_yy = 0 but fₓᵧ = −4, so D = −16.' },
+  { name: 'Cheapest open box', k: 'obox', near: [4, 4], desc: 'An open-top box must hold 32 cm³. With base x × y and height 32/(xy), it uses S = xy + 64/x + 64/y cm² of material. ∇S = 0 at x = y = 4 (height 2): the least material, 48 cm².' },
+  { name: 'Line of best fit', k: 'lsq', near: [2, 0], desc: 'E(m, b) is the total squared miss of the line y = mx + b on five made-up points. Its only critical point, m = 1.99 and b = 0.05, is a minimum: the best line.' },
+  { name: 'Monkey saddle', k: 'monkey', near: [0, 0], desc: 'x³ − 3xy² has every second partial 0 at the origin, so D = 0 and the test says nothing. It goes down three ways and up three ways: room for a monkey’s tail.' },
+  { name: 'Flat-bottomed bowl', k: 'flat', near: [0, 0], desc: 'x⁴ + y⁴ is a minimum at the origin, yet D = 0 there too. When the test is silent, look at the function itself: it is never negative.' }
+];
+const Cp = { i: 0, e: 1, anim: null };
+const markCp = buttons('cPresets', CPR, i => setCp(i));
+function setCp(i){ const p = CPR[i], D = FN[p.k]; Cp.i = i; Cp.k = p.k; markCp(i); labelPt(D, 'cAl', 'cBl');
+  const c = crits(D).slice().sort((A, B) => Math.hypot(A.a - p.near[0], A.b - p.near[1]) - Math.hypot(B.a - p.near[0], B.b - p.near[1]))[0];
+  Cp.a = c.a; Cp.b = c.b; $('cA').value = f3(c.a); $('cB').value = f3(c.b); $('cErr').textContent = ''; $('cDesc').textContent = p.desc; aCp.stop(); Cp.e = 1; drawCp(); }
+function readCp(){ const p = readPt(FN[Cp.k], 'cA', 'cB', 'cErr'); if (!p) return false; [Cp.a, Cp.b] = p; return true; }
+function drawCp(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const D = FN[Cp.k], { a, b } = Cp, box = { x: 55, y: 15, w: 320, h: 320 }, F = drawMap(svg, D, box, 'c' + Cp.k), cs = crits(D);
+  cs.forEach(c => markCrit(F.g, F, c, 6.5));
+  mk('circle', { cx: F.X(a), cy: F.Y(b), r: 11, style: 'fill:none;stroke:var(--pt);stroke-width:2.5' }, F.g);
+  // right: close-up surface around the point
+  const rx = .14 * (D.X[1] - D.X[0]), ry = .14 * (D.Y[1] - D.Y[0]), Z = { f: D.f, X: [a - rx, a + rx], Y: [b - ry, b + ry], xs: D.xs, ys: D.ys };
+  const az = Cp.anim ? -.6 + 2 * Math.PI * Cp.e : -.6, P3 = surface(svg, Z, { x: 440, y: 10, w: 440, h: 360, az, el: .55 });
+  const xs = Array.from({ length: 41 }, (_, i) => a - rx + 2 * rx * i / 40), ys = Array.from({ length: 41 }, (_, i) => b - ry + 2 * ry * i / 40);
+  slice3(svg, P3, xs.map(x => [x, b, D.f(x, b)]), 'var(--dx)'); slice3(svg, P3, ys.map(y => [a, y, D.f(a, y)]), 'var(--dy)');
+  const q = P3(a, b, D.f(a, b)); mk('circle', { cx: q[0], cy: q[1], r: 6, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, svg);
+  tx(svg, 660, 372, `close-up: ${D.xs} ${sg(a - rx)} to ${sg(a + rx)}, ${D.ys} ${sg(b - ry)} to ${sg(b + ry)}`, { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' });
+  const fx = pfx(D, a, b), fy = pfy(D, a, b), [lo, hi] = zRange(D), gtol = 3e-3 * (hi - lo) / (D.X[1] - D.X[0]), crit = Math.hypot(fx, fy) < gtol, K = classify(D, a, b), R = [];
+  R.push(`At (${sg(a)}, ${sg(b)}): f = ${sg(D.f(a, b))}${D.zu ? ' ' + D.zu : ''}, ∇f = ${vec(Math.abs(fx) < gtol ? 0 : fx, Math.abs(fy) < gtol ? 0 : fy)}${crit ? ' (zero to the shown precision: a critical point).' : ' (not zero: this is not a critical point, so the ground still slopes here).'}`);
+  R.push(`Hessian: f<sub>${D.xs}${D.xs}</sub> = ${sg(K.fxx)}, f<sub>${D.ys}${D.ys}</sub> = ${sg(K.fyy)}, f<sub>${D.xs}${D.ys}</sub> = ${sg(K.fxy)}. D = ${pm(K.fxx)}·${pm(K.fyy)} − ${pm(K.fxy)}² = <b>${sg(K.D)}</b>.`);
+  if (crit) R.push(`Verdict: <span style="color:${KCOL[K.kind]};font-weight:700">${KIND[K.kind]}</span>${K.kind === 'saddle' ? ' (D < 0: curving up one way and down another)' : K.kind === 'none' ? ' (D = 0: look at f itself near the point)' : ` (D > 0 and f<sub>${D.xs}${D.xs}</sub> ${K.kind === 'min' ? '>' : '<'} 0)`}.`);
+  R.push(`All critical points in the picture: ${cs.map(c => `(${sg(c.a)}, ${sg(c.b)}) <span style="color:${KCOL[c.kind]};font-weight:700">${KIND[c.kind]}</span>, f = ${sg(c.z)}`).join('; ')}.`);
+  $('cOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aCp = anim(Cp, 'cPlay', () => drawCp(), 6000);
+$('cPlay').onclick = () => { if (Cp.anim){ aCp.stop(); Cp.e = 1; drawCp(); } else { if ($('cErr').textContent === '' ) aCp.play(); } };
+hookInputs(['cA', 'cB'], () => { markCp(-1); aCp.stop(); Cp.e = 1; $('cDesc').textContent = `Custom point (${FN[Cp.k].name}).`; if (readCp()) drawCp(); });
+
+/* =====================================================================
+   6. NON-EXAMPLE: EXTREMES ON A CLOSED REGION
+   ===================================================================== */
+const sqB = (x0, x1, y0, y1) => s => { const t = ((s % 1) + 1) % 1 * 4, k = Math.floor(t), r = t - k; return [[x0 + (x1 - x0) * r, y0], [x1, y0 + (y1 - y0) * r], [x1 - (x1 - x0) * r, y1], [x0, y1 - (y1 - y0) * r]][Math.min(k, 3)]; };
+const RPR = [
+  { name: 'Saddle on a square', k: 'sad', bnd: sqB(-1, 1, -1, 1), ins: (x, y) => Math.abs(x) < 1 && Math.abs(y) < 1, s: '0.125', desc: 'x² − y² on the square −1 ≤ x, y ≤ 1. The only critical point, the centre, is a saddle: setting ∇f = 0 finds no maximum or minimum at all. Both are on the edge: f = 1 at (±1, 0), f = −1 at (0, ±1).' },
+  { name: 'Bowl on a square', k: 'bowl', bnd: sqB(-1, 1, -1, 1), ins: (x, y) => Math.abs(x) < 1 && Math.abs(y) < 1, s: '0.875', desc: '(x − 0.5)² + y² on the same square. The minimum is inside, at the critical point (0.5, 0). The maximum is at the far corners (−1, ±1), where ∇f is far from zero.' },
+  { name: 'Plate, away from the hot spot', k: 'plate', bnd: s => [-1.5 + Math.cos(2 * Math.PI * s), Math.sin(2 * Math.PI * s)], ins: (x, y) => (x + 1.5) ** 2 + y * y < 1, s: '0', desc: 'The heated plate (made-up), but only the disc of radius 1 around (−1.5, 0). The hot spot is outside, so there are no critical points inside: the warmest and coldest points are both on the rim.' },
+  { name: 'Hill on a triangle', k: 'hill', bnd: s => { const t = ((s % 1) + 1) % 1 * 3, k = Math.floor(t), r = t - k; return [[-3 + 6 * r, -3], [3 - 6 * r, -3 + 6 * r], [-3, 3 - 6 * r]][Math.min(k, 2)]; }, ins: (x, y) => x > -3 && y > -3 && x + y < 0, s: '0.5', desc: 'The two hills, cut by the line x + y = 0. The small summit inside is the highest point; the lowest is on the edge, at a corner. The pass between the hills is inside too, but it is neither.' }
+];
+const Rg = { i: 0, e: 1, anim: null };
+const markR = buttons('rPresets', RPR, i => setR(i));
+function setR(i){ const p = RPR[i]; Rg.i = i; markR(i); $('rS').value = p.s; $('rDesc').textContent = p.desc; Rg.e = 1; aR.stop(); if (readR()) drawR(); }
+function readR(){ const s = parseNum($('rS').value); let e = ''; if (isNaN(s)) e = 'Fill in the box with a number.'; else if (s < 0 || s > 1) e = 's must be between 0 and 1.'; $('rErr').textContent = e; if (e) return false; Rg.s = s; return true; }
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const p = RPR[Rg.i], D = FN[p.k], box = { x: 55, y: 15, w: 290, h: 290 }, F = drawMap(svg, D, box, 'r' + p.k);
+  const N = 600, ss = Array.from({ length: N + 1 }, (_, i) => i / N), B = ss.map(s => p.bnd(s)), hv = B.map(([x, y]) => D.f(x, y));
+  mk('path', { d: `M${box.x} ${box.y}h${box.w}v${box.h}h${-box.w}Z` + poly(F, B) + 'Z', style: 'fill:var(--bg);fill-opacity:.72;fill-rule:evenodd' }, F.g);
+  mk('path', { d: poly(F, B) + 'Z', style: 'fill:none;stroke:var(--u);stroke-width:3' }, F.g);
+  const inC = crits(D).filter(c => p.ins(c.a, c.b));
+  let iM = 0, im = 0; hv.forEach((v, i) => { if (v > hv[iM]) iM = i; if (v < hv[im]) im = i; });
+  const cand = [...inC.map(c => ({ x: c.a, y: c.b, z: c.z, where: 'inside: ' + KIND[c.kind] })), { x: B[iM][0], y: B[iM][1], z: hv[iM], where: 'boundary: highest' }, { x: B[im][0], y: B[im][1], z: hv[im], where: 'boundary: lowest' }];
+  const top = cand.reduce((A, c) => c.z > A.z ? c : A), bot = cand.reduce((A, c) => c.z < A.z ? c : A);
+  inC.forEach(c => mk('circle', { cx: F.X(c.a), cy: F.Y(c.b), r: 6, style: 'fill:var(--sd);stroke:var(--ink);stroke-width:1.3' }, F.g));
+  [[top, 'var(--mx)'], [bot, 'var(--mn)']].forEach(([c, col]) => mk('rect', { x: F.X(c.x) - 6, y: F.Y(c.y) - 6, width: 12, height: 12, style: `fill:${col};stroke:var(--ink);stroke-width:1.3` }, F.g));
+  const s = Rg.anim ? Rg.e : Rg.s, [wx, wy] = p.bnd(s);
+  mk('circle', { cx: F.X(wx), cy: F.Y(wy), r: 6.5, style: 'fill:var(--u);stroke:var(--ink);stroke-width:1.5' }, F.g);
+  // right: height along the boundary
+  const vals = cand.map(c => c.z).concat(hv), mn = Math.min(...vals), mx = Math.max(...vals), pd = (mx - mn) * .12 || 1;
+  const G = frame(svg, { x: 450, y: 15, w: 420, h: 270, x0: 0, x1: 1, y0: mn - pd, y1: mx + pd, xl: 'position s along the boundary', yl: 'f on the boundary', xf: v => num(v), yf: v => sg(v) }), g2 = clipG(svg, 'rC2', 450, 15, 420, 270);
+  inC.forEach(c => { mk('line', { x1: 450, y1: G.Y(c.z), x2: 870, y2: G.Y(c.z), style: 'stroke:var(--sd);stroke-width:1.4;stroke-dasharray:6 4' }, g2); tx(svg, 866, G.Y(c.z) - 4, 'inside: ' + KIND[c.kind] + ' ' + f3(c.z), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--sd)' }); });
+  mk('path', { d: poly(G, ss.map((x, i) => [x, hv[i]])), style: 'fill:none;stroke:var(--u);stroke-width:2.6' }, g2);
+  [[iM, 'var(--mx)'], [im, 'var(--mn)']].forEach(([i, col]) => mk('rect', { x: G.X(ss[i]) - 5, y: G.Y(hv[i]) - 5, width: 10, height: 10, style: `fill:${col};stroke:var(--ink)` }, g2));
+  mk('circle', { cx: G.X(s), cy: G.Y(D.f(wx, wy)), r: 5.5, style: 'fill:var(--u);stroke:var(--ink)' }, g2);
+  const u = D.zu ? ' ' + D.zu : '';
+  let tb = '<table class="cand"><tr><th>candidate</th><th>point</th><th>f</th></tr>' + cand.map(c => `<tr><td style="text-align:left;font-family:var(--sans)">${c.where}</td><td>(${sg(c.x)}, ${sg(c.y)})</td><td${c === top ? ' class="kmx"' : c === bot ? ' class="kmn"' : ''}>${f3(c.z)}</td></tr>`).join('') + '</table>';
+  const R = [`Walker at s = ${f2(s)}: (${sg(wx)}, ${sg(wy)}), f = ${sg(D.f(wx, wy))}${u}. ${inC.length ? `Critical points inside: ${inC.length}.` : 'No critical points inside the region.'}`, tb,
+    `Absolute maximum <span class="kmx">${f3(top.z)}</span> (${top.where.startsWith('boundary') ? 'on the edge' : 'inside'}); absolute minimum <span class="kmn">${f3(bot.z)}</span> (${bot.where.startsWith('boundary') ? 'on the edge' : 'inside'}).${top.where.startsWith('boundary') || bot.where.startsWith('boundary') ? ' Setting ∇f = 0 alone would have missed ' + (top.where.startsWith('boundary') && bot.where.startsWith('boundary') ? 'both' : 'it') + '.' : ''}`];
+  $('rOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aR = anim(Rg, 'rPlay', () => drawR(), 6000);
+$('rPlay').onclick = () => { if (Rg.anim){ aR.stop(); Rg.e = 1; drawR(); } else if (readR()) aR.play(); };
+hookInputs(['rS'], () => { markR(-1); aR.stop(); Rg.e = 1; $('rDesc').textContent = 'Custom position (' + FN[RPR[Rg.i].k].name + ').'; if (readR()) drawR(); });
+
+/* =====================================================================
+   7. LAGRANGE MULTIPLIERS
+   ===================================================================== */
+const LPR = [
+  { name: 'Fence by a river', k: 'area', p: t => [6 * t, 12 - 12 * t], closed: false, g: (x, y) => 2 * x + y, gs: '2x + y = 12', t: '0.2', lam: 'm² of area per extra metre of fence', desc: '12 m of fence for three sides of a pen against a river: 2x + y = 12. The area xy is biggest at x = 3, y = 6 (18 m²), where the line just touches the contour xy = 18. The ends of the fence line give area 0.' },
+  { name: 'Closest point on a line', k: 'dist', p: t => [-1 + 7 * t, (5 - (-1 + 7 * t)) / 2], closed: false, noEnds: true, g: (x, y) => x + 2 * y, gs: 'x + 2y = 5', t: '0.8', lam: 'units of f per unit of c', desc: 'Which point of the line x + 2y = 5 is nearest the origin? Minimize the squared distance x² + y². The circles touch the line at (1, 2): distance √5. (The line goes on forever, so the ends of the drawn piece are not candidates.)' },
+  { name: 'Best on a circle', k: 'lin', p: t => [Math.sqrt(5) * Math.cos(2 * Math.PI * t), Math.sqrt(5) * Math.sin(2 * Math.PI * t)], closed: true, g: (x, y) => x * x + y * y, gs: 'x² + y² = 5', t: '0', lam: 'units of f per unit of c', desc: 'f = x + 2y on the circle x² + y² = 5. The straight contours touch the circle twice: the maximum 5 at (1, 2) and the minimum −5 at (−1, −2).' },
+  { name: 'Warmest spot on a ring', k: 'plate', p: t => [2 * Math.cos(2 * Math.PI * t), 2 * Math.sin(2 * Math.PI * t)], closed: true, g: (x, y) => x * x + y * y, gs: 'x² + y² = 4', t: '0.3', lam: '°C per unit of c', desc: 'A bug walks the circle of radius 2 on the heated plate (made-up). It is warmest at (2, 0), nearest the hot spot at (0.5, 0), and coldest opposite, at (−2, 0).' },
+  { name: 'Hiker on a circular trail', k: 'hill', p: t => [2 * Math.cos(2 * Math.PI * t), 2 * Math.sin(2 * Math.PI * t)], closed: true, g: (x, y) => x * x + y * y, gs: 'x² + y² = 4', t: '0.1', lam: '100 m of height per unit of c', desc: 'A circular trail of radius 2 around the origin of the two-hill map. The trail touches contours several times: each touch is a local high or low point on the trail, and λ must be checked at each.' }
+];
+const Lg = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LPR, i => setL(i));
+function setL(i){ const p = LPR[i]; Lg.i = i; markL(i); $('lT').value = p.t; $('lDesc').textContent = p.desc; Lg.e = 1; aL.stop(); p.cand = p.cand || lagCands(p); if (readL()) drawL(); }
+function readL(){ const t = parseNum($('lT').value); let e = ''; if (isNaN(t)) e = 'Fill in the box with a number.'; else if (t < 0 || t > 1) e = 't must be between 0 and 1.'; $('lErr').textContent = e; if (e) return false; Lg.t = t; return true; }
+const gGrad = (p, x, y) => { const h = 1e-6; return [(p.g(x + h, y) - p.g(x - h, y)) / (2 * h), (p.g(x, y + h) - p.g(x, y - h)) / (2 * h)]; };
+function lagCands(p){   // local highs and lows of f along the curve (plus the ends of an open curve), refined, with λ
+  const D = FN[p.k], N = 2000, h = t => D.f(...p.p(t)), H = Array.from({ length: N + 1 }, (_, i) => h(i / N)), out = [];
+  for (let i = 0; i <= N; i++){
+    if (p.closed && i === N) break;
+    const L = p.closed ? H[(i - 1 + N) % N] : (i > 0 ? H[i - 1] : null), R = p.closed ? H[(i + 1) % N] : (i < N ? H[i + 1] : null);
+    const isMax = (L === null || H[i] > L) && (R === null || H[i] >= R), isMin = (L === null || H[i] < L) && (R === null || H[i] <= R);
+    if (!isMax && !isMin) continue;
+    let t = i / N;
+    if (L !== null && R !== null){ let lo = t - 1 / N, hi = t + 1 / N; for (let k = 0; k < 60; k++){ const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; (isMax ? h(m1) < h(m2) : h(m1) > h(m2)) ? lo = m1 : hi = m2; } t = (lo + hi) / 2; }
+    const tt = p.closed ? ((t % 1) + 1) % 1 : Math.max(0, Math.min(1, t)), [x0, y0] = p.p(tt), cz = v => Math.abs(v) < 1e-7 ? 0 : v, x = cz(x0), y = cz(y0), [fx, fy] = [pfx(D, x, y), pfy(D, x, y)], [gx, gy] = gGrad(p, x, y), end = !p.closed && (i === 0 || i === N);
+    if (end && p.noEnds) continue;
+    out.push({ t: tt, x, y, z: D.f(x, y), max: isMax, end, lam: end ? null : (fx * gx + fy * gy) / (gx * gx + gy * gy) });
+  }
+  const zs = out.map(c => c.z), M = Math.max(...zs), m = Math.min(...zs); out.forEach(c => { c.top = Math.abs(c.z - M) < 1e-9 * (1 + Math.abs(M)); c.bot = Math.abs(c.z - m) < 1e-9 * (1 + Math.abs(m)); });
+  if (out.length === 1){ out[0].top = out[0].max; out[0].bot = !out[0].max; }   // a lone candidate is the max or the min, not both
+  return out;
+}
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const p = LPR[Lg.i], D = FN[p.k], box = { x: 55, y: 15, w: 300, h: 300 }, F = drawMap(svg, D, box, 'l' + p.k);
+  const ts = Array.from({ length: 401 }, (_, i) => i / 400), C = ts.map(p.p);
+  mk('path', { d: poly(F, C) + (p.closed ? 'Z' : ''), style: 'fill:none;stroke:var(--u);stroke-width:3.2' }, F.g);
+  const t = Lg.anim ? Lg.e : Lg.t, [x, y] = p.p(t), z = D.f(x, y); levelThrough(F.g, F, D, z);
+  p.cand.forEach(c => mk('rect', { x: F.X(c.x) - 5.5, y: F.Y(c.y) - 5.5, width: 11, height: 11, style: `fill:${c.top ? 'var(--mx)' : c.bot ? 'var(--mn)' : 'var(--muted)'};stroke:var(--ink);stroke-width:1.2` }, F.g));
+  const fx = pfx(D, x, y), fy = pfy(D, x, y), [gx, gy] = gGrad(p, x, y), nf = Math.hypot(fx, fy), ng = Math.hypot(gx, gy);
+  if (ng > 1e-12) arrow(F.g, F.X(x), F.Y(y), F.X(x) + gx / ng * 62, F.Y(y) - gy / ng * 62, 'var(--cg)', 5, 13);
+  if (nf > 1e-12) arrow(F.g, F.X(x), F.Y(y), F.X(x) + fx / nf * 62, F.Y(y) - fy / nf * 62, 'var(--gr)', 2.4, 10);
+  mk('circle', { cx: F.X(x), cy: F.Y(y), r: 6.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, F.g);
+  // right: f along the constraint
+  const hv = ts.map(s => D.f(...p.p(s))), mn = Math.min(...hv), mx = Math.max(...hv), pd = (mx - mn) * .12 || 1;
+  const G = frame(svg, { x: 450, y: 15, w: 420, h: 270, x0: 0, x1: 1, y0: mn - pd, y1: mx + pd, xl: 'position t along the constraint', yl: 'f on the constraint', xf: v => num(v), yf: v => sg(v) }), g2 = clipG(svg, 'lC2', 450, 15, 420, 270);
+  mk('path', { d: poly(G, ts.map((s, i) => [s, hv[i]])), style: 'fill:none;stroke:var(--u);stroke-width:2.6' }, g2);
+  p.cand.forEach(c => mk('rect', { x: G.X(c.t) - 5, y: G.Y(c.z) - 5, width: 10, height: 10, style: `fill:${c.top ? 'var(--mx)' : c.bot ? 'var(--mn)' : 'var(--muted)'};stroke:var(--ink)` }, g2));
+  mk('circle', { cx: G.X(t), cy: G.Y(z), r: 5.5, style: 'fill:var(--pt);stroke:var(--ink)' }, g2);
+  const cosA = nf > 1e-12 && ng > 1e-12 ? (fx * gx + fy * gy) / (nf * ng) : 1, ang = Math.acos(Math.max(-1, Math.min(1, cosA))) * 180 / Math.PI, par = ang < .5 || ang > 179.5, u = D.zu ? ' ' + D.zu : '';
+  const R = [`Walker at t = ${f2(t)}: (${sg(x)}, ${sg(y)}) on ${p.gs}, f = ${sg(z)}${u}. <span class="kgr">∇f = ${vec(fx, fy)}</span>, <span class="kcg">∇g = ${vec(gx, gy)}</span>; the angle between them is ${Math.round(ang)}°.`];
+  R.push(par ? `They are parallel: ∇f = λ∇g with <b>λ = ${sg((fx * gx + fy * gy) / (ng * ng))}</b>. The constraint touches the contour f = ${sg(z)} here, so this is a candidate.` : 'They are not parallel, so the constraint crosses the dashed contour here: walking one way along it raises f and the other way lowers it.');
+  R.push('Candidates: ' + p.cand.map(c => `(${sg(c.x)}, ${sg(c.y)}) f = <span class="${c.top ? 'kmx' : c.bot ? 'kmn' : ''}">${sg(c.z)}</span> ${c.end ? '(an end of the curve)' : `λ = ${sg(c.lam)}`}${c.top ? ' <span class="kmx">largest</span>' : c.bot ? ' <span class="kmn">smallest</span>' : c.max ? ' local high' : ' local low'}`).join('; ') + `. Here λ is measured in ${p.lam}.`);
+  $('lOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aL = anim(Lg, 'lPlay', () => drawL(), 6000);
+$('lPlay').onclick = () => { if (Lg.anim){ aL.stop(); Lg.e = 1; drawL(); } else if (readL()) aL.play(); };
+hookInputs(['lT'], () => { markL(-1); aL.stop(); Lg.e = 1; $('lDesc').textContent = 'Custom position (' + FN[LPR[Lg.i].k].name + ').'; if (readL()) drawL(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { grad: 'Compute a gradient', dir: 'Directional derivative', cls: 'Classify a critical point', map: 'Read the gradient off a contour map', lag: 'Lagrange multipliers' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const EXP = n => n === 1 ? '' : String(n).replace(/\d/g, d => SUPD[d]);
+function mono(c, px, py, first){   // a term like −6xy³ (exponent 0 drops the variable)
+  if (c === 0) return '';
+  const vars = (px ? 'x' + EXP(px) : '') + (py ? 'y' + EXP(py) : ''), mag = Math.abs(c) === 1 && vars ? '' : String(Math.abs(c));
+  return (c < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ')) + mag + vars;
+}
+const poly2 = terms => { let s = '', first = true; terms.forEach(([c, px, py]) => { const m = mono(c, px, py, first); if (m){ s += m; first = false; } }); return s || '0'; };
+const ev2 = (terms, x, y) => terms.reduce((s, [c, p, q]) => s + c * x ** p * y ** q, 0);   // value of a polynomial at (x, y)
+const V2 = (a, b) => `(${gn(a)}, ${gn(b)})`;
+function qGrad(){
+  let A, p = 2, q, B, C, x, y, T, fx, fy;
+  do { A = pick([1, 2, 3, -2]); q = pick([1, 2]); B = pick([-3, 2, 4, 5]); C = pick([-4, 1, 3]); x = pick([-1, 1, 2]); y = pick([-2, 1, 2]);
+    T = [[A, p, q], [B, 1, 0], [C, 0, 1]]; fx = A * p * x ** (p - 1) * y ** q + B; fy = A * q * x ** p * y ** (q - 1) + C;
+  } while (new Set([V2(fx, fy), V2(fy, fx), V2(fx - B, fy - C), V2(A * p * x ** (p - 1) + B, A * q * y ** (q - 1) + C), V2(fx + fy, fx + fy)]).size < 4);
+  qMC(`f(x, y) = ${poly2(T)}. What is ∇f(${gn(x)}, ${gn(y)})?`, V2(fx, fy),
+    [[V2(fy, fx), 'The order is swapped: the first entry is ∂f/∂x, the second ∂f/∂y.'], [V2(fx - B, fy - C), `The linear terms count too: ∂/∂x of ${mono(B, 1, 0, true)} is ${gn(B)}, and ∂/∂y of ${mono(C, 0, 1, true)} is ${gn(C)}.`], [V2(A * p * x ** (p - 1) + B, A * q * y ** (q - 1) + C), `In ∂/∂x of ${mono(A, p, q, true)} the y${EXP(q)} factor stays, as a constant multiplier (and likewise x² in ∂/∂y).`], [V2(fx + fy, fx + fy), 'The gradient keeps the two partials apart as a vector; it doesn’t add them.']],
+    `∂f/∂x = ${poly2([[A * p, p - 1, q], [B, 0, 0]])} = ${gn(fx)} and ∂f/∂y = ${poly2([[A * q, p, q - 1], [C, 0, 0]])} = ${gn(fy)} at the point, so ∇f = ${V2(fx, fy)}.`);
+}
+function qDir(){
+  const [v1, v2, L] = pick([[3, 4, 5], [4, 3, 5], [-3, 4, 5], [3, -4, 5], [0, 2, 2], [-2, 0, 2], [5, 12, 13], [6, 8, 10]]), g1 = pick([-3, -2, 1, 2, 4]), g2 = pick([-2, 1, 3, 5]);
+  const r = v => num(Math.round(v * 1000) / 1000), ok = (g1 * v1 + g2 * v2) / L;
+  qMC(`At a point P, ∇f = (${gn(g1)}, ${gn(g2)}). What is the directional derivative of f at P in the direction of v = (${gn(v1)}, ${gn(v2)})?`, r(ok),
+    [[r(g1 * v1 + g2 * v2), `That uses v as it is. v has length ${L}, so divide by ${L}: u = v/${L}.`], [r(Math.hypot(g1, g2)), 'That is |∇f|, the slope in the steepest direction, not in the direction of v.'], [r((g1 * v2 + g2 * v1) / L), 'The components are paired wrongly: fₓ goes with v₁ and f_y with v₂.'], [r((g1 * v1 + g2 * v2) / (L * L)), `Divide by |v| = ${L} once, not by |v|² = ${L * L}.`]],
+    `|v| = √(${gn(v1)}² + ${gn(v2)}²) = ${L}, u = (${r(v1 / L)}, ${r(v2 / L)}). D<sub>u</sub>f = ${gn(g1)}·${r(v1 / L)} + ${gn(g2)}·${r(v2 / L)} = ${r(ok)}.`);
+}
+const CLS = ['Local minimum', 'Local maximum', 'Saddle point', 'Test inconclusive'];
+function qCls(){
+  const kind = pick(['min', 'max', 'saddle', 'saddle', 'none']); let p, q, r;
+  do { p = pick([-3, -2, -1, 1, 2, 3]); r = pick([-3, -2, -1, 1, 2, 3]); q = pick([-6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6]);
+    if (kind === 'none'){ p = pick([1, 2, -1]); r = pick([1, 4].map(k => k * p).filter(v => v * p > 0)); q = (Math.random() < .5 ? 1 : -1) * 2 * Math.sqrt(p * r); }
+  } while (!Number.isInteger(q) || (() => { const D = 4 * p * r - q * q; return kind === 'min' ? !(D > 0 && p > 0) : kind === 'max' ? !(D > 0 && p < 0) : kind === 'saddle' ? !(D < 0) : D !== 0; })());
+  const D = 4 * p * r - q * q, ok = { min: 0, max: 1, saddle: 2, none: 3 }[kind];
+  const msg = [p > 0 && r > 0 ? `fₓₓ = ${2 * p} and f_yy = ${2 * r} are both positive, but that isn’t enough: the mixed term makes D = ${D}.` : 'A minimum needs D > 0 and fₓₓ > 0.', 'A maximum needs D > 0 and fₓₓ < 0.', 'A saddle needs D < 0.', 'The test is inconclusive only when D = 0 exactly.'];
+  if (kind === 'none') msg[2] = 'D = 0 doesn’t mean a saddle: it means the test gives no answer.';
+  qMC(`f(x, y) = ${poly2([[p, 2, 0], [q, 1, 1], [r, 0, 2]])} has a critical point at (0, 0). What does the second derivative test say?`, CLS[ok], CLS.map((c, j) => [c, msg[j]]).filter((_, j) => j !== ok),
+    `fₓₓ = ${2 * p}, f_yy = ${2 * r}, fₓᵧ = ${q}. D = ${2 * p}·${2 * r} − ${q < 0 ? '(' + gn(q) + ')' : q}² = ${gn(D)}${D > 0 ? `, positive, and fₓₓ ${p > 0 ? '> 0: a minimum' : '< 0: a maximum'}` : D < 0 ? ': a saddle' : ': no conclusion (here f is a perfect square times ' + p + ', so it is really ' + (p > 0 ? 'a minimum along a whole line' : 'a maximum along a whole line') + ')'}.`, CLS);
+}
+const ARW = { '1,0': '→ right', '-1,0': '← left', '0,1': '↑ up', '0,-1': '↓ down', '1,1': '↗ up-right', '-1,1': '↖ up-left', '1,-1': '↘ down-right', '-1,-1': '↙ down-left' };
+function qMap(){
+  const al = pick([-1, 0, 1]), be = al === 0 ? pick([-1, 1]) : pick([-1, 0, 1]), ok = ARW[`${al},${be}`];
+  const X = x => 20 + (x + 3) * 43.3, Y = y => 280 - (y + 3) * 43.3; let lines = '';
+  for (let c = -6; c <= 6; c++){ const pts = []; [[-3, null], [3, null], [null, -3], [null, 3]].forEach(([x, y]) => { if (x !== null && be !== 0){ const yy = (c - al * x) / be; if (yy >= -3 && yy <= 3) pts.push([x, yy]); } if (y !== null && al !== 0){ const xx = (c - be * y) / al; if (xx >= -3 && xx <= 3) pts.push([xx, y]); } });
+    const uq = pts.filter((q, i) => pts.findIndex(w => Math.abs(w[0] - q[0]) + Math.abs(w[1] - q[1]) < 1e-9) === i);
+    if (uq.length >= 2){ lines += `<line x1="${X(uq[0][0])}" y1="${Y(uq[0][1])}" x2="${X(uq[1][0])}" y2="${Y(uq[1][1])}" style="stroke:var(--lev);stroke-width:1.3"/>`; if (c % 2 === 0){ const m = [(uq[0][0] * .3 + uq[1][0] * .7), (uq[0][1] * .3 + uq[1][1] * .7)]; lines += `<text x="${X(m[0]) + 3}" y="${Y(m[1]) - 3}" style="font:11px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px">${String(c).replace('-', '−')}</text>`; } } }
+  const svg = `<svg viewBox="0 0 300 300" width="300"><rect x="20" y="20" width="260" height="260" style="fill:none;stroke:var(--line2)"/>${lines}<circle cx="${X(.5)}" cy="${Y(-.5)}" r="6" style="fill:var(--pt);stroke:var(--ink)"/><text x="${X(.5) + 9}" y="${Y(-.5) + 16}" style="font:12px var(--sans);fill:var(--ink)">P</text><text x="285" y="296" text-anchor="end" style="font:11px var(--sans);fill:var(--muted)">x →</text><text x="4" y="14" style="font:11px var(--sans);fill:var(--muted)">↑ y</text></svg>`;
+  const k = `${-be},${al}`, k2 = `${be},${-al}`, opp = `${-al},${-be}`;
+  qMC(`The contour map shows f (labels are heights). Which way does ∇f point at P?${svg}`, ok,
+    [[ARW[opp], 'That direction crosses the contours toward smaller labels: it is −∇f, steepest descent.'], [ARW[k], 'That direction runs along the contour, where the slope is 0. The gradient is perpendicular to the contour.'], [ARW[k2], 'That direction runs along the contour, where the slope is 0. The gradient is perpendicular to the contour.']],
+    `The gradient is perpendicular to the contours and points toward larger labels. (Here f = ${poly2([[al, 1, 0], [be, 0, 1]])}, so ∇f = (${al}, ${be}).)`);
+}
+function qLag(){
+  let a, b; do { a = rint(1, 3); b = rint(1, 3); } while (a === b);
+  const k = rint(1, 3), c = 2 * a * b * k, x = b * k, y = a * k;
+  qMC(`Maximize f = xy subject to ${a === 1 ? '' : a}x + ${b === 1 ? '' : b}y = ${c} (with x, y ≥ 0). Where is the maximum?`, V2(x, y),
+    [[V2(y, x), `Swapped. ∇f = (y, x) = λ(${a}, ${b}) gives y = ${a}λ and x = ${b}λ; check ${a}x + ${b}y = ${c}.`], [V2(c / a, 0), 'That is an end of the line, where the product xy = 0: the smallest value, not the largest.'], [V2(c / (a + b), c / (a + b)), `x = y would be the answer only if the coefficients were equal. Here ∇g = (${a}, ${b}).`]],
+    `∇f = (y, x), ∇g = (${a}, ${b}). y = ${a}λ, x = ${b}λ; then ${a}·${b}λ + ${b}·${a}λ = ${c} gives λ = ${k}, so (x, y) = (${x}, ${y}) and f = ${x * y}. Each extra unit of ${c} would add about λ = ${k} to f.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['grad', 'dir', 'cls', 'map', 'lag']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ grad: qGrad, dir: qDir, cls: qCls, map: qMap, lag: qLag })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setG(0); setD(0); setCp(0); setR(0); setL(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
