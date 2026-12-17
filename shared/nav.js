@@ -64,3 +64,29 @@
     pager.innerHTML = card(pages[cur - 1], -1) + card(pages[cur + 1], 1);
   }
 })();
+
+/* ---------------------------------------------------------------------
+   Greek letters in upper-case labels
+   Several label styles use text-transform: uppercase, which turns μ into M, λ into Λ and ω into Ω.
+   This wraps every run of Greek letters in those labels in <span class="gk">, which nav.css keeps
+   lower-case. A MutationObserver repeats the fix when a page rewrites a label (some do, per preset).
+   --------------------------------------------------------------------- */
+(function () {
+  const SEL = '.field > span, .panel-label, .kicker, .goals h3, .card-h .tag, .pager small';   // the upper-case label styles
+  const GREEK = /[\u0370-\u03FF\u1F00-\u1FFF]+/g;                                             // Greek and Coptic, plus extended Greek
+  function wrapIn(el) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), todo = [];
+    while (walker.nextNode()) { const t = walker.currentNode; if (!t.parentElement.closest('.gk') && /[\u0370-\u03FF\u1F00-\u1FFF]/.test(t.nodeValue)) todo.push(t); }
+    todo.forEach(t => {                                                                         // split each text node into plain and Greek pieces
+      const frag = document.createDocumentFragment(), s = t.nodeValue; let last = 0;
+      s.replace(GREEK, (m, i) => { if (i > last) frag.appendChild(document.createTextNode(s.slice(last, i))); const g = document.createElement('span'); g.className = 'gk'; g.textContent = m; frag.appendChild(g); last = i + m.length; return m; });
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      t.parentNode.replaceChild(frag, t);
+    });
+  }
+  const fixAll = () => document.querySelectorAll(SEL).forEach(wrapIn);
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; fixAll(); }); } };   // at most once per frame
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fixAll); else fixAll();
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+})();
