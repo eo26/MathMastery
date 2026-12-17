@@ -36,7 +36,7 @@ window.MM_TOC = [
     { id: '2.U.3', title: 'Mathematical Induction', built: true, url: 'https://claude.ai/artifact/Lr5oDuXMUs3RfR9QZF7zw5' },
     { id: '2.U.4', title: 'Functions and Relations as Sets', built: true, url: 'https://claude.ai/artifact/LAfqNByrmiixJw5QKyMdNW' },
     { id: '2.U.5', title: 'Combinatorics: Permutations, Combinations, Pigeonholes', built: true, url: 'https://claude.ai/artifact/KaqabVfyx2JEFuP4HVKpdp' },
-    { id: '2.U.6', title: 'Graphs and Networks' },
+    { id: '2.U.6', title: 'Graphs and Networks', built: true, url: 'https://claude.ai/artifact/A96f1g85H2ZvCvpgzeFSAn' },
     { id: '2.M.1', title: 'Boolean Logic and Circuits' },
     { id: '2.M.2', title: 'Algorithms and Complexity' },
   ]},

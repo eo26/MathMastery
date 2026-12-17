@@ -1,0 +1,834 @@
+<style>
+/* ===================== Page-specific styles (2.U.6) ===================== */
+/* Vertices ink on paper; edges slate; the walk / path / tree = orange; settled / correct = green; clashes and odd degrees = red; frontier = blue. Colouring uses its own four colours (data). */
+:root{ --ed:#7A8396; --walk:#E0702E; --pass:#1D9E75; --fail:#D8443A; --front:#2F6FDB; --gold:#C99A12; --dim:#9AA3B2;
+  --c0:#2F6FDB; --c1:#E0702E; --c2:#1D9E75; --c3:#B03FA8; --c4:#C99A12; }
+@media (prefers-color-scheme:dark){ :root{ --ed:#8A93A6; --walk:#F29A62; --pass:#5DCAA5; --fail:#F07B72; --front:#6EA2F5; --gold:#E8C15A; --dim:#6B7385;
+  --c0:#6EA2F5; --c1:#F29A62; --c2:#5DCAA5; --c3:#E07BD8; --c4:#E8C15A; } }
+.kwalk{color:var(--walk);font-weight:700}.kpass{color:var(--pass);font-weight:700}.kfail{color:var(--fail);font-weight:700}.kfront{color:var(--front);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.cin select{font:500 16px var(--sans);padding:8px 8px;border:2px solid var(--line2);border-radius:9px;background:var(--bg);color:var(--ink);text-transform:none;letter-spacing:0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+table.qm{border-collapse:collapse;margin:8px 0;font:14px var(--mono)}
+table.qm td,table.qm th{border:1px solid var(--line2);min-width:34px;height:28px;text-align:center;padding:0 8px}
+table.qm th{font:600 12.5px var(--sans);color:var(--muted);background:var(--paper)}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 2 · Logic, Sets &amp; Proof › Undergraduate</span>
+  <span class="pid">2.U.6</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 2 · Logic, Sets &amp; Proof</div>
+  <h1>Graphs and Networks</h1>
+  <p class="dek">Friends and who knows whom, stations and the lines between them, exams that can’t share a time slot: strip away the details and each is a set of dots joined by lines. That bare structure, a graph, answers questions the details hide.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Describe a network as a <b>graph</b> of <b>vertices</b> and <b>edges</b>, and prove the <b>handshake lemma</b>.</li>
+      <li>Decide when you can cross every bridge exactly once: <b>Euler paths</b>, from Königsberg to today.</li>
+      <li>Find <b>shortest paths</b> by searching outward, and see why fewest stops isn’t always fastest.</li>
+      <li><b>Colour</b> a graph to schedule exams without clashes, and find the <b>trees</b> hidden inside every connected network.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Dots and lines</h2>
+  <p>A <b>graph</b> <i>G</i> = (<i>V</i>, <i>E</i>) is a set <i>V</i> of <b>vertices</b> (or <b>nodes</b>) and a set <i>E</i> of <b>edges</b>, each joining two vertices. It is a symmetric relation on <i>V</i> (2.U.4) drawn as a picture: people are vertices, and an edge means “are friends”. Two vertices joined by an edge are <b>adjacent</b>. The <b>degree</b> of a vertex is the number of edges touching it: how many friends a person has. A <b>simple graph</b> has at most one edge between two vertices and no edge from a vertex to itself (a <b>loop</b>); a <b>multigraph</b> allows several edges between the same two vertices.</p>
+  <p>Some graphs have names. In the <b>complete graph</b> <i>K<sub>n</sub></i> every pair of <i>n</i> vertices is joined: it has <i>C</i>(<i>n</i>, 2) = <i>n</i>(<i>n</i> − 1)/2 edges (2.U.5). The <b>cycle</b> <i>C<sub>n</sub></i> is <i>n</i> vertices in a ring. A <b>walk</b> is a sequence of vertices, each adjacent to the next; a <b>path</b> is a walk that never repeats a vertex. A graph is <b>connected</b> if there is a path between any two vertices; otherwise it splits into separate <b>components</b>.</p>
+  <p><b>The handshake lemma.</b> Add up all the degrees. Each edge has two ends, so it adds exactly 2 to the total: the sum of the degrees is twice the number of edges. Two consequences: the degree sum is always even, and the number of vertices with odd degree is always even. (At any party, the number of people who shook an odd number of hands is even.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="gb">
+    <div class="card-h"><span class="tag">Explore</span><h3>Graph builder</h3>
+      <span class="sub">Click one vertex, then another, to add or remove the edge between them. Each vertex shows its degree; <span class="kfail">odd degrees</span> are ringed in red. Play adds the edges one at a time and counts 2 for each, one per end. Type a number of vertices to start from scratch, and switch the drawing to see the same graph drawn another way.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>vertices</span><input id="bN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>drawing</span><select id="bL"><option value="0">first drawing</option><option value="1">second drawing</option></select></label>
+      <button class="primary" id="bPlay">Play</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ed)"></i><span>edge</span></span>
+      <span><i class="sw" style="background:var(--walk)"></i><span>edge being counted</span></span>
+      <span><i class="sw" style="background:var(--fail)"></i><span>odd degree</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The bridges of Königsberg</h2>
+  <p>In 1736 the city of Königsberg had seven bridges joining two river banks and two islands. Could you walk through the city crossing every bridge exactly once? Leonhard Euler showed it was impossible, and in doing so started graph theory: make each piece of land a vertex and each bridge an edge (several bridges between the same two places: a multigraph), and the map no longer matters.</p>
+  <p>An <b>Euler path</b> uses every edge exactly once; an <b>Euler circuit</b> does so and ends where it started. Euler’s argument: every time a walk passes <i>through</i> a vertex it uses two edges, one in and one out. So every vertex except the start and the end must have even degree. In Königsberg all four land masses have odd degree, so no such walk exists. The converse also holds, for connected graphs: <b>Euler’s theorem</b> says a connected graph has an Euler circuit exactly when every degree is even, and an Euler path exactly when 0 or 2 vertices have odd degree (the path then runs from one odd vertex to the other).</p>
+  <p>Click vertices to walk the graph yourself, crossing one unused edge at a time, or press Play to let the computer find an Euler path when one exists.</p>
+</section>
+<section class="wide">
+  <div class="card" id="eu">
+    <div class="card-h"><span class="tag">Explore</span><h3>Euler path tracer</h3>
+      <span class="sub">Click a vertex to start, then click a neighbour to cross an <span class="kwalk">unused edge</span>; edges are numbered in the order you cross them. Odd-degree vertices are ringed in <span class="kfail">red</span>. Play resets and traces an Euler path or circuit if one exists, or shows a greedy walk getting stuck if not. Type a start vertex to choose where Play begins.</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start vertex</span><input id="eS" type="text" autocomplete="off"></label>
+      <button class="primary" id="ePlay">Play</button>
+      <button id="eReset">Reset walk</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ed)"></i><span>unused edge</span></span>
+      <span><i class="sw" style="background:var(--walk)"></i><span>crossed (numbered)</span></span>
+      <span><i class="sw" style="background:var(--front)"></i><span>where you are now</span></span>
+      <span><i class="sw" style="background:var(--fail)"></i><span>odd degree</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Shortest paths</h2>
+  <p>On a subway map, the vertices are stations and the edges are tracks. Give each edge a number, its <b>weight</b> (here, the travel time in minutes), and you have a <b>weighted graph</b>. “What is the fastest route?” becomes “what is the path of least total weight?”</p>
+  <p>Both kinds of shortest path are found by searching outward from the start. <b>Breadth-first search</b> (BFS) visits the start, then all its neighbours, then all their unvisited neighbours, in layers: the layer a station is found in is its distance in <i>stops</i>. <b>Dijkstra’s algorithm</b> handles weights: it keeps a best-known time for every station, repeatedly <i>settles</i> the unsettled station with the smallest time (which can no longer improve, because all weights are positive), and updates that station’s neighbours. Both are greedy, and both are provably correct.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Fastest route on a subway map</h3>
+      <span class="sub">Edge labels are minutes. Play runs the search: <span class="kpass">green</span> stations are settled (their best value is final), <span class="kfront">blue</span> ones have a tentative value. The final route is drawn in <span class="kwalk">orange</span>. Choose the stations and what to minimise, and type the time on the dashed express link.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span>from</span><select id="sA"></select></label>
+      <label class="field"><span>to</span><select id="sB"></select></label>
+      <label class="field"><span>minimise</span><select id="sM"><option value="t">travel time (Dijkstra)</option><option value="s">number of stops (BFS)</option></select></label>
+      <label class="field"><span>express link (min)</span><input id="sX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pass)"></i><span>settled</span></span>
+      <span><i class="sw" style="background:var(--front)"></i><span>tentative</span></span>
+      <span><i class="sw" style="background:var(--walk)"></i><span>the route found</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Colouring: exams without clashes</h2>
+  <p>A school must timetable seven exams so that no student has two at once. Make each exam a vertex and join two exams when some student takes both. A time slot is a colour, and the rule becomes: adjacent vertices get different colours. A <b>proper colouring</b> does this; the fewest colours that work is the <b>chromatic number</b> χ(<i>G</i>): the fewest exam slots.</p>
+  <p>Some facts: a triangle needs 3 colours, and so does any cycle of odd length (go round alternating two colours and the last vertex clashes with the first). Even cycles and trees need only 2. A graph that can be 2-coloured is called <b>bipartite</b>: its vertices split into two groups with every edge going between the groups. <i>K<sub>n</sub></i> needs <i>n</i>. The famous <b>four colour theorem</b> says any map drawn on a flat page can be coloured with 4 colours so that neighbouring countries differ.</p>
+  <p>The simple <b>greedy colouring</b> takes the vertices in some order and gives each the first colour not used by its already-coloured neighbours. It never needs more than (largest degree + 1) colours, but it can be far from the best: the order matters. Finding χ exactly is hard in general; for these small graphs, the page finds it by trying every way.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Colouring and the greedy trap</h3>
+      <span class="sub">Play colours greedily, one vertex at a time, in the chosen order. Click a vertex to change its colour by hand; <span class="kfail">red edges</span> are clashes. Type a number of colours <i>k</i> and press “Find a <i>k</i>-colouring” to search every possibility.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span>greedy order</span><select id="cO"><option value="list">as listed</option><option value="deg">most edges first</option></select></label>
+      <label class="field"><span>colours <i>k</i></span><input id="cK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button>
+      <button id="cFind">Find a k-colouring</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Trees</h2>
+  <p>A <b>tree</b> is a connected graph with no cycles: a family tree, the folders on a computer, the branching of a river. Trees with <i>n</i> vertices always have exactly <i>n</i> − 1 edges (proved by induction, 2.U.3: remove a <b>leaf</b>, a vertex of degree 1, and what remains is a tree with one vertex and one edge fewer). Between any two vertices of a tree there is exactly one path. Add any edge and you create exactly one cycle; remove any edge and the tree falls into two pieces. A graph whose components are all trees is a <b>forest</b>.</p>
+  <p>Every connected graph contains a <b>spanning tree</b>: a tree using all its vertices and some of its edges, the minimum wiring that keeps everything connected. BFS builds one automatically: each vertex is reached by one edge, from the vertex that discovered it. The edges left over are exactly the ones that close cycles.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Growing a spanning tree</h3>
+      <span class="sub">Play grows a breadth-first spanning tree from the root: <span class="kwalk">tree edges</span> in orange, the rest dashed. Click a dashed edge to see the one cycle it would close. Type the root vertex.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>root</span><input id="tR" type="text" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 362" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--walk)"></i><span>tree edge</span></span>
+      <span><i class="sw" style="background:var(--ed)"></i><span>edge not in the tree</span></span>
+      <span><i class="sw" style="background:var(--fail)"></i><span>the cycle an extra edge closes</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>The drawing is not the graph</h4><p>A graph is only its vertices and which pairs are joined. Positions, lengths and crossings are features of a drawing. <i>K</i><sub>4</sub> drawn as a square with both diagonals has a crossing; drawn as a triangle with a point inside, it has none. Graphs that can be drawn with no crossings are <b>planar</b>.</p></div>
+    <div class="t"><h4>Euler vs Hamilton</h4><p>An Euler path uses every <i>edge</i> once, and the degree test settles it instantly. A <b>Hamilton path</b> visits every <i>vertex</i> once: it sounds similar, but no simple test is known, and deciding whether one exists is one of the famously hard (NP-complete) problems.</p></div>
+    <div class="t"><h4>Greedy colouring isn’t optimal</h4><p>The “Greedy trap” preset is bipartite, so 2 colours suffice, yet greedy colouring in a bad order uses 4. In larger versions of the same graph, a bad order can make greedy use as many colours as half the number of vertices. Order matters, and a good answer from greedy is not a proof of the best.</p></div>
+    <div class="t"><h4>Fewest stops ≠ shortest time</h4><p>BFS minimises the number of edges; Dijkstra minimises total weight. On the subway map, the 3-stop routes from Westgate to Eastgate take 27 minutes or more, while a 4-stop route takes 17. Decide what “shortest” means before choosing the algorithm.</p></div>
+    <div class="t"><h4>Odd degrees come in pairs</h4><p>“At the party, 5 people shook an odd number of hands” is impossible, whatever else happened: the handshake lemma forces the count to be even. Likewise, a degree list like 3, 3, 3 can’t belong to any graph: its sum is odd.</p></div>
+    <div class="t"><h4>Connected is part of Euler’s theorem</h4><p>Two separate triangles have every degree even, but no walk can cross from one to the other. The degree test applies only after checking that the edges form one connected piece.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ G = (V, E), \qquad \sum_{v \in V} \deg(v) = 2\,|E|, \qquad |E(K_n)| = \binom{n}{2} = \frac{n(n-1)}{2} \]</div>
+  <div class="math">\[ \text{connected } G \text{ has an Euler circuit} \iff \text{every } \deg(v) \text{ is even}; \qquad \text{an Euler path} \iff \text{0 or 2 vertices have odd degree} \]</div>
+  <div class="math">\[ \text{Dijkstra: } d(s) = 0, \quad d(v) \leftarrow \min\big(d(v),\ d(u) + w(u, v)\big) \text{ for each newly settled } u \]</div>
+  <div class="math">\[ \chi(C_n) = \begin{cases} 2 & n \text{ even} \\ 3 & n \text{ odd} \end{cases}, \qquad \chi(K_n) = n, \qquad \chi(G) \le \Delta(G) + 1, \qquad \text{tree on } n \text{ vertices: } |E| = n - 1 \]</div>
+  <p>Here Δ(<i>G</i>) is the largest degree. Python can check Euler’s condition and run Dijkstra on the subway map with a priority queue:</p>
+<pre class="py">import heapq                                        # a priority queue: always pops the smallest item
+
+bridges = [('A','C'), ('A','C'), ('B','C'), ('B','C'), ('A','D'), ('B','D'), ('C','D')]   # Königsberg
+deg = {}                                            # degree of each land mass
+for u, v in bridges:
+    deg[u] = deg.get(u, 0) + 1                      # each bridge adds 1 to both ends
+    deg[v] = deg.get(v, 0) + 1
+print(deg, sum(deg.values()) == 2 * len(bridges))   # {'A': 3, 'C': 5, 'B': 3, 'D': 3} True (handshake lemma)
+print(sum(d % 2 for d in deg.values()))             # 4 odd vertices: no Euler path
+
+subway = {'W': {'M': 6, 'P': 4}, 'M': {'W': 6, 'C': 7, 'Mu': 15}, 'P': {'W': 4, 'C': 9, 'H': 5},
+          'C': {'M': 7, 'P': 9, 'Mu': 5, 'U': 8, 'E': 14}, 'H': {'P': 5, 'U': 4},
+          'Mu': {'M': 15, 'C': 5, 'E': 9}, 'U': {'H': 4, 'C': 8, 'E': 4}, 'E': {'C': 14, 'Mu': 9, 'U': 4}}
+def dijkstra(g, s):
+    best = {s: 0}                                   # best known time to each station
+    queue = [(0, s)]                                # (time, station) pairs still to settle
+    done = set()                                    # settled stations: their time is final
+    while queue:
+        t, u = heapq.heappop(queue)                 # the unsettled station with the smallest time
+        if u in done: continue                      # an older, worse entry for a settled station
+        done.add(u)
+        for v, w in g[u].items():                   # relax every track out of u
+            if t + w &lt; best.get(v, float('inf')):
+                best[v] = t + w
+                heapq.heappush(queue, (t + w, v))
+    return best
+print(dijkstra(subway, 'W')['E'])                   # 17 minutes: W–P–H–U–E, four stops</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> this page completes Chapter 2’s undergraduate tier. Chapter 3 builds algebraic structures, where the symmetries of a graph form a group (3.U.1).</li>
+    <li><b>Later in this book:</b> graphs become matrices (an adjacency matrix, 7.B), and its eigenvalues reveal structure (7.U.4); random walks on graphs are Markov chains (9.U); shortest paths and spanning trees are classic optimization problems (11.U.1); neural networks are weighted graphs (Chapter 15).</li>
+    <li><b>In the world:</b> GPS routing (Dijkstra and its descendants), web search ranking pages by links, social networks, scheduling and register allocation in compilers (colouring), electrical and water networks, and the spread of epidemics through contact networks.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Graph G = (V, E)</b>Vertices and the edges joining pairs of them.</div>
+    <div class="term"><b>Vertex (node)</b>A dot: a person, station, exam, …</div>
+    <div class="term"><b>Edge</b>A line joining two vertices.</div>
+    <div class="term"><b>Adjacent</b>Joined by an edge.</div>
+    <div class="term"><b>Degree</b>The number of edges touching a vertex.</div>
+    <div class="term"><b>Handshake lemma</b>The degrees add up to twice the number of edges.</div>
+    <div class="term"><b>Simple graph</b>No loops, at most one edge per pair.</div>
+    <div class="term"><b>Multigraph</b>Several edges may join the same pair.</div>
+    <div class="term"><b>Loop</b>An edge from a vertex to itself.</div>
+    <div class="term"><b>Complete graph Kₙ</b>Every pair of n vertices joined.</div>
+    <div class="term"><b>Cycle Cₙ</b>n vertices in a ring.</div>
+    <div class="term"><b>Walk</b>A sequence of vertices, each adjacent to the next.</div>
+    <div class="term"><b>Path</b>A walk with no repeated vertex.</div>
+    <div class="term"><b>Connected</b>Every two vertices joined by a path.</div>
+    <div class="term"><b>Component</b>A connected piece of a graph.</div>
+    <div class="term"><b>Euler path / circuit</b>A walk using every edge exactly once (ending at its start, for a circuit).</div>
+    <div class="term"><b>Euler’s theorem</b>Connected: circuit ⇔ all degrees even; path ⇔ 0 or 2 odd degrees.</div>
+    <div class="term"><b>Hamilton path</b>A path visiting every vertex exactly once.</div>
+    <div class="term"><b>Weighted graph</b>Each edge carries a number (length, time, cost).</div>
+    <div class="term"><b>Breadth-first search (BFS)</b>Explore in layers: neighbours, then theirs, …</div>
+    <div class="term"><b>Dijkstra’s algorithm</b>Settle the closest unsettled vertex, update its neighbours, repeat.</div>
+    <div class="term"><b>Proper colouring</b>Adjacent vertices get different colours.</div>
+    <div class="term"><b>Chromatic number χ(G)</b>The fewest colours in a proper colouring.</div>
+    <div class="term"><b>Bipartite</b>2-colourable: every edge goes between two groups.</div>
+    <div class="term"><b>Greedy colouring</b>Each vertex in turn gets the first colour its coloured neighbours don’t use.</div>
+    <div class="term"><b>Four colour theorem</b>Every flat map can be coloured with 4 colours.</div>
+    <div class="term"><b>Planar graph</b>Can be drawn with no crossing edges.</div>
+    <div class="term"><b>Tree</b>Connected, no cycles; n vertices, n − 1 edges.</div>
+    <div class="term"><b>Leaf</b>A vertex of degree 1 in a tree.</div>
+    <div class="term"><b>Forest</b>A graph whose components are trees.</div>
+    <div class="term"><b>Spanning tree</b>A tree using every vertex of a graph and some of its edges.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: edges from degrees, whether an Euler path exists, a shortest distance, the fewest colours, and facts about trees.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">2.U.6 · Prerequisites: 2.U.3 (induction), 2.U.4 (relations), 2.U.5 (counting) · Leads to: 3.U.1 (groups), 7.U.4 (eigenvalues), 11.U.1 (optimization)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS: drawing a graph
+   ===================================================================== */
+const ro = R => R.map(r => `<div class="ro-line">${r}</div>`).join('');
+const COLS = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];
+const ring = (n, cx, cy, r, a0) => Array.from({ length: n }, (_, k) => [cx + r * Math.cos((a0 || -Math.PI / 2) + 2 * Math.PI * k / n), cy + r * Math.sin((a0 || -Math.PI / 2) + 2 * Math.PI * k / n)]);
+// Draw a (multi)graph. V: [[x, y], ...]; L: labels; E: [[a, b, w], ...]. Options are functions of the vertex or edge index.
+function gDraw(svg, V, L, E, o){
+  o = o || {}; const R = o.r || 17, cnt = {}, seen = {};
+  E.forEach(([a, b]) => { const k = a < b ? a + ',' + b : b + ',' + a; cnt[k] = (cnt[k] || 0) + 1; });
+  E.forEach(([a, b, w], j) => {
+    const key = a < b ? a + ',' + b : b + ',' + a, m = cnt[key], q = (seen[key] = (seen[key] || 0) + 1) - 1, [x1, y1] = V[a], [x2, y2] = V[b];
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, sgn = a < b ? 1 : -1, off = (q - (m - 1) / 2) * 38 * sgn, mx = (x1 + x2) / 2 - dy / len * off, my = (y1 + y2) / 2 + dx / len * off;
+    const col = o.ecol ? o.ecol(j) : 'var(--ed)', wd = o.ew ? o.ew(j) : 2, dash = o.edash && o.edash(j);
+    const p = mk('path', { d: `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`, style: `fill:none;stroke:${col};stroke-width:${wd};${dash ? 'stroke-dasharray:6 5' : ''}` }, svg);
+    if (o.eclick){ const hit = mk('path', { d: `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`, style: 'fill:none;stroke:transparent;stroke-width:14;cursor:pointer' }, svg); hit.addEventListener('click', () => o.eclick(j)); }
+    const lx = .25 * x1 + .5 * mx + .25 * x2, ly = .25 * y1 + .5 * my + .25 * y2, lab = o.elab ? o.elab(j) : (w !== undefined ? String(w) : '');
+    if (lab) tx(svg, lx, ly + 4, lab, { 'text-anchor': 'middle', style: `font:700 12px var(--sans);fill:${o.elcol ? o.elcol(j) : 'var(--muted)'}` });
+  });
+  V.forEach(([x, y], i) => {
+    const g = mk('g', { style: o.vclick ? 'cursor:pointer' : '' }, svg), fill = o.vfill ? o.vfill(i) : 'var(--paper)', rc = o.vring ? o.vring(i) : null;
+    mk('circle', { cx: x, cy: y, r: R, style: `fill:${fill};stroke:${rc || 'var(--ink)'};stroke-width:${rc ? 3.5 : 1.5}` }, g);
+    if (o.inner === false) tx(g, x, y + R + 15, L[i], { 'text-anchor': 'middle', style: 'font:600 12.5px var(--sans)' });
+    else tx(g, x, y + 4.5, L[i], { 'text-anchor': 'middle', style: `font:700 13px var(--sans);${o.vtxt ? 'fill:' + o.vtxt(i) + ';stroke:none' : ''}` });
+    if (o.vnote){ const s = o.vnote(i); if (s) tx(g, x + R + 4, y - R + 2, s, { style: `font:700 12px var(--sans);fill:${o.vncol ? o.vncol(i) : 'var(--muted)'}` }); }
+    if (o.vclick) g.addEventListener('click', () => o.vclick(i));
+  });
+}
+const degs = (n, E) => { const d = Array(n).fill(0); E.forEach(([a, b]) => { d[a]++; d[b]++; }); return d; };
+function comps(n, E){ const p = [...Array(n).keys()], f = x => p[x] === x ? x : (p[x] = f(p[x])); E.forEach(([a, b]) => { p[f(a)] = f(b); }); return new Set([...Array(n).keys()].map(f)).size; }   // number of components
+const findLab = (L, s) => { const t = String(s).trim().toLowerCase(); return L.findIndex(l => l.toLowerCase() === t); };
+
+/* =====================================================================
+   3. GRAPH BUILDER
+   ===================================================================== */
+const BPR = [
+  { name: 'Friendship network', L: ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay'], V: [[160, 90], [380, 70], [580, 150], [400, 260], [170, 260], [780, 250]], E: [[0, 1], [0, 4], [1, 2], [1, 3], [2, 3], [3, 4], [2, 5]], desc: '6 people, 7 friendships. The degrees 2, 3, 3, 3, 2, 1 add up to 14 = 2 × 7, and exactly four people (an even number) have an odd number of friends.' },
+  { name: 'Complete graph K₅', L: ['1', '2', '3', '4', '5'], V: ring(5, 450, 175, 130), E: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]], desc: 'Every pair joined: C(5, 2) = 10 edges, every degree 4, degree sum 20 = 2 × 10.' },
+  { name: 'Star', L: ['hub', 'a', 'b', 'c', 'd', 'e', 'f'], V: [[450, 175], ...ring(6, 450, 175, 135)], E: [1, 2, 3, 4, 5, 6].map(k => [0, k]), desc: 'One hub joined to 6 leaves: the hub has degree 6, every leaf degree 1. Six odd vertices: still an even number.' },
+  { name: 'Cycle C₆', L: ['1', '2', '3', '4', '5', '6'], V: ring(6, 450, 175, 130), E: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]], desc: 'A ring: every degree 2, 6 edges, no odd vertices.' },
+  { name: 'Two drawings of K₄', L: ['1', '2', '3', '4'], V: [[330, 70], [570, 70], [570, 290], [330, 290]], V2: [[450, 50], [650, 290], [250, 290], [450, 200]], E: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], desc: 'The same graph, two pictures. Drawn as a square with diagonals it has a crossing; switch to the second drawing and the crossing is gone. The graph (4 vertices, all 6 pairs joined) never changed: K₄ is planar.' }
+];
+const Bg = { i: 0, e: 1, anim: null, sel: -1 };
+const markB = buttons('bPresets', BPR, i => setB(i));
+function setB(i){ const p = BPR[i]; Bg.i = i; markB(i); Bg.L = p.L.slice(); Bg.V1 = p.V.map(v => v.slice()); Bg.V2 = (p.V2 || ring(p.L.length, 450, 175, 135, -Math.PI / 2 + .3)).map(v => v.slice()); Bg.E = p.E.map(e => e.slice()); Bg.sel = -1;
+  $('bN').value = p.L.length; $('bL').value = '0'; $('bErr').textContent = ''; $('bDesc').textContent = p.desc; aB.play(); }
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { L, E } = Bg, V = $('bL').value === '1' ? Bg.V2 : Bg.V1, n = L.length, k = Bg.anim ? Math.floor(Bg.e * (E.length + .999)) : E.length, d = degs(n, E.slice(0, k));
+  gDraw(svg, V, L, E, { r: 20, ecol: j => j < k - 1 || !Bg.anim ? 'var(--ed)' : j === k - 1 ? 'var(--walk)' : 'var(--line)', ew: j => Bg.anim && j === k - 1 ? 4 : 2.2,
+    vring: i => i === Bg.sel ? 'var(--front)' : k === E.length && degs(n, E)[i] % 2 ? 'var(--fail)' : null, vnote: i => String(d[i]), vncol: i => d[i] % 2 ? 'var(--fail)' : 'var(--pass)',
+    vclick: i => { if (Bg.anim) aB.stop(); Bg.e = 1; if (Bg.sel < 0 || Bg.sel === i){ Bg.sel = Bg.sel === i ? -1 : i; } else { const j = Bg.E.findIndex(([a, b]) => (a === Bg.sel && b === i) || (a === i && b === Bg.sel)); j >= 0 ? Bg.E.splice(j, 1) : Bg.E.push([Bg.sel, i]); Bg.sel = -1; markB(-1); $('bDesc').textContent = 'Your own graph: click two vertices to add or remove the edge between them.'; } drawB(); } });
+  const D = degs(n, E), odd = D.map((x, i) => x % 2 ? L[i] : null).filter(x => x), c = comps(n, E), sum = d.reduce((a, b) => a + b, 0);
+  const R = [k < E.length ? `Counting edge ${k} of ${E.length}: each edge adds 1 to the degree of both its ends. Degree sum so far: ${sum} = 2 × ${k}.` : `${n} vertices, ${E.length} edge${E.length === 1 ? '' : 's'}. Degrees: ${L.map((l, i) => `${l} ${D[i]}`).join(', ')}. Sum = ${sum} = 2 × ${E.length} ✓ (handshake lemma).`];
+  if (k >= E.length) R.push(`Odd-degree vertices: ${odd.length ? odd.join(', ') : 'none'} (${odd.length}, an even number, as it must be). ${c === 1 ? 'Connected.' : `Not connected: ${c} components.`}${Bg.sel >= 0 ? ` ${L[Bg.sel]} selected: click another vertex.` : ''}`);
+  $('bOut').innerHTML = ro(R);
+}
+const aB = anim(Bg, 'bPlay', () => drawB(), () => 600 + Bg.E.length * 380);
+$('bPlay').onclick = () => { if (Bg.anim){ aB.stop(); Bg.e = 1; drawB(); } else aB.play(); };
+$('bL').addEventListener('change', () => { aB.stop(); Bg.e = 1; drawB(); });
+hookInputs(['bN'], () => { const n = parseNum($('bN').value); let e = ''; if (isNaN(n)) e = 'Type a whole number.'; else if (!isInt(n) || n < 2 || n > 10) e = 'Use 2 to 10 vertices.'; $('bErr').textContent = e; if (e) return;
+  markB(-1); aB.stop(); Bg.e = 1; Bg.L = [...Array(n).keys()].map(k => String(k + 1)); Bg.V1 = ring(n, 450, 175, 135); Bg.V2 = ring(n, 450, 175, 135, -Math.PI / 2 + Math.PI / n); Bg.E = []; Bg.sel = -1; $('bDesc').textContent = 'A blank graph: click two vertices to join them.'; drawB(); });
+
+/* =====================================================================
+   4. EULER PATH TRACER
+   ===================================================================== */
+const EPR = [
+  { name: 'Königsberg (7 bridges)', L: ['N', 'S', 'K', 'E'], V: [[450, 55], [450, 310], [330, 182], [640, 182]], E: [[0, 2], [0, 2], [1, 2], [1, 2], [0, 3], [1, 3], [2, 3]], s: 'K', desc: 'North bank N, south bank S, the island K (Kneiphof) and the eastern land E. Degrees 3, 3, 5, 3: four odd vertices, so no walk crosses every bridge once. Try it!' },
+  { name: 'Königsberg + 1 bridge', L: ['N', 'S', 'K', 'E'], V: [[450, 55], [450, 310], [330, 182], [640, 182]], E: [[0, 2], [0, 2], [1, 2], [1, 2], [0, 3], [1, 3], [2, 3], [0, 1]], s: 'K', desc: 'Build one more bridge, from N to S: now N and S have even degree and only K and E are odd. An Euler path exists, from K to E (or back).' },
+  { name: 'The house (draw without lifting)', L: ['1', '2', '3', '4', '5'], V: [[330, 300], [570, 300], [330, 160], [570, 160], [450, 50]], E: [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2], [2, 4], [3, 4]], s: '1', desc: 'The children’s puzzle: draw the house with a cross in it without lifting the pen. Only the bottom corners 1 and 2 have odd degree (3), so you must start at one and finish at the other.' },
+  { name: 'K₅: a circuit', L: ['1', '2', '3', '4', '5'], V: ring(5, 450, 180, 135), E: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]], s: '1', desc: 'Every degree is 4, even: an Euler circuit exists from any starting vertex, returning to it.' },
+  { name: 'K₄: no path', L: ['1', '2', '3', '4'], V: [[330, 70], [570, 70], [570, 300], [330, 300]], E: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]], s: '1', desc: 'Every degree is 3: four odd vertices, no Euler path. (It does have Hamilton paths, visiting every vertex once: 1–2–3–4.)' },
+  { name: 'Two triangles', L: ['1', '2', '3', '4', '5', '6'], V: [[200, 80], [330, 290], [90, 290], [700, 80], [820, 290], [580, 290]], E: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]], s: '1', desc: 'Non-example. Every degree is 2, even, but the graph isn’t connected: no single walk can use both triangles. Euler’s theorem needs connectedness.' }
+];
+const Eu = { i: 0, e: 1, anim: null, walk: [], used: [] };
+const markE = buttons('ePresets', EPR, i => setE(i));
+function setE(i){ const p = EPR[i]; Eu.i = i; markE(i); Eu.p = p; $('eS').value = p.s; $('eDesc').textContent = p.desc; eReset(); if (readE()) { Eu.plan = eSolve(); Eu.auto = true; aE.play(); } }
+function eReset(){ Eu.walk = []; Eu.used = []; Eu.cur = -1; Eu.plan = null; Eu.msg = ''; }
+function readE(){ const s = findLab(Eu.p.L, $('eS').value); $('eErr').textContent = s < 0 ? `Type one of the vertex names: ${Eu.p.L.join(', ')}.` : ''; if (s < 0) return false; Eu.s = s; return true; }
+function eSolve(){   // Hierholzer's algorithm from Eu.s if an Euler path/circuit can start there; otherwise a greedy walk that gets stuck
+  const { L, E } = Eu.p, n = L.length, d = degs(n, E), odd = d.map((x, i) => x % 2 ? i : -1).filter(i => i >= 0), conn = comps(n, E) === 1, ok = conn && (odd.length === 0 || (odd.length === 2 && odd.includes(Eu.s)));
+  const adj = [...Array(n)].map(() => []); E.forEach(([a, b], j) => { adj[a].push([b, j]); adj[b].push([a, j]); });
+  if (!ok){ const used = new Set(), walk = [Eu.s], ed = []; let u = Eu.s; for (;;){ const nx = adj[u].find(([, j]) => !used.has(j)); if (!nx) break; used.add(nx[1]); ed.push(nx[1]); u = nx[0]; walk.push(u); } return { ok: false, walk, ed, odd, conn }; }
+  const used = new Set(), stack = [[Eu.s, -1]], out = [];
+  while (stack.length){ const [u] = stack[stack.length - 1], nx = adj[u].find(([, j]) => !used.has(j)); if (nx){ used.add(nx[1]); stack.push([nx[0], nx[1]]); } else out.push(stack.pop()); }
+  out.reverse(); return { ok: true, walk: out.map(x => x[0]), ed: out.slice(1).map(x => x[1]), odd, conn };
+}
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const { L, E, V } = Eu.p, n = L.length, d = degs(n, E);
+  let walk = Eu.walk, ed = Eu.used;
+  if (Eu.plan && (Eu.anim || Eu.auto)){ const k = Eu.anim ? Math.floor(Eu.e * (Eu.plan.ed.length + .999)) : Eu.plan.ed.length; ed = Eu.plan.ed.slice(0, k); walk = Eu.plan.walk.slice(0, k + 1); }
+  const order = {}; ed.forEach((j, t) => { order[j] = t + 1; }); const cur = walk.length ? walk[walk.length - 1] : -1;
+  if (n === 4 && Eu.i < 2){ mk('path', { d: 'M20 120C200 140 300 100 450 120S700 150 880 120', style: 'fill:none;stroke:var(--front);stroke-opacity:.18;stroke-width:46' }, svg); mk('path', { d: 'M20 245C200 225 300 265 450 245S700 220 880 245', style: 'fill:none;stroke:var(--front);stroke-opacity:.18;stroke-width:46' }, svg); tx(svg, 30, 104, 'river', { style: 'font-size:11.5px;fill:var(--front)' }); }
+  gDraw(svg, V, L, E, { r: 20, ecol: j => order[j] ? 'var(--walk)' : 'var(--ed)', ew: j => order[j] ? 3.6 : 2.2, elab: j => order[j] ? String(order[j]) : '', elcol: () => 'var(--walk)',
+    vring: i => i === cur ? 'var(--front)' : d[i] % 2 ? 'var(--fail)' : null, vfill: i => i === cur ? 'var(--accent-bg)' : 'var(--paper)', vnote: i => `deg ${d[i]}`, vncol: i => d[i] % 2 ? 'var(--fail)' : 'var(--muted)',
+    vclick: i => { if (Eu.anim) aE.stop(); Eu.auto = false; Eu.plan = null; if (Eu.cur < 0){ Eu.cur = i; Eu.walk = [i]; Eu.msg = ''; }
+      else { const j = E.findIndex(([a, b], t) => !Eu.used.includes(t) && ((a === Eu.cur && b === i) || (a === i && b === Eu.cur))); if (j < 0) Eu.msg = `No unused edge between ${L[Eu.cur]} and ${L[i]}.`; else { Eu.used.push(j); Eu.walk.push(i); Eu.cur = i; Eu.msg = ''; } } drawE(); } });
+  const odd = d.map((x, i) => x % 2 ? L[i] : null).filter(x => x), conn = comps(n, E) === 1, R = [];
+  R.push(`Degrees: ${L.map((l, i) => `${l} ${d[i]}`).join(', ')}. Odd: ${odd.length ? odd.join(', ') : 'none'}. ${!conn ? '<span class="kfail">Not connected</span>, so no Euler path.' : odd.length === 0 ? '<span class="kpass">All even: an Euler circuit exists</span>, from any start.' : odd.length === 2 ? `<span class="kpass">Exactly two odd: an Euler path exists</span>, from ${odd[0]} to ${odd[1]}.` : `<span class="kfail">${odd.length} odd vertices: no Euler path.</span>`}`);
+  if (walk.length) R.push(`Walk so far: ${walk.map(v => L[v]).join(' → ')} (${ed.length} of ${E.length} edges).${Eu.plan && Eu.auto && Eu.e >= 1 ? (Eu.plan.ok ? ` <span class="kpass">Every edge used once${walk[0] === walk[walk.length - 1] ? ', ending where it started: a circuit' : ''}.</span>` : ` <span class="kfail">Stuck at ${L[walk[walk.length - 1]]}</span> with ${E.length - ed.length} edge${E.length - ed.length === 1 ? '' : 's'} unused${Eu.plan.conn && odd.length === 2 ? ` (an Euler path must start at ${odd[0]} or ${odd[1]})` : ''}.`) : ''}`);
+  else R.push('Click a vertex to start walking.');
+  if (Eu.msg) R.push(`<span class="kfail">${Eu.msg}</span>`);
+  if (!Eu.auto && Eu.walk.length > 1 && Eu.used.length === E.length) R.push('<span class="kpass">You used every edge exactly once!</span>');
+  else if (!Eu.auto && Eu.cur >= 0 && !E.some(([a, b], t) => !Eu.used.includes(t) && (a === Eu.cur || b === Eu.cur)) && Eu.used.length < E.length) R.push(`<span class="kfail">Stuck:</span> no unused edge at ${L[Eu.cur]}, ${E.length - Eu.used.length} left. Reset and try another start.`);
+  $('eOut').innerHTML = ro(R);
+}
+const aE = anim(Eu, 'ePlay', () => drawE(), () => 600 + (Eu.plan ? Eu.plan.ed.length : 6) * 450);
+$('ePlay').onclick = () => { if (Eu.anim){ aE.stop(); drawE(); return; } if (!readE()) return; eReset(); Eu.plan = eSolve(); Eu.auto = true; aE.play(); };
+$('eReset').onclick = () => { aE.stop(); eReset(); Eu.auto = false; drawE(); };
+hookInputs(['eS'], () => { aE.stop(); if (readE()){ eReset(); Eu.auto = false; drawE(); } });
+
+/* =====================================================================
+   5. SHORTEST PATHS ON A SUBWAY MAP
+   ===================================================================== */
+const ST = ['Westgate', 'Market', 'Park', 'Central', 'Harbour', 'Museum', 'University', 'Eastgate'];
+const SV = [[70, 180], [250, 80], [250, 280], [450, 180], [450, 320], [650, 80], [650, 280], [830, 180]];
+const SE0 = [[0, 1, 6], [0, 2, 4], [1, 3, 7], [2, 3, 9], [2, 4, 5], [4, 6, 4], [3, 5, 5], [3, 6, 8], [5, 7, 9], [6, 7, 4], [1, 5, 15], [3, 7, 14]];   // the last edge is the express link
+const SPR = [
+  { name: 'Fewest stops vs fastest', v: [0, 7, 't', 14], desc: 'Westgate to Eastgate. The fastest route (17 min) has 4 stops; switch to “number of stops” and BFS finds a 3-stop route that takes 27 minutes.' },
+  { name: 'BFS layers', v: [0, 7, 's', 14], desc: 'Breadth-first search from Westgate: layer 1 is Market and Park, layer 2 is Central, Harbour and Museum, and so on. It ignores the minutes completely.' },
+  { name: 'A fast express link', v: [0, 7, 't', 3], desc: 'Make the Central–Eastgate express take 3 minutes: now 3-stop routes through Central take 16 minutes, beating the old 17-minute route, and fewest stops and fastest agree.' },
+  { name: 'Museum to Harbour', v: [5, 4, 't', 14], desc: 'Dijkstra settles stations in order of their time from Museum: Central (5), Eastgate (9), Market (12), University (13), Park (14), then Harbour (17). BFS picks a different 3-stop route, through Park, that takes 19 minutes.' }
+];
+const Sp = { i: 0, e: 1, anim: null };
+const markS = buttons('sPresets', SPR, i => setS(i));
+['sA', 'sB'].forEach(id => $(id).innerHTML = ST.map((s, k) => `<option value="${k}">${s}</option>`).join(''));
+function setS(i){ const p = SPR[i]; Sp.i = i; markS(i); $('sA').value = p.v[0]; $('sB').value = p.v[1]; $('sM').value = p.v[2]; $('sX').value = p.v[3]; $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){ const x = parseNum($('sX').value); let e = ''; if (isNaN(x)) e = 'Type the express link’s time in minutes.'; else if (x <= 0 || x > 60) e = 'Use a time from 0 to 60 minutes (more than 0).'; else if ($('sA').value === $('sB').value) e = 'Choose two different stations.';
+  $('sErr').textContent = e; if (e) return false; Sp.E = SE0.map((r, k) => k === SE0.length - 1 ? [r[0], r[1], x] : r.slice()); Sp.a = +$('sA').value; Sp.b = +$('sB').value; Sp.mode = $('sM').value; Sp.run = sSearch(Sp.mode); Sp.other = sSearch(Sp.mode === 't' ? 's' : 't'); return true; }
+function sSearch(mode){   // Dijkstra on minutes (mode t) or on stops (every edge weight 1, which is BFS); records each settling step
+  const n = ST.length, adj = [...Array(n)].map(() => []); Sp.E.forEach(([a, b, w], j) => { const c = mode === 't' ? w : 1; adj[a].push([b, c, j]); adj[b].push([a, c, j]); });
+  const dist = Array(n).fill(Infinity), prev = Array(n).fill(-1), pe = Array(n).fill(-1), done = Array(n).fill(false), steps = []; dist[Sp.a] = 0;
+  for (let it = 0; it < n; it++){ let u = -1; for (let v = 0; v < n; v++) if (!done[v] && dist[v] < Infinity && (u < 0 || dist[v] < dist[u])) u = v; if (u < 0) break; done[u] = true;
+    adj[u].forEach(([v, c, j]) => { if (!done[v] && dist[u] + c < dist[v]){ dist[v] = dist[u] + c; prev[v] = u; pe[v] = j; } }); steps.push({ u, dist: dist.slice(), done: done.slice() }); }
+  const path = [], pedges = []; for (let v = Sp.b; v >= 0; v = prev[v]){ path.unshift(v); if (pe[v] >= 0) pedges.push(pe[v]); }
+  const mins = pedges.reduce((s, j) => s + Sp.E[j][2], 0);
+  return { steps, path, pedges, mins, stops: path.length - 1, dist };
+}
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const R0 = Sp.run, k = Sp.anim ? Math.min(R0.steps.length, Math.floor(Sp.e * (R0.steps.length + 1.5))) : R0.steps.length, st = k > 0 ? R0.steps[k - 1] : null, fin = k >= R0.steps.length, X = SE0.length - 1;
+  gDraw(svg, SV, ST.map(s => s), Sp.E, { r: 13, inner: false, ecol: j => fin && R0.pedges.includes(j) ? 'var(--walk)' : 'var(--ed)', ew: j => fin && R0.pedges.includes(j) ? 5 : 2.4, edash: j => j === X, elab: j => `${Sp.E[j][2]}`, elcol: j => j === X ? 'var(--front)' : 'var(--muted)',
+    vfill: i => st && st.done[i] ? 'var(--pass)' : st && st.dist[i] < Infinity ? 'var(--front)' : 'var(--paper)', vring: i => i === Sp.a || i === Sp.b ? 'var(--ink)' : null,
+    vnote: i => st && st.dist[i] < Infinity ? (Sp.mode === 't' ? `${st.dist[i]} min` : `${st.dist[i]} stop${st.dist[i] === 1 ? '' : 's'}`) : '', vncol: i => st && st.done[i] ? 'var(--pass)' : 'var(--front)' });
+  const nm = v => ST[v], R = [];
+  if (!fin) R.push(k ? `Step ${k}: settle ${nm(st.u)} at ${Sp.mode === 't' ? st.dist[st.u] + ' min' : st.dist[st.u] + ' stop' + (st.dist[st.u] === 1 ? '' : 's')}, then update its neighbours.` : `Start at ${nm(Sp.a)}: 0.`);
+  else { const r = R0, o = Sp.other, t = Sp.mode === 't';
+    R.push(`<span class="kwalk">${t ? 'Fastest' : 'Fewest stops'}:</span> ${r.path.map(nm).join(' → ')}: ${r.stops} stop${r.stops === 1 ? '' : 's'}, ${r.mins} minutes.`);
+    R.push(`${t ? 'Fewest stops (BFS)' : 'Fastest (Dijkstra)'} would be ${o.path.map(nm).join(' → ')}: ${o.stops} stop${o.stops === 1 ? '' : 's'}, ${o.mins} minutes. ${o.mins === r.mins && o.stops === r.stops ? 'Here the two agree.' : '<span class="kfail">They differ:</span> decide what “shortest” means first.'}`); }
+  $('sOut').innerHTML = ro(R);
+}
+const aS = anim(Sp, 'sPlay', () => drawS(), () => 700 + ST.length * 520);
+$('sPlay').onclick = () => { if (Sp.anim){ aS.stop(); Sp.e = 1; drawS(); } else if (readS()) aS.play(); };
+['sA', 'sB', 'sM'].forEach(id => $(id).addEventListener('change', () => { markS(-1); aS.stop(); $('sDesc').textContent = 'Your own trip.'; if (readS()) aS.play(); }));
+hookInputs(['sX'], () => { markS(-1); aS.stop(); Sp.e = 1; $('sDesc').textContent = 'Your own express time.'; if (readS()) drawS(); });
+
+/* =====================================================================
+   6. COLOURING
+   ===================================================================== */
+function colourWith(n, E, k){   // backtracking search for a proper k-colouring; returns the colours or null
+  const adj = [...Array(n)].map(() => []); E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  const order = [...Array(n).keys()].sort((a, b) => adj[b].length - adj[a].length), col = Array(n).fill(-1);
+  const go = t => { if (t === n) return true; const v = order[t]; for (let c = 0; c < k; c++){ if (adj[v].some(u => col[u] === c)) continue; col[v] = c; if (go(t + 1)) return true; } col[v] = -1; return false; };
+  return go(0) ? col : null;
+}
+const chi = (n, E) => { for (let k = 1; k <= n; k++) if (colourWith(n, E, k)) return k; return n; };
+const crownV = [...[0, 1, 2, 3].map(i => [180 + i * 180, 80]), ...[0, 1, 2, 3].map(i => [180 + i * 180, 270])];
+const CPR = [
+  { name: 'Exam timetable', L: ['Maths', 'Physics', 'Chemistry', 'Biology', 'History', 'Art', 'English'], V: [[170, 90], [400, 60], [620, 110], [740, 260], [480, 290], [250, 280], [400, 180]], E: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [6, 0], [6, 4], [1, 6]], inner: false, desc: 'An edge means some student takes both exams. Maths, Physics and Chemistry form a triangle, so at least 3 slots are needed, and 3 are enough.' },
+  { name: 'Odd cycle C₅', L: ['1', '2', '3', '4', '5'], V: ring(5, 450, 175, 130), E: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]], desc: 'Alternate two colours round the ring and the fifth vertex clashes with the first: odd cycles need 3.' },
+  { name: 'Even cycle C₆', L: ['1', '2', '3', '4', '5', '6'], V: ring(6, 450, 175, 130), E: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]], desc: 'Even cycles alternate perfectly: 2 colours, bipartite.' },
+  { name: 'Wheel', L: ['hub', '1', '2', '3', '4', '5'], V: [[450, 175], ...ring(5, 450, 175, 135)], E: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 1], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5]], desc: 'A hub joined to a 5-cycle: the rim needs 3 colours and the hub touches all of them, so 4.' },
+  { name: 'Greedy trap', L: ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4'], V: crownV, E: [[0, 5], [0, 6], [0, 7], [1, 4], [1, 6], [1, 7], [2, 4], [2, 5], [2, 7], [3, 4], [3, 5], [3, 6]], ord: [0, 4, 1, 5, 2, 6, 3, 7], desc: 'Each a joins every b except its partner. Top row one colour, bottom row another: 2 colours. But greedy in the order a1, b1, a2, b2, … uses 4. Try “most edges first” (all degrees tie here) or a 2-colouring search.' }
+];
+const Cl = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const p = CPR[i]; Cl.i = i; markC(i); Cl.p = p; Cl.chi = chi(p.L.length, p.E); $('cK').value = Cl.chi; $('cO').value = 'list'; $('cDesc').textContent = p.desc; $('cErr').textContent = ''; Cl.col = Array(p.L.length).fill(-1); cGreedy(); aC.play(); }
+function cGreedy(){ const p = Cl.p, n = p.L.length, adj = [...Array(n)].map(() => []); p.E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  const order = $('cO').value === 'deg' ? [...Array(n).keys()].sort((a, b) => adj[b].length - adj[a].length || a - b) : (p.ord || [...Array(n).keys()]), col = Array(n).fill(-1);
+  order.forEach(v => { let c = 0; while (adj[v].some(u => col[u] === c)) c++; col[v] = c; }); Cl.order = order; Cl.gcol = col; Cl.mode = 'greedy'; }
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const p = Cl.p, n = p.L.length;
+  let col = Cl.col; if (Cl.mode === 'greedy'){ const k = Cl.anim ? Math.floor(Cl.e * (n + .999)) : n; col = Array(n).fill(-1); Cl.order.slice(0, k).forEach(v => col[v] = Cl.gcol[v]); }
+  const clash = j => { const [a, b] = p.E[j]; return col[a] >= 0 && col[a] === col[b]; };
+  gDraw(svg, p.V, p.L, p.E, { r: p.inner === false ? 16 : 19, inner: p.inner, ecol: j => clash(j) ? 'var(--fail)' : 'var(--ed)', ew: j => clash(j) ? 4 : 2.2,
+    vfill: i => col[i] >= 0 ? COLS[col[i] % 5] : 'var(--paper)', vtxt: p.inner === false ? null : i => col[i] >= 0 ? '#fff' : 'var(--ink)', vnote: i => col[i] >= 5 ? `#${col[i] + 1}` : '',
+    vclick: i => { aC.stop(); Cl.msg = ''; if (Cl.mode === 'fail') Cl.mode = 'hand'; if (Cl.mode === 'greedy' || Cl.mode === 'search'){ Cl.col = Cl.gcol.slice(); Cl.mode = 'hand'; } Cl.col[i] = (Cl.col[i] + 1) % 5; drawC(); } });
+  if (Cl.mode === 'greedy' && Cl.anim){ const k = Math.floor(Cl.e * (n + .999)); tx(svg, 20, 330, `greedy order: ${Cl.order.map(v => p.L[v]).join(', ')}  (${k} of ${n} coloured)`, { style: 'font-size:12px;fill:var(--muted)' }); }
+  const used = new Set(col.filter(c => c >= 0)).size, nc = p.E.filter((_, j) => clash(j)).length, done = col.every(c => c >= 0), R = [];
+  if (Cl.mode !== 'fail') R.push(Cl.mode === 'greedy' ? `Greedy (${$('cO').value === 'deg' ? 'most edges first' : 'as listed'}): ${done ? `${used} colours` : 'colouring …'}.` : Cl.mode === 'search' ? `Search found a proper colouring with ${used} colours.` : `Colouring by hand: ${used} colour${used === 1 ? '' : 's'} used, ${nc ? `<span class="kfail">${nc} clash${nc > 1 ? 'es' : ''}</span>` : '<span class="kpass">no clashes</span>'}${done ? '' : ', some vertices uncoloured'}.`);
+  R.push(`Chromatic number χ = ${Cl.chi} (found by trying every colouring).${Cl.mode === 'greedy' && done && used > Cl.chi ? ` <span class="kfail">Greedy used ${used - Cl.chi} more than needed</span>: the order matters.` : ''}`);
+  if (Cl.msg) R.push(Cl.msg);
+  $('cOut').innerHTML = ro(R);
+}
+const aC = anim(Cl, 'cPlay', () => drawC(), () => 500 + Cl.p.L.length * 450);
+$('cPlay').onclick = () => { if (Cl.anim){ aC.stop(); Cl.e = 1; drawC(); } else { Cl.msg = ''; cGreedy(); aC.play(); } };
+$('cO').addEventListener('change', () => { Cl.msg = ''; aC.stop(); cGreedy(); aC.play(); });
+$('cFind').onclick = () => { const k = parseNum($('cK').value), n = Cl.p.L.length; let e = ''; if (isNaN(k)) e = 'Type a number of colours.'; else if (!isInt(k) || k < 1 || k > 5) e = 'k must be a whole number from 1 to 5.'; $('cErr').textContent = e; if (e) return;
+  aC.stop(); const c = colourWith(n, Cl.p.E, k); if (c){ Cl.col = c; Cl.mode = 'search'; Cl.msg = `<span class="kpass">A proper ${k}-colouring exists</span> (shown).`; } else { Cl.mode = 'fail'; Cl.col = Array(n).fill(-1); Cl.msg = `<span class="kfail">No proper colouring with ${k} colour${k === 1 ? '' : 's'} exists</span>: every one of the ${gn(k ** n)} ways to assign them has a clash.`; } drawC(); };
+hookInputs(['cK'], () => { $('cErr').textContent = ''; });
+
+/* =====================================================================
+   7. SPANNING TREES
+   ===================================================================== */
+const TPR = [
+  { name: 'Friendship network', g: BPR[0], r: 'Ana', desc: '6 vertices, so every spanning tree has 5 edges. Of the 7 friendships, 2 are left over, and each closes exactly one cycle.' },
+  { name: 'Subway map', g: { L: ST, V: SV, E: SE0, inner: false }, r: 'Central', desc: '8 stations, 12 tracks: a spanning tree keeps 7 and drops 5. Each dropped track closes one loop.' },
+  { name: 'Family tree', g: { L: ['Gran', 'Mum', 'Uncle', 'Me', 'Sis', 'Cousin', 'Baby'], V: [[450, 50], [300, 150], [600, 150], [220, 260], [380, 260], [600, 260], [220, 330]], E: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [3, 6]], inner: false }, r: 'Gran', desc: 'Already a tree: 7 people, 6 parent–child edges, no cycles. Its spanning tree is itself, and there is exactly one path between any two people.' },
+  { name: 'Complete graph K₅', g: BPR[1], r: '1', desc: 'K₅ has 10 edges; any spanning tree uses 4. (There are 5³ = 125 different spanning trees of K₅, by Cayley’s formula.)' }
+];
+const Tr = { i: 0, e: 1, anim: null, cyc: null };
+const markT = buttons('tPresets', TPR, i => setT(i));
+function setT(i){ const p = TPR[i]; Tr.i = i; markT(i); Tr.g = p.g; $('tR').value = p.r; $('tDesc').textContent = p.desc; Tr.cyc = null; if (readT()) aT.play(); }
+function readT(){ const r = findLab(Tr.g.L, $('tR').value); $('tErr').textContent = r < 0 ? `Type one of: ${Tr.g.L.join(', ')}.` : ''; if (r < 0) return false; Tr.r = r;
+  const { L, E } = Tr.g, n = L.length, adj = [...Array(n)].map(() => []); E.forEach(([a, b], j) => { adj[a].push([b, j]); adj[b].push([a, j]); });
+  const par = Array(n).fill(-1), pe = Array(n).fill(-1), seen = Array(n).fill(false), order = [r], tree = []; seen[r] = true;
+  for (let h = 0; h < order.length; h++){ const u = order[h]; adj[u].forEach(([v, j]) => { if (!seen[v]){ seen[v] = true; par[v] = u; pe[v] = j; order.push(v); tree.push(j); } }); }
+  Object.assign(Tr, { par, pe, tree }); return true; }
+function treePath(a, b){ const up = v => { const p = [v]; while (Tr.par[v] >= 0){ v = Tr.par[v]; p.push(v); } return p; }, A = up(a), B = up(b), lca = A.find(v => B.includes(v)), es = [];
+  for (let v = a; v !== lca; v = Tr.par[v]) es.push(Tr.pe[v]); for (let v = b; v !== lca; v = Tr.par[v]) es.push(Tr.pe[v]); return es; }
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const { L, V, E } = Tr.g, n = L.length, k = Tr.anim ? Math.floor(Tr.e * (Tr.tree.length + .999)) : Tr.tree.length, inT = new Set(Tr.tree.slice(0, k)), fin = k === Tr.tree.length;
+  const cyc = Tr.cyc !== null ? new Set([Tr.cyc, ...treePath(E[Tr.cyc][0], E[Tr.cyc][1])]) : null;
+  gDraw(svg, V, L, E, { r: Tr.g.inner === false ? 14 : 19, inner: Tr.g.inner, ecol: j => cyc && cyc.has(j) ? 'var(--fail)' : inT.has(j) ? 'var(--walk)' : 'var(--ed)', ew: j => (cyc && cyc.has(j)) || inT.has(j) ? 4 : 1.8, edash: j => fin && !inT.has(j), elab: () => '',
+    vring: i => i === Tr.r ? 'var(--walk)' : null, eclick: j => { if (!fin || inT.has(j)) return; Tr.cyc = Tr.cyc === j ? null : j; drawT(); } });
+  const extra = E.length - Tr.tree.length, R = [`${n} vertices, ${E.length} edges. The spanning tree uses ${k}${fin ? '' : ' so far'} of the ${n - 1} it needs${fin ? ` (= ${n} − 1)` : ''}.`];
+  if (fin) R.push(extra ? `${extra} edge${extra > 1 ? 's are' : ' is'} not in the tree (dashed): ${Tr.cyc !== null ? `<span class="kfail">${L[E[Tr.cyc][0]]}–${L[E[Tr.cyc][1]]} closes a cycle of ${[...cyc].length} edges</span>, shown in red: the edge plus the one tree path between its ends.` : 'click one to see the single cycle it closes.'}` : 'No edges left over: the graph is already a tree.');
+  $('tOut').innerHTML = ro(R);
+}
+const aT = anim(Tr, 'tPlay', () => drawT(), () => 600 + Tr.g.L.length * 420);
+$('tPlay').onclick = () => { if (Tr.anim){ aT.stop(); Tr.e = 1; drawT(); } else if (readT()){ Tr.cyc = null; aT.play(); } };
+hookInputs(['tR'], () => { aT.stop(); Tr.e = 1; Tr.cyc = null; if (readT()) drawT(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { deg: 'Edges from degrees', eul: 'Is there an Euler path?', dist: 'Shortest distance', chr: 'The fewest colours', tree: 'Facts about trees' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function randGraph(n, p){ let E; do { E = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (Math.random() < p) E.push([a, b]); } while (comps(n, E) > 1); return E; }   // a random connected simple graph
+// --- edges from degrees (or an impossible degree list) ---
+function qDeg(){
+  if (Math.random() < .3){ let d; do { d = Array.from({ length: 5 }, () => rint(1, 4)); } while (d.reduce((a, b) => a + b) % 2 === 0); const s = d.reduce((a, b) => a + b);
+    qMC(`A graph has 5 vertices with degrees ${d.join(', ')}. How many edges does it have?`, 'No such graph exists', [[String(Math.floor(s / 2)), `That rounds ${s}/2 down, but the degree sum must be exactly twice the number of edges.`], [String(s), 'The sum counts every edge twice.'], [String(Math.ceil(s / 2)), `${s} is odd, so it can’t be twice a whole number.`]], `The degrees add up to ${s}, an odd number. By the handshake lemma the sum is always even, so no graph has these degrees.`); return; }
+  const n = rint(5, 7), E = randGraph(n, .45), d = degs(n, E), s = d.reduce((a, b) => a + b);
+  qMC(`A graph has ${n} vertices with degrees ${d.join(', ')}. How many edges does it have?`, String(s / 2), [[String(s), 'The degree sum counts each edge twice, once at each end.'], [String(n), 'The number of edges isn’t the number of vertices.'], ['No such graph exists', `The sum ${s} is even, so the list is possible (and here it comes from a real graph).`]], `Handshake lemma: ${d.join(' + ')} = ${s} = 2 × ${s / 2}.`);
+}
+// --- Euler path? ---
+function qEul(){
+  const kinds = [['3, 3, 5, 3 (Königsberg)', 1], ['2, 4, 4, 2, 2', 0], ['3, 3, 4, 4, 2 (the house)', 2], ['4, 4, 4, 4, 4 (K₅)', 0], ['3, 3, 3, 3 (K₄)', 1], ['1, 2, 2, 1 (a path)', 2], ['3, 2, 2, 3, 2, 2', 2], ['1, 1, 1, 3 (a star)', 1]];
+  const [d, ci] = pick(kinds), ch = ['An Euler circuit', 'An Euler path, but no circuit', 'Neither'], ci2 = ci === 0 ? 0 : ci === 2 ? 1 : 2, odd = d.split(' (')[0].split(', ').filter(x => +x % 2).length;
+  const why = `${odd} odd-degree vertices: ${odd === 0 ? 'all even, so a circuit (and so also a path)' : odd === 2 ? 'exactly two, so a path between them, but no circuit' : 'more than two, so neither'}.`;
+  const msg = k => k === 0 ? 'A circuit needs every degree even.' : k === 1 ? (odd === 0 ? 'With every degree even you get a full circuit, not just a path.' : 'A path needs exactly 0 or 2 odd vertices.') : 'Count the odd degrees: 0 or 2 means an Euler walk exists.';
+  $('qText').innerHTML = `A connected graph has degrees <b>${d}</b>. What does it have?`; qChoices(ch, ci2, k => (k !== ci2 ? msg(k) + ' ' : '') + why);
+}
+// --- shortest distance on a small weighted graph ---
+function qDist(){
+  const Ln = ['A', 'B', 'C', 'D', 'E'], base = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3], [3, 4], [2, 4], [0, 4]]; let E, best, hop, direct;
+  do { E = base.map(([a, b]) => [a, b, rint(1, 9)]); if (Math.random() < .5) E.pop();
+    const sp = (w1) => { const n = 5, d = Array(n).fill(Infinity), done = Array(n).fill(false); d[0] = 0; for (let t = 0; t < n; t++){ let u = -1; for (let v = 0; v < n; v++) if (!done[v] && (u < 0 || d[v] < d[u])) u = v; done[u] = true; E.forEach(([a, b, w]) => { const c = w1 ? 1 : w; if (a === u && d[u] + c < d[b]) d[b] = d[u] + c; if (b === u && d[u] + c < d[a]) d[a] = d[u] + c; }); } return d; };
+    best = sp(false)[3]; const de = E.find(([a, b]) => (a === 0 && b === 3) || (a === 3 && b === 0)); direct = de ? de[2] : null;
+    const viaB = E.find(e => e[0] === 0 && e[1] === 1)[2] + E.find(e => e[0] === 1 && e[1] === 3)[2]; hop = viaB;
+  } while (hop === best && Math.random() < .7);
+  const tab = `<table class="qm"><tr><th>edge</th>${E.map(([a, b]) => `<td>${Ln[a]}–${Ln[b]}</td>`).join('')}</tr><tr><th>length</th>${E.map(e => `<td>${e[2]}</td>`).join('')}</tr></table>`;
+  const sumAll = E.reduce((s, e) => s + e[2], 0);
+  qMC(`A weighted graph has these edges:${tab}What is the length of the shortest path from A to D?`, String(best), [[String(hop), 'That is the route A–B–D, with fewest stops; another route is shorter in total length.'], [String(best + 1), 'Close: check every route, especially ones through C.'], [String(Math.min(...E.filter(e => e[0] === 0 || e[1] === 0).map(e => e[2]))), 'That is only the shortest first step, not a whole route to D.'], [String(sumAll), 'That adds up every edge; a path uses only some of them.']], `Dijkstra from A gives D a final distance of ${best}.`);
+}
+// --- chromatic number ---
+const CHRQ = [
+  ['a cycle with 7 vertices', 3, 'An odd cycle: alternating two colours fails at the end, and 3 suffice.'], ['a cycle with 8 vertices', 2, 'An even cycle alternates two colours perfectly.'],
+  ['the complete graph K₆', 6, 'Every pair is adjacent, so all 6 vertices need different colours.'], ['any tree with at least 2 vertices', 2, 'Colour by distance from a root: even distances one colour, odd the other.'],
+  ['a wheel: a hub joined to every vertex of a 6-cycle', 3, 'The rim (even cycle) needs 2 colours, and the hub needs a third.'], ['a wheel: a hub joined to every vertex of a 5-cycle', 4, 'The rim (odd cycle) needs 3, and the hub touches all of them: 4.'],
+  ['a graph with no edges at all (5 vertices)', 1, 'With no edges, nothing can clash: one colour.'], ['a bipartite graph with at least one edge', 2, 'Bipartite means exactly that: 2 colours, with every edge between the groups.']
+];
+function qChr(){ const [g, a, why] = pick(CHRQ); const opts = [...new Set([a, a - 1, a + 1, 2, 3, 4].filter(x => x >= 1))].slice(0, 4).sort((x, y) => x - y).map(String), m = v => +v < a ? `${v} colour${+v === 1 ? '' : 's'} can’t work: some edge would clash.` : `${v} colours work, but fewer suffice.`;
+  qMC(`What is the chromatic number of <b>${g}</b>?`, String(a), opts.filter(o => o !== String(a)).map(o => [o, m(o)]), why, opts); }
+// --- tree facts ---
+function qTree(){ const n = rint(6, 30), c = rint(2, 4), f = pick([0, 1, 2, 3]);
+  if (f === 0) qMC(`A tree has ${n} vertices. How many edges does it have?`, String(n - 1), [[String(n), 'A tree with n vertices has n − 1 edges; n edges would force a cycle.'], [String(n - 2), 'Too few: with n − 2 edges the graph can’t be connected.'], [String(n * (n - 1) / 2), `That is C(${n}, 2), the number of edges of the complete graph.`]], 'Remove a leaf and its edge, repeatedly: each removal drops one vertex and one edge, ending at 1 vertex and 0 edges.');
+  else if (f === 1) qMC(`A forest has ${n} vertices and ${c} components (each a tree). How many edges?`, String(n - c), [[String(n - 1), 'That is for one tree; each of the ' + c + ' trees has one edge fewer than its vertices.'], [String(n), 'Trees have fewer edges than vertices.'], [String(n - c - 1), `Each tree with k vertices has k − 1 edges: in total ${n} − ${c}.`]], `Each tree has (its vertices − 1) edges, so the forest has ${n} − ${c} = ${n - c}.`);
+  else if (f === 2) qMC('How many different paths join two given vertices in a tree?', 'Exactly one', [['At least two', 'Two different paths would make a cycle, and trees have none.'], ['It depends on the tree', 'In every tree it is the same answer.'], ['None', 'Trees are connected, so there is always a path.']], 'Connected gives at least one path; no cycles gives at most one.');
+  else qMC(`A connected graph has ${n} vertices and ${n + c} edges. How many edges must be removed to leave a spanning tree?`, String(c + 1), [[String(c), `A spanning tree has ${n} − 1 = ${n - 1} edges, not ${n}.`], [String(n + c), 'Removing every edge leaves no tree at all.'], ['1', 'A tree has exactly n − 1 edges; count how many are extra.']], `A spanning tree keeps ${n - 1} edges, so ${n + c} − ${n - 1} = ${c + 1} must go, one per independent cycle.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['deg', 'eul', 'dist', 'chr', 'tree']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ deg: qDeg, eul: qEul, dist: qDist, chr: qChr, tree: qTree })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setB(0); setE(0); setS(0); setC(0); setT(0);
+qNew();
+</script>
+</body></html>
