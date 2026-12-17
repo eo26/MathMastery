@@ -1,0 +1,833 @@
+<style>
+/* ===================== Page-specific styles (8.U.9) ===================== */
+/* First variable x green, second variable y orange; arrows slate; other paths gold; your path purple; eigenvector lines blue; stable blue, unstable red. */
+:root{ --sl:#8A96AE; --xc:#1D9E75; --yc:#D4602A; --pt:#7F4FC9; --fam:#B8900F; --ev:#3B7DD8; --st:#3B7DD8; --un:#D8443A; --bad2:#D8443A; --rg:#F2EEE3; }
+@media (prefers-color-scheme:dark){ :root{ --sl:#8C97AE; --xc:#5DCAA5; --yc:#F2905E; --pt:#C4A6FF; --fam:#E8C860; --ev:#7FB0F0; --st:#7FB0F0; --un:#F07B72; --bad2:#F07B72; --rg:#2A2926; } }
+.kx{color:var(--xc);font-weight:700}.ky{color:var(--yc);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kev{color:var(--ev);font-weight:700}.kst{color:var(--st);font-weight:700}.kun{color:var(--un);font-weight:700}.kfam{color:var(--fam);font-weight:700}.kbad{color:var(--bad2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.box2{border-left:4px solid var(--pt);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.mx{display:inline-grid;grid-template-columns:auto auto;gap:0 12px;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:4px;padding:1px 6px;vertical-align:middle;font:14px/1.35 var(--mono);text-align:right}
+svg.qpic{width:300px;height:auto;display:block;margin:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.drag{cursor:crosshair}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Undergraduate</span>
+  <span class="pid">8.U.9</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Systems of Differential Equations</h1>
+  <p class="dek">When two quantities push and pull on each other, neither can be solved alone. Draw them together as one moving point, and the whole story becomes a picture of flowing arrows.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read a <b>phase plane</b>: arrows, <b>trajectories</b>, <b>nullclines</b> and <b>equilibria</b>, next to the same story told over time.</li>
+      <li>Solve linear systems <b>x</b>′ = <i>A</i><b>x</b> with <b>eigenvalues</b> and <b>eigenvectors</b>, and name every picture: <b>node</b>, <b>saddle</b>, <b>spiral</b>, <b>center</b>.</li>
+      <li>Classify at a glance with the <b>trace–determinant plane</b>.</li>
+      <li>Study nonlinear systems by <b>linearization</b> with the <b>Jacobian matrix</b>, and know when that fails.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Two things changing together</h2>
+  <p>Rabbits breed; foxes eat rabbits; foxes starve without them. With <i>R</i> rabbits and <i>F</i> foxes (in hundreds and tens; the numbers below are made up), one simple model is</p>
+  <div class="box2"><i>R</i>′ = <i>R</i>(0.6 − 0.03<i>F</i>),  <i>F</i>′ = <i>F</i>(−0.5 + 0.01<i>R</i>)</div>
+  <p>This is a <b>system of differential equations</b>: two unknown functions, each rate depending on both. The equations are <b>coupled</b>, so you can’t solve the rabbit equation first; it needs the foxes, which need the rabbits. This rabbit–fox model is the <b>Lotka–Volterra</b> predator–prey model.</p>
+  <p>The trick is to stop thinking of two numbers and think of one point (<i>R</i>, <i>F</i>), the <b>state</b> of the system. The equations give the point a velocity (<i>R</i>′, <i>F</i>′) at every place. Draw that velocity as a little arrow at many places and you have a <b>vector field</b> on the <b>phase plane</b>. As time runs, the state slides along the arrows, tracing a curve called a <b>trajectory</b> (or orbit). Many trajectories drawn together make a <b>phase portrait</b>. Time is not an axis in this picture; it is hidden in how fast the point moves. That is why the explorer also shows the usual plot against time.</p>
+  <p>Two kinds of curves organize the picture. A <b>nullcline</b> is where one rate is zero: on the <i>R</i>-nullcline the arrows point straight up or down, on the <i>F</i>-nullcline straight left or right. Where nullclines of the two kinds cross, both rates are zero: an <b>equilibrium</b> (fixed point), where the system can sit forever. For the rabbits and foxes that is (50, 20).</p>
+  <p>Systems also swallow higher-order equations. The spring <i>m x</i>″ + <i>c x</i>′ + <i>k x</i> = 0 from 8.U.8 becomes a system by naming the velocity <i>v</i> = <i>x</i>′: then <i>x</i>′ = <i>v</i> and <i>v</i>′ = −(<i>k x</i> + <i>c v</i>)/<i>m</i>. This <b>reduction to a first-order system</b> works for any order, and it is how every computer solver works.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Phase plane</h3>
+      <span class="sub">Left: the phase plane, with arrows of the vector field, <span class="kx">x-nullcline</span> and <span class="ky">y-nullcline</span>, equilibria, <span class="kfam">other trajectories</span> and <span class="kpt">yours</span>. Right: your trajectory told over time, <span class="kx">x(t)</span> and <span class="ky">y(t)</span>. Type the start, or click anywhere in the phase plane; Play runs time.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="pXl">start x(0)</span><input id="pX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="pYl">start y(0)</span><input id="pY" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="pPlay">Play</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box drag" id="pSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="pOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sl)"></i><span>direction arrows</span></span>
+      <span><i class="sw" style="background:var(--xc)"></i><span>x-nullcline (x′ = 0) and x(t)</span></span>
+      <span><i class="sw" style="background:var(--yc)"></i><span>y-nullcline (y′ = 0) and y(t)</span></span>
+      <span><i class="sw" style="background:var(--fam)"></i><span>other trajectories</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>your trajectory</span></span>
+      <span><i class="sw" style="background:var(--st)"></i><span>stable equilibrium (filled)</span></span>
+      <span><i class="sw" style="background:var(--un)"></i><span>unstable (open)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Linear systems: eigenvectors are the straight roads</h2>
+  <p>The simplest systems are linear with constant coefficients: <i>x</i>′ = <i>ax</i> + <i>by</i>, <i>y</i>′ = <i>cx</i> + <i>dy</i>, or in matrix form <b>x</b>′ = <i>A</i><b>x</b> with <b>x</b> = (<i>x</i>, <i>y</i>). The origin is always an equilibrium. Take two tanks of salty water joined by pipes, with fresh water flowing in and mixture flowing out (made-up rates): <i>x</i>′ = −0.3<i>x</i> + 0.1<i>y</i>, <i>y</i>′ = 0.2<i>x</i> − 0.2<i>y</i>, where <i>x</i> and <i>y</i> are kilograms of salt in each tank.</p>
+  <p>In one variable, <i>y</i>′ = <i>ay</i> is solved by <i>e<sup>at</sup></i>. So guess <b>x</b> = <i>e</i><sup>λ<i>t</i></sup><b>v</b>, a fixed direction <b>v</b> that only stretches. Substituting gives <i>A</i><b>v</b> = λ<b>v</b>: <b>v</b> must be an <b>eigenvector</b> of <i>A</i> and λ its <b>eigenvalue</b> (7.U covers these). Each real eigenvector gives a <b>straight-line solution</b>: a trajectory that runs straight in or out along that line, growing like <i>e</i><sup>λ<i>t</i></sup>. For the tanks, λ = −0.1 with <b>v</b> = (1, 2) and λ = −0.4 with <b>v</b> = (1, −1). Because the equation is linear, sums of solutions are solutions (<b>superposition</b>), so the <b>general solution</b> is</p>
+  <div class="box2"><b>x</b>(<i>t</i>) = <i>c</i><sub>1</sub><i>e</i><sup>λ<sub>1</sub><i>t</i></sup><b>v</b><sub>1</sub> + <i>c</i><sub>2</sub><i>e</i><sup>λ<sub>2</sub><i>t</i></sup><b>v</b><sub>2</sub>,  with <i>c</i><sub>1</sub>, <i>c</i><sub>2</sub> chosen so that <b>x</b>(0) is the start.</div>
+  <p>Read the tanks from it: the (1, −1) part, salt sloshing from one tank to the other, dies four times faster; after that both tanks drain together, tank 2 holding twice as much as tank 1. Compactly, the solution is <b>x</b>(<i>t</i>) = <i>e<sup>At</sup></i><b>x</b>(0), with the <b>matrix exponential</b> <i>e<sup>At</sup></i> = <i>I</i> + <i>At</i> + (<i>At</i>)²/2! + ⋯.</p>
+  <p>The eigenvalues decide the picture. Both negative: every path heads into the origin, a <b>stable node</b>; both positive, an <b>unstable node</b>. Opposite signs: a <b>saddle</b>, where paths come in along one eigenvector and leave along the other. The two incoming paths form a <b>separatrix</b>, a curve that divides the plane into regions with different futures. Complex eigenvalues α ± β<i>i</i> mean no real eigenvector, so no straight roads, but real solutions still exist: by Euler’s formula <i>e</i><sup>(α + β<i>i</i>)<i>t</i></sup> = <i>e</i><sup>α<i>t</i></sup>(cos β<i>t</i> + <i>i</i> sin β<i>t</i>), and the real and imaginary parts give solutions that rotate at speed β while growing or shrinking like <i>e</i><sup>α<i>t</i></sup>. That is a <b>spiral</b> (stable if α &lt; 0, unstable if α &gt; 0), or a <b>center</b> of closed loops if α = 0.</p>
+  <p>You don’t even need the eigenvalues. They are the roots of the <b>characteristic equation</b> λ² − (tr <i>A</i>)λ + det <i>A</i> = 0, where the <b>trace</b> tr <i>A</i> = <i>a</i> + <i>d</i> is their sum and the <b>determinant</b> det <i>A</i> = <i>ad</i> − <i>bc</i> their product. So: det &lt; 0 means opposite signs, a saddle. Otherwise the sign of the trace gives stability, and the <b>discriminant</b> tr² − 4 det says real (node) or complex (spiral). Plot (tr, det) as a point and the whole classification is a map, the <b>trace–determinant plane</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ln">
+    <div class="card-h"><span class="tag">Explore</span><h3>Linear systems and the trace–determinant map</h3>
+      <span class="sub">Left: the phase portrait of <b>x</b>′ = <i>A</i><b>x</b>, with <span class="kev">eigenvector lines</span> (straight-line solutions) when the eigenvalues are real, and <span class="kpt">your trajectory</span>. Right: the trace–determinant plane; the dot is your matrix. Type the matrix and the start, click the left panel to start somewhere else, or drag the dot on the right (dragging uses the spring form <i>x</i>′ = <i>y</i>, <i>y</i>′ = −det·<i>x</i> + tr·<i>y</i>).</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="lA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i></span><input id="lB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>c</i></span><input id="lC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>d</i></span><input id="lD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start x(0)</span><input id="lX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start y(0)</span><input id="lY" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lPlay">Play</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box drag" id="lSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ev)"></i><span>eigenvector lines</span></span>
+      <span><i class="sw" style="background:var(--fam)"></i><span>other trajectories</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>your trajectory / your matrix</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>det = tr²/4 (real ↔ complex)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Nonlinear systems: zoom in until they look linear</h2>
+  <p>Most real systems are nonlinear, and most can’t be solved with formulas. But near an equilibrium (<i>x</i>*, <i>y</i>*), a smooth vector field looks almost linear, the way a smooth curve looks almost straight under a microscope. Writing <i>x</i>′ = <i>f</i>(<i>x</i>, <i>y</i>), <i>y</i>′ = <i>g</i>(<i>x</i>, <i>y</i>), the best linear stand-in uses the <b>Jacobian matrix</b> of partial derivatives:</p>
+  <div class="box2"><i>J</i> = [ <i>f<sub>x</sub></i>  <i>f<sub>y</sub></i> ; <i>g<sub>x</sub></i>  <i>g<sub>y</sub></i> ] at (<i>x</i>*, <i>y</i>*),  and near the equilibrium <b>u</b>′ ≈ <i>J</i><b>u</b> with <b>u</b> = (<i>x</i> − <i>x</i>*, <i>y</i> − <i>y</i>*).</div>
+  <p>This is <b>linearization</b>. The <b>Hartman–Grobman theorem</b> says that if no eigenvalue of <i>J</i> has real part zero (a <b>hyperbolic</b> equilibrium), the nonlinear picture near the equilibrium is the linear one, slightly bent: a saddle is a saddle, a stable spiral is a stable spiral. If an eigenvalue has real part zero, the tiny nonlinear terms decide, and linearization can’t tell you. A linear center is the classic case: the nonlinear system may spiral slowly in, spiral slowly out, or (as for the rabbits and foxes, which have a <b>conserved quantity</b> that never changes along a path) really have closed loops.</p>
+  <p>Three models to try it on. A <b>pendulum</b> with friction: θ′ = ω, ω′ = −sin θ − 0.25ω. Hanging down is a stable spiral; balanced upside down is a saddle. <b>Competing species</b>, rabbits <i>x</i> and sheep <i>y</i> eating the same grass: <i>x</i>′ = <i>x</i>(3 − <i>x</i> − 2<i>y</i>), <i>y</i>′ = <i>y</i>(2 − <i>x</i> − <i>y</i>). The coexistence point (1, 1) is a saddle, and its separatrix decides which species takes over; one always loses, which is called <b>competitive exclusion</b>. And an epidemic, the <b>SIR model</b>: susceptible fraction <i>S</i>, infected <i>I</i>, with <i>S</i>′ = −0.5<i>SI</i>, <i>I</i>′ = 0.5<i>SI</i> − 0.2<i>I</i>. The <b>basic reproduction number</b> is <i>R</i><sub>0</sub> = 0.5/0.2 = 2.5, and infections peak exactly when <i>S</i> drops to 1/<i>R</i><sub>0</sub> = 0.4, the <i>I</i>-nullcline. That is the <b>herd immunity threshold</b>: once 60% are no longer susceptible, each case causes fewer than one new case.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lz">
+    <div class="card-h"><span class="tag">Explore</span><h3>Linearization zoom</h3>
+      <span class="sub">The same window around an equilibrium, drawn twice. Left: the <b>nonlinear</b> system. Right: its <b>linearization</b> <b>u</b>′ = <i>J</i><b>u</b>. The <span class="kpt">purple path</span> starts at the same point in both. Type a zoom factor; Play zooms in from ×1. The readout measures how far apart the two sets of arrows are.</span></div>
+    <div class="row" id="zPresets"></div>
+    <div class="desc" id="zDesc"></div>
+    <div class="cin">
+      <label class="field"><span>zoom ×</span><input id="zZ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="zPlay">Play</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <svg class="box" id="zSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="zOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sl)"></i><span>direction arrows</span></span>
+      <span><i class="sw" style="background:var(--fam)"></i><span>trajectories</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>the same starting point in both</span></span>
+      <span><i class="sw" style="background:var(--ev)"></i><span>eigenvector lines of J</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Solving each equation alone</h4><p><i>R</i>′ = <i>R</i>(0.6 − 0.03<i>F</i>) is not exponential growth with rate 0.6: the rate changes as <i>F</i> changes. Treating <i>F</i> as a constant solves a different problem. Coupled equations must be solved together (or the system diagonalized by its eigenvectors).</p></div>
+    <div class="t"><h4>Thinking trajectories can cross</h4><p>Through each point of the phase plane there is exactly one velocity, so exactly one trajectory (for smooth <i>f</i> and <i>g</i>). Two paths can’t cross; one that seems to reach an equilibrium only gets closer forever. Curves in an <i>x</i>-against-<i>t</i> plot can cross, because the other variable differs.</p></div>
+    <div class="t"><h4>Reading the phase plane as a time plot</h4><p>In the phase plane both axes are quantities; time is hidden. A tight loop isn’t a short time, and a long stretch of path can be travelled fast. The explorer’s right panel shows the same path against time: the foxes peak after the rabbits, which the loop alone doesn’t show directly.</p></div>
+    <div class="t"><h4>Trusting a linearized center</h4><p>If <i>J</i> has eigenvalues ±β<i>i</i>, linearization predicts closed loops, but the smallest nonlinear term can turn them into slow spirals. The “Fragile center” preset of the zoom explorer looks like circles at any zoom, yet each turn ends farther out.</p></div>
+    <div class="t"><h4>“Complex eigenvalues mean no real solution”</h4><p>Complex eigenvalues give complex exponentials, but their real and imaginary parts are real solutions: <i>e</i><sup>α<i>t</i></sup>cos β<i>t</i> and <i>e</i><sup>α<i>t</i></sup>sin β<i>t</i> combinations. The picture is a spiral, and every real start has a real path.</p></div>
+    <div class="t"><h4>A saddle that looks stable</h4><p>Start near a saddle’s incoming eigenvector and the path heads straight for the equilibrium, slowing down, then turns and leaves. Only starts exactly on the separatrix stay; any error, however small, eventually grows. Saddles are unstable.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Now, in symbols</h2>
+  <div class="math">\[ \mathbf{x}' = A\mathbf{x},\qquad A\mathbf{v} = \lambda\mathbf{v} \;\Rightarrow\; \mathbf{x}(t) = c_1 e^{\lambda_1 t}\mathbf{v}_1 + c_2 e^{\lambda_2 t}\mathbf{v}_2 = e^{At}\mathbf{x}(0),\qquad e^{At} = \sum_{k\ge 0}\frac{(At)^k}{k!} \]</div>
+  <div class="math">\[ \lambda^2 - (\operatorname{tr}A)\,\lambda + \det A = 0,\qquad \lambda_1 + \lambda_2 = \operatorname{tr}A,\quad \lambda_1\lambda_2 = \det A,\quad \Delta = (\operatorname{tr}A)^2 - 4\det A \]</div>
+  <div class="math">\[ \det A < 0:\ \text{saddle};\qquad \det A > 0:\ \begin{cases} \Delta > 0 & \text{node} \\ \Delta < 0 & \text{spiral } (\operatorname{tr} \ne 0),\ \text{center } (\operatorname{tr} = 0) \end{cases}\qquad \text{stable if } \operatorname{tr}A < 0 \]</div>
+  <div class="math">\[ \lambda = \alpha \pm \beta i:\quad \mathbf{x}(t) = e^{\alpha t}\big(c_1(\mathbf{a}\cos\beta t - \mathbf{b}\sin\beta t) + c_2(\mathbf{a}\sin\beta t + \mathbf{b}\cos\beta t)\big),\quad \mathbf{v} = \mathbf{a} + i\mathbf{b} \]</div>
+  <div class="math">\[ \begin{pmatrix} x \\ y\end{pmatrix}' = \begin{pmatrix} f(x,y) \\ g(x,y)\end{pmatrix},\qquad J = \begin{pmatrix} f_x & f_y \\ g_x & g_y \end{pmatrix}\Bigg|_{(x^*,y^*)},\qquad \mathbf{u}' \approx J\mathbf{u} \]</div>
+  <div class="math">\[ R' = R(a - bF),\ F' = F(-c + dR):\quad (R^*, F^*) = \Big(\frac{c}{d}, \frac{a}{b}\Big),\qquad H = dR - c\ln R + bF - a\ln F \text{ is constant} \]</div>
+  <p>Python solves the tanks two ways (eigenvectors and the matrix exponential), then checks that the rabbit–fox quantity <i>H</i> stays constant and measures the period:</p>
+<pre class="py">import numpy as np                                     # arrays and linear algebra
+from scipy.integrate import solve_ivp                  # a professional ODE solver
+from scipy.linalg import expm                          # the matrix exponential e^(At)
+A = np.array([[-0.3, 0.1], [0.2, -0.2]])               # two connected tanks: x' = Ax
+lam, V = np.linalg.eig(A)                              # eigenvalues, and eigenvectors as the columns of V
+lam, V = lam.real, V.real                              # they are real here; drop zero imaginary parts
+print(lam.round(4))                                    # [-0.4 -0.1]
+x0 = np.array([10.0, 0.0])                             # start: 10 kg of salt in tank 1, none in tank 2
+c = np.linalg.solve(V, x0)                             # write the start as c1 v1 + c2 v2
+t = 5.0                                                # a time to look at
+by_eigen = V @ (c * np.exp(lam * t))                   # c1 e^(λ1 t) v1 + c2 e^(λ2 t) v2
+by_expm = expm(A * t) @ x0                             # e^(At) x0, computed directly
+print(by_eigen.round(4), by_expm.round(4))             # both [2.924  3.1413]
+def lv(t, z):                                          # rabbits R and foxes F
+    R, F = z                                           # unpack the state
+    return [R*(0.6 - 0.03*F), F*(-0.5 + 0.01*R)]       # their rates of change
+H = lambda R, F: 0.01*R - 0.5*np.log(R) + 0.03*F - 0.6*np.log(F)   # a quantity the system never changes
+up = lambda t, z: z[0] - 30                            # event: rabbits pass 30 ...
+up.direction = 1                                       # ... while rising
+sol = solve_ivp(lv, (0, 40), [30, 10], rtol=1e-10, atol=1e-10, events=up)   # solve for 40 years
+print(round(H(30, 10), 6), round(H(*sol.y[:, -1]), 6)) # the same at start and end: -2.48215 -2.48215
+print(np.diff(sol.t_events[0]).round(3))               # time between returns: [12.079 12.079 12.079]
+print(round(2*np.pi/np.sqrt(0.6*0.5), 3))              # linearization's period near (50, 20): 11.471</pre>
+  <p>The real cycle (12.08 years) is a little longer than the linearization predicts (11.47), because this loop is big enough to feel the nonlinear terms.</p>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> partial differential equations (8.M.1), where a whole curve or surface changes at once, as in heat flow and waves; they are systems with infinitely many coupled unknowns.</li>
+    <li><b>Later in this book:</b> numerical methods for differential equations (8.M.2), including stiff systems with very fast and very slow eigenvalues; stochastic calculus (8.M.4); and the linear algebra of 7.U, which this page uses throughout.</li>
+    <li><b>In the world:</b> ecology and fisheries, epidemic forecasting, chemical reactions, electrical circuits, drug levels in the blood and body tissues, climate and weather models, robot and aircraft control, and neurons firing.</li>
+  </ul>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>System of differential equations</b>Several unknown functions whose rates depend on one another.</div>
+    <div class="term"><b>Coupled</b>Each equation involves the other unknowns, so they must be solved together.</div>
+    <div class="term"><b>State</b>The point (x, y) listing every unknown at one time.</div>
+    <div class="term"><b>Vector field</b>An arrow (x′, y′) attached to every point.</div>
+    <div class="term"><b>Phase plane</b>The plane of states, with time left out.</div>
+    <div class="term"><b>Trajectory (orbit)</b>The path a state traces as time runs.</div>
+    <div class="term"><b>Phase portrait</b>Many trajectories drawn together.</div>
+    <div class="term"><b>Nullcline</b>A curve where one rate is zero.</div>
+    <div class="term"><b>Equilibrium (fixed point)</b>A state where all rates are zero.</div>
+    <div class="term"><b>Reduction to a first-order system</b>Name the derivatives as new unknowns: x″ becomes x′ = v, v′ = ….</div>
+    <div class="term"><b>Lotka–Volterra model</b>The predator–prey system R′ = R(a − bF), F′ = F(−c + dR).</div>
+    <div class="term"><b>Eigenvalue / eigenvector</b>Av = λv: a direction A only stretches, and by how much.</div>
+    <div class="term"><b>Straight-line solution</b>x = e^(λt) v, running straight along an eigenvector.</div>
+    <div class="term"><b>Superposition</b>Sums of solutions of a linear system are solutions.</div>
+    <div class="term"><b>General solution</b>c₁e^(λ₁t)v₁ + c₂e^(λ₂t)v₂: every solution, as the c’s vary.</div>
+    <div class="term"><b>Matrix exponential</b>e^(At) = I + At + (At)²/2! + …; x(t) = e^(At)x(0).</div>
+    <div class="term"><b>Node (stable / unstable)</b>Real eigenvalues of one sign: every path goes in / out.</div>
+    <div class="term"><b>Saddle</b>Real eigenvalues of opposite signs: in along one line, out along the other.</div>
+    <div class="term"><b>Separatrix</b>A curve dividing the plane into regions with different futures.</div>
+    <div class="term"><b>Spiral (stable / unstable)</b>Complex eigenvalues with negative / positive real part.</div>
+    <div class="term"><b>Center</b>Purely imaginary eigenvalues: closed loops.</div>
+    <div class="term"><b>Characteristic equation</b>λ² − (tr A)λ + det A = 0.</div>
+    <div class="term"><b>Trace</b>a + d, the sum of the eigenvalues.</div>
+    <div class="term"><b>Determinant</b>ad − bc, the product of the eigenvalues.</div>
+    <div class="term"><b>Discriminant</b>tr² − 4 det: positive means real eigenvalues, negative complex.</div>
+    <div class="term"><b>Trace–determinant plane</b>The map of all 2×2 linear systems by (tr, det).</div>
+    <div class="term"><b>Jacobian matrix</b>The matrix of partial derivatives of (f, g).</div>
+    <div class="term"><b>Linearization</b>Replacing a system near an equilibrium by u′ = Ju.</div>
+    <div class="term"><b>Hyperbolic equilibrium</b>No eigenvalue of J has real part 0.</div>
+    <div class="term"><b>Hartman–Grobman theorem</b>Near a hyperbolic equilibrium, the system looks like its linearization.</div>
+    <div class="term"><b>Conserved quantity</b>A function that stays constant along every trajectory.</div>
+    <div class="term"><b>Pendulum</b>θ″ = −sin θ (plus friction): the classic nonlinear oscillator.</div>
+    <div class="term"><b>Competing species / competitive exclusion</b>Two species sharing a resource; often one must die out.</div>
+    <div class="term"><b>SIR model</b>Susceptible, infected, recovered fractions in an epidemic.</div>
+    <div class="term"><b>Basic reproduction number R₀</b>New cases per case in a fully susceptible population.</div>
+    <div class="term"><b>Herd immunity threshold</b>1 − 1/R₀: the immune share at which cases start to fall.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">8</span>Check yourself</h2>
+  <p>Five kinds of questions: classify a linear system from its matrix, write its general solution, find equilibria, build a Jacobian, and name a phase portrait from its picture.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.U.9 · Prerequisites: 8.U.8 (ordinary differential equations), 7.U (eigenvalues and eigenvectors), 8.U.4 (partial derivatives) · Leads to: 8.M.1 (partial differential equations), 8.M.2 (numerical methods)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS
+   ===================================================================== */
+function rk(f, x, y, h){   // one RK4 step for a 2D system f(x, y) = [x′, y′]
+  const [a1, b1] = f(x, y), [a2, b2] = f(x + h / 2 * a1, y + h / 2 * b1), [a3, b3] = f(x + h / 2 * a2, y + h / 2 * b2), [a4, b4] = f(x + h * a3, y + h * b3);
+  return [x + h / 6 * (a1 + 2 * a2 + 2 * a3 + a4), y + h / 6 * (b1 + 2 * b2 + 2 * b3 + b4)];
+}
+function traj(f, p0, T, n, B){   // RK4 path from p0 for time T in n steps; stops once far outside the box B = [x0, x1, y0, y1]
+  const h = T / n, P = [[p0[0], p0[1]]], wx = B[1] - B[0], wy = B[3] - B[2]; let [x, y] = p0;
+  for (let k = 0; k < n; k++){ [x, y] = rk(f, x, y, h); if (!isFinite(x) || !isFinite(y) || x < B[0] - wx || x > B[1] + wx || y < B[2] - wy || y > B[3] + wy){ P.out = true; break; } P.push([x, y]); }
+  P.h = h; return P;
+}
+const back = f => (x, y) => f(x, y).map(v => -v);   // the same field with time reversed
+function miniArrow(g, x, y, ux, uy, L, col, w){   // a short arrow centred at (x, y) pointing along the screen direction (ux, uy)
+  const x1 = x - ux * L / 2, y1 = y - uy * L / 2, x2 = x + ux * L / 2, y2 = y + uy * L / 2, a = Math.atan2(uy, ux), s = Math.min(5, L * .45);
+  mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 1.3};stroke-linecap:round` }, g);
+  mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .5)} ${y2 - s * Math.sin(a - .5)}L${x2 - s * Math.cos(a + .5)} ${y2 - s * Math.sin(a + .5)}Z`, style: `fill:${col}` }, g);
+}
+function field(g, F, f, B, nx, ny){   // the vector field as equal-length arrows (direction only)
+  const sx = (F.X(B[1]) - F.X(B[0])) / (B[1] - B[0]), sy = (F.Y(B[2]) - F.Y(B[3])) / (B[3] - B[2]), L = Math.min((F.X(B[1]) - F.X(B[0])) / nx, (F.Y(B[2]) - F.Y(B[3])) / ny) * .62;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++){ const x = B[0] + (B[1] - B[0]) * (i + .5) / nx, y = B[2] + (B[3] - B[2]) * (j + .5) / ny, [u, v] = f(x, y), dx = u * sx, dy = -v * sy, m = Math.hypot(dx, dy); if (!(m > 1e-12)) continue; miniArrow(g, F.X(x), F.Y(y), dx / m, dy / m, L, 'var(--sl)'); }
+}
+function headOn(g, F, P, frac, col){   // a small arrowhead partway along a path, showing its direction
+  if (P.length < 4) return; const i = Math.min(P.length - 2, Math.max(1, Math.floor((P.length - 1) * frac))), x1 = F.X(P[i][0]), y1 = F.Y(P[i][1]), x2 = F.X(P[i + 1][0]), y2 = F.Y(P[i + 1][1]), m = Math.hypot(x2 - x1, y2 - y1); if (!(m > 1e-9)) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 7; mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, g);
+}
+function jac(f, x, y, sx, sy){   // numerical Jacobian [[f_x, f_y], [g_x, g_y]] by central differences
+  const hx = 1e-5 * (sx || 1), hy = 1e-5 * (sy || 1), A = f(x + hx, y), B = f(x - hx, y), C = f(x, y + hy), D = f(x, y - hy);
+  return [(A[0] - B[0]) / (2 * hx), (C[0] - D[0]) / (2 * hy), (A[1] - B[1]) / (2 * hx), (C[1] - D[1]) / (2 * hy)];
+}
+const KINDS = { saddle: 'saddle', sn: 'stable node', un: 'unstable node', ss: 'stable spiral', us: 'unstable spiral', ce: 'center', sd: 'stable degenerate node', ud: 'unstable degenerate node', st: 'stable star', ut: 'unstable star', zero: 'degenerate (det = 0)' };
+function kind(a, b, c, d, tol){   // classify x′ = Ax by trace, determinant and discriminant
+  const e = tol || 1e-9, T = a + d, D = a * d - b * c, disc = T * T - 4 * D, s = Math.max(1, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d)), E = e * s * s;
+  let k; if (Math.abs(D) < E) k = 'zero'; else if (D < 0) k = 'saddle'; else if (Math.abs(T) < e * s) k = 'ce'; else if (Math.abs(disc) < E) k = Math.abs(b) < e * s && Math.abs(c) < e * s ? (T < 0 ? 'st' : 'ut') : (T < 0 ? 'sd' : 'ud'); else if (disc > 0) k = T < 0 ? 'sn' : 'un'; else k = T < 0 ? 'ss' : 'us';
+  return { k, label: KINDS[k], T, D, disc, stable: ['sn', 'ss', 'sd', 'st'].includes(k) };
+}
+const art = s => /^[aeiou]/i.test(s) ? 'an' : 'a', xt = l => Math.abs(l) < 1e-12 ? '0' : Math.abs(l - 1) < 1e-12 ? 't' : Math.abs(l + 1) < 1e-12 ? '−t' : sg(l) + 't';   // “a”/“an”, and an exponent like 3t, −t
+const cpx = (re, im) => { const b = Math.abs(im - 1) < 1e-9 ? '' : sg(im); return Math.abs(re) < 1e-9 ? `±${b}i` : `${sg(re)} ± ${b}i`; };   // a complex pair α ± βi
+const vel = v => Math.abs(v) < 5e-4 ? '≈ 0' : sg(v);   // a velocity, with tiny values shown as ≈ 0
+const kcls = K => K.stable ? 'kst' : K.k === 'ce' || K.k === 'zero' ? 'kfam' : 'kun';
+function eig2(a, b, c, d){   // eigenvalues (real or complex) and real eigenvectors of [[a, b], [c, d]]
+  const T = a + d, D = a * d - b * c, disc = T * T - 4 * D;
+  if (disc < -1e-12) return { complex: true, re: T / 2, im: Math.sqrt(-disc) / 2 };
+  const r = Math.sqrt(Math.max(0, disc)), L = [(T + r) / 2, (T - r) / 2];
+  const vec = l => { if (Math.abs(b) > 1e-12) return [b, l - a]; if (Math.abs(c) > 1e-12) return [l - d, c]; return Math.abs(l - a) < 1e-12 ? [1, 0] : [0, 1]; };
+  let V = L.map(vec); if (Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12 && Math.abs(a - d) < 1e-12) V = [[1, 0], [0, 1]];
+  V = V.map(([p, q]) => { const m = Math.abs(p) > 1e-12 ? p : q; return [p / m, q / m]; });   // scale so the first non-zero entry is 1
+  return { complex: false, L, V, rep: r < 1e-9 };
+}
+const vfmt = v => `(${sg(v[0])}, ${sg(v[1])})`;
+function svgPt(svg, ev){ const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }   // mouse position in viewBox units
+function eqDot(g, x, y, K, r){ const col = K.stable ? 'var(--st)' : K.k === 'ce' ? 'var(--fam)' : 'var(--un)'; mk('circle', { cx: x, cy: y, r, style: `fill:${K.stable ? col : 'var(--bg)'};stroke:${col};stroke-width:2.5` }, g); }
+const mxh = (a, b, c, d) => `<span class="mx"><span>${a}</span><span>${b}</span><span>${c}</span><span>${d}</span></span>`;   // a 2×2 matrix in HTML
+
+/* =====================================================================
+   3. PHASE PLANE
+   ===================================================================== */
+const PPR = [
+  { name: 'Rabbits and foxes', f: (x, y) => [x * (.6 - .03 * y), y * (-.5 + .01 * x)], B: [0, 160, 0, 60], xn: 'rabbits R', yn: 'foxes F', sym: ['R','F'], s: ['30', '10'], T: 40, eq: [[0, 0], [50, 20]], fam: [[50, 12], [50, 6], [50, 3], [50, 30], [70, 20], [90, 20]],
+    desc: 'R′ = R(0.6 − 0.03F), F′ = F(−0.5 + 0.01R). Rabbits up, then foxes up, then rabbits down, then foxes down: closed loops around (50, 20). Made-up numbers (hundreds of rabbits, tens of foxes, years).' },
+  { name: 'Competing species', f: (x, y) => [x * (3 - x - 2 * y), y * (2 - x - y)], B: [0, 3.5, 0, 3], xn: 'rabbits x', yn: 'sheep y', sym: ['x','y'], s: ['0.3', '0.35'], T: 12, eq: [[0, 0], [3, 0], [0, 2], [1, 1]], fam: [[.05, .3], [.3, .05], [3.4, 2.9], [3.4, .5], [.5, 2.9], [2, 2.9], [3.4, 1.6], [.15, .15], [2.2, .1], [.1, 1.2]],
+    desc: 'Rabbits x and sheep y eat the same grass: x′ = x(3 − x − 2y), y′ = y(2 − x − y). Coexistence at (1, 1) is a saddle; depending on the start, the rabbits win (3, 0) or the sheep win (0, 2). Try starts on either side of the saddle.' },
+  { name: 'Two connected tanks', f: (x, y) => [-.3 * x + .1 * y, .2 * x - .2 * y], B: [0, 11, 0, 6], xn: 'salt in tank 1, x (kg)', yn: 'salt in tank 2, y (kg)', sym: ['x','y'], s: ['10', '0'], T: 40, eq: [[0, 0]], fam: [[10, 6], [6, 6], [2, 6], [11, 3], [11, .5], [4, 0], [0, 5], [0, 2.5]],
+    desc: 'A linear system: x′ = −0.3x + 0.1y, y′ = 0.2x − 0.2y (made-up flow rates). Salt flows from tank 1 into tank 2 and fresh water flushes both. All paths curve onto the slow straight line y = 2x on their way to (0, 0).' },
+  { name: 'Spring as a system', f: (x, y) => [y, -4 * x - .4 * y], B: [-1.5, 1.5, -3, 3], xn: 'position x', yn: 'velocity v', sym: ['x','v'], s: ['1', '0'], T: 20, eq: [[0, 0]], fam: [[1.5, 3], [-1.5, -3], [1.5, -1], [-1.5, 1]],
+    desc: 'The worn-shocks car from 8.U.8, x″ + 0.4x′ + 4x = 0, as a system: x′ = v, v′ = −4x − 0.4v. The bouncing becomes a spiral into (0, 0): position and velocity take turns being large.' },
+  { name: 'Pendulum', f: (x, y) => [y, -Math.sin(x) - .25 * y], B: [-7, 7, -3.5, 3.5], xn: 'angle θ', yn: 'angular speed ω', sym: ['θ','ω'], s: ['0', '3'], T: 40, eq: [[-2 * Math.PI, 0], [-Math.PI, 0], [0, 0], [Math.PI, 0], [2 * Math.PI, 0]], fam: [[0, 2], [0, -2], [0, 1], [-7, 3.4], [7, -3.4], [-7, 2.2], [7, -2.2], [-3, 3.4], [3, -3.4]],
+    desc: 'θ′ = ω, ω′ = −sin θ − 0.25ω: a pendulum with friction. Hanging straight down (θ = 0, ±2π) is a stable spiral; balanced upside down (θ = ±π) is a saddle. Pushed hard enough, it swings over the top before settling.' },
+  { name: 'Epidemic (SIR)', f: (x, y) => [-.5 * x * y, .5 * x * y - .2 * y], B: [0, 1, 0, .4], xn: 'susceptible S', yn: 'infected I', sym: ['S','I'], s: ['0.99', '0.01'], T: 80, eq: [], line: true, fam: [[.99, .001], [.9, .1], [.8, .2], [.7, .3], [.6, .38], [.5, .1], [.35, .3]],
+    desc: 'S′ = −0.5SI, I′ = 0.5SI − 0.2I, in fractions of the population; days (made-up rates). Infections rise while S > 0.4 and fall after: the I-nullcline S = 1/R₀ = 0.4 is the herd immunity threshold.' }
+];
+const Pp = { i: 0, e: 1, anim: null };
+const markPP = buttons('pPresets', PPR, i => setPP(i));
+function setPP(i){ const p = PPR[i]; Pp.i = i; markPP(i); $('pX').value = p.s[0]; $('pY').value = p.s[1]; $('pXl').textContent = `start ${p.sym[0]}(0)`; $('pYl').textContent = `start ${p.sym[1]}(0)`; $('pDesc').textContent = p.desc; if (readPP()) aPP.play(); }
+function readPP(){ const p = PPR[Pp.i], x = parseNum($('pX').value), y = parseNum($('pY').value), B = p.B; let e = '';
+  if (isNaN(x) || isNaN(y)) e = 'Fill in both boxes with numbers.'; else if (x < B[0] || x > B[1] || y < B[2] || y > B[3]) e = `Start inside the picture: x from ${num(B[0])} to ${num(B[1])}, y from ${num(B[2])} to ${num(B[3])}.`;
+  $('pErr').textContent = e; if (e) return false; Pp.x = x; Pp.y = y; Pp.S = traj(p.f, [x, y], p.T, 1600, B); return true; }
+const PBOX = { x: 60, y: 18, w: 430, h: 320 }, TBOX = { x: 570, y: 18, w: 300, h: 320 };
+function drawPP(){
+  const svg = $('pSvg'); svg.innerHTML = ''; const p = PPR[Pp.i], B = p.B, F = frame(svg, { ...PBOX, x0: B[0], x1: B[1], y0: B[2], y1: B[3], xl: p.xn, yl: p.yn }), g = clipG(svg, 'pClipA', PBOX.x, PBOX.y, PBOX.w, PBOX.h);
+  field(g, F, p.f, B, 22, 16);
+  mk('path', { d: contour(F, (x, y) => p.f(x, y)[0], 0, B[0], B[1], B[2], B[3], 90), style: 'fill:none;stroke:var(--xc);stroke-width:2.2;stroke-dasharray:7 5' }, g);
+  mk('path', { d: contour(F, (x, y) => p.f(x, y)[1], 0, B[0], B[1], B[2], B[3], 90), style: 'fill:none;stroke:var(--yc);stroke-width:2.2;stroke-dasharray:7 5' }, g);
+  p.fam.forEach(q => { const P = traj(p.f, q, p.T, 900, B); mk('path', { d: poly(F, P), style: 'fill:none;stroke:var(--fam);stroke-width:1.5;stroke-opacity:.85' }, g); headOn(g, F, P, .12, 'var(--fam)'); });
+  const S = Pp.S, n = S.length - 1, m = Pp.anim ? Math.max(1, Math.round(n * Pp.e)) : n;
+  mk('path', { d: poly(F, S.slice(0, m + 1)), style: 'fill:none;stroke:var(--pt);stroke-width:3' }, g); headOn(g, F, S.slice(0, m + 1), .25, 'var(--pt)');
+  const sx = B[1] - B[0], sy = B[3] - B[2], E = p.eq.map(([x, y]) => { const J = jac(p.f, x, y, sx, sy); return { x, y, J, K: kind(...J, 1e-6) }; });
+  E.forEach(q => eqDot(svg, F.X(q.x), F.Y(q.y), q.K, 6.5));   // drawn unclipped so equilibria on the edge stay whole
+  mk('circle', { cx: F.X(S[0][0]), cy: F.Y(S[0][1]), r: 5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.2' }, g);
+  mk('circle', { cx: F.X(S[m][0]), cy: F.Y(S[m][1]), r: 7, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, g);
+  // right: the same path against time
+  const lo = Math.min(B[0], B[2]), hi = Math.max(B[1], B[3]), G = frame(svg, { ...TBOX, x0: 0, x1: p.T, y0: lo, y1: hi, xl: 'time t', yl: 'value' }), g2 = clipG(svg, 'pClipB', TBOX.x, TBOX.y, TBOX.w, TBOX.h), h = S.h;
+  const tp = k => S.slice(0, m + 1).map((q, j) => [j * h, q[k]]);
+  mk('path', { d: poly(G, tp(0)), style: 'fill:none;stroke:var(--xc);stroke-width:2.4' }, g2); mk('path', { d: poly(G, tp(1)), style: 'fill:none;stroke:var(--yc);stroke-width:2.4' }, g2);
+  mk('line', { x1: G.X(m * h), y1: TBOX.y, x2: G.X(m * h), y2: TBOX.y + TBOX.h, style: 'stroke:var(--pt);stroke-width:1.5;stroke-dasharray:4 4' }, g2);
+  [0, 1].forEach(k => mk('circle', { cx: G.X(m * h), cy: G.Y(S[m][k]), r: 5, style: `fill:${k ? 'var(--yc)' : 'var(--xc)'};stroke:var(--ink)` }, g2));
+  tx(svg, TBOX.x + 8, TBOX.y + 16, p.xn.split(',')[0].replace(/ \(.*/, ''), { style: 'font-size:12px;font-weight:600;fill:var(--xc)' }); tx(svg, TBOX.x + 8, TBOX.y + 32, p.yn.split(',')[0].replace(/ \(.*/, ''), { style: 'font-size:12px;font-weight:600;fill:var(--yc)' });
+  // readout
+  const R = [], last = S[n], tEnd = n * h, [xs, ys] = p.sym;
+  R.push(E.length ? `Equilibria: ${E.map(q => `(${sg(Math.abs(q.x) < 1e-9 ? 0 : q.x)}, ${sg(q.y)}) <span class="${kcls(q.K)}">${q.K.label}</span> (J has tr ${sg(q.K.T)}, det ${sg(q.K.D)})`).join('; ')}.` : 'Every point with I = 0 is an equilibrium (no infection, nothing happens): a whole line of them, none isolated.');
+  R.push(`Now t = ${f2(m * h)}: ${xs} = ${f3(S[m][0])}, ${ys} = ${f3(S[m][1])}; velocity (${vel(p.f(...S[m])[0])}, ${vel(p.f(...S[m])[1])}).`);
+  if (p.name === 'Rabbits and foxes'){ const H = (R, F) => .01 * R - .5 * Math.log(R) + .03 * F - .6 * Math.log(F), up = []; for (let k = 1; k <= n; k++) if (S[k - 1][0] < S[0][0] && S[k][0] >= S[0][0] && k * h > 1) up.push(k * h);
+    R.push(Pp.x > 0 && Pp.y > 0 ? `The loop repeats every ${up.length ? f2(up[0]) : '—'} years. The conserved quantity H = 0.01R − 0.5 ln R + 0.03F − 0.6 ln F is ${f3(H(Pp.x, Pp.y))} at the start and ${f3(H(last[0], last[1]))} at t = ${num(tEnd)}. Foxes peak after rabbits: compare the two curves on the right.` : 'Start on an axis and one species is missing: with no foxes the rabbits grow without limit; with no rabbits the foxes die out.'); }
+  if (p.name === 'Competing species'){ const w = Math.hypot(last[0] - 3, last[1]) < .1 ? '<b>rabbits win</b>, heading for (3, 0)' : Math.hypot(last[0], last[1] - 2) < .1 ? '<b>sheep win</b>, heading for (0, 2)' : Math.hypot(last[0] - 1, last[1] - 1) < .1 ? 'it sits on the separatrix, near the saddle (1, 1) for now' : 'not settled yet'; R.push(`At t = ${num(tEnd)}: ${w}.`); }
+  if (p.name === 'Two connected tanks') R.push('Eigenvalues −0.1 with v = (1, 2) and −0.4 with v = (1, −1). The (1, −1) part dies 4 times faster, so paths bend onto the line y = 2x, then slide into (0, 0) along it.');
+  if (p.name === 'Spring as a system') R.push('Eigenvalues of [0 1; −4 −0.4]: −0.2 ± 1.99i, the roots of the characteristic equation r² + 0.4r + 4 = 0 from 8.U.8. Real part −0.2: the spiral shrinks by e^(−0.2t).');
+  if (p.name === 'Pendulum'){ const k = Math.round(last[0] / (2 * Math.PI)); R.push(`It settles at θ = ${k === 0 ? '0' : sg(2 * k) + 'π'}${k === 0 ? ', never going over the top' : `, after going over the top ${Math.abs(k)} time${Math.abs(k) > 1 ? 's' : ''}`}. The saddles at ±π split swings that go over from ones that don’t.`); }
+  if (p.name === 'Epidemic (SIR)'){ let km = 0; S.forEach((q, k) => { if (q[1] > S[km][1]) km = k; }); R.push(km > 0 && km < n ? `Infections peak at ${f3(S[km][1])} on day ${f2(km * h)}, when S = ${f3(S[km][0])}, the threshold 1/R₀ = 0.4. By day ${num(tEnd)}, S = ${f3(last[0])}: ${num(Math.round((1 - last[0] - last[1]) * 1000) / 10)}% have been infected.` : `S starts at or below 0.4, so I′ < 0 from the start: infections only fall. By day ${num(tEnd)}, I = ${f3(last[1])}.`); }
+  $('pOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aPP = anim(Pp, 'pPlay', () => drawPP(), 4500);
+$('pPlay').onclick = () => { if (Pp.anim){ aPP.stop(); Pp.e = 1; drawPP(); } else if (readPP()) aPP.play(); };
+hookInputs(['pX', 'pY'], () => { markPP(-1); aPP.stop(); Pp.e = 1; $('pDesc').textContent = 'Custom start (' + PPR[Pp.i].name.toLowerCase() + ').'; if (readPP()) drawPP(); });
+$('pSvg').addEventListener('pointerdown', ev => { const q = svgPt($('pSvg'), ev), B = PPR[Pp.i].B; if (q.x < PBOX.x || q.x > PBOX.x + PBOX.w || q.y < PBOX.y || q.y > PBOX.y + PBOX.h) return;
+  const x = B[0] + (q.x - PBOX.x) / PBOX.w * (B[1] - B[0]), y = B[2] + (PBOX.y + PBOX.h - q.y) / PBOX.h * (B[3] - B[2]), r = v => Number(v.toPrecision(3));
+  $('pX').value = r(x); $('pY').value = r(y); markPP(-1); $('pDesc').textContent = 'Custom start (' + PPR[Pp.i].name.toLowerCase() + ').'; if (readPP()) aPP.play(); });
+
+/* =====================================================================
+   4. LINEAR SYSTEMS AND THE TRACE–DETERMINANT MAP
+   ===================================================================== */
+const LPR = [
+  { name: 'Saddle', v: ['1', '1', '4', '1'], s: ['1', '-1.5'], desc: 'A = [1 1; 4 1]: eigenvalues 3 and −1. Paths come in along (1, −2) and leave along (1, 2). det = −3 < 0.' },
+  { name: 'Stable node', v: ['-1.5', '0.5', '1', '-1'], s: ['2.5', '-1'], desc: 'The tanks, sped up 5 times: eigenvalues −0.5 and −2. Every path goes in; the fast direction (1, −1) dies first, so paths arrive along the slow direction (1, 2).' },
+  { name: 'Unstable node', v: ['1.5', '-0.5', '-1', '1'], s: ['0.3', '0.2'], desc: 'The same matrix times −1: eigenvalues 0.5 and 2. Every path leaves the origin, peeling away along the fast direction (1, −1).' },
+  { name: 'Stable spiral', v: ['-0.5', '2', '-2', '-0.5'], s: ['2.5', '0'], desc: 'Eigenvalues −0.5 ± 2i: turning at speed 2 while shrinking like e^(−0.5t). No real eigenvectors, so no straight lines.' },
+  { name: 'Center', v: ['0', '1', '-4', '0'], s: ['1', '0'], desc: 'The undamped spring x′ = y, y′ = −4x: eigenvalues ±2i, trace 0. Every path is a closed ellipse, period π.' },
+  { name: 'Unstable spiral', v: ['0.3', '2', '-2', '0.3'], s: ['0.3', '0'], desc: 'Eigenvalues 0.3 ± 2i: turning while growing like e^(0.3t).' },
+  { name: 'Degenerate node', v: ['-1', '1', '0', '-1'], s: ['-1', '2.5'], desc: 'A repeated eigenvalue −1 with only one eigenvector direction (1, 0). The discriminant is 0: the border between nodes and spirals. Solutions involve te^(−t).' },
+  { name: 'Saddle that looks stable', v: ['1', '1', '4', '1'], s: ['1.4', '-2.78'], desc: 'Non-example. The saddle again, starting just off the incoming line (1, −2). The path heads straight for the origin, slows down, then turns and leaves.' }
+];
+const Ln = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LPR, i => setL(i));
+function setL(i){ const p = LPR[i]; Ln.i = i; markL(i); ['lA', 'lB', 'lC', 'lD'].forEach((id, j) => $(id).value = p.v[j]); $('lX').value = p.s[0]; $('lY').value = p.s[1]; $('lDesc').textContent = p.desc; if (readL()) aL.play(); }
+function readL(){ const v = ['lA', 'lB', 'lC', 'lD', 'lX', 'lY'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in every box with a number.'; else if (v.slice(0, 4).some(a => Math.abs(a) > 10)) e = 'Keep the matrix entries between −10 and 10.'; else if (Math.abs(v[4]) > 3 || Math.abs(v[5]) > 3) e = 'Start inside the picture: x and y between −3 and 3.';
+  $('lErr').textContent = e; if (e) return false; [Ln.a, Ln.b, Ln.c, Ln.d, Ln.x, Ln.y] = v; return true; }
+const LB = [-3, 3, -3, 3], LBOX = { x: 50, y: 18, w: 330, h: 330 }, TD = { x: 470, y: 18, w: 400, h: 330, t0: -4, t1: 4, d0: -3, d1: 5 };
+function portrait(g, F, A, B, opt){   // arrows, eigenvector lines and a family of paths for x′ = Ax
+  const [a, b, c, d] = A, f = (x, y) => [a * x + b * y, c * x + d * y], E = eig2(a, b, c, d), R = Math.min(B[1] - B[0], B[3] - B[2]) / 2;
+  field(g, F, f, B, opt.nx || 15, opt.nx || 15);
+  if (!E.complex) E.V.forEach((v, k) => { const m = Math.hypot(...v), u = [v[0] / m * 3 * R, v[1] / m * 3 * R], l = E.L[k];
+    mk('line', { x1: F.X(-u[0]), y1: F.Y(-u[1]), x2: F.X(u[0]), y2: F.Y(u[1]), style: `stroke:var(--ev);stroke-width:${opt.small ? 2 : 2.4}` }, g);
+    if (Math.abs(l) > 1e-9) [-1, 1].forEach(s => [.45, .8].forEach(r => { const px = s * v[0] / m * R * r, py = s * v[1] / m * R * r, dx = F.X(px * (1 + .02 * Math.sign(l))) - F.X(px), dy = F.Y(py * (1 + .02 * Math.sign(l))) - F.Y(py), mm = Math.hypot(dx, dy); if (mm > 0) miniArrow(g, F.X(px), F.Y(py), dx / mm, dy / mm, 12, 'var(--ev)', 2); }));
+    if (!opt.small && !(E.rep && k === 1)) tx(g, F.X(v[0] / m * R * .95) + 6, F.Y(v[1] / m * R * .95) - 6, `λ = ${sg(l)}`, { style: 'font-size:12px;font-weight:600;fill:var(--ev)' }); });
+  const n = opt.n || 16; for (let k = 0; k < n; k++){ const th = 2 * Math.PI * (k + .5) / n, p0 = [R * .9 * Math.cos(th), R * .9 * Math.sin(th)], Pf = traj(f, p0, 8, 400, B), Pb = traj(back(f), p0, 8, 400, B), P = Pb.slice().reverse().concat(Pf.slice(1));
+    mk('path', { d: poly(F, P), style: `fill:none;stroke:var(--fam);stroke-width:${opt.small ? 1.3 : 1.5};stroke-opacity:.85` }, g); headOn(g, F, Pf, .3, 'var(--fam)'); }
+  mk('circle', { cx: F.X(0), cy: F.Y(0), r: opt.small ? 4 : 5.5, style: 'fill:var(--ink)' }, g);
+  return { f, E };
+}
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const A = [Ln.a, Ln.b, Ln.c, Ln.d], K = kind(...A), F = frame(svg, { ...LBOX, x0: LB[0], x1: LB[1], y0: LB[2], y1: LB[3], xl: 'x', yl: 'y' }), g = clipG(svg, 'lClipA', LBOX.x, LBOX.y, LBOX.w, LBOX.h);
+  const { f, E } = portrait(g, F, A, LB, {});
+  const S = traj(f, [Ln.x, Ln.y], 10, 1000, LB), n = S.length - 1, m = Ln.anim ? Math.max(1, Math.round(n * Ln.e)) : n;
+  mk('path', { d: poly(F, S.slice(0, m + 1)), style: 'fill:none;stroke:var(--pt);stroke-width:3' }, g); headOn(g, F, S.slice(0, m + 1), .3, 'var(--pt)');
+  mk('circle', { cx: F.X(S[m][0]), cy: F.Y(S[m][1]), r: 6.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, g);
+  // right: the trace–determinant plane
+  const G = frame(svg, { x: TD.x, y: TD.y, w: TD.w, h: TD.h, x0: TD.t0, x1: TD.t1, y0: TD.d0, y1: TD.d1, xl: 'trace tr A', yl: 'determinant det A' }), g2 = clipG(svg, 'lClipB', TD.x, TD.y, TD.w, TD.h);
+  mk('rect', { x: TD.x, y: G.Y(0), width: TD.w, height: G.Y(TD.d0) - G.Y(0), style: 'fill:var(--rg)' }, g2);
+  mk('line', { x1: TD.x, y1: G.Y(0), x2: TD.x + TD.w, y2: G.Y(0), style: 'stroke:var(--ink);stroke-width:1.4' }, g2);
+  mk('line', { x1: G.X(0), y1: G.Y(0), x2: G.X(0), y2: TD.y, style: 'stroke:var(--fam);stroke-width:2.4' }, g2);
+  mk('path', { d: poly(G, Array.from({ length: 161 }, (_, k) => { const t = TD.t0 + (TD.t1 - TD.t0) * k / 160; return [t, t * t / 4]; })), style: 'fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 4' }, g2);
+  const lab = (t, d, s, col) => tx(g2, G.X(t), G.Y(d), s, { 'text-anchor': 'middle', style: `font-size:12px;font-weight:600;fill:${col}` });
+  lab(0, -1.6, 'saddles (det < 0)', 'var(--un)'); lab(-1.6, 4.2, 'stable spirals', 'var(--st)'); lab(1.6, 4.2, 'unstable spirals', 'var(--un)'); lab(-3.3, 1.2, 'stable', 'var(--st)'); lab(-3.3, 0.6, 'nodes', 'var(--st)'); lab(3.3, 1.2, 'unstable', 'var(--un)'); lab(3.3, .6, 'nodes', 'var(--un)'); lab(.62, 2.6, 'centers', 'var(--fam)'); lab(2.75, 2.6, 'det = tr²/4', 'var(--muted)');
+  const T = K.T, D = K.D, inside = T >= TD.t0 && T <= TD.t1 && D >= TD.d0 && D <= TD.d1;
+  mk('circle', { cx: G.X(Math.max(TD.t0, Math.min(TD.t1, T))), cy: G.Y(Math.max(TD.d0, Math.min(TD.d1, D))), r: 8, style: `fill:var(--pt);stroke:var(--ink);stroke-width:1.5;${inside ? '' : 'fill-opacity:.4'}` }, g2);
+  // readout
+  const R = [], ch = `λ² ${T ? (T > 0 ? '− ' : '+ ') + (Math.abs(Math.abs(T) - 1) < 1e-12 ? '' : sg(Math.abs(T))) + 'λ ' : ''}${D ? (D > 0 ? '+ ' : '− ') + sg(Math.abs(D)) : ''} = 0`;
+  R.push(`tr A = ${sg(T)}, det A = ${sg(D)}, discriminant tr² − 4 det = ${sg(K.disc)}. Characteristic equation ${ch}. This is ${art(K.label)} <span class="${kcls(K)}">${K.label}</span>${inside ? '' : ' (off the map on the right)'}.`);
+  if (E.complex) R.push(`Eigenvalues ${cpx(E.re, E.im)}: complex, so no straight-line solutions. Paths turn at speed ${sg(E.im)} (one turn every ${sg(2 * Math.PI / E.im)}) and ${Math.abs(E.re) < 1e-9 ? 'keep their size: closed loops' : E.re < 0 ? `shrink like e^(${xt(E.re)})` : `grow like e^(${xt(E.re)})`}. Real solutions: ${Math.abs(E.re) < 1e-9 ? '' : `e^(${xt(E.re)})`}(cos ${xt(E.im)}, sin ${xt(E.im)}) combinations.`);
+  else if (E.rep && !(Math.abs(Ln.b) < 1e-12 && Math.abs(Ln.c) < 1e-12)) R.push(`Repeated eigenvalue λ = ${sg(E.L[0])} with only one eigenvector ${vfmt(E.V[0])}; the other solution is (t·v + w)e^(${xt(E.L[0])}) for a second vector w.`);
+  else { const [v1, v2] = E.V, det = v1[0] * v2[1] - v1[1] * v2[0], c1 = (Ln.x * v2[1] - Ln.y * v2[0]) / det, c2 = (v1[0] * Ln.y - v1[1] * Ln.x) / det, ex = l => `e^(${xt(l)})`;
+    R.push(`Eigenvalues ${sg(E.L[0])} with v₁ = ${vfmt(v1)}, and ${sg(E.L[1])} with v₂ = ${vfmt(v2)}. ${K.k === 'zero' ? 'One eigenvalue is 0: a whole line of equilibria.' : ''}`);
+    R.push(`From your start (${sg(Ln.x)}, ${sg(Ln.y)}): <b>x</b>(t) = ${sg(c1)}·${ex(E.L[0])}${vfmt(v1)} ${c2 < 0 ? '−' : '+'} ${sg(Math.abs(c2))}·${ex(E.L[1])}${vfmt(v2)}.${K.k === 'saddle' ? ` The ${E.L[0] > 0 ? 'first' : 'second'} part grows${Math.abs(E.L[0] > 0 ? c1 : c2) < .05 ? ', but its coefficient is tiny, so the path first rides the incoming line toward 0, then leaves' : ''}.` : ''}`); }
+  R.push(`Your path now: t = ${f2(m * S.h)}, (x, y) = (${f3(S[m][0])}, ${f3(S[m][1])})${S.out && m === n ? '; it has left the picture' : ''}.`);
+  $('lOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aL = anim(Ln, 'lPlay', () => drawL(), 4000);
+$('lPlay').onclick = () => { if (Ln.anim){ aL.stop(); Ln.e = 1; drawL(); } else if (readL()) aL.play(); };
+hookInputs(['lA', 'lB', 'lC', 'lD', 'lX', 'lY'], () => { markL(-1); aL.stop(); Ln.e = 1; $('lDesc').textContent = 'Custom system.'; if (readL()) drawL(); });
+let lDrag = false;
+function lPointer(ev, start){ const q = svgPt($('lSvg'), ev), r1 = v => Math.round(v * 10) / 10;
+  if (start && q.x >= LBOX.x && q.x <= LBOX.x + LBOX.w && q.y >= LBOX.y && q.y <= LBOX.y + LBOX.h){ $('lX').value = r1(LB[0] + (q.x - LBOX.x) / LBOX.w * 6); $('lY').value = r1(LB[3] - (q.y - LBOX.y) / LBOX.h * 6); markL(-1); $('lDesc').textContent = 'Custom start.'; if (readL()) aL.play(); return; }
+  if (start && !(q.x >= TD.x && q.x <= TD.x + TD.w && q.y >= TD.y && q.y <= TD.y + TD.h)) return;
+  if (start) lDrag = true; if (!lDrag) return;
+  const t = r1(TD.t0 + (q.x - TD.x) / TD.w * (TD.t1 - TD.t0)), d = r1(TD.d1 - (q.y - TD.y) / TD.h * (TD.d1 - TD.d0));
+  [['lA', 0], ['lB', 1], ['lC', -d], ['lD', t]].forEach(([id, v]) => $(id).value = num(v)); markL(-1); aL.stop(); Ln.e = 1; $('lDesc').textContent = `Dragged to tr = ${num(t)}, det = ${num(d)}: the system x′ = y, y′ = ${num(-d)}x ${t < 0 ? '−' : '+'} ${num(Math.abs(t))}y.`; if (readL()) drawL(); }
+$('lSvg').addEventListener('pointerdown', ev => { lPointer(ev, true); if (lDrag) $('lSvg').setPointerCapture(ev.pointerId); });
+$('lSvg').addEventListener('pointermove', ev => lPointer(ev, false));
+$('lSvg').addEventListener('pointerup', () => { lDrag = false; });
+
+/* =====================================================================
+   5. LINEARIZATION ZOOM
+   ===================================================================== */
+const pend = (x, y) => [y, -Math.sin(x) - .25 * y], comp = (x, y) => [x * (3 - x - 2 * y), y * (2 - x - y)];
+const ZPR = [
+  { name: 'Pendulum, hanging', f: pend, e: [0, 0], W: [3.2, 3.2], z: '10', T: 12, desc: 'The pendulum near θ = 0. At ×1 the arrows bend (sin θ isn’t θ); zoomed in, sin θ ≈ θ and the picture becomes the linear stable spiral of J = [0 1; −1 −0.25].' },
+  { name: 'Pendulum, upside down', f: pend, e: [Math.PI, 0], W: [3.2, 3.2], z: '10', T: 6, desc: 'Near θ = π, sin θ ≈ −(θ − π), so J = [0 1; 1 −0.25]: det < 0, a saddle. The nonlinear saddle has curved separatrices; zoomed in they straighten onto the eigenvector lines.' },
+  { name: 'Competing species, tie', f: comp, e: [1, 1], W: [1, 1], z: '10', T: 6, desc: 'Rabbits and sheep at coexistence (1, 1). J = [−1 −2; −1 −1] has det = −1: a saddle. Its incoming curve is the separatrix that decides who wins.' },
+  { name: 'Sheep win', f: comp, e: [0, 2], W: [1, 1], z: '10', T: 6, desc: 'At (0, 2), J = [−1 0; −2 −2]: eigenvalues −1 and −2, a stable node. Rabbits introduced in small numbers die out.' },
+  { name: 'Rabbits and foxes', f: PPR[0].f, e: [50, 20], W: [45, 18], z: '8', T: 24, desc: 'At (50, 20), J = [0 −1.5; 0.2 0]: eigenvalues ±0.548i, a linear center. Here the nonlinear loops really are closed, thanks to the conserved quantity H, but linearization alone couldn’t promise that.' },
+  { name: 'Fragile center', f: (x, y) => { const r2 = x * x + y * y; return [-y + .02 * x * r2, x + .02 * y * r2]; }, e: [0, 0], W: [1.5, 1.5], z: '1', T: 12.6, desc: 'Non-example. x′ = −y + 0.02x(x² + y²), y′ = x + 0.02y(x² + y²). The linearization is a center (pure rotation), but the tiny cubic terms push every path slowly outward: an unstable spiral that linearization can’t see. Then try zoom 5 and 20: the outward drift shrinks but never reverses.' }
+];
+const Zm = { i: 0, e: 1, anim: null };
+const markZ = buttons('zPresets', ZPR, i => setZ(i));
+function setZ(i){ const p = ZPR[i]; Zm.i = i; markZ(i); $('zZ').value = p.z; $('zDesc').textContent = p.desc; if (readZ()) aZ.play(); }
+function readZ(){ const z = parseNum($('zZ').value); let e = ''; if (isNaN(z)) e = 'Fill in the box with a number.'; else if (z < 1 || z > 1000) e = 'Zoom between 1 and 1000.'; $('zErr').textContent = e; if (e) return false; Zm.z = z; return true; }
+function mismatch(f, lin, B){   // largest angle (degrees) between the nonlinear and linear arrows on a grid in window B
+  let worst = 0; for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++){ const x = B[0] + (B[1] - B[0]) * (i + .5) / 15, y = B[2] + (B[3] - B[2]) * (j + .5) / 15, u = f(x, y), v = lin(x, y), m = Math.hypot(...u) * Math.hypot(...v); if (!(m > 1e-14)) continue;
+    worst = Math.max(worst, Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / m))) * 180 / Math.PI); }
+  return worst;
+}
+function drawZ(){
+  const svg = $('zSvg'); svg.innerHTML = ''; const p = ZPR[Zm.i], z = Zm.anim ? Math.pow(Zm.z, Zm.e) : Zm.z, [ex, ey] = p.e, wx = p.W[0] / z, wy = p.W[1] / z, B = [ex - wx, ex + wx, ey - wy, ey + wy];
+  const J = jac(p.f, ex, ey, p.W[0], p.W[1]), lin = (x, y) => [J[0] * (x - ex) + J[1] * (y - ey), J[2] * (x - ex) + J[3] * (y - ey)], K = kind(...J, 1e-6), E = eig2(...J), xf = v => sg(Math.abs(v - ex) < wx * 1e-6 ? ex : v), yf = v => sg(Math.abs(v - ey) < wy * 1e-6 ? ey : v);
+  const st = [ex + .6 * wx * Math.cos(.8), ey + .6 * wy * Math.sin(.8)], ends = [];
+  [[50, 'nonlinear', p.f], [490, 'linearization', lin]].forEach(([X0, name, f], side) => {
+    const F = frame(svg, { x: X0, y: 18, w: 360, h: 320, x0: B[0], x1: B[1], y0: B[2], y1: B[3], xl: '', yl: '', xf, yf }), g = clipG(svg, 'zClip' + side, X0, 18, 360, 320);
+    tx(svg, X0 + 360, 12, name === 'nonlinear' ? 'nonlinear system' : 'linearization u′ = Ju', { 'text-anchor': 'end', style: 'font-size:12.5px;font-weight:600;fill:var(--muted)' });
+    field(g, F, f, B, 17, 15);
+    if (side === 1 && !E.complex) E.V.forEach(v => { const m = Math.hypot(v[0] / wx, v[1] / wy) / 3; mk('line', { x1: F.X(ex - v[0] / m), y1: F.Y(ey - v[1] / m), x2: F.X(ex + v[0] / m), y2: F.Y(ey + v[1] / m), style: 'stroke:var(--ev);stroke-width:2.2' }, g); });
+    const ring = K.k === 'ce', nk = ring ? 5 : 10;   // around a center: nested starts at different distances, forward in time only
+    for (let k = 0; k < nk; k++){ const th = 2 * Math.PI * (k + .25) / nk, r = ring ? .25 + .15 * k : .85, p0 = [ex + r * wx * Math.cos(th), ey + r * wy * Math.sin(th)], Pf = traj(f, p0, p.T, 500, B), Pb = ring ? [p0] : traj(back(f), p0, p.T, 500, B);
+      mk('path', { d: poly(F, Pb.slice().reverse().concat(Pf.slice(1))), style: 'fill:none;stroke:var(--fam);stroke-width:1.5;stroke-opacity:.85' }, g); headOn(g, F, Pf, .25, 'var(--fam)'); }
+    const P = traj(f, st, p.T, 1500, B); ends.push(P[P.length - 1]);
+    mk('path', { d: poly(F, P), style: 'fill:none;stroke:var(--pt);stroke-width:2.8' }, g); headOn(g, F, P, .2, 'var(--pt)');
+    mk('circle', { cx: F.X(st[0]), cy: F.Y(st[1]), r: 5, style: 'fill:var(--pt);stroke:var(--ink)' }, g);
+    eqDot(g, F.X(ex), F.Y(ey), K, 6);
+  });
+  const mNow = mismatch(p.f, lin, B), m1 = mismatch(p.f, lin, [ex - p.W[0], ex + p.W[0], ey - p.W[1], ey + p.W[1]]), R = [];
+  R.push(`Equilibrium (${sg(ex)}, ${sg(ey)}). Jacobian J = [${sg(J[0])} ${sg(J[1])}; ${sg(J[2])} ${sg(J[3])}]: tr ${sg(K.T)}, det ${sg(K.D)}, eigenvalues ${E.complex ? cpx(E.re, E.im) : `${sg(E.L[0])} and ${sg(E.L[1])}`}: ${art(K.label)} <span class="${kcls(K)}">${K.label}</span>${K.k === 'ce' ? ' <span class="kbad">(not hyperbolic: linearization can’t decide)</span>' : ' (hyperbolic, so the nonlinear picture matches near the equilibrium)'}.`);
+  R.push(`Zoom ×${f2(z)}: window ±${sg(wx)} by ±${sg(wy)}. The two sets of arrows differ by at most <b>${f2(mNow)}°</b> here (${f2(m1)}° at ×1).`);
+  if (p.name === 'Fragile center'){ const r0 = Math.hypot(st[0], st[1]), r1 = Math.hypot(ends[0][0], ends[0][1]); R.push(`<span class="kbad">Purple path after two turns:</span> distance from the center grows from ${sg(r0)} to ${sg(r1)} (×${f3(r1 / r0)}) in the nonlinear system, but stays ${sg(Math.hypot(ends[1][0], ends[1][1]))} in the linearization. Zooming in shrinks the difference but never changes its sign.`); }
+  else R.push(`Purple path after t = ${num(p.T)}: nonlinear at (${sg(ends[0][0])}, ${sg(ends[0][1])}), linear at (${sg(ends[1][0])}, ${sg(ends[1][1])}).`);
+  $('zOut').innerHTML = R.map(r => `<div class="ro-line">${r}</div>`).join('');
+}
+const aZ = anim(Zm, 'zPlay', () => drawZ(), 3500);
+$('zPlay').onclick = () => { if (Zm.anim){ aZ.stop(); Zm.e = 1; drawZ(); } else if (readZ()) aZ.play(); };
+hookInputs(['zZ'], () => { markZ(-1); aZ.stop(); Zm.e = 1; $('zDesc').textContent = 'Custom zoom (' + ZPR[Zm.i].name.toLowerCase() + ').'; if (readZ()) drawZ(); });
+
+/* =====================================================================
+   6. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { cls: 'Classify from the matrix', eig: 'Write the general solution', eqm: 'Find the equilibria', jac: 'Build the Jacobian', pic: 'Name the phase portrait' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const E6 = ['sn', 'un', 'ss', 'us', 'ce', 'saddle'], LBL = E6.map(k => KINDS[k][0].toUpperCase() + KINDS[k].slice(1));
+function randA(target){   // a random integer matrix of the requested kind (never a borderline case)
+  for (let t = 0; t < 20000; t++){ const A = [rint(-4, 4), rint(-4, 4), rint(-4, 4), rint(-4, 4)], K = kind(...A); if (K.k === target && K.disc !== 0 && K.D !== 0 && !(A[1] === 0 && A[2] === 0) && Math.abs(K.D) <= 20) return A; }
+  return { sn: [-2, 1, 1, -2], un: [2, 1, 1, 2], ss: [-1, -2, 2, -1], us: [1, -2, 2, 1], ce: [0, 1, -4, 0], saddle: [1, 2, 3, 1] }[target];
+}
+function whyKind(ch, K){   // the specific mistake behind choosing kind ch when the truth is K
+  const T = sg(K.T), D = sg(K.D), Dc = sg(K.disc);
+  if (ch === 'saddle') return `A saddle needs det < 0 (eigenvalues of opposite signs); here det = ${D} > 0.`;
+  if (K.k === 'saddle') return `det = ${D} < 0 means one positive and one negative eigenvalue: a saddle, whatever the trace.`;
+  if (ch === 'ce') return `A center needs tr = 0 exactly; here tr = ${T}, so the loops ${K.T < 0 ? 'shrink' : 'grow'}${K.disc > 0 ? ', and real eigenvalues mean no turning at all' : ''}.`;
+  if (K.k === 'ce') return `tr = 0 and det > 0: eigenvalues ±${sg(Math.sqrt(K.D))}i with real part 0, so paths neither grow nor shrink: closed loops.`;
+  const chSp = ch === 'ss' || ch === 'us', isSp = K.k === 'ss' || K.k === 'us', chSt = ch === 'sn' || ch === 'ss';
+  if (chSp !== isSp) return chSp ? `Spirals need complex eigenvalues, tr² − 4 det < 0; here it is ${Dc} > 0, so the eigenvalues are real.` : `Nodes need real eigenvalues, tr² − 4 det > 0; here it is ${Dc} < 0, so the eigenvalues are complex.`;
+  return `The real parts of the eigenvalues add up to tr = ${T}, so they are ${K.T < 0 ? 'negative: stable' : 'positive: unstable'}${chSt ? ', not stable' : ', not unstable'}.`;
+}
+function qCls(){
+  const tk = pick(E6), A = randA(tk), K = kind(...A);
+  qMC(`Classify the equilibrium at the origin of <b>x</b>′ = ${mxh(...A.map(gn))} <b>x</b>.`, LBL[E6.indexOf(tk)], E6.filter(k => k !== tk).map(k => [LBL[E6.indexOf(k)], whyKind(k, K)]),
+    `tr = ${sg(K.T)}, det = ${sg(K.D)}, tr² − 4 det = ${sg(K.disc)}: ${K.D < 0 ? 'det < 0, a saddle' : `${K.disc > 0 ? 'real eigenvalues (node)' : K.T === 0 ? 'imaginary eigenvalues (center)' : 'complex eigenvalues (spiral)'}${K.T !== 0 ? `, ${K.T < 0 ? 'stable' : 'unstable'} since tr ${K.T < 0 ? '<' : '>'} 0` : ''}`}.`, LBL);
+}
+function whyPic(ch, K){
+  if (ch === 'saddle') return 'A saddle has paths coming in along one line and leaving along another; here every path does the same thing near the center.';
+  if (K.k === 'saddle') return 'Some paths come in and others leave, along two straight lines: that is a saddle.';
+  if (ch === 'ce') return 'A center has closed loops; follow a path once around and see that it doesn’t come back to where it began.';
+  if (K.k === 'ce') return 'The paths are closed loops, the same size every turn: a center.';
+  const chSp = ch === 'ss' || ch === 'us', isSp = K.k === 'ss' || K.k === 'us';
+  if (chSp !== isSp) return chSp ? 'A spiral winds around the center; here paths come in along straight eigenvector lines without circling.' : 'A node’s paths arrive or leave along straight lines; here they wind around the center: a spiral.';
+  return `Follow the arrowheads: they point ${K.stable ? 'toward' : 'away from'} the center.`;
+}
+function qPic(){
+  const tk = pick(E6), A = randA(tk), K = kind(...A), svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 300 300'); svg.setAttribute('class', 'qpic');
+  qMC('Which kind of equilibrium is this? (Arrowheads show the direction of time.)', LBL[E6.indexOf(tk)], E6.filter(k => k !== tk).map(k => [LBL[E6.indexOf(k)], whyPic(k, K)]),
+    `The matrix was ${mxh(...A.map(gn))}: tr ${sg(K.T)}, det ${sg(K.D)}, tr² − 4 det = ${sg(K.disc)}, ${art(K.label)} ${K.label}.`, LBL);
+  $('qText').appendChild(svg); const F = { X: v => 150 + v * 50, Y: v => 150 - v * 50 }, g = mk('g', {}, svg); portrait(g, F, A, [-3, 3, -3, 3], { small: true, nx: 11, n: 14 });
+}
+function qEig(){
+  let p, q, l1, l2, A;
+  for (;;){ p = rint(-3, 3); q = p + pick([1, -1]); l1 = pick([-3, -2, -1, 1, 2, 3]); l2 = pick([-3, -2, -1, 1, 2, 3].filter(v => v !== l1)); const s = q - p;
+    A = [(l1 * q - l2 * p) / s, (l2 - l1) / s, p * q * (l1 - l2) / s, (l2 * q - l1 * p) / s]; if (A.every(v => Math.abs(v) <= 12)) break; }
+  const vec = m => `(1, ${gn(m)})`, term = (c, l, m) => `${c}${E(kt(l, 't'))}${vec(m)}`, sol = (la, ma, lb, mb) => `<b>x</b> = ${term('c₁', la, ma)} + ${term('c₂', lb, mb)}`, ok = sol(l1, p, l2, q);
+  const bad = [[sol(l1, q, l2, p), `Each exponential goes with its own eigenvector: A${vec(p)} = ${l1}·${vec(p)}, so e^(${l1}t) pairs with ${vec(p)}.`], [sol(-l1, p, -l2, q), 'Substituting x = e^(λt)v gives x′ = λx = Ax, so the exponent is +λt, not −λt.']];
+  if (!((A[0] === l1 && A[3] === l2) || (A[0] === l2 && A[3] === l1))) bad.push([sol(A[0], p, A[3], q), `The diagonal entries ${gn(A[0])} and ${gn(A[3])} are the eigenvalues only for a triangular matrix. Solve det(A − λI) = 0.`]);
+  else bad.push([sol(l1, -p, l2, -q), `Check the vector: A(1, ${gn(-p)}) is not a multiple of (1, ${gn(-p)}).`]);
+  qMC(`Solve <b>x</b>′ = ${mxh(...A.map(gn))} <b>x</b>.`, ok, bad,
+    `tr = ${gn(l1 + l2)}, det = ${gn(l1 * l2)}: λ² ${l1 + l2 > 0 ? '− ' + (l1 + l2) + 'λ ' : l1 + l2 < 0 ? '+ ' + -(l1 + l2) + 'λ ' : ''}${l1 * l2 < 0 ? '− ' + -(l1 * l2) : '+ ' + l1 * l2} = (λ ${l1 < 0 ? '+ ' + -l1 : '− ' + l1})(λ ${l2 < 0 ? '+ ' + -l2 : '− ' + l2}), so λ = ${l1}, ${l2}. Check A${vec(p)} = (${gn(A[0] + A[1] * p)}, ${gn(A[2] + A[3] * p)}) = ${l1}${vec(p)}, and A${vec(q)} = (${gn(A[0] + A[1] * q)}, ${gn(A[2] + A[3] * q)}) = ${l2}${vec(q)}.`);
+}
+const E = s => `e<sup>${s}</sup>`, kt = (k, v) => `${k === 1 ? '' : k === -1 ? '−' : gn(k)}${v}`;
+function qEqm(){
+  const form = pick([0, 1, 2]);
+  if (form === 0){ const a = rint(1, 5), b = pick([1, 2, 3, 4, 5].filter(v => v !== a));
+    qMC(`Find all equilibria of x′ = x(${a} − y), y′ = y(x − ${b}).`, `(0, 0) and (${b}, ${a})`, [[`(${b}, ${a}) only`, `x(${a} − y) = 0 also when x = 0, and then y(0 − ${b}) = 0 needs y = 0: (0, 0) counts too.`], [`(0, 0) and (${a}, ${b})`, `x′ = 0 needs y = ${a}, and y′ = 0 needs x = ${b}: the point is (x, y) = (${b}, ${a}).`], [`(0, 0), (${b}, 0) and (0, ${a})`, `At (${b}, 0), x′ = ${b}·${a} ≠ 0. Both rates must be zero at the same point.`]],
+      `x′ = 0 when x = 0 or y = ${a}; y′ = 0 when y = 0 or x = ${b}. Pairing them: x = 0 with y = 0, and y = ${a} with x = ${b}.`); }
+  else if (form === 1){ const k = rint(1, 4), k2 = k * k;
+    qMC(`Find all equilibria of x′ = y, y′ = x² − ${k2}.`, `(${k}, 0) and (−${k}, 0)`, [[`(${k}, 0) only`, `x² = ${k2} has two roots, x = ±${k}.`], [`(0, ${k}) and (0, −${k})`, 'x′ = y must be 0, so y = 0; the condition x² = … is on x.'], [`(${k}, ${k}) and (−${k}, −${k})`, 'x′ = y = 0 forces y = 0 at every equilibrium.']],
+      `x′ = 0 gives y = 0; y′ = 0 gives x² = ${k2}, so x = ±${k}.`); }
+  else { const r = rint(1, 3), c = r * r;
+    qMC(`Find all equilibria of x′ = x − y, y′ = x² − ${c}.`, `(${r}, ${r}) and (−${r}, −${r})`, [[`(${r}, ${r}) only`, `x² = ${c} gives x = ${r} or x = −${r}.`], [`(${r}, 0) and (−${r}, 0)`, 'x′ = x − y = 0 needs y = x, not y = 0.'], [`(${c}, ${c}) and (−${c}, −${c})`, `x² = ${c} gives x = ±${r}, not ±${c}.`]],
+      `x′ = 0 gives y = x; y′ = 0 gives x = ±${r}. So (${r}, ${r}) and (−${r}, −${r}).`); }
+}
+function qJac(){
+  const M = (...v) => mxh(...v.map(gn));
+  if (Math.random() < .55){ const k = pick([1, 2, 4, 9]), c = pick([1, 2, 3].filter(v => v !== k)), top = Math.random() < .5, s = top ? 1 : -1, K = kind(0, 1, -s * k, -c);
+    qMC(`x′ = y, y′ = −${k === 1 ? '' : k} sin x − ${c === 1 ? '' : c}y. What is the Jacobian at the equilibrium (${top ? 'π' : '0'}, 0)?`, M(0, 1, -s * k, -c),
+      [[M(0, 1, s * k, -c), `∂(−${k === 1 ? '' : k} sin x)/∂x = −${k === 1 ? '' : k}cos x, and cos ${top ? 'π = −1' : '0 = 1'}.`], [M(1, 0, -s * k, -c), 'Row 1 holds the derivatives of x′ = y: ∂/∂x = 0 and ∂/∂y = 1.'], [M(0, 1, -c, -s * k), `Column 1 holds ∂/∂x and column 2 ∂/∂y; −${c === 1 ? '' : c}y belongs in column 2.`]],
+      `J = [∂x′/∂x ∂x′/∂y; ∂y′/∂x ∂y′/∂y] = [0 1; −${k === 1 ? '' : k}cos x −${c}] at x = ${top ? 'π' : '0'}: tr ${-c}, det ${gn(s * k)}, so linearization says <b>${K.label}</b>${top ? ': balanced upside down is unstable' : ''}.`); }
+  else { const a = rint(1, 5), b = pick([1, 2, 3, 4, 5].filter(v => v !== a));
+    qMC(`x′ = x(${a} − y), y′ = y(x − ${b}). What is the Jacobian at the equilibrium (${b}, ${a})?`, M(0, -b, a, 0),
+      [[M(a, 0, 0, -b), `That is J at (0, 0). At (${b}, ${a}), ∂x′/∂x = ${a} − y = 0.`], [M(0, -a, b, 0), `∂x′/∂y = −x, which is −${b} at x = ${b}; ∂y′/∂x = y = ${a}.`], [M(0, b, -a, 0), `Signs: ∂(x(${a} − y))/∂y = −x is negative, and ∂(y(x − ${b}))/∂x = +y is positive.`]],
+      `∂x′/∂x = ${a} − y, ∂x′/∂y = −x, ∂y′/∂x = y, ∂y′/∂y = x − ${b}; at (${b}, ${a}) that is [0 −${b}; ${a} 0]: tr 0, det ${a * b}, a linear <b>center</b>. For this predator–prey model the loops really close, thanks to a conserved quantity.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['cls', 'eig', 'eqm', 'jac', 'pic']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ cls: qCls, eig: qEig, eqm: qEqm, jac: qJac, pic: qPic })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   7. START
+   ===================================================================== */
+setPP(0); setL(0); setZ(0);
+qNew();
+</script>
+</body></html>
