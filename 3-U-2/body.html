@@ -1,0 +1,829 @@
+<style>
+/* ===================== Page-specific styles (3.U.2) ===================== */
+/* Addition blue, multiplication purple; units / inverses green, zero divisors red, the current step gold. Table cells are coloured by value (one hue per element). */
+:root{ --add:#2F6FDB; --mul:#8A4FD0; --unit:#1D9E75; --zd:#D8443A; --gold:#C99A12; --ed:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --add:#6EA2F5; --mul:#B48CF0; --unit:#5DCAA5; --zd:#F07B72; --gold:#E8C15A; --ed:#8A93A6; } }
+.kadd{color:var(--add);font-weight:700}.kmul{color:var(--mul);font-weight:700}.kunit{color:var(--unit);font-weight:700}.kzd{color:var(--zd);font-weight:700}.kgold{color:var(--gold);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+/* operation tables: each value gets a hue (--h) */
+.tbl2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.tbl2 h4{margin:8px 0 0;text-align:center;font:600 14px var(--sans)}
+table.ct{border-collapse:separate;border-spacing:2px;font:600 13px var(--mono);margin:6px auto 4px}
+table.ct td,table.ct th{min-width:27px;height:27px;text-align:center;padding:0 2px;border-radius:5px;border:2px solid transparent;cursor:pointer}
+table.ct th{font:700 12.5px var(--sans);color:var(--muted);background:var(--paper)}
+table.ct th.corner{background:none;font:700 15px var(--sans);cursor:default}
+table.ct td.c{background:hsl(var(--h) 75% 86%);color:hsl(var(--h) 60% 22%)}
+table.ct td.blank{background:var(--paper);color:transparent}
+table.ct td.sel{border-color:var(--ink)}
+table.ct th.hl{outline:2px solid var(--gold);outline-offset:-1px}
+table.ct td.inv{box-shadow:0 0 0 2px var(--unit);border-color:var(--unit)}
+table.ct td.zd{box-shadow:0 0 0 2px var(--zd);border-color:var(--zd)}
+@media (prefers-color-scheme:dark){ table.ct td.c{background:hsl(var(--h) 38% 30%);color:hsl(var(--h) 80% 88%)} }
+/* the ring zoo */
+table.zoo{border-collapse:separate;border-spacing:2px;width:100%;font:14px var(--sans);margin-top:8px}
+table.zoo th{font:600 12.5px var(--sans);color:var(--muted);background:var(--paper);padding:6px 4px;border-radius:5px;line-height:1.3}
+table.zoo td{text-align:center;padding:5px 4px;border-radius:5px;border:2px solid transparent;cursor:pointer;background:var(--paper)}
+table.zoo td.nm{text-align:left;font-weight:600;padding-left:8px}
+table.zoo td.y{color:var(--unit);font-weight:700}table.zoo td.n{color:var(--zd);font-weight:700;background:var(--bad-bg)}
+table.zoo td.h{color:transparent}
+table.zoo td.sel{border-color:var(--gold)}
+table.zoo td.cls{font:600 13px var(--sans);text-align:left}
+table.zoo tr.selrow td.nm{background:var(--accent-bg)}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 3 · Algebra › Undergraduate</span>
+  <span class="pid">3.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 3 · Algebra</div>
+  <h1>Rings and Fields</h1>
+  <p class="dek">A group has one operation. Ordinary arithmetic has two, addition and multiplication, tied together by the distributive law. Rings capture that pair; fields are the rings where you can also divide. Clocks with a prime number of hours turn out to be fields.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Define a <b>ring</b> and a <b>field</b>, and sort ℤ, ℚ, ℝ, ℂ, clocks, matrices and polynomials into them.</li>
+      <li>See why ℤ<sub><i>n</i></sub> is a field exactly when <i>n</i> is prime, and meet <b>zero divisors</b>, the numbers that break division.</li>
+      <li>Solve equations like 3<i>x</i> + 4 = 1 (mod 7), and use one to recover a smudged digit of a book’s ISBN.</li>
+      <li>Find inverses with the <b>extended Euclidean algorithm</b>, drawn as squares cut from a rectangle.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Two operations on one clock</h2>
+  <p>On a clock with <i>n</i> hours you can add (3.U.1) <i>and</i> multiply: 5 × 4 = 20 = 8 on a 12-hour clock. Both tables are well behaved: addition makes ℤ<sub><i>n</i></sub> an abelian group with identity 0, multiplication is associative and commutative with identity 1, and the two are linked by the <b>distributive law</b> <i>a</i>(<i>b</i> + <i>c</i>) = <i>ab</i> + <i>ac</i>.</p>
+  <p>A <b>ring</b> is any set with two operations, + and ×, such that</p>
+  <ul>
+    <li>under +, it is an abelian group (with zero 0 and an <b>additive inverse</b> −<i>a</i> for every <i>a</i>);</li>
+    <li>× is associative and has an identity 1 (some books drop this rule; on this page rings have a 1);</li>
+    <li>× distributes over + on both sides: <i>a</i>(<i>b</i> + <i>c</i>) = <i>ab</i> + <i>ac</i> and (<i>a</i> + <i>b</i>)<i>c</i> = <i>ac</i> + <i>bc</i>.</li>
+  </ul>
+  <p>If also <i>ab</i> = <i>ba</i> always, it is a <b>commutative ring</b>. Notice what is missing: nothing says you can divide. An element <i>a</i> with a <b>multiplicative inverse</b> <i>a</i><sup>−1</sup> (<i>aa</i><sup>−1</sup> = 1) is called a <b>unit</b>. In ℤ the only units are 1 and −1. On the 12-hour clock, 5 is a unit (5 × 5 = 25 = 1), but 2 is not: 2 × 6 = 12 = 0, so 2 times anything is even, never 1.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tt">
+    <div class="card-h"><span class="tag">Explore</span><h3>Both tables of a clock</h3>
+      <span class="sub">The <span class="kadd">addition</span> and <span class="kmul">multiplication</span> tables of ℤ<sub><i>n</i></sub>, coloured by value. Play fills them in and checks the ring rules. Click a row heading of the × table to find that number’s inverse (ringed in <span class="kunit">green</span>, where 1 appears); zeros that come from two nonzero numbers are ringed in <span class="kzd">red</span>. Click any cell to see its sum or product.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>clock size <i>n</i></span><input id="tN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <div class="tbl2"><div><h4 class="kadd">a + b (mod n)</h4><div id="tA"></div></div><div><h4 class="kmul">a × b (mod n)</h4><div id="tM"></div></div></div>
+    <div class="readout" id="tOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Fields, and what breaks division</h2>
+  <p>A <b>field</b> is a commutative ring in which every element except 0 is a unit: you can add, subtract, multiply, and divide by anything nonzero. ℚ, ℝ and ℂ are fields. ℤ is not (½ isn’t an integer). The clock ℤ<sub>7</sub> is a field: 1·1 = 2·4 = 3·5 = 6·6 = 1 (mod 7).</p>
+  <p>What goes wrong on the 12-hour clock is 3 × 4 = 0. A nonzero <i>a</i> is a <b>zero divisor</b> if <i>ab</i> = 0 for some nonzero <i>b</i>. A zero divisor can never be a unit: if <i>a</i> had an inverse, then <i>b</i> = <i>a</i><sup>−1</sup><i>ab</i> = <i>a</i><sup>−1</sup>·0 = 0. On a clock every nonzero number is one or the other, and the test is the greatest common divisor: <i>a</i> is a unit in ℤ<sub><i>n</i></sub> exactly when gcd(<i>a</i>, <i>n</i>) = 1. If <i>n</i> is prime, every <i>a</i> from 1 to <i>n</i> − 1 passes, so</p>
+  <p style="text-align:center"><b>ℤ<sub><i>n</i></sub> is a field exactly when <i>n</i> is prime.</b></p>
+  <p>A commutative ring with no zero divisors is an <b>integral domain</b>: products of nonzero things stay nonzero, just like the integers. Every field is an integral domain; ℤ is an integral domain that is not a field. The fields ℤ<sub><i>p</i></sub> are the simplest <b>finite fields</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Units and zero divisors</h3>
+      <span class="sub">The nonzero numbers on an <i>n</i>-hour clock. Arcs above the line join each <span class="kunit">unit</span> to its inverse (a loop if it is its own inverse); arcs below join each <span class="kzd">zero divisor</span> to a partner it multiplies to 0. Play draws them one number at a time. The strip at the bottom shows which clocks from 2 to 30 are fields; click one, or type <i>n</i>.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>clock size <i>n</i></span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--unit)"></i><span>unit, joined to its inverse</span></span>
+      <span><i class="sw" style="background:var(--zd)"></i><span>zero divisor, joined to a partner</span></span>
+      <span><i class="sw" style="background:var(--gold)"></i><span>the number being drawn</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Solving equations on a clock</h2>
+  <p>In a field, <i>ax</i> + <i>b</i> = <i>c</i> with <i>a</i> ≠ 0 has exactly one solution, by the usual steps: subtract <i>b</i>, then multiply by <i>a</i><sup>−1</sup>. Mod 7, 3<i>x</i> + 4 = 1 gives 3<i>x</i> = −3 = 4, and since 3<sup>−1</sup> = 5, <i>x</i> = 4 × 5 = 20 = 6. Check: 3 × 6 + 4 = 22 = 1 (mod 7).</p>
+  <p>Without a field the count changes. Mod 12, 2<i>x</i> = 4 has two solutions (2 and 8), and 2<i>x</i> = 3 has none. In general <i>ax</i> = <i>d</i> (mod <i>n</i>) has a solution exactly when gcd(<i>a</i>, <i>n</i>) divides <i>d</i>, and then it has gcd(<i>a</i>, <i>n</i>) of them.</p>
+  <p><b>Check digits</b> are built on this. A 10-digit <b>ISBN</b> <i>d</i><sub>1</sub><i>d</i><sub>2</sub>…<i>d</i><sub>10</sub> is chosen so that 10<i>d</i><sub>1</sub> + 9<i>d</i><sub>2</sub> + … + 2<i>d</i><sub>9</sub> + 1<i>d</i><sub>10</sub> = 0 (mod 11), with X standing for 10. Because 11 is prime, a single smudged digit can always be recovered, and any single wrong digit, or two swapped neighbours, is always detected.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Solving ax + b = c (mod n)</h3>
+      <span class="sub">Each dot shows the value of <i>ax</i> + <i>b</i> (mod <i>n</i>) for one <i>x</i>. Play tries every <i>x</i> in turn; dots on the <span class="kgold">gold line</span> <i>y</i> = <i>c</i> are solutions. When <i>a</i> is a unit, the dots hit every row exactly once, so there is exactly one solution. Type <i>a</i>, <i>b</i>, <i>c</i> and <i>n</i>.</span></div>
+    <div class="row" id="vPresets"></div>
+    <div class="desc" id="vDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="vA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i></span><input id="vB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>c</i></span><input id="vC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>mod <i>n</i></span><input id="vN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="vPlay">Play</button>
+    </div>
+    <div class="err" id="vErr"></div>
+    <svg class="box" id="vSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="vOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--mul)"></i><span>(x, ax + b mod n)</span></span>
+      <span><i class="sw" style="background:var(--gold)"></i><span>the target c, and solutions</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Euclid finds the inverse</h2>
+  <p>For big numbers, guessing inverses is hopeless. Euclid’s algorithm (about 300 BC) finds gcd(<i>a</i>, <i>n</i>) by repeated division with remainder: 43 = 2 × 17 + 9, then 17 = 1 × 9 + 8, then 9 = 1 × 8 + 1, then 8 = 8 × 1 + 0. The last nonzero remainder, 1, is the gcd. As a picture: cut as many <i>a</i> × <i>a</i> squares as fit from an <i>n</i> × <i>a</i> rectangle, then repeat on the leftover strip; the last square size is the gcd.</p>
+  <p>The <b>extended Euclidean algorithm</b> also keeps track of how each remainder is built from <i>a</i> and <i>n</i>. Every remainder can be written <i>r</i> = <i>sa</i> + <i>tn</i>; carry <i>s</i> and <i>t</i> along with the same subtractions, and the last line gives <b>Bézout’s identity</b>: gcd(<i>a</i>, <i>n</i>) = <i>sa</i> + <i>tn</i>. When the gcd is 1, reduce mod <i>n</i>: <i>sa</i> = 1, so <i>s</i> is the inverse of <i>a</i>. For 17 mod 43 this gives <i>s</i> = −5, and −5 = 38: indeed 17 × 38 = 646 = 15 × 43 + 1.</p>
+</section>
+<section class="wide">
+  <div class="card" id="eu">
+    <div class="card-h"><span class="tag">Explore</span><h3>The extended Euclidean algorithm</h3>
+      <span class="sub">Play cuts the <i>n</i> × <i>a</i> rectangle into squares, one division step at a time; each step’s squares share a colour, and the table on the right records the division and the coefficients <i>s</i>, <i>t</i> with <i>r</i> = <i>sa</i> + <i>tn</i>. Type <i>a</i> and <i>n</i> (1 ≤ <i>a</i> &lt; <i>n</i> ≤ 200).</span></div>
+    <div class="row" id="ePresets"></div>
+    <div class="desc" id="eDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="eA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>n</i></span><input id="eN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ePlay">Play</button>
+    </div>
+    <div class="err" id="eErr"></div>
+    <svg class="box" id="eSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="eOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>A zoo of rings</h2>
+  <p>Rings are everywhere once you look. The <b>Gaussian integers</b> ℤ[<i>i</i>] = {<i>a</i> + <i>bi</i> : <i>a</i>, <i>b</i> integers} are a ring inside ℂ, with units ±1 and ±<i>i</i>. The <b>polynomial ring</b> ℝ[<i>x</i>] adds and multiplies polynomials (3.B.8); it is an integral domain, because the leading terms of two nonzero polynomials multiply to something nonzero. The 2 × 2 real <b>matrices</b> form a ring that is not commutative and has zero divisors. Some familiar structures fail: the natural numbers have no negatives, the even integers have no 1, and the cross product of 3D vectors isn’t even associative.</p>
+  <p>The hierarchy: every field is an integral domain, every integral domain is a commutative ring, and every commutative ring is a ring. Each step adds one rule.</p>
+</section>
+<section class="wide">
+  <div class="card" id="zo">
+    <div class="card-h"><span class="tag">Explore</span><h3>The ring zoo</h3>
+      <span class="sub">Each row is a set with its usual + and ×. Play checks the properties column by column. Click any ✓ or ✕ to see why, with a concrete example. Type <i>n</i> to set the last row, your own clock ℤ<sub><i>n</i></sub>.</span></div>
+    <div class="cin">
+      <label class="field"><span>your clock <i>n</i></span><input id="zN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="zPlay">Play</button>
+    </div>
+    <div class="err" id="zErr"></div>
+    <div id="zTab"></div>
+    <div class="readout" id="zOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4><i>ab</i> = 0 without <i>a</i> or <i>b</i> being 0</h4><p>To solve (<i>x</i> − 2)(<i>x</i> − 3) = 0 you use “if a product is 0, a factor is 0”. That is the integral-domain rule, and it fails in ℤ<sub>6</sub>: 2 × 3 = 0. So mod 6, (<i>x</i> − 2)(<i>x</i> − 3) = 0 has the roots 2 and 3, and also 0 and 5 (0: (−2)(−3) = 6; 5: 3 × 2 = 6).</p></div>
+    <div class="t"><h4>You can’t always cancel</h4><p>Mod 12, 2 × 3 = 6 and 2 × 9 = 18 = 6, yet 3 ≠ 9. Cancelling <i>a</i> from <i>ab</i> = <i>ac</i> needs <i>a</i> not to be a zero divisor (in a field, multiply by <i>a</i><sup>−1</sup>). The <b>cancellation law</b> holds exactly in integral domains.</p></div>
+    <div class="t"><h4><i>x</i>² = 1 can have four roots</h4><p>Over ℝ, <i>x</i>² = 1 has the two roots ±1: a degree-2 polynomial over a field has at most 2 roots. Mod 8: 1² = 1, 3² = 9 = 1, 5² = 25 = 1, 7² = 49 = 1. Four roots, because (<i>x</i> − 1)(<i>x</i> + 1) = 0 can hold with neither factor 0.</p></div>
+    <div class="t"><h4>Matrices don’t commute</h4><p>With <i>A</i> = [[1, 1], [0, 1]] and <i>B</i> = [[1, 0], [1, 1]], <i>AB</i> = [[2, 1], [1, 1]] but <i>BA</i> = [[1, 1], [1, 2]]. So (<i>A</i> + <i>B</i>)² = <i>A</i>² + <i>AB</i> + <i>BA</i> + <i>B</i>², not <i>A</i>² + 2<i>AB</i> + <i>B</i>². School algebra quietly uses commutativity all the time.</p></div>
+    <div class="t"><h4>ℤ is a ring, not a field</h4><p>The integers have everything except division: 3<i>x</i> = 1 has no integer solution. That is why fractions were invented. ℚ is the smallest field containing ℤ: its <b>field of fractions</b>.</p></div>
+    <div class="t"><h4>The freshman’s dream</h4><p>(<i>a</i> + <i>b</i>)² = <i>a</i>² + <i>b</i>² is a classic mistake with ordinary numbers. But in ℤ<sub><i>p</i></sub> with <i>p</i> prime, (<i>a</i> + <i>b</i>)<sup><i>p</i></sup> = <i>a<sup>p</sup></i> + <i>b<sup>p</sup></i> is true: every middle binomial coefficient <i>C</i>(<i>p</i>, <i>k</i>) is a multiple of <i>p</i>. (The prime <i>p</i> with <i>p</i> · 1 = 0 is the ring’s <b>characteristic</b>.) It fails mod 4: (1 + 1)<sup>4</sup> = 16 = 0, but 1 + 1 = 2.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ (R, +, \times):\quad (R, +) \text{ abelian group}, \qquad (ab)c = a(bc), \qquad 1a = a1 = a, \qquad a(b+c) = ab + ac, \quad (a+b)c = ac + bc \]</div>
+  <div class="math">\[ R \text{ is a field} \iff R \text{ commutative},\ 1 \ne 0, \text{ and every } a \ne 0 \text{ has } a^{-1} \text{ with } a a^{-1} = 1 \]</div>
+  <div class="math">\[ a \in \mathbb{Z}_n \text{ is a unit} \iff \gcd(a, n) = 1, \qquad \mathbb{Z}_n \text{ is a field} \iff n \text{ is prime} \]</div>
+  <div class="math">\[ ax \equiv d \pmod n \text{ is solvable} \iff g = \gcd(a, n) \mid d, \text{ and then it has } g \text{ solutions mod } n \]</div>
+  <div class="math">\[ \gcd(a, n) = sa + tn \;\; \text{(Bézout)}, \qquad \gcd(a, n) = 1 \Rightarrow a^{-1} \equiv s \pmod n, \qquad (a+b)^p = a^p + b^p \text{ in } \mathbb{Z}_p \]</div>
+  <p>Python has the inverse built in (<code>pow(a, -1, n)</code>), but writing the extended Euclidean algorithm takes six lines. It also checks the traps:</p>
+<pre class="py">def ext_gcd(a, n):
+    r0, s0, r1, s1 = n, 0, a, 1         # invariant: every remainder r = s*a + t*n (we only need s)
+    while r1 != 0:                       # keep dividing until the remainder is 0
+        q = r0 // r1                     # how many times r1 fits into r0
+        r0, r1 = r1, r0 - q * r1         # the next remainder, exactly as in Euclid
+        s0, s1 = s1, s0 - q * s1         # carry the coefficient of a through the same subtraction
+    return r0, s0                        # gcd, and s with s*a = gcd (mod n)
+
+g, s = ext_gcd(17, 43)                   # the example in the text
+print(g, s, s % 43, 17 * (s % 43) % 43)  # 1 -5 38 1: 38 is the inverse of 17 mod 43
+print(pow(17, -1, 43))                   # 38: Python's built-in modular inverse agrees
+
+print([x for x in range(8) if x * x % 8 == 1])          # [1, 3, 5, 7]: four square roots of 1 mod 8
+print([x for x in range(6) if (x - 2) * (x - 3) % 6 == 0])   # [0, 2, 3, 5]: four roots of a quadratic mod 6
+
+p = 7                                    # a prime
+print(all((a + b) ** p % p == (a ** p + b ** p) % p     # the freshman's dream holds mod 7 ...
+          for a in range(p) for b in range(p)))         # ... for every pair: True
+print((1 + 1) ** 4 % 4, (1 ** 4 + 1 ** 4) % 4)          # 0 2: but not mod 4
+
+isbn = [0, 3, 0, 6, None, 0, 6, 1, 5, 2]                # the ISBN 0-306-?0615-2, 5th digit smudged
+for d in range(10):                                     # try every digit
+    digits = [d if x is None else x for x in isbn]      # fill in the gap
+    if sum((10 - i) * x for i, x in enumerate(digits)) % 11 == 0:   # weights 10, 9, ..., 1
+        print('missing digit:', d)                      # missing digit: 4</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 3.U.3 builds polynomials over a field, where long division and the factor theorem work just as over ℝ, and uses them to construct new fields.</li>
+    <li><b>Later in this book:</b> finite fields such as GF(2<sup>8</sup>) drive error-correcting codes (3.M.1); linear algebra works over any field, so vectors mod 2 are fair game (Chapter 7); square matrices are the most important non-commutative ring.</li>
+    <li><b>In the world:</b> check digits on ISBNs, bank cards and barcodes; RSA encryption, which computes inverses mod huge numbers with Euclid’s algorithm; the AES cipher and QR codes, which compute in a field with 256 elements; and computer integers, which are arithmetic mod 2<sup>64</sup>.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Ring</b>A set with + and × : an abelian group under +, × associative with a 1, and distributive.</div>
+    <div class="term"><b>Commutative ring</b>A ring with <i>ab</i> = <i>ba</i> always.</div>
+    <div class="term"><b>Distributive law</b><i>a</i>(<i>b</i> + <i>c</i>) = <i>ab</i> + <i>ac</i>, and on the other side.</div>
+    <div class="term"><b>Additive inverse −a</b>The element with <i>a</i> + (−<i>a</i>) = 0.</div>
+    <div class="term"><b>Multiplicative inverse a⁻¹</b>The element with <i>aa</i>⁻¹ = 1.</div>
+    <div class="term"><b>Unit</b>An element that has a multiplicative inverse.</div>
+    <div class="term"><b>Field</b>A commutative ring where every nonzero element is a unit.</div>
+    <div class="term"><b>Zero divisor</b>A nonzero <i>a</i> with <i>ab</i> = 0 for some nonzero <i>b</i>.</div>
+    <div class="term"><b>Integral domain</b>A commutative ring with no zero divisors.</div>
+    <div class="term"><b>Cancellation law</b><i>ab</i> = <i>ac</i> and <i>a</i> ≠ 0 imply <i>b</i> = <i>c</i>; true in integral domains.</div>
+    <div class="term"><b>ℤₙ</b>The clock ring: 0, …, <i>n</i> − 1 with + and × mod <i>n</i>.</div>
+    <div class="term"><b>Finite field</b>A field with finitely many elements, such as ℤ<sub><i>p</i></sub>.</div>
+    <div class="term"><b>Greatest common divisor</b>gcd(<i>a</i>, <i>n</i>): the largest number dividing both.</div>
+    <div class="term"><b>Euclidean algorithm</b>Divide, keep the remainder, repeat; the last nonzero remainder is the gcd.</div>
+    <div class="term"><b>Extended Euclidean algorithm</b>Also tracks <i>s</i>, <i>t</i> with <i>r</i> = <i>sa</i> + <i>tn</i>.</div>
+    <div class="term"><b>Bézout’s identity</b>gcd(<i>a</i>, <i>n</i>) = <i>sa</i> + <i>tn</i> for some integers <i>s</i>, <i>t</i>.</div>
+    <div class="term"><b>Check digit</b>A digit chosen so that a weighted sum is 0 mod some number, to catch errors.</div>
+    <div class="term"><b>ISBN</b>A book’s number; ISBN-10 uses weights 10, …, 1 mod 11.</div>
+    <div class="term"><b>Gaussian integers ℤ[i]</b>Numbers <i>a</i> + <i>bi</i> with <i>a</i>, <i>b</i> integers.</div>
+    <div class="term"><b>Polynomial ring ℝ[x]</b>Polynomials with real coefficients, added and multiplied.</div>
+    <div class="term"><b>Matrix ring</b>The <i>n</i> × <i>n</i> matrices with matrix + and ×.</div>
+    <div class="term"><b>Field of fractions</b>The smallest field containing an integral domain: ℚ for ℤ.</div>
+    <div class="term"><b>Characteristic</b>The smallest <i>p</i> with 1 + 1 + … + 1 (<i>p</i> times) = 0; for ℤ<sub><i>p</i></sub> it is <i>p</i>.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: ring, field or neither; inverses mod <i>n</i>; spotting zero divisors; solving <i>ax</i> + <i>b</i> = <i>c</i> mod <i>p</i>; and which property fails.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">3.U.2 · Prerequisites: 3.U.1 (groups), 3.B.8 (polynomials), 3.B.15 (complex numbers) · Leads to: 3.U.3 (polynomials over fields), 3.M.1 (finite fields and codes), Chapter 7 (linear algebra)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS
+   ===================================================================== */
+const ro = R => R.map(r => `<div class="ro-line">${r}</div>`).join('');
+const mod = (a, n) => ((a % n) + n) % n;                                     // remainder that is never negative
+const HUES = [212, 28, 152, 292, 48, 0, 186, 262, 96, 328, 124, 236, 60, 200, 340, 110, 270, 20, 170, 310];
+const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const invMod = (a, n) => { a = mod(a, n); for (let x = 1; x < n; x++) if (a * x % n === 1) return x; return -1; };   // −1: no inverse
+const zdPartner = (a, n) => { for (let b = 1; b < n; b++) if (a * b % n === 0) return b; return -1; };            // smallest nonzero b with ab = 0
+const units = n => [...Array(n).keys()].filter(a => a > 0 && gcd(a, n) === 1);
+const zsub = n => 'ℤ' + sub(n);
+// an operation table as HTML: val(i, j) is the entry; o.cls(i, j) extra classes; o.hcls(k, isRow) heading classes
+function opTable(n, val, o){
+  o = o || {}; const shown = o.shown === undefined ? n * n : o.shown;
+  let h = `<table class="ct" data-t="${o.id}"><tr><th class="corner" style="color:${o.col}">${o.sym}</th>${[...Array(n).keys()].map(j => `<th data-c="${j}" class="${o.hcls ? o.hcls(j, false) : ''}">${j}</th>`).join('')}</tr>`;
+  for (let i = 0; i < n; i++){
+    h += `<tr><th data-r="${i}" class="${o.hcls ? o.hcls(i, true) : ''}">${i}</th>`;
+    for (let j = 0; j < n; j++){ const v = val(i, j);
+      h += i * n + j >= shown ? `<td class="blank" data-i="${i}" data-j="${j}">·</td>` : `<td class="c ${o.cls ? o.cls(i, j) : ''}" style="--h:${HUES[v % HUES.length]}" data-i="${i}" data-j="${j}">${v}</td>`; }
+    h += '</tr>';
+  }
+  return h + '</table>';
+}
+
+/* =====================================================================
+   3. BOTH TABLES OF A CLOCK
+   ===================================================================== */
+const TPR = [
+  { name: 'ℤ₅', n: 5, desc: 'A prime clock. Every nonzero row of the × table contains a 1: every nonzero number has an inverse. ℤ₅ is a field.' },
+  { name: 'ℤ₆', n: 6, desc: 'Rows 2, 3 and 4 of the × table contain 0 off the edges: 2 × 3 = 0 and 3 × 4 = 12 = 0. Those rows never reach 1.' },
+  { name: 'ℤ₇', n: 7, desc: 'Prime again: a field. Each nonzero row of the × table is a rearrangement of 1 to 6.' },
+  { name: 'ℤ₈', n: 8, desc: 'The odd numbers are units, each its own inverse (3 × 3 = 9 = 1). The even ones are zero divisors.' },
+  { name: 'ℤ₁₂', n: 12, desc: 'Only 1, 5, 7 and 11 are units. Everything else that isn’t 0 shares a factor with 12 and is a zero divisor.' },
+  { name: 'ℤ₂ (bits)', n: 2, desc: 'The smallest field: 0 and 1. Addition is XOR (1 + 1 = 0), multiplication is AND. Computers live here.' }
+];
+const Tt = { i: 0, e: 1, anim: null, sel: null, row: -1 };
+const markT = buttons('tPresets', TPR, i => setT(i));
+function setT(i){ Tt.i = i; markT(i); Tt.n = TPR[i].n; $('tN').value = Tt.n; $('tErr').textContent = ''; $('tDesc').textContent = TPR[i].desc; Tt.sel = null; Tt.row = -1; aT.play(); }
+function drawT(){
+  const n = Tt.n, N = n * n, k = Tt.anim ? Math.floor(Tt.e * (2 * N + .999)) : 2 * N, sA = Math.min(k, N), sM = Math.max(0, k - N);
+  const S = Tt.sel, hc = t => (q, row) => (row ? (Tt.row === q && t === 'm') || (S && S[0] === t && S[1] === q) : (S && S[0] === t && S[2] === q)) ? 'hl' : '';
+  $('tA').innerHTML = opTable(n, (i, j) => (i + j) % n, { id: 'a', sym: '+', col: 'var(--add)', shown: sA, hcls: hc('a'), cls: (i, j) => S && S[0] === 'a' && S[1] === i && S[2] === j ? 'sel' : '' });
+  $('tM').innerHTML = opTable(n, (i, j) => i * j % n, { id: 'm', sym: '×', col: 'var(--mul)', shown: sM, hcls: hc('m'),
+    cls: (i, j) => [S && S[0] === 'm' && S[1] === i && S[2] === j ? 'sel' : '', Tt.row === i && i * j % n === 1 ? 'inv' : '', k >= 2 * N && i && j && i * j % n === 0 ? 'zd' : ''].join(' ') });
+  const R = [];
+  if (k < 2 * N){ R.push(k <= N ? `Filling in the addition table: ${Math.floor((sA - 1) / n)} + ${(sA - 1) % n} = ${(Math.floor((sA - 1) / n) + (sA - 1) % n) % n}.` : `Filling in the multiplication table: ${Math.floor((sM - 1) / n)} × ${(sM - 1) % n} = ${Math.floor((sM - 1) / n) * ((sM - 1) % n) % n}.`); $('tOut').innerHTML = ro(R); return; }
+  if (S){ const [t, i, j] = S; R.push(t === 'a' ? `<b>${i} + ${j} = ${i + j}${i + j >= n ? ` = ${(i + j) % n}` : ''}</b> (mod ${n}). The additive inverse of ${i} is ${mod(-i, n)}: ${i} + ${mod(-i, n)} = 0.` : `<b>${i} × ${j} = ${i * j}${i * j >= n ? ` = ${i * j % n}` : ''}</b> (mod ${n}).${i && j && i * j % n === 0 ? ` Two nonzero numbers multiply to 0: ${i} and ${j} are zero divisors.` : ''}`); }
+  if (Tt.row >= 0){ const a = Tt.row, v = invMod(a, n); R.push(a === 0 ? '0 has no inverse in any ring (other than the one-element ring): 0 × anything = 0.' : v > 0 ? `Inverse of ${a}: <span class="kunit">${v}</span>, since ${a} × ${v} = ${a * v} = 1 (mod ${n}). So ${a} is a unit; gcd(${a}, ${n}) = 1.` : `${a} has no inverse: 1 never appears in its row. gcd(${a}, ${n}) = ${gcd(a, n)}, and ${a} × ${zdPartner(a, n)} = 0: ${a} is a zero divisor.`); }
+  const U = units(n), Z = [...Array(n).keys()].filter(a => a > 0 && gcd(a, n) > 1);
+  R.push(`✓ + is an abelian group (0 is the zero; each row a cyclic shift). ✓ × is associative and commutative with 1. ${distOK(n) ? '✓' : '✕'} Distributive: a(b + c) = ab + ac checked for all ${n}³ = ${n ** 3} triples.`);
+  R.push(`Units: ${U.join(', ')}. ${Z.length ? `Zero divisors: <span class="kzd">${Z.join(', ')}</span> (red rings in the × table).` : 'No zero divisors.'} ${Z.length ? `So ${zsub(n)} is a commutative ring but <b>not a field</b>.` : `So ${zsub(n)} is a <span class="kunit">field</span> (${n} is prime).`}${S || Tt.row >= 0 ? '' : ' Click a × row heading.'}`);
+  $('tOut').innerHTML = ro(R);
+}
+// a brute-force check that the distributive law really holds (it always does mod n; this guards the claim above)
+const distOK = n => { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) for (let c = 0; c < n; c++) if (a * ((b + c) % n) % n !== (a * b + a * c) % n) return false; return true; };
+const aT = anim(Tt, 'tPlay', () => drawT(), () => 600 + Tt.n * Tt.n * 30);
+$('tPlay').onclick = () => { if (Tt.anim){ aT.stop(); Tt.e = 1; drawT(); } else aT.play(); };
+['tA', 'tM'].forEach(id => $(id).addEventListener('click', ev => { const td = ev.target.closest('td'), th = ev.target.closest('th'), t = id === 'tA' ? 'a' : 'm'; if (Tt.anim){ aT.stop(); Tt.e = 1; }
+  if (td && td.dataset.i !== undefined){ Tt.sel = [t, +td.dataset.i, +td.dataset.j]; Tt.row = -1; } else if (th && th.dataset.r !== undefined && t === 'm'){ Tt.row = +th.dataset.r; Tt.sel = null; } drawT(); }));
+hookInputs(['tN'], () => { const n = parseNum($('tN').value); let e = ''; if (isNaN(n)) e = 'Type a whole number.'; else if (!isInt(n) || n < 2 || n > 13) e = 'Use n from 2 to 13 (bigger tables don’t fit).';
+  $('tErr').textContent = e; if (e) return; aT.stop(); Tt.e = 1; markT(-1); Tt.n = n; Tt.sel = null; Tt.row = -1; $('tDesc').textContent = isPrime(n) ? `${n} is prime: expect a field.` : `${n} is not prime: expect zero divisors.`; drawT(); });
+
+/* =====================================================================
+   4. UNITS AND ZERO DIVISORS
+   ===================================================================== */
+const FPR = [
+  { name: 'ℤ₇', n: 7, desc: 'Prime: every number from 1 to 6 is a unit. 1 and 6 are their own inverses; 2 ↔ 4 and 3 ↔ 5.' },
+  { name: 'ℤ₁₂', n: 12, desc: 'Four units (1, 5, 7, 11), each its own inverse, and seven zero divisors. Every nonzero number is exactly one of the two.' },
+  { name: 'ℤ₁₁', n: 11, desc: 'Another prime, another field: ten units paired up by their inverses.' },
+  { name: 'ℤ₈', n: 8, desc: 'Odd numbers are units, even ones are zero divisors (each pairs with 4, since 4 × even = multiple of 8).' },
+  { name: 'ℤ₁₅', n: 15, desc: '15 = 3 × 5: multiples of 3 or 5 are zero divisors (3 × 5 = 0, 6 × 10 = 60 = 0). The other 8 are units.' },
+  { name: 'ℤ₂₉', n: 29, desc: 'A larger prime: 28 units, no zero divisors.' }
+];
+const Fd = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ Fd.i = i; markF(i); Fd.n = FPR[i].n; $('fN').value = Fd.n; $('fErr').textContent = ''; $('fDesc').textContent = FPR[i].desc; aF.play(); }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const n = Fd.n, x0 = 50, x1 = 850, X = a => x0 + (x1 - x0) * (a - 1) / Math.max(1, n - 2), Y = 180, k = Fd.anim ? Math.floor(Fd.e * (n - 1 + .999)) : n - 1, done = new Set();
+  mk('line', { x1: x0 - 20, y1: Y, x2: x1 + 20, y2: Y, style: 'stroke:var(--line2);stroke-width:1.5' }, svg);
+  tx(svg, 20, 40, 'unit ↔ its inverse', { style: 'font:600 12.5px var(--sans);fill:var(--unit)' }); tx(svg, 20, 330, 'zero divisor ↔ a partner (product 0)', { style: 'font:600 12.5px var(--sans);fill:var(--zd)' });
+  for (let a = 1; a <= k && a < n; a++){
+    const v = invMod(a, n), cur = Fd.anim && a === k && Fd.e < 1, col = cur ? 'var(--gold)' : null;
+    if (v > 0){ if (v === a) mk('circle', { cx: X(a), cy: Y - 22, r: 13, style: `fill:none;stroke:${col || 'var(--unit)'};stroke-width:2.4` }, svg);
+      else if (!done.has(Math.min(a, v) + ',' + Math.max(a, v))){ done.add(Math.min(a, v) + ',' + Math.max(a, v)); const xa = X(a), xb = X(v), h = Math.min(150, 20 + Math.abs(xb - xa) * .42); mk('path', { d: `M${xa} ${Y - 10}C${xa} ${Y - h} ${xb} ${Y - h} ${xb} ${Y - 10}`, style: `fill:none;stroke:${col || 'var(--unit)'};stroke-width:2.4` }, svg); } }
+    else { const b = zdPartner(a, n), key = 'z' + Math.min(a, b) + ',' + Math.max(a, b);
+      if (!done.has(key)){ done.add(key); const xa = X(a), xb = X(b), h = Math.min(130, 20 + Math.abs(xb - xa) * .42); if (a === b) mk('circle', { cx: xa, cy: Y + 22, r: 13, style: `fill:none;stroke:${col || 'var(--zd)'};stroke-width:2.4` }, svg); else mk('path', { d: `M${xa} ${Y + 10}C${xa} ${Y + h} ${xb} ${Y + h} ${xb} ${Y + 10}`, style: `fill:none;stroke:${col || 'var(--zd)'};stroke-width:2.4` }, svg); } }
+  }
+  for (let a = 1; a < n; a++){ const on = a <= k, u = gcd(a, n) === 1;
+    mk('circle', { cx: X(a), cy: Y, r: n > 20 ? 9 : 11, style: `fill:${on ? (u ? 'var(--unit)' : 'var(--zd)') : 'var(--paper)'};stroke:${a === k && Fd.anim && Fd.e < 1 ? 'var(--gold)' : 'var(--ink)'};stroke-width:${a === k && Fd.anim && Fd.e < 1 ? 3 : 1}` }, svg);
+    tx(svg, X(a), Y + 4.5, String(a), { 'text-anchor': 'middle', style: `font:700 ${n > 20 ? 10.5 : 12}px var(--sans);${on ? 'fill:#fff;stroke:none' : ''}` }); }
+  // the strip of clocks 2..30
+  for (let m = 2; m <= 30; m++){ const bx = 34 + (m - 2) * 29, f = isPrime(m), g = mk('g', { style: 'cursor:pointer' }, svg);
+    mk('rect', { x: bx, y: 345, width: 26, height: 26, rx: 4, style: `fill:${f ? 'var(--unit)' : 'var(--paper)'};fill-opacity:${f ? .85 : 1};stroke:${m === n ? 'var(--gold)' : 'var(--line2)'};stroke-width:${m === n ? 3 : 1}` }, g);
+    tx(g, bx + 13, 362, String(m), { 'text-anchor': 'middle', style: `font:700 11.5px var(--sans);${f ? 'fill:#fff;stroke:none' : ''}` });
+    g.addEventListener('click', () => { aF.stop(); markF(-1); Fd.n = m; $('fN').value = m; $('fErr').textContent = ''; $('fDesc').textContent = f ? `${m} is prime: a field.` : `${m} = ${factorStr(m)}: not a field.`; aF.play(); }); }
+  tx(svg, 640, 337, 'green: a field (n prime)', { style: 'font:12px var(--sans);fill:var(--muted)' });
+  const U = units(n), Z = [...Array(n).keys()].filter(a => a > 0 && gcd(a, n) > 1), R = [];
+  if (k < n - 1){ const a = k, v = invMod(a, n); R.push(a < 1 ? 'Starting.' : v > 0 ? `${a}: gcd(${a}, ${n}) = 1, a unit; its inverse is ${v} (${a} × ${v} = ${a * v} = 1).` : `${a}: gcd(${a}, ${n}) = ${gcd(a, n)}, a zero divisor: ${a} × ${zdPartner(a, n)} = ${a * zdPartner(a, n)} = 0.`); }
+  else { R.push(`${zsub(n)}: <span class="kunit">${U.length} unit${U.length === 1 ? '' : 's'}</span> (${U.join(', ')})${Z.length ? ` and <span class="kzd">${Z.length} zero divisor${Z.length === 1 ? '' : 's'}</span> (${Z.join(', ')})` : ', no zero divisors'}. ${U.length} + ${Z.length} = ${n - 1}: every nonzero number is one or the other.`);
+    R.push(Z.length ? `${n} = ${factorStr(n)} is not prime, so ${zsub(n)} is not a field.` : `${n} is prime, so ${zsub(n)} is a field.`); }
+  $('fOut').innerHTML = ro(R);
+}
+function factorStr(m){ const f = []; let x = m; for (let d = 2; d * d <= x; d++) while (x % d === 0){ f.push(d); x /= d; } if (x > 1) f.push(x); return f.join(' × '); }
+const aF = anim(Fd, 'fPlay', () => drawF(), () => 500 + Fd.n * 170);
+$('fPlay').onclick = () => { if (Fd.anim){ aF.stop(); Fd.e = 1; drawF(); } else aF.play(); };
+hookInputs(['fN'], () => { const n = parseNum($('fN').value); let e = ''; if (isNaN(n)) e = 'Type a whole number.'; else if (!isInt(n) || n < 3 || n > 30) e = 'Use n from 3 to 30.';
+  $('fErr').textContent = e; if (e) return; aF.stop(); Fd.e = 1; markF(-1); Fd.n = n; $('fDesc').textContent = isPrime(n) ? `${n} is prime: a field.` : `${n} = ${factorStr(n)}: not a field.`; drawF(); });
+
+/* =====================================================================
+   5. SOLVING ax + b = c (mod n)
+   ===================================================================== */
+const VPR = [
+  { name: '3x + 4 = 1 (mod 7)', v: [3, 4, 1, 7], desc: 'The example from the text. 3 is a unit mod 7, so exactly one x works: x = 6.' },
+  { name: 'ISBN: 0-306-?0615-2', v: [6, 108, 0, 11], desc: 'The 5th digit of the ISBN 0-306-?0615-2 is smudged. The weights run 10, 9, 8, 7, 6, …, so the missing digit x has weight 6, and the other digits contribute 10·0 + 9·3 + 8·0 + 7·6 + 5·0 + 4·6 + 3·1 + 2·5 + 1·2 = 108. So 6x + 108 = 0 (mod 11), and the solution is the missing digit.' },
+  { name: '5x + 2 = 9 (mod 13)', v: [5, 2, 9, 13], desc: '5x = 7, and 5⁻¹ = 8 mod 13 (5 × 8 = 40 = 1), so x = 7 × 8 = 56 = 4.' },
+  { name: '2x = 4 (mod 12)', v: [2, 0, 4, 12], desc: 'Not a field. 2 is a zero divisor: the dots hit only the even rows, each twice. Two solutions, 2 and 8.' },
+  { name: '2x = 3 (mod 12)', v: [2, 0, 3, 12], desc: '2x is always even mod 12, so it can never be 3: no solutions at all.' },
+  { name: '4x + 1 = 9 (mod 10)', v: [4, 1, 9, 10], desc: '4x = 8 and gcd(4, 10) = 2 divides 8: two solutions, x = 2 and x = 7.' }
+];
+const Sv = { i: 0, e: 1, anim: null };
+const markV = buttons('vPresets', VPR, i => setV(i));
+function setV(i){ Sv.i = i; markV(i); ['vA', 'vB', 'vC', 'vN'].forEach((id, k) => $(id).value = VPR[i].v[k]); $('vDesc').textContent = VPR[i].desc; if (readV()) aV.play(); }
+function readV(){ const [a, b, c, n] = ['vA', 'vB', 'vC', 'vN'].map(id => parseNum($(id).value)); let e = '';
+  if ([a, b, c, n].some(isNaN)) e = 'Fill in every box with a whole number.'; else if (![a, b, c, n].every(isInt)) e = 'Use whole numbers.'; else if (n < 2 || n > 30) e = 'Use n from 2 to 30.'; else if (Math.abs(a) > 999 || Math.abs(b) > 999 || Math.abs(c) > 999) e = 'Keep a, b, c between −999 and 999.'; else if (mod(a, n) === 0) e = `a = ${a} is 0 mod ${n}, so ax + b doesn’t depend on x. Choose a different a.`;
+  $('vErr').textContent = e; if (e) return false; Object.assign(Sv, { a, b, c, n }); return true; }
+function drawV(){
+  const svg = $('vSvg'); svg.innerHTML = ''; const { a, b, c, n } = Sv, A = mod(a, n), B = mod(b, n), C = mod(c, n), d = mod(C - B, n), g = gcd(A, n);
+  const L = 60, R = 560, T = 30, Bt = 320, X = x => L + (R - L) * (x + .5) / n, Y = y => Bt - (Bt - T) * (y + .5) / n, k = Sv.anim ? Math.floor(Sv.e * (n + .999)) : n;
+  mk('rect', { x: L, y: T, width: R - L, height: Bt - T, style: 'fill:none;stroke:var(--line2)' }, svg);
+  const step = n > 16 ? 2 : 1;
+  for (let v = 0; v < n; v++){ mk('line', { x1: L, y1: Y(v), x2: R, y2: Y(v), style: 'stroke:var(--line);stroke-width:1' }, svg); if (v % step === 0) tx(svg, L - 8, Y(v) + 4, String(v), { 'text-anchor': 'end', style: 'font:11.5px var(--mono);fill:var(--muted)' }); }
+  for (let x = 0; x < n; x += step) tx(svg, X(x), Bt + 16, String(x), { 'text-anchor': 'middle', style: 'font:11.5px var(--mono);fill:var(--muted)' });
+  tx(svg, (L + R) / 2, Bt + 34, 'x', { 'text-anchor': 'middle', style: 'font:italic 600 13px var(--serif)' }); tx(svg, L, T - 10, 'ax + b (mod n)', { style: 'font:italic 600 12px var(--serif)' });
+  mk('line', { x1: L, y1: Y(C), x2: R, y2: Y(C), style: 'stroke:var(--gold);stroke-width:2.5' }, svg); tx(svg, R + 6, Y(C) + 4, `c = ${C}`, { style: 'font:700 13px var(--sans);fill:var(--gold)' });
+  const sols = [];
+  for (let x = 0; x < n; x++){ const y = mod(A * x + B, n); if (y === C) sols.push(x); if (x >= k) continue;
+    if (y === C) mk('circle', { cx: X(x), cy: Y(y), r: 10, style: 'fill:none;stroke:var(--gold);stroke-width:3' }, svg);
+    mk('circle', { cx: X(x), cy: Y(y), r: n > 20 ? 4.5 : 6, style: `fill:var(--mul);${x === k - 1 && Sv.anim && Sv.e < 1 ? 'stroke:var(--gold);stroke-width:3' : ''}` }, svg); }
+  // right: the algebra
+  const inv = invMod(A, n), lines = [`${A}x + ${B} = ${C}  (mod ${n})`, `${A}x = ${C} − ${B} = ${d}`];
+  if (A !== a || B !== b || C !== c) lines.unshift(`${a}x + ${b} = ${c}: reduce mod ${n}`.replace(/-/g, '−'));
+  if (inv > 0) lines.push(`${A}⁻¹ = ${inv}  (${A} × ${inv} = ${A * inv} = 1)`, `x = ${d} × ${inv} = ${d * inv}${d * inv >= n ? ` = ${mod(d * inv, n)}` : ''}`);
+  else lines.push(`gcd(${A}, ${n}) = ${g}: no inverse`, d % g === 0 ? `${g} divides ${d}: ${g} solutions` : `${g} doesn’t divide ${d}: no solutions`);
+  lines.forEach((s, q) => tx(svg, 592, 60 + q * 30, s, { style: `font:600 13.5px var(--mono);${q === lines.length - 1 ? 'fill:var(--mul)' : ''}` }));
+  if (k >= n) tx(svg, 592, 60 + lines.length * 30 + 10, sols.length ? `solution${sols.length > 1 ? 's' : ''}: x = ${sols.join(', ')}` : 'no solution', { style: `font:700 14px var(--sans);fill:${sols.length ? 'var(--gold)' : 'var(--zd)'}` });
+  const Rr = [];
+  if (k < n) Rr.push(`x = ${k - 1 < 0 ? 0 : k - 1}: ${A} × ${Math.max(0, k - 1)} + ${B} = ${A * Math.max(0, k - 1) + B} = ${mod(A * Math.max(0, k - 1) + B, n)} (mod ${n}).`);
+  else { Rr.push(sols.length ? `x = <b>${sols.join(', ')}</b>. Check: ${A} × ${sols[0]} + ${B} = ${A * sols[0] + B}${A * sols[0] + B === C ? '' : ` = ${C} (mod ${n})`}.` : `No x works: ${A}x + ${B} only takes the values ${[...new Set([...Array(n).keys()].map(x => mod(A * x + B, n)))].sort((p, q) => p - q).join(', ')}.`);
+    Rr.push(g === 1 ? `${A} is a unit mod ${n}, so the dots hit every row exactly once: x ↦ ${A}x + ${B} is a bijection, and every c has exactly one solution.` : `${A} shares the factor ${g} with ${n}, so the dots hit only ${n / g} of the ${n} rows, each ${g} times: ${g} solutions or none.`); }
+  $('vOut').innerHTML = ro(Rr);
+}
+const aV = anim(Sv, 'vPlay', () => drawV(), () => 500 + Sv.n * 140);
+$('vPlay').onclick = () => { if (Sv.anim){ aV.stop(); Sv.e = 1; drawV(); } else if (readV()) aV.play(); };
+hookInputs(['vA', 'vB', 'vC', 'vN'], () => { aV.stop(); markV(-1); if (readV()){ Sv.e = 1; $('vDesc').textContent = 'Your own equation.'; drawV(); } });
+
+/* =====================================================================
+   6. THE EXTENDED EUCLIDEAN ALGORITHM
+   ===================================================================== */
+function egcd(a, n){   // rows: r = s·a + t·n, starting with n (s = 0, t = 1) and a (s = 1, t = 0); q[i] = quotient used to make row i + 1
+  const rows = [{ r: n, s: 0, t: 1 }, { r: a, s: 1, t: 0 }];
+  while (rows[rows.length - 1].r !== 0){ const p = rows[rows.length - 2], c = rows[rows.length - 1], q = Math.floor(p.r / c.r); c.q = q; rows.push({ r: p.r - q * c.r, s: p.s - q * c.s, t: p.t - q * c.t }); }
+  return rows;
+}
+const EPR = [
+  { name: '17 mod 43', a: 17, n: 43, desc: 'The example from the text: gcd 1, and the inverse of 17 is −5 = 38.' },
+  { name: '7 mod 26', a: 7, n: 26, desc: '26 = 3 × 7 + 5, 7 = 1 × 5 + 2, 5 = 2 × 2 + 1. The inverse of 7 mod 26 is 15 (7 × 15 = 105 = 4 × 26 + 1).' },
+  { name: '3 mod 11', a: 3, n: 11, desc: 'Short: 11 = 3 × 3 + 2, 3 = 1 × 2 + 1. So 1 = 4 × 3 − 1 × 11, and 3⁻¹ = 4 mod 11.' },
+  { name: '6 mod 15 (no inverse)', a: 6, n: 15, desc: '15 = 2 × 6 + 3, 6 = 2 × 3 + 0. The gcd is 3, not 1: the rectangle tiles with 3 × 3 squares, and 6 has no inverse mod 15.' },
+  { name: '34 mod 55 (Fibonacci)', a: 34, n: 55, desc: 'Consecutive Fibonacci numbers make Euclid as slow as possible: every quotient is 1 (until the last), and the squares spiral in.' },
+  { name: '89 mod 200', a: 89, n: 200, desc: 'Larger numbers, still a handful of steps: the remainders at least halve every two steps.' }
+];
+const Eg = { i: 0, e: 1, anim: null };
+const markE = buttons('ePresets', EPR, i => setE(i));
+function setE(i){ Eg.i = i; markE(i); $('eA').value = EPR[i].a; $('eN').value = EPR[i].n; $('eDesc').textContent = EPR[i].desc; if (readE()) aE.play(); }
+function readE(){ const a = parseNum($('eA').value), n = parseNum($('eN').value); let e = '';
+  if (isNaN(a) || isNaN(n)) e = 'Fill in both boxes with whole numbers.'; else if (!isInt(a) || !isInt(n)) e = 'Use whole numbers.'; else if (n < 2 || n > 200) e = 'Use n from 2 to 200.'; else if (a < 1 || a >= n) e = `Use a from 1 to ${n - 1}.`;
+  $('eErr').textContent = e; if (e) return false; Eg.a = a; Eg.n = n; return true; }
+function drawE(){
+  const svg = $('eSvg'); svg.innerHTML = ''; const { a, n } = Eg, rows = egcd(a, n), steps = rows.length - 2, k = Eg.anim ? Math.floor(Eg.e * (steps + .999)) : steps;
+  // squares: rectangle W × H with W along x; at each step cut q squares of the shorter side
+  const sc = Math.min(400 / n, 300 / a), ox = 30, oy = 30 + (300 - a * sc) / 2;
+  mk('rect', { x: ox, y: oy, width: n * sc, height: a * sc, style: 'fill:none;stroke:var(--ink);stroke-width:1.5' }, svg);
+  let x = 0, y = 0, W = n, H = a, horiz = true;
+  for (let st = 0; st < steps; st++){ const q = rows[st + 1].q, side = rows[st + 1].r, col = `hsl(${HUES[st % HUES.length]} 62% 55%)`;
+    for (let m = 0; m < q; m++){ const px = horiz ? x + m * side : x, py = horiz ? y : y + m * side;
+      if (st < k){ mk('rect', { x: ox + px * sc, y: oy + py * sc, width: side * sc, height: side * sc, style: `fill:${col};fill-opacity:${st === k - 1 && Eg.anim && Eg.e < 1 ? .95 : .6};stroke:var(--ink);stroke-width:.8` }, svg);
+        if (side * sc >= 22) tx(svg, ox + (px + side / 2) * sc, oy + (py + side / 2) * sc + 5, String(side), { 'text-anchor': 'middle', style: 'font:700 13px var(--sans);stroke:none' }); } }
+    if (horiz){ x += q * side; W -= q * side; } else { y += q * side; H -= q * side; } horiz = !horiz; }
+  tx(svg, ox + n * sc / 2, oy - 8, `n = ${n}`, { 'text-anchor': 'middle', style: 'font:600 12.5px var(--sans);fill:var(--muted)' }); tx(svg, ox - 6, oy + a * sc / 2, `a = ${a}`, { 'text-anchor': 'end', style: 'font:600 12.5px var(--sans);fill:var(--muted)', transform: `rotate(-90 ${ox - 10} ${oy + a * sc / 2})` });
+  // table
+  const tx0 = 470, cols = [tx0, 650, 735, 815];
+  [['division', 0], ['r', 1], ['s', 2], ['t', 3]].forEach(([h, c]) => tx(svg, cols[c], 30, h, { style: 'font:700 12.5px var(--sans);fill:var(--muted)' }));
+  const rh = Math.min(28, 300 / (rows.length)), shownRows = Math.min(rows.length, k + 2);
+  for (let i = 0; i < shownRows; i++){ const r = rows[i], yy = 54 + i * rh, last = i === rows.length - 2 && k >= steps;
+    if (i >= 2) tx(svg, tx0, yy, `${rows[i - 2].r} = ${rows[i - 1].q} × ${rows[i - 1].r} + ${r.r}`, { style: `font:13px var(--mono);fill:hsl(${HUES[(i - 2) % HUES.length]} 62% ${matchMedia('(prefers-color-scheme: dark)').matches ? 65 : 38}%)` });
+    else tx(svg, tx0, yy, i === 0 ? 'start: n' : 'start: a', { style: 'font:13px var(--sans);fill:var(--muted)' });
+    [r.r, r.s, r.t].forEach((v, c) => tx(svg, cols[c + 1], yy, String(v).replace('-', '−'), { style: `font:${last ? 700 : 400} 13px var(--mono);${last ? 'fill:var(--unit)' : ''}` })); }
+  const G = rows[rows.length - 2], R = [];
+  if (k < steps){ const i = k + 1; R.push(k === 0 ? `Start with the ${n} × ${a} rectangle: n = 1·n + 0·a and a = 0·n + 1·a.` : `Step ${k}: ${rows[i - 2].r} = ${rows[i - 1].q} × ${rows[i - 1].r} + ${rows[i].r}, so cut ${rows[i - 1].q} square${rows[i - 1].q === 1 ? '' : 's'} of side ${rows[i - 1].r}. New row = (the row two up) − ${rows[i - 1].q} × (the row above): ${rows[i].r} = ${rows[i].s}·${a} + ${rows[i].t}·${n}.`.replace(/-/g, '−')); }
+  else { R.push(`gcd(${a}, ${n}) = <b>${G.r}</b>: the last nonzero remainder, and the side of the smallest square. Bézout: ${G.r} = ${G.s < 0 ? `(−${-G.s})` : G.s}·${a} ${G.t < 0 ? '−' : '+'} ${Math.abs(G.t)}·${n}.`);
+    R.push(G.r === 1 ? `Reduce mod ${n}: ${G.s < 0 ? `(−${-G.s})` : G.s}·${a} = 1, so <span class="kunit">${a}⁻¹ = ${mod(G.s, n)}</span> (mod ${n}). Check: ${a} × ${mod(G.s, n)} = ${a * mod(G.s, n)} = ${Math.floor(a * mod(G.s, n) / n)} × ${n} + 1.` : `The gcd is ${G.r}, not 1, so <span class="kzd">${a} has no inverse mod ${n}</span>: it is a zero divisor (${a} × ${n / G.r} = ${a * n / G.r} = 0 mod ${n}).`); }
+  $('eOut').innerHTML = ro(R);
+}
+const aE = anim(Eg, 'ePlay', () => drawE(), () => 500 + (egcd(Eg.a, Eg.n).length - 2) * 750);
+$('ePlay').onclick = () => { if (Eg.anim){ aE.stop(); Eg.e = 1; drawE(); } else if (readE()) aE.play(); };
+hookInputs(['eA', 'eN'], () => { aE.stop(); markE(-1); if (readE()){ Eg.e = 1; $('eDesc').textContent = 'Your own pair.'; drawE(); } });
+
+/* =====================================================================
+   7. THE RING ZOO
+   ===================================================================== */
+const ZP = ['+ is an abelian group', '× is associative', 'has a 1', '× is commutative', 'no zero divisors', 'nonzero elements have inverses'];
+const ZOO = [
+  { nm: 'ℤ (integers)', v: [1, 1, 1, 1, 1, 0], ex: ['0 is the zero, and −a undoes a.', '(2 × 3) × 4 = 2 × (3 × 4) = 24.', '1 × a = a.', 'ab = ba.', 'If ab = 0, then a = 0 or b = 0.', '2 has no inverse: 2x = 1 has no integer solution (½ isn’t an integer).'] },
+  { nm: 'ℕ = {0, 1, 2, …}', v: [0, 1, 1, 1, 1, 0], ex: ['No negatives: nothing in ℕ added to 3 gives 0.', 'Same as for ℤ.', '1 × a = a.', 'ab = ba.', 'ab = 0 forces a = 0 or b = 0.', '2 has no inverse.'] },
+  { nm: 'ℚ (fractions)', v: [1, 1, 1, 1, 1, 1], ex: ['−p/q undoes p/q.', 'Associative, as in ℤ.', '1 = 1/1.', 'ab = ba.', 'A product of nonzero fractions is nonzero.', 'The inverse of p/q (p ≠ 0) is q/p.'] },
+  { nm: 'ℝ (real numbers)', v: [1, 1, 1, 1, 1, 1], ex: ['−x undoes x.', 'Associative.', '1.', 'xy = yx.', 'xy = 0 forces x = 0 or y = 0.', 'Every x ≠ 0 has 1/x: 1/π ≈ 0.318.'] },
+  { nm: 'ℂ (complex)', v: [1, 1, 1, 1, 1, 1], ex: ['−(a + bi) undoes a + bi.', 'Associative.', '1 = 1 + 0i.', 'zw = wz.', '|zw| = |z||w|, so zw = 0 forces z = 0 or w = 0.', '1/(a + bi) = (a − bi)/(a² + b²); e.g. 1/(1 + i) = (1 − i)/2.'] },
+  { nm: 'ℤ₇ (clock, prime)', v: [1, 1, 1, 1, 1, 1], ex: ['−3 = 4: 3 + 4 = 7 = 0.', 'Inherited from ℤ.', '1.', 'ab = ba.', '7 is prime, so 7 can’t divide ab unless it divides a or b.', '1·1 = 2·4 = 3·5 = 6·6 = 1.'] },
+  { nm: 'ℤ₆ (clock)', v: [1, 1, 1, 1, 0, 0], ex: ['−2 = 4.', 'Inherited from ℤ.', '1.', 'ab = ba.', '2 × 3 = 6 = 0.', '2 has no inverse: 2x is always even mod 6.'] },
+  { nm: 'ℤ[i] (Gaussian integers)', v: [1, 1, 1, 1, 1, 0], ex: ['−(a + bi) is a Gaussian integer.', 'Inherited from ℂ.', '1.', 'Inherited from ℂ.', 'It sits inside ℂ, which has none.', '1 + i has no inverse here: 1/(1 + i) = (1 − i)/2 has halves. The units are ±1 and ±i.'] },
+  { nm: 'ℝ[x] (polynomials)', v: [1, 1, 1, 1, 1, 0], ex: ['Subtract coefficient by coefficient.', 'Associative.', 'The constant polynomial 1.', 'pq = qp.', 'Leading terms multiply to a nonzero leading term: deg(pq) = deg p + deg q.', 'x has no inverse: 1/x is not a polynomial.'] },
+  { nm: '2 × 2 real matrices', v: [1, 1, 1, 0, 0, 0], ex: ['Subtract entry by entry; the zero matrix is 0.', 'Matrix multiplication is associative.', 'The identity matrix I.', '[[1,1],[0,1]][[1,0],[1,1]] = [[2,1],[1,1]], but the other order gives [[1,1],[1,2]].', '[[1,0],[0,0]] × [[0,0],[0,1]] = the zero matrix.', '[[1,1],[1,1]] ≠ 0 has no inverse: its determinant is 0.'] },
+  { nm: '2ℤ (even integers)', v: [1, 1, 0, 1, 1, 0], ex: ['Even − even is even, and 0 is even.', 'Inherited from ℤ.', 'No 1: 1 is odd, and no even e has e × 2 = 2. (Some books call this a ring anyway.)', 'ab = ba.', 'Inherited from ℤ.', 'Without a 1, “inverse” has no meaning.'] },
+  { nm: 'ℝ³ with cross product', v: [1, 0, 0, 0, 0, 0], ex: ['Vector addition.', 'i × (i × j) = i × k = −j, but (i × i) × j = 0 × j = 0.', 'a × u is perpendicular to a, so it can’t equal a.', 'a × b = −(b × a).', 'a × a = 0 for every a.', 'With no 1, there are no inverses.'] }
+];
+function zooN(n){ const zd = !isPrime(n); return { nm: `${zsub(n)} (your clock)`, v: [1, 1, 1, 1, zd ? 0 : 1, zd ? 0 : 1], ex: [`−a = ${n} − a.`, 'Inherited from ℤ.', '1.', 'ab = ba.', zd ? (() => { const a = [...Array(n).keys()].find(x => x > 1 && n % x === 0); return `${a} × ${n / a} = ${n} = 0.`; })() : `${n} is prime: no zero divisors.`, zd ? (() => { const a = [...Array(n).keys()].find(x => x > 1 && n % x === 0); return `${a} has no inverse: gcd(${a}, ${n}) = ${a}.`; })() : `Every a from 1 to ${n - 1} has an inverse, e.g. 2⁻¹ = ${invMod(2, n)}.`] }; }
+function zClass(v){ if (!v[0]) return ['Not a ring', '+ isn’t a group']; if (!v[1]) return ['Not a ring', '× isn’t associative']; if (!v[2]) return ['Not a ring', 'no 1; some books allow that'];
+  if (!v[3]) return ['Ring', 'not commutative']; if (!v[4]) return ['Commutative ring', 'has zero divisors']; if (!v[5]) return ['Integral domain', 'not every element is a unit']; return ['Field', 'everything works']; }
+const Zo = { e: 1, anim: null, sel: [9, 3], n: 12 };
+function drawZ(){
+  const rows = [...ZOO, zooN(Zo.n)], k = Zo.anim ? Math.floor(Zo.e * (ZP.length + 1.999)) : ZP.length + 1;
+  let h = `<table class="zoo"><tr><th style="text-align:left">set (usual + and ×)</th>${ZP.map(p => `<th>${p}</th>`).join('')}<th>so it is …</th></tr>`;
+  rows.forEach((r, i) => { const [c] = zClass(r.v);
+    h += `<tr class="${Zo.sel[0] === i ? 'selrow' : ''}"><td class="nm" data-i="${i}" data-j="-1">${r.nm}</td>${r.v.map((v, j) => `<td class="${j >= k ? 'h' : v ? 'y' : 'n'} ${Zo.sel[0] === i && Zo.sel[1] === j ? 'sel' : ''}" data-i="${i}" data-j="${j}">${v ? '✓' : '✕'}</td>`).join('')}<td class="cls" data-i="${i}" data-j="6" style="color:${k > ZP.length ? (c === 'Field' ? 'var(--unit)' : c.startsWith('Not') ? 'var(--zd)' : 'var(--ink)') : 'transparent'}">${c}</td></tr>`; });
+  $('zTab').innerHTML = h + '</table>';
+  const [i, j] = Zo.sel, r = rows[i], [c, why] = zClass(r.v), R = [];
+  if (Zo.anim && k <= ZP.length) R.push(`Checking: <b>${ZP[Math.min(k, ZP.length - 1)]}</b>.`);
+  else { R.push(j >= 0 && j < 6 ? `<b>${r.nm}</b>, “${ZP[j]}”: ${r.v[j] ? '✓' : '✕'} ${r.ex[j]}` : `<b>${r.nm}</b>: click a ✓ or ✕ for the reason.`);
+    R.push(`Verdict: <b>${c}</b> (${why}).${c === 'Field' ? '' : c.startsWith('Not') ? '' : ' Every field is an integral domain, every integral domain a commutative ring, every commutative ring a ring.'}`); }
+  $('zOut').innerHTML = ro(R);
+}
+$('zTab').addEventListener('click', ev => { const td = ev.target.closest('td'); if (!td) return; if (Zo.anim){ aZ.stop(); Zo.e = 1; } Zo.sel = [+td.dataset.i, +td.dataset.j]; drawZ(); });
+const aZ = anim(Zo, 'zPlay', () => drawZ(), 4200);
+$('zPlay').onclick = () => { if (Zo.anim){ aZ.stop(); Zo.e = 1; drawZ(); } else aZ.play(); };
+hookInputs(['zN'], () => { const n = parseNum($('zN').value); let e = ''; if (isNaN(n)) e = 'Type a whole number.'; else if (!isInt(n) || n < 2 || n > 99) e = 'Use n from 2 to 99.';
+  $('zErr').textContent = e; if (e) return; aZ.stop(); Zo.e = 1; Zo.n = n; Zo.sel = [ZOO.length, isPrime(n) ? 5 : 4]; drawZ(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { rfn: 'Ring, field or neither?', inv: 'An inverse mod n', zd: 'Spot the zero divisor', solve: 'Solve on a prime clock', ax: 'Which property fails?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+// --- ring, field or neither ---
+function qRfn(){ const keep = ['A field', 'A ring, but not a field', 'Not a ring'];
+  let r; if (Math.random() < .35){ const n = pick([4, 5, 6, 9, 10, 11, 13, 14, 15, 17, 21, 23]); r = zooN(n); r.nm = `${zsub(n)}, the ${n}-hour clock`; } else r = pick(ZOO);
+  const [c, why] = zClass(r.v), ans = c === 'Field' ? keep[0] : c.startsWith('Not') ? keep[2] : keep[1], badj = r.v.indexOf(0);
+  const m = { 'A field': badj >= 0 ? `It fails “${ZP[badj]}”: ${r.ex[badj]}` : '', 'A ring, but not a field': c.startsWith('Not') ? `It isn’t even a ring: ${r.ex[badj]}` : 'Every rule holds, including division.', 'Not a ring': c === 'Field' ? 'Every ring rule holds.' : 'All the ring rules hold; only division (or commutativity) fails.' };
+  qMC(`With its usual + and ×, what is <b>${r.nm.replace(' (your clock)', '')}</b>?`, ans, keep.filter(o => o !== ans).map(o => [o, m[o]]), `${c}: ${why}.${badj >= 0 ? ' ' + r.ex[badj] : ''}`, keep); }
+// --- inverse mod n ---
+function qInv(){ const n = pick([7, 9, 10, 11, 12, 13, 15, 17, 26]); let a; do { a = rint(2, n - 1); } while (Math.random() < .7 && gcd(a, n) > 1); const v = invMod(a, n);
+  const ok = v > 0 ? String(v) : 'No inverse exists';
+  const bad = [[String(n - a), `${n - a} is the additive inverse: ${a} + ${n - a} = ${n} = 0. You need a product of 1.`], ['No inverse exists', `gcd(${a}, ${n}) = 1, so an inverse exists.`], [String(a), `${a} × ${a} = ${a * a} = ${a * a % n} (mod ${n}), not 1.`], ['1/' + a, `A fraction isn’t one of the hours 0 to ${n - 1}.`]];
+  if (v < 0) bad.push([String(rint(2, n - 1)), `Multiply it out: no hour times ${a} gives 1 mod ${n}.`]);
+  qMC(`On the ${n}-hour clock (× mod ${n}), what is the inverse of ${a}?`, ok, bad, v > 0 ? `${a} × ${v} = ${a * v} = ${Math.floor(a * v / n)} × ${n} + 1, so ${a}⁻¹ = ${v}.` : `gcd(${a}, ${n}) = ${gcd(a, n)} > 1: ${a} × ${zdPartner(a, n)} = 0, so ${a} is a zero divisor and has no inverse.`); }
+// --- spot the zero divisor ---
+function qZd(){ const n = pick([6, 8, 9, 10, 12, 14, 15, 18, 20, 21]), Z = [...Array(n).keys()].filter(a => a > 1 && gcd(a, n) > 1), U = units(n).filter(a => a > 1), z = pick(Z), b = zdPartner(z, n);
+  qMC(`Which of these is a zero divisor in ${zsub(n)}?`, String(z), [...shuffle(U.slice()).map(u => [String(u), `${u} shares no factor with ${n}, so it is a unit (inverse ${invMod(u, n)}), and units are never zero divisors.`]), ['1', '1 is the identity, a unit: 1 × b = b is never 0 unless b = 0.'], ['0', 'Zero divisors are nonzero by definition; 0 times anything is 0 in every ring.']], `${z} × ${b} = ${z * b} = 0 (mod ${n}), with both nonzero. Test: gcd(${z}, ${n}) = ${gcd(z, n)} > 1.`); }
+// --- solve ax + b = c mod p ---
+function qSolve(){ const p = pick([5, 7, 11, 13]), a = rint(2, p - 1), b = rint(1, p - 1), c = rint(0, p - 1), ai = invMod(a, p), d = mod(c - b, p), x = mod(d * ai, p);
+  qMC(`Solve ${a}x + ${b} = ${c} (mod ${p}).`, `x = ${x}`, [[`x = ${mod((c + b) * ai, p)}`, `That adds ${b} instead of subtracting it.`], [`x = ${d}`, `${d} is ${a}x; you still have to divide by ${a}, i.e. multiply by ${a}⁻¹ = ${ai}.`], [`x = ${mod(d * a, p)}`, `That multiplies by ${a} instead of by its inverse ${ai}.`], [`x = ${mod(x + 1, p)}`, `Check: ${a} × ${mod(x + 1, p)} + ${b} = ${mod(a * mod(x + 1, p) + b, p)}, not ${c}.`], ['No solution', `${p} is prime, so ${a} is a unit and there is exactly one solution.`]],
+    `${a}x = ${c} − ${b} = ${d}; ${a}⁻¹ = ${ai}; x = ${d} × ${ai} = ${d * ai} = ${x}. Check: ${a} × ${x} + ${b} = ${a * x + b} = ${c} (mod ${p}).`); }
+// --- which property fails first ---
+function qAx(){ const keep = ['It’s a field', ...ZP]; const r = pick(ZOO.filter(z => z.nm !== 'ℝ (real numbers)' && z.nm !== 'ℂ (complex)')), j = r.v.indexOf(0), ans = j < 0 ? keep[0] : ZP[j];
+  const m = o => o === keep[0] ? `“${ans}” fails.` : ZP.indexOf(o) < j || j < 0 ? `That holds here: ${r.ex[ZP.indexOf(o)]}` : `That fails too, but an earlier property already fails.`;
+  qMC(`For <b>${r.nm}</b> with its usual + and ×, which property in this list fails first? (List: ${ZP.join(', ')}.)`, ans, keep.filter(o => o !== ans).map(o => [o, m(o)]), j < 0 ? 'All six hold.' : r.ex[j], keep); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['rfn', 'inv', 'zd', 'solve', 'ax']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ rfn: qRfn, inv: qInv, zd: qZd, solve: qSolve, ax: qAx })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+$('zN').value = 12;
+setT(0); setF(0); setV(0); setE(0); drawZ();
+qNew();
+</script>
+</body></html>
