@@ -151,7 +151,7 @@ window.MM_TOC = [
     { id: '8.M.1', title: 'Partial Differential Equations', built: true, url: 'https://claude.ai/artifact/Sb5FCnoNM5eBnJfXKPoh5A' },
     { id: '8.M.2', title: 'Numerical Methods for Differential Equations', built: true, url: 'https://claude.ai/artifact/WQKtMDjuypqUaNCnLPBbyF' },
     { id: '8.M.3', title: 'Calculus of Variations', built: true, url: 'https://claude.ai/artifact/UagmJTLCxUfpYktapFdTu8' },
-    { id: '8.M.4', title: 'Stochastic Calculus' },
+    { id: '8.M.4', title: 'Stochastic Calculus', built: true, url: 'https://claude.ai/artifact/UgNEfN3Aauy3nin8sPqPMB' },
   ]},
   { ch: 9, title: 'Probability', pages: [
     { id: '9.B.1', title: 'Chance and Probability', built: true, url: 'https://claude.ai/artifact/HpfKh3uTgcAAvQkUnPmU6T' },

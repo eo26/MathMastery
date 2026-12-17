@@ -1,0 +1,838 @@
+<style>
+/* ===================== Page-specific styles (8.M.4) ===================== */
+/* Sample paths slate; the highlighted path and averages purple; exact theory green; spreads (√t envelopes) gold; mistakes and walls red; histograms blue. */
+:root{ --path:#8A96AE; --pt:#7F4FC9; --ex:#1D9E75; --env:#B8900F; --bad2:#D8443A; --hist:#3B7DD8; --c4:#D4602A; }
+@media (prefers-color-scheme:dark){ :root{ --path:#7E879B; --pt:#C4A6FF; --ex:#5DCAA5; --env:#E8C860; --bad2:#F07B72; --hist:#7FB0F0; --c4:#F2905E; } }
+.kpt{color:var(--pt);font-weight:700}.kex{color:var(--ex);font-weight:700}.kenv{color:var(--env);font-weight:700}.kbad{color:var(--bad2);font-weight:700}.khist{color:var(--hist);font-weight:700}.kpath{color:var(--path);font-weight:700}.kc4{color:var(--c4);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--pt);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.field span .gk{text-transform:none}   /* keep Greek letters lower-case inside the upper-case field labels */
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Masters</span>
+  <span class="pid">8.M.4</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Stochastic Calculus</h1>
+  <p class="dek">A grain of pollen in water is kicked around by molecules it can’t see. Its path is continuous but jagged at every scale, and doing calculus with it needs one surprising new rule.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Build <b>Brownian motion</b> from a coin-flip <b>random walk</b>, and see its spread grow like √<i>t</i>.</li>
+      <li>Meet its strangest property, <b>quadratic variation</b>: (<i>dB</i>)² = <i>dt</i>.</li>
+      <li>Use the <b>Itô integral</b> and <b>Itô’s formula</b>, the chain rule with an extra term.</li>
+      <li>Simulate <b>stochastic differential equations</b> with the <b>Euler–Maruyama method</b>, and connect random walkers to the heat equation.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>From coin flips to Brownian motion</h2>
+  <p>Flip a coin every second and step left or right. After <i>n</i> flips the expected position is 0, but the steps’ variances add: the variance is <i>n</i>, so the typical distance is √<i>n</i>, not <i>n</i>. That is a <b>random walk</b>. To zoom out, take <i>n</i> steps in each unit of time, each of size ±1/√<i>n</i>. The variance at time <i>t</i> is then (number of steps) × (step size)² = <i>nt</i> × 1/<i>n</i> = <i>t</i>, whatever <i>n</i> is. As <i>n</i> → ∞ the walk becomes <b>Brownian motion</b> <i>B<sub>t</sub></i> (also called the <b>Wiener process</b>), the motion Robert Brown saw in pollen grains in 1827 and Einstein explained in 1905.</p>
+  <p>Brownian motion is defined by three facts: it starts at 0, its paths are continuous, and its <b>increments</b> <i>B<sub>t</sub></i> − <i>B<sub>s</sub></i> are independent of the past and <b>normally distributed</b> with mean 0 and variance <i>t</i> − <i>s</i>. The normal (bell-curve) shape appears by the <b>central limit theorem</b>: a sum of many small independent steps is approximately normal, whatever the steps look like. The key scaling: <b>spread grows like the square root of time</b>. Double the time, and the typical distance grows only by √2.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Random walk to Brownian motion</h3>
+      <span class="sub">Left: walkers’ paths over one unit of time, with the <span class="kenv">±√t and ±2√t curves</span>. Right: a <span class="khist">histogram</span> of all walkers’ positions at the current time against the <span class="kex">normal curve</span> with variance <i>t</i>. Type the number of steps per unit time <i>n</i> and the number of walkers; Play runs time.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="rN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>walkers</span><input id="rM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>walkers</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>one highlighted walker</span></span>
+      <span><i class="sw" style="background:var(--env)"></i><span>±√t, ±2√t</span></span>
+      <span><i class="sw" style="background:var(--hist)"></i><span>histogram now</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>theory</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Rough at every scale: quadratic variation</h2>
+  <p>Zoom into a smooth curve and it straightens into a line. Zoom into a Brownian path by a factor 4 in time and 2 in height and it looks just like the original: it is <b>self-similar</b>. It never straightens out, so it has no slope anywhere: the difference quotient Δ<i>B</i>/Δ<i>t</i> has size about 1/√Δ<i>t</i>, which blows up. Brownian paths are continuous but <b>nowhere differentiable</b>.</p>
+  <p>Chop [0, <i>t</i>] into tiny pieces and add up the squared changes, Σ(Δ<i>B</i>)². For a smooth function this <b>quadratic variation</b> goes to 0 (each piece is of size Δ<i>t</i>, squared is Δ<i>t</i>², and there are <i>t</i>/Δ<i>t</i> pieces). For Brownian motion each (Δ<i>B</i>)² averages Δ<i>t</i>, and the sum converges to <i>t</i> itself, not to 0. Meanwhile the total length Σ|Δ<i>B</i>| grows without limit. In shorthand:</p>
+  <div class="box2">(<i>dB</i>)² = <i>dt</i>,  <i>dB</i>·<i>dt</i> = 0,  (<i>dt</i>)² = 0</div>
+  <p>That one rule is the reason stochastic calculus differs from ordinary calculus.</p>
+</section>
+<section class="wide">
+  <div class="card" id="qv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Zoom and quadratic variation</h3>
+      <span class="sub">Top left: one path on [0, 1], with the zoom window. Bottom left: the window, stretched by 4<sup><i>k</i></sup> in time and 2<sup><i>k</i></sup> in height. Right: for partitions into 2<sup><i>m</i></sup> pieces, the <span class="kex">quadratic variation Σ(ΔB)²</span> and the <span class="kc4">total length Σ|ΔB|</span>, on a log scale. Type the zoom level <i>k</i> and a path number; Play zooms in.</span></div>
+    <div class="row" id="qPresets"></div>
+    <div class="desc" id="qDesc"></div>
+    <div class="cin">
+      <label class="field"><span>zoom <i>k</i></span><input id="qK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>path number</span><input id="qS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="qPlay">Play</button>
+    </div>
+    <div class="err" id="qErr"></div>
+    <svg class="box" id="qSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="qOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--pt)"></i><span>the path</span></span>
+      <span><i class="sw" style="background:var(--env)"></i><span>zoom window</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>Σ(ΔB)²</span></span>
+      <span><i class="sw" style="background:var(--c4)"></i><span>Σ|ΔB|</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>The Itô integral and Itô’s formula</h2>
+  <p>To accumulate the effect of noise we need integrals like ∫ <i>H<sub>s</sub></i> <i>dB<sub>s</sub></i>. Define it as a limit of sums Σ <i>H</i>·Δ<i>B</i>, as in 8.B. For smooth integrators it wouldn’t matter where in each piece you evaluate <i>H</i>; here it does, because of quadratic variation. The <b>Itô integral</b> uses the left end of each piece, the value known <i>before</i> the random kick arrives. This makes ∫ <i>H dB</i> a fair game, a <b>martingale</b>: its expected future value equals its present value, and its mean is 0. The midpoint rule gives the <b>Stratonovich integral</b> instead, which obeys the ordinary chain rule but loses the martingale property. For ∫<sub>0</sub><sup><i>t</i></sup> <i>B dB</i>:</p>
+  <div class="box2">Itô: ∫ <i>B dB</i> = ½(<i>B<sub>t</sub></i>² − <i>t</i>),  Stratonovich (midpoint): ½<i>B<sub>t</sub></i>²</div>
+  <p>Where does −<i>t</i>/2 come from? Expand <i>f</i>(<i>B</i> + <i>dB</i>) by Taylor’s theorem: <i>df</i> = <i>f</i>′ <i>dB</i> + ½<i>f</i>″ (<i>dB</i>)² + …, and (<i>dB</i>)² = <i>dt</i> is not negligible. That is <b>Itô’s formula</b> (Itô’s lemma):</p>
+  <div class="box2"><i>d f</i>(<i>B<sub>t</sub></i>) = <i>f</i>′(<i>B<sub>t</sub></i>) <i>dB<sub>t</sub></i> + ½ <i>f</i>″(<i>B<sub>t</sub></i>) <i>dt</i></div>
+  <p>For <i>f</i> = <i>B</i>²: <i>d</i>(<i>B</i>²) = 2<i>B dB</i> + <i>dt</i>. Take expectations: the <i>dB</i> part has mean 0, so <i>E</i>[<i>B<sub>t</sub></i>²] = <i>t</i>, as it must. The ordinary chain rule would miss the <i>dt</i> and predict <i>E</i>[<i>B<sub>t</sub></i>²] = 0, which is impossible for a square.</p>
+</section>
+<section class="wide">
+  <div class="card" id="it">
+    <div class="card-h"><span class="tag">Explore</span><h3>Itô’s formula on one path</h3>
+      <span class="sub">Left: one Brownian path <span class="kpath">B</span>, the true <span class="kex">f(B)</span>, the <span class="kpt">Itô reconstruction</span> f(0) + ∫f′ dB + ½∫f″ dt, and the <span class="kbad">ordinary chain rule</span> f(0) + ∫f′ dB, which drifts away. Right: the sums Σ f′(B)ΔB evaluated at the left end, the midpoint and the right end, as the steps get finer; dashed lines are their limits. Type the number of steps and a path number; Play runs time.</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="cin">
+      <label class="field"><span>steps <i>n</i></span><input id="iN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>path number</span><input id="iS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="iPlay">Play</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>B(t)</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>f(B(t)) exactly</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>Itô’s formula / left sums</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>ordinary chain rule / right sums</span></span>
+      <span><i class="sw" style="background:var(--env)"></i><span>midpoint sums</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Stochastic differential equations</h2>
+  <p>A <b>stochastic differential equation</b> (SDE) adds noise to an ODE:</p>
+  <div class="box2"><i>dX<sub>t</sub></i> = <i>a</i>(<i>X<sub>t</sub></i>) <i>dt</i> + <i>b</i>(<i>X<sub>t</sub></i>) <i>dB<sub>t</sub></i></div>
+  <p>The <b>drift</b> <i>a</i> is the steady push; the <b>diffusion coefficient</b> <i>b</i> sets the size of the random kicks. A particle tied to a spring in a warm fluid feels a pull back to the centre and random molecular kicks: <i>dX</i> = −θ<i>X dt</i> + σ <i>dB</i>, the <b>Ornstein–Uhlenbeck process</b>. It settles into a steady bell curve with variance σ²/(2θ): the spring and the kicks balance. A population whose growth rate fluctuates with the weather follows <i>dX</i> = <i>rX dt</i> + σ<i>X dB</i>, <b>geometric Brownian motion</b>. Its mean grows like <i>e<sup>rt</sup></i>, but by Itô’s formula applied to ln <i>X</i>, the typical (median) path grows only like <i>e</i><sup>(<i>r</i> − σ²/2)<i>t</i></sup>, and if σ² &gt; 2<i>r</i> most populations shrink even though the average grows.</p>
+  <p>The simplest way to simulate is the <b>Euler–Maruyama method</b>, Euler’s method with a random kick: <i>X</i><sub><i>n</i>+1</sub> = <i>X<sub>n</sub></i> + <i>a</i>(<i>X<sub>n</sub></i>)Δ<i>t</i> + <i>b</i>(<i>X<sub>n</sub></i>)√Δ<i>t</i> <i>Z<sub>n</sub></i>, with <i>Z<sub>n</sub></i> a fresh standard normal number each step. Note √Δ<i>t</i>, not Δ<i>t</i>: noise accumulates like the square root of time. One simulated path is one possible future; questions about averages and probabilities need many paths, a <b>Monte Carlo simulation</b>, whose error shrinks like 1/√(number of paths).</p>
+</section>
+<section class="wide">
+  <div class="card" id="sd">
+    <div class="card-h"><span class="tag">Explore</span><h3>SDE simulator (Euler–Maruyama)</h3>
+      <span class="sub">Left: 40 of 400 simulated paths, one <span class="kpt">highlighted</span>, with the <span class="kex">exact mean</span> (dashed) and the paths’ sample mean ± one standard deviation (<span class="kenv">gold</span>). Right: a <span class="khist">histogram</span> of all 400 at the current time against the <span class="kex">exact distribution</span> where there is one. Type the rate, the noise σ and the number of steps; Play runs time.</span></div>
+    <div class="row" id="sPresets"></div>
+    <div class="desc" id="sDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="sAl">rate</span><input id="sA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>noise <i class="gk">σ</i></span><input id="sB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps <i>n</i></span><input id="sN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="sPlay">Play</button>
+    </div>
+    <div class="err" id="sErr"></div>
+    <svg class="box" id="sSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="sOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>paths</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>one path</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>exact mean / distribution</span></span>
+      <span><i class="sw" style="background:var(--env)"></i><span>sample mean ± 1 sd</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>spikes (neuron)</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Random walkers solve the heat equation</h2>
+  <p>Release many ink molecules at one point, each doing its own Brownian motion with <i>dX</i> = <i>dB</i>. Their density <i>u</i>(<i>x</i>, <i>t</i>) satisfies the heat equation <i>u<sub>t</sub></i> = ½<i>u<sub>xx</sub></i> (8.M.1): diffusion is what Brownian motion looks like in bulk. Walls that absorb walkers become boundary conditions <i>u</i> = 0. The link runs both ways: the <b>Feynman–Kac formula</b> writes solutions of such PDEs as averages over random paths, which is how many high-dimensional PDEs are solved today.</p>
+  <p>Put walls at 0 and <i>L</i> and start at <i>x</i><sub>0</sub>. Which wall is hit first? Brownian motion is a martingale, so its average position at the moment it stops must still be <i>x</i><sub>0</sub> (the <b>optional stopping theorem</b>): <i>L</i>·<i>P</i>(right) + 0·<i>P</i>(left) = <i>x</i><sub>0</sub>, so <i>P</i>(right wall first) = <i>x</i><sub>0</sub>/<i>L</i>. The same trick applied to <i>B</i>² − <i>t</i> gives the mean <b>exit time</b> <i>x</i><sub>0</sub>(<i>L</i> − <i>x</i><sub>0</sub>). Both are certain to happen: a Brownian particle between walls is always absorbed eventually.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Walkers between walls</h3>
+      <span class="sub">Left: 40 of 2,000 walkers in the <i>x</i>–<i>t</i> plane (time to the right); a <span class="kbad">red dot</span> marks absorption at a wall. Right, top: the surviving walkers’ <span class="khist">histogram</span> now, against the <span class="kex">heat equation’s solution</span> with <i>u</i> = 0 at the walls. Right, bottom: the chance of reaching the right wall first, <span class="kex">x₀/L</span>, with the simulation’s estimate at your start. Type the start <i>x</i>₀ and the wall distance <i>L</i>; Play runs time.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start <i>x</i>₀</span><input id="wX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>walls at 0 and <i>L</i></span><input id="wL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wPlay">Play</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--path)"></i><span>walkers</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>walls / absorbed</span></span>
+      <span><i class="sw" style="background:var(--hist)"></i><span>survivors now</span></span>
+      <span><i class="sw" style="background:var(--ex)"></i><span>heat equation / x₀/L</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>simulation estimate</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Using the ordinary chain rule</h4><p><i>d</i>(<i>B</i>²) is not 2<i>B dB</i>; it is 2<i>B dB</i> + <i>dt</i>. Dropping the ½<i>f</i>″ <i>dt</i> term predicts <i>E</i>[<i>B<sub>t</sub></i>²] = 0. In the Itô explorer the red curve, built with the ordinary chain rule, drifts steadily away from the truth.</p></div>
+    <div class="t"><h4>Thinking the spread grows like t</h4><p>Independent kicks add in variance, not in distance: the typical displacement grows like √<i>t</i>. A pollen grain that wanders 2 μm in a second has wandered only about 20 μm after 100 seconds, not 200.</p></div>
+    <div class="t"><h4>Giving Brownian paths a slope</h4><p>Δ<i>B</i>/Δ<i>t</i> has typical size 1/√Δ<i>t</i>, which grows without bound as Δ<i>t</i> shrinks. “<i>dB</i>/<i>dt</i>” (white noise) only makes sense inside integrals. That is why SDEs are written with differentials, not derivatives.</p></div>
+    <div class="t"><h4>Mistaking the mean for the typical path</h4><p>For noisy growth <i>dX</i> = <i>rX dt</i> + σ<i>X dB</i>, the mean grows like <i>e<sup>rt</sup></i> but the median like <i>e</i><sup>(<i>r</i> − σ²/2)<i>t</i></sup>. A few lucky paths pull the average up; most paths sit well below it.</p></div>
+    <div class="t"><h4>Scaling the noise by Δt</h4><p>Writing <i>X</i><sub><i>n</i>+1</sub> = <i>X<sub>n</sub></i> + <i>b</i>Δ<i>t Z</i> makes the noise vanish as Δ<i>t</i> → 0: variance <i>n</i>·Δ<i>t</i>² → 0. The correct kick is √Δ<i>t</i> <i>Z</i>. The “Wrong scaling” preset of the first explorer shows the collapse.</p></div>
+    <div class="t"><h4>Trusting one simulated path</h4><p>A single path is one roll of the dice. Means, spreads and probabilities need many paths, and the Monte Carlo error shrinks only like 1/√<i>M</i>: four times the paths for twice the accuracy.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ B_0 = 0,\quad B_t - B_s \sim N(0,\, t - s) \text{ independent of the past},\qquad E[B_t] = 0,\quad \operatorname{Var}(B_t) = t \]</div>
+  <div class="math">\[ \sum_{k} \big(B_{t_{k+1}} - B_{t_k}\big)^2 \to t,\qquad (dB)^2 = dt,\quad dB\,dt = 0,\quad (dt)^2 = 0 \]</div>
+  <div class="math">\[ \int_0^t H_s\,dB_s = \lim \sum_k H_{t_k}\,(B_{t_{k+1}} - B_{t_k}),\qquad E\Big[\int_0^t H\,dB\Big] = 0,\qquad \int_0^t B\,dB = \tfrac12\big(B_t^2 - t\big) \]</div>
+  <div class="math">\[ df(t, X_t) = \Big(f_t + a f_x + \tfrac12 b^2 f_{xx}\Big)dt + b f_x\,dB_t \quad \text{for } dX = a\,dt + b\,dB \]</div>
+  <div class="math">\[ dX = -\theta X\,dt + \sigma\,dB:\ \ X_t \sim N\Big(x_0e^{-\theta t},\ \frac{\sigma^2}{2\theta}\big(1 - e^{-2\theta t}\big)\Big);\qquad dX = rX\,dt + \sigma X\,dB:\ \ X_t = x_0\,e^{(r - \sigma^2/2)t + \sigma B_t} \]</div>
+  <div class="math">\[ X_{n+1} = X_n + a(X_n)\Delta t + b(X_n)\sqrt{\Delta t}\,Z_n;\qquad P(\text{hit } L \text{ before } 0) = \frac{x_0}{L},\quad E[\tau] = x_0(L - x_0) \]</div>
+  <p>Python checks the spring particle’s mean and variance with 20,000 simulated paths, then the Itô and midpoint integrals and the quadratic variation on one finely sampled path:</p>
+<pre class="py">import numpy as np                                     # arrays and random numbers
+rng = np.random.default_rng(1)                         # a seeded generator, so the run repeats exactly
+M, n, T = 20000, 1000, 3.0                             # 20,000 particles, 1,000 time steps, 3 seconds
+dt = T / n                                             # the time step
+theta, sigma, x0 = 2.0, 1.0, 2.0                       # spring pull, noise strength, starting position
+X = np.full(M, x0)                                     # every particle starts at x0
+for _ in range(n):                                     # Euler–Maruyama: drift·dt + noise·√dt·(standard normal)
+    X += -theta*X*dt + sigma*np.sqrt(dt)*rng.standard_normal(M)
+print(round(X.mean(), 4), round(x0*np.exp(-theta*T), 4))   # average position against the exact mean: -0.0002 0.005
+print(round(X.var(), 4), round(sigma**2*(1 - np.exp(-2*theta*T))/(2*theta), 4))   # spread against exact: 0.2489 0.25
+N = 100000; dB = np.sqrt(1/N)*rng.standard_normal(N)   # one Brownian path on [0, 1], in 100,000 small steps
+B = np.concatenate([[0.0], np.cumsum(dB)])             # the path itself: running sum of the steps
+left = np.sum(B[:-1]*dB)                               # Itô sum: the integrand taken at the left end of each step
+mid = np.sum((B[:-1] + B[1:])/2*dB)                    # midpoint sum (Stratonovich)
+print(round(left, 4), round((B[-1]**2 - 1)/2, 4))      # Itô: ∫B dB = (B² − t)/2: -0.4234 -0.4245
+print(round(mid, 4), round(B[-1]**2/2, 4))             # midpoint: B²/2, the ordinary-calculus answer: 0.0755 0.0755
+print(round(np.sum(dB**2), 4))                         # quadratic variation: Σ(ΔB)² ≈ t = 1: 0.9978</pre>
+  <p>The mean misses its exact value by about 0.005, the size Monte Carlo error predicts (0.5/√20,000 ≈ 0.0035); the Itô and midpoint sums differ by almost exactly <i>t</i>/2 = 0.5.</p>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> this page completes Chapter 8. Probability (Chapter 9) gives a careful foundation for random variables, expectation and the central limit theorem used here.</li>
+    <li><b>Later in this book:</b> stochastic processes and Markov chains, statistics (Chapter 10) for estimating drift and noise from data, and stochastic optimal control, which combines this page with the calculus of variations (8.M.3).</li>
+    <li><b>In the world:</b> diffusion of molecules in cells, the firing of neurons, population and epidemic noise, turbulent mixing, noise in electronic circuits, polymer physics, sampling algorithms in machine learning (including diffusion models that generate images), and robot navigation under uncertainty.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Random walk</b>A path built from independent random steps.</div>
+    <div class="term"><b>Brownian motion (Wiener process)</b>The continuous limit of a fine random walk: B₀ = 0, independent normal increments.</div>
+    <div class="term"><b>Increment</b>A change B_t − B_s over a time interval.</div>
+    <div class="term"><b>Normal distribution</b>The bell curve, set by its mean and variance.</div>
+    <div class="term"><b>Central limit theorem</b>Sums of many small independent pieces are approximately normal.</div>
+    <div class="term"><b>Square-root scaling</b>Spread grows like √t: variance grows like t.</div>
+    <div class="term"><b>Self-similar</b>Looks the same after zooming by 4 in time and 2 in height.</div>
+    <div class="term"><b>Nowhere differentiable</b>Has no slope at any point.</div>
+    <div class="term"><b>Quadratic variation</b>The limit of Σ(ΔB)²: equal to t for Brownian motion, 0 for smooth curves.</div>
+    <div class="term"><b>Itô integral</b>∫H dB as a limit of sums using H at the left end of each piece.</div>
+    <div class="term"><b>Stratonovich integral</b>The midpoint version; obeys the ordinary chain rule.</div>
+    <div class="term"><b>Martingale</b>A fair game: the expected future value equals the present value.</div>
+    <div class="term"><b>Itô’s formula</b>df(B) = f′(B) dB + ½f″(B) dt.</div>
+    <div class="term"><b>Stochastic differential equation (SDE)</b>dX = a dt + b dB.</div>
+    <div class="term"><b>Drift</b>The steady part a of an SDE.</div>
+    <div class="term"><b>Diffusion coefficient</b>The noise size b of an SDE.</div>
+    <div class="term"><b>Ornstein–Uhlenbeck process</b>dX = −θX dt + σ dB: noise pulled back toward a centre.</div>
+    <div class="term"><b>Geometric Brownian motion</b>dX = rX dt + σX dB: noise proportional to size.</div>
+    <div class="term"><b>Euler–Maruyama method</b>Xₙ₊₁ = Xₙ + aΔt + b√Δt Zₙ.</div>
+    <div class="term"><b>Monte Carlo simulation</b>Estimating averages from many random runs; error ∝ 1/√(runs).</div>
+    <div class="term"><b>Feynman–Kac formula</b>Writes PDE solutions as averages over random paths.</div>
+    <div class="term"><b>Optional stopping theorem</b>A martingale stopped at a sensible time keeps its starting mean.</div>
+    <div class="term"><b>Exit time</b>When a random path first hits a boundary.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: spread after time <i>t</i>, Itô’s formula, one Euler–Maruyama step, the mean of an SDE, and which wall is hit first.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.M.4 · Prerequisites: 8.U.8 (ordinary differential equations), 8.M.1 (partial differential equations), 8.M.2 (numerical methods) · Leads to: Chapter 9 (probability), Chapter 10 (statistics)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS
+   ===================================================================== */
+const ro = R => R.map(r => `<div class="ro-line">${r}</div>`).join('');
+const pts = (n, a, b, fn) => Array.from({ length: n + 1 }, (_, k) => { const x = a + (b - a) * k / n; return [x, fn(x)]; });
+function gen(seed){   // a repeatable random-number generator (mulberry32) with standard normal draws (Box–Muller)
+  let s = seed >>> 0, spare = null; const u = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (((t ^ (t >>> 14)) >>> 0) + .5) / 4294967296; };
+  return { u, z: () => { if (spare !== null){ const v = spare; spare = null; return v; } const r = Math.sqrt(-2 * Math.log(u())), th = 2 * Math.PI * u(); spare = r * Math.sin(th); return r * Math.cos(th); } };
+}
+const npdf = (x, m, v) => Math.exp(-((x - m) ** 2) / (2 * v)) / Math.sqrt(2 * Math.PI * v);   // normal density with mean m, variance v
+function hist(svg, F, vals, lo, hi, nb, scale){   // a density histogram of vals on [lo, hi]
+  const w = (hi - lo) / nb, c = new Array(nb).fill(0); vals.forEach(v => { const k = Math.floor((v - lo) / w); if (k >= 0 && k < nb) c[k]++; });
+  c.forEach((n, k) => { const d = n / (scale * w); if (d > 0) mk('rect', { x: F.X(lo + k * w) + .5, y: F.Y(d), width: Math.max(0, F.X(lo + (k + 1) * w) - F.X(lo + k * w) - 1), height: F.Y(0) - F.Y(d), style: 'fill:var(--hist);fill-opacity:.55' }, svg); });
+}
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length, varr = a => { const m = mean(a); return a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length; };
+const ex10 = v => { if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e5) return sg(v); const e = Math.floor(Math.log10(a)); return `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`.replace('-', '−'); };
+
+/* =====================================================================
+   3. RANDOM WALK TO BROWNIAN MOTION
+   ===================================================================== */
+const RPR = [
+  { name: 'Coin flips', v: ['10', '1000'], desc: '10 steps of ±1/√10 in each unit of time. Each path is jagged and blocky, but the histogram is already close to the bell curve, and its variance is t.' },
+  { name: 'Finer steps', v: ['100', '1000'], desc: '100 steps per unit time, each ±0.1. The spread at t = 1 is the same as before (variance 1); only the texture is finer.' },
+  { name: 'Brownian limit', v: ['2000', '500'], desc: '2,000 tiny steps per unit time: indistinguishable from Brownian motion. About 68% of walkers are inside ±√t, 95% inside ±2√t.' },
+  { name: 'Wrong scaling', v: ['1000', '500'], wrong: true, desc: 'Non-example. Steps of ±1/n instead of ±1/√n. The variance at t = 1 is n·(1/n)² = 1/n = 0.001: the walk collapses to the line 0 as the steps get finer.' },
+  { name: 'Pollen in water (2D)', v: ['1000', '500'], d2: true, desc: 'Brownian motion in two dimensions, like the pollen Brown watched. Each coordinate is an independent Brownian motion, so the mean squared distance from the start grows like 2t.' }
+];
+const Rw = { i: 0, e: 1, anim: null };
+const markR = buttons('rPresets', RPR, i => setR(i));
+function setR(i){ const p = RPR[i]; Rw.i = i; markR(i); $('rN').value = p.v[0]; $('rM').value = p.v[1]; $('rDesc').textContent = p.desc; if (readR()) aR.play(); }
+function readR(){
+  const p = RPR[Rw.i], n = parseNum($('rN').value), M = parseNum($('rM').value); let e = '';
+  if (isNaN(n) || isNaN(M)) e = 'Fill in both boxes with numbers.'; else if (!Number.isInteger(n) || n < 2 || n > 5000) e = 'Steps must be a whole number from 2 to 5,000.'; else if (!Number.isInteger(M) || M < 10 || M > 3000) e = 'Walkers must be a whole number from 10 to 3,000.'; else if (n * M * (p.d2 ? 2 : 1) > 3e6) e = 'Too much to simulate: lower the steps or the walkers.';
+  $('rErr').textContent = e; if (e) return false;
+  const R = gen(42), st = p.wrong ? 1 / n : 1 / Math.sqrt(n), paths = [];
+  for (let m = 0; m < M; m++){ const P = new Float32Array(n + 1), Q = p.d2 ? new Float32Array(n + 1) : null; for (let k = 1; k <= n; k++){ P[k] = P[k - 1] + (R.u() < .5 ? -st : st); if (Q) Q[k] = Q[k - 1] + (R.u() < .5 ? -st : st); } paths.push(p.d2 ? [P, Q] : P); }
+  Object.assign(Rw, { n, M, paths }); return true;
+}
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; const p = RPR[Rw.i], { n, M, paths } = Rw, k = Rw.anim ? Math.max(1, Math.round(n * Rw.e)) : n, t = k / n;
+  if (p.d2){ const F = frame(svg, { x: 60, y: 15, w: 300, h: 300, x0: -2.6, x1: 2.6, y0: -2.6, y1: 2.6, xl: 'x', yl: 'y' }), g = clipG(svg, 'rClipA', 60, 15, 300, 300);
+    for (let m = 0; m < 6; m++){ const [P, Q] = paths[m], d = []; for (let j = 0; j <= k; j += Math.max(1, Math.floor(n / 1000))) d.push([P[j], Q[j]]); mk('path', { d: poly(F, d), style: `fill:none;stroke:${m ? 'var(--path)' : 'var(--pt)'};stroke-width:${m ? 1 : 1.6};stroke-opacity:${m ? .7 : 1}` }, g); }
+    mk('circle', { cx: F.X(0), cy: F.Y(0), r: 4, style: 'fill:var(--ink)' }, g); mk('circle', { cx: F.X(0), cy: F.Y(0), r: F.X(Math.sqrt(2 * t)) - F.X(0), style: 'fill:none;stroke:var(--env);stroke-width:1.6;stroke-dasharray:5 4' }, g);
+    const msd = Array.from({ length: 41 }, (_, j) => { const kk = Math.round(n * j / 40); return [kk / n, mean(paths.map(([P, Q]) => P[kk] * P[kk] + Q[kk] * Q[kk]))]; }), G = frame(svg, { x: 450, y: 15, w: 420, h: 280, x0: 0, x1: 1, y0: 0, y1: 2.6, xl: 'time t', yl: 'mean squared distance' });
+    mk('path', { d: poly(G, [[0, 0], [1, 2]]), style: 'fill:none;stroke:var(--ex);stroke-width:2.2;stroke-dasharray:7 4' }, svg); mk('path', { d: poly(G, msd.filter(q => q[0] <= t + 1e-9)), style: 'fill:none;stroke:var(--pt);stroke-width:2.6' }, svg);
+    const ms = mean(paths.map(([P, Q]) => P[k] * P[k] + Q[k] * Q[k])); $('rOut').innerHTML = ro([`t = ${f3(t)}: mean squared distance over ${gn(M)} grains = <b>${f3(ms)}</b>; theory 2t = ${f3(2 * t)}. The dashed circle has radius √(2t), the root-mean-square distance.`, 'Distance grows like √t: the grains have gone about 1.41 units by t = 1, but only 0.71 by t = 0.25 (a quarter of the time, half the distance).']); return; }
+  const Y = p.wrong ? .1 : 3.2, F = frame(svg, { x: 60, y: 15, w: 480, h: 290, x0: 0, x1: 1, y0: -Y, y1: Y, xl: 'time t', yl: 'position' }), g = clipG(svg, 'rClipA', 60, 15, 480, 290), sk = Math.max(1, Math.floor(n / 600));
+  [1, 2].forEach(c => [-1, 1].forEach(s => mk('path', { d: poly(F, pts(100, 0, 1, x => s * c * Math.sqrt(x))), style: `fill:none;stroke:var(--env);stroke-width:${c === 1 ? 2 : 1.4};stroke-dasharray:${c === 1 ? 'none' : '6 4'}` }, g)));
+  for (let m = Math.min(40, M) - 1; m >= 0; m--){ const P = paths[m], d = []; for (let j = 0; j <= k; j += sk) d.push([j / n, P[j]]); d.push([k / n, P[k]]); mk('path', { d: poly(F, d), style: `fill:none;stroke:${m ? 'var(--path)' : 'var(--pt)'};stroke-width:${m ? 1 : 2.2};stroke-opacity:${m ? .55 : 1}` }, g); }
+  mk('line', { x1: F.X(t), y1: 15, x2: F.X(t), y2: 305, style: 'stroke:var(--pt);stroke-width:1.2;stroke-dasharray:3 3' }, g);
+  const vals = paths.map(P => P[k]), H = frame(svg, { x: 620, y: 15, w: 250, h: 290, x0: -Y, x1: Y, y0: 0, y1: p.wrong ? 40 : Math.max(.5, 1.3 / Math.sqrt(2 * Math.PI * t)), xl: 'position at time t', yl: 'density' }), g2 = clipG(svg, 'rClipB', 620, 15, 250, 290);
+  hist(g2, H, vals, -Y, Y, p.wrong ? 24 : 30, M); mk('path', { d: poly(H, pts(200, -Y, Y, x => npdf(x, 0, p.wrong ? t / n : t))), style: 'fill:none;stroke:var(--ex);stroke-width:2.4' }, g2);
+  const m0 = mean(vals), v0 = varr(vals), in1 = vals.filter(v => Math.abs(v) <= Math.sqrt(t) + 1e-12).length / M, in2 = vals.filter(v => Math.abs(v) <= 2 * Math.sqrt(t) + 1e-12).length / M;
+  $('rOut').innerHTML = ro([`t = ${f3(t)} (${gn(k)} steps of ±${p.wrong ? `1/${n}` : `1/√${n}`}). Over ${gn(M)} walkers: mean ${f3(m0)}, variance <b>${ex10(v0)}</b>; theory ${p.wrong ? `t/n = ${ex10(t / n)}` : `t = ${f3(t)}`}.`, p.wrong ? '<span class="kbad">Wrong scaling:</span> the variance shrinks like 1/n, so the finer the steps, the closer the walk stays to 0. Steps must be ±1/√n for a nontrivial limit.' : `Inside ±√t: ${f2(in1 * 100)}% (normal: 68.3%); inside ±2√t: ${f2(in2 * 100)}% (normal: 95.4%).`]);
+}
+const aR = anim(Rw, 'rPlay', () => drawR(), 4500);
+$('rPlay').onclick = () => { if (Rw.anim){ aR.stop(); Rw.e = 1; drawR(); } else if (readR()) aR.play(); };
+hookInputs(['rN', 'rM'], () => { markR(-1); aR.stop(); Rw.e = 1; $('rDesc').textContent = 'Custom walk (' + RPR[Rw.i].name.toLowerCase() + ').'; if (readR()) drawR(); });
+
+/* =====================================================================
+   4. ZOOM AND QUADRATIC VARIATION
+   ===================================================================== */
+const QPR = [
+  { name: 'Brownian path', v: ['3', '1'], desc: 'One path sampled at 2¹⁶ points. Zoom in: the stretched window looks just as rough as the whole path. On the right, Σ(ΔB)² settles at 1 = t, while the total length Σ|ΔB| keeps doubling every two levels.' },
+  { name: 'Another path', v: ['3', '7'], desc: 'A different random path. Its shape differs, but the quadratic variation settles at 1 again: it is the same for (almost) every path.' },
+  { name: 'Smooth curve', v: ['3', '1'], smooth: true, desc: 'Non-example. A smooth curve, 0.6 sin 2πt + 0.4 sin 6πt. Zoomed in, it straightens into a line (and the stretched window flattens); its quadratic variation falls to 0 and its length settles at a finite value.' },
+  { name: 'No slope anywhere', v: ['5', '1'], desc: 'The Brownian path zoomed by 4⁵ = 1,024 in time. The readout lists the slope ΔB/Δt over smaller and smaller steps at t = ½: it grows like 1/√Δt instead of settling.' }
+];
+const Qv = { i: 0, e: 1, anim: null }, QN = 1 << 16;
+const markQ = buttons('qPresets', QPR, i => setQ(i));
+function setQ(i){ const p = QPR[i]; Qv.i = i; markQ(i); $('qK').value = p.v[0]; $('qS').value = p.v[1]; $('qDesc').textContent = p.desc; if (readQ()) aQ.play(); }
+function readQ(){
+  const p = QPR[Qv.i], k = parseNum($('qK').value), s = parseNum($('qS').value); let e = '';
+  if (isNaN(k) || isNaN(s)) e = 'Fill in both boxes with numbers.'; else if (!Number.isInteger(k) || k < 0 || k > 6) e = 'The zoom level must be a whole number from 0 to 6.'; else if (!Number.isInteger(s) || s < 1 || s > 999) e = 'The path number must be a whole number from 1 to 999.';
+  $('qErr').textContent = e; if (e) return false;
+  const B = new Float64Array(QN + 1); if (p.smooth) for (let j = 0; j <= QN; j++){ const t = j / QN; B[j] = .6 * Math.sin(2 * Math.PI * t) + .4 * Math.sin(6 * Math.PI * t); } else { const R = gen(1000 + s); for (let j = 1; j <= QN; j++) B[j] = B[j - 1] + R.z() / Math.sqrt(QN); }
+  const qv = [], tv = []; for (let m = 1; m <= 16; m++){ const st = QN >> m; let a = 0, b = 0; for (let j = st; j <= QN; j += st){ const d = B[j] - B[j - st]; a += d * d; b += Math.abs(d); } qv.push([m, a]); tv.push([m, b]); }
+  Object.assign(Qv, { k, B, qv, tv }); return true;
+}
+function drawQ(){
+  const svg = $('qSvg'); svg.innerHTML = ''; const p = QPR[Qv.i], { B } = Qv, kk = Qv.anim ? Qv.k * Qv.e : Qv.k, wt = Math.pow(4, -kk), c0 = .5 - wt / 2, j0 = Math.round(c0 * QN), j1 = Math.round((c0 + wt) * QN), base = B[Math.round(.5 * QN)];
+  let lo = Infinity, hi = -Infinity; for (let j = 0; j <= QN; j++){ lo = Math.min(lo, B[j]); hi = Math.max(hi, B[j]); } const pad = (hi - lo) * .1;
+  const F = frame(svg, { x: 60, y: 15, w: 480, h: 120, x0: 0, x1: 1, y0: lo - pad, y1: hi + pad, xl: '', yl: 'B(t)' }), g = clipG(svg, 'qClipA', 60, 15, 480, 120), sub = (a, b, cnt) => { const d = [], st = Math.max(1, Math.floor((b - a) / cnt)); for (let j = a; j <= b; j += st) d.push([j / QN, B[j]]); return d; };
+  mk('path', { d: poly(F, sub(0, QN, 1600)), style: 'fill:none;stroke:var(--pt);stroke-width:1.2' }, g);
+  const hz = Math.pow(2, -kk) * Math.max(1, (hi - lo) / 2);
+  mk('rect', { x: F.X(c0), y: F.Y(base + hz), width: Math.max(2, F.X(c0 + wt) - F.X(c0)), height: F.Y(base - hz) - F.Y(base + hz), style: 'fill:var(--env);fill-opacity:.15;stroke:var(--env);stroke-width:1.8' }, g);
+  const Z = frame(svg, { x: 60, y: 170, w: 480, h: 150, x0: -.5, x1: .5, y0: -Math.max(1, (hi - lo) / 2), y1: Math.max(1, (hi - lo) / 2), xl: `time, stretched ×${gn(Math.round(Math.pow(4, kk)))} around t = ½`, yl: `height ×${gn(Math.round(Math.pow(2, kk) * 10) / 10)}` }), g2 = clipG(svg, 'qClipB', 60, 170, 480, 150);
+  mk('path', { d: poly(Z, sub(j0, j1, 1600).map(([t, v]) => [(t - .5) / wt, (v - base) * Math.pow(2, kk)])), style: 'fill:none;stroke:var(--pt);stroke-width:1.4' }, g2);
+  // quadratic variation and length
+  const H = frame(svg, { x: 630, y: 15, w: 240, h: 300, x0: 1, x1: 16, y0: -5, y1: 3, xl: 'pieces 2ᵐ (m)', yl: 'sum (log scale)', yf: v => pow10(v) }), g3 = clipG(svg, 'qClipC', 630, 15, 240, 300);
+  mk('line', { x1: 630, y1: H.Y(0), x2: 870, y2: H.Y(0), style: 'stroke:var(--muted);stroke-dasharray:4 4' }, g3);
+  mk('path', { d: poly(H, Qv.qv.map(([m, a]) => [m, lg(a)])), style: 'fill:none;stroke:var(--ex);stroke-width:2.4' }, g3); mk('path', { d: poly(H, Qv.tv.map(([m, a]) => [m, lg(a)])), style: 'fill:none;stroke:var(--c4);stroke-width:2.4' }, g3);
+  tx(g3, 866, H.Y(0) - 6, 'value 1', { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' });
+  const last = Qv.qv[15][1], R = [`Σ(ΔB)² with 2¹⁶ pieces = <b>${f3(last)}</b>${p.smooth ? ' (→ 0 for a smooth curve)' : ' (→ t = 1)'}; with 2⁴ pieces: ${f3(Qv.qv[3][1])}. Total length Σ|ΔB| with 2¹⁶ pieces: ${f2(Qv.tv[15][1])}${p.smooth ? ' (the curve’s true length, finite)' : ' (doubles every two levels: infinite in the limit)'}.`];
+  const sl = [2, 6, 10, 14].map(m => { const st = QN >> m, j = QN / 2; return [st / QN, Math.abs(B[j + st] - B[j]) / (st / QN)]; });
+  R.push(`Slope ΔB/Δt at t = ½: ${sl.map(([d, s]) => `Δt = ${ex10(d)}: ${ex10(s)}`).join('; ')}${p.smooth ? ' (settles at the curve’s slope).' : ' (grows like 1/√Δt: no slope exists).'}`);
+  $('qOut').innerHTML = ro(R);
+}
+const aQ = anim(Qv, 'qPlay', () => drawQ(), 4000);
+$('qPlay').onclick = () => { if (Qv.anim){ aQ.stop(); Qv.e = 1; drawQ(); } else if (readQ()) aQ.play(); };
+hookInputs(['qK', 'qS'], () => { markQ(-1); aQ.stop(); Qv.e = 1; $('qDesc').textContent = 'Custom zoom and path (' + QPR[Qv.i].name.toLowerCase() + ').'; if (readQ()) drawQ(); });
+
+/* =====================================================================
+   5. ITÔ'S FORMULA ON ONE PATH
+   ===================================================================== */
+const IPR = [
+  { name: '∫ B dB', f: b => b * b / 2, fp: b => b, fpp: () => 1, v: ['1000', '3'], lab: 'B²/2', desc: 'f(B) = B²/2, so f′ = B and ∫B dB is the sum. Itô’s formula: ∫₀ᵗ B dB = B²/2 − t/2. The ordinary chain rule says B²/2 and misses by exactly t/2.' },
+  { name: 'B²', f: b => b * b, fp: b => 2 * b, fpp: () => 2, v: ['1000', '3'], lab: 'B²', desc: 'd(B²) = 2B dB + dt. Averaged over paths the 2B dB part is 0, so E[B²] = t. The ordinary chain rule (red) has no dt term and drifts further below the truth as time goes on.' },
+  { name: 'e^B', f: b => Math.exp(b), fp: b => Math.exp(b), fpp: b => Math.exp(b), v: ['1000', '3'], lab: 'e^B', desc: 'd(e^B) = e^B dB + ½e^B dt. The correction is itself random, larger when B is high. E[e^(B_t)] = e^(t/2), not 1.' },
+  { name: 'B³', f: b => b ** 3, fp: b => 3 * b * b, fpp: b => 6 * b, v: ['1000', '5'], lab: 'B³', desc: 'd(B³) = 3B² dB + 3B dt: the correction term can be positive or negative, depending on the sign of B.' },
+  { name: 'Coarse steps', f: b => b * b / 2, fp: b => b, fpp: () => 1, v: ['20', '3'], lab: 'B²/2', desc: 'Only 20 steps. The Itô reconstruction still matches closely; on the right, the left, midpoint and right sums already differ by about t/2 each.' }
+];
+const It = { i: 0, e: 1, anim: null };
+const markI = buttons('iPresets', IPR, i => setI(i));
+function setI(i){ const p = IPR[i]; It.i = i; markI(i); $('iN').value = p.v[0]; $('iS').value = p.v[1]; $('iDesc').textContent = p.desc; if (readI()) aI.play(); }
+const IN = 1 << 14;
+function readI(){
+  const p = IPR[It.i], n = parseNum($('iN').value), s = parseNum($('iS').value); let e = '';
+  if (isNaN(n) || isNaN(s)) e = 'Fill in both boxes with numbers.'; else if (!Number.isInteger(n) || n < 4 || n > IN) e = 'Steps must be a whole number from 4 to 16,384.'; else if (!Number.isInteger(s) || s < 1 || s > 999) e = 'The path number must be a whole number from 1 to 999.';
+  $('iErr').textContent = e; if (e) return false;
+  const R = gen(2000 + s), B = new Float64Array(IN + 1); for (let j = 1; j <= IN; j++) B[j] = B[j - 1] + R.z() / Math.sqrt(IN);
+  const at = t => B[Math.min(IN, Math.round(t * IN))], ns = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384], sums = ns.map(N => { let L = 0, Mi = 0, Ri = 0; const st = IN / N; for (let j = 0; j < N; j++){ const a = B[j * st], b = B[(j + 1) * st], m = B[j * st + st / 2] !== undefined && st >= 2 ? B[j * st + st / 2] : (a + b) / 2, d = b - a; L += p.fp(a) * d; Mi += p.fp(m) * d; Ri += p.fp(b) * d; } return [N, L, Mi, Ri]; });
+  Object.assign(It, { n, B, at, sums }); return true;
+}
+function drawI(){
+  const svg = $('iSvg'); svg.innerHTML = ''; const p = IPR[It.i], { n, B } = It, kT = It.anim ? It.e : 1, st = Math.max(1, Math.round(IN / n)), steps = Math.round(IN / st);
+  const ito = [[0, p.f(0)]], ord = [[0, p.f(0)]], tru = []; let I = p.f(0), O = p.f(0); for (let j = 0; j < steps; j++){ const a = B[j * st], b = B[Math.min(IN, (j + 1) * st)], dt = st / IN; I += p.fp(a) * (b - a) + .5 * p.fpp(a) * dt; O += p.fp(a) * (b - a); ito.push([(j + 1) * dt, I]); ord.push([(j + 1) * dt, O]); }
+  for (let j = 0; j <= IN; j += 16) tru.push([j / IN, p.f(B[j])]);
+  const all = [...tru.map(q => q[1]), ...ito.map(q => q[1]), ...ord.map(q => q[1])], lo = Math.min(...all, ...Array.from({ length: 200 }, (_, j) => B[j * 80])), hi = Math.max(...all, ...Array.from({ length: 200 }, (_, j) => B[j * 80])), pad = (hi - lo) * .08;
+  const F = frame(svg, { x: 60, y: 15, w: 480, h: 290, x0: 0, x1: 1, y0: lo - pad, y1: hi + pad, xl: 'time t', yl: 'value' }), g = clipG(svg, 'iClipA', 60, 15, 480, 290), cut = P => P.filter(q => q[0] <= kT + 1e-9);
+  mk('line', { x1: 60, y1: F.Y(0), x2: 540, y2: F.Y(0), style: 'stroke:var(--line2)' }, g);
+  mk('path', { d: poly(F, cut(Array.from({ length: 801 }, (_, j) => [j / 800, B[Math.round(j / 800 * IN)]]))), style: 'fill:none;stroke:var(--path);stroke-width:1.2' }, g);
+  mk('path', { d: poly(F, cut(tru)), style: 'fill:none;stroke:var(--ex);stroke-width:3' }, g);
+  mk('path', { d: poly(F, cut(ito)), style: 'fill:none;stroke:var(--pt);stroke-width:2;stroke-dasharray:6 4' }, g);
+  mk('path', { d: poly(F, cut(ord)), style: 'fill:none;stroke:var(--bad2);stroke-width:2' }, g);
+  // sums against the number of pieces
+  const S = It.sums, BT = B[IN], corr = (() => { let c = 0; for (let j = 0; j < IN; j++) c += p.fpp(B[j]) / IN; return c; })(), itoL = p.f(BT) - p.f(0) - corr / 2, strL = p.f(BT) - p.f(0), rL = itoL + corr, vv = [...S.flatMap(q => q.slice(1)), itoL, strL, rL], lo2 = Math.min(...vv), hi2 = Math.max(...vv), pd = (hi2 - lo2) * .1 + 1e-6;
+  const H = frame(svg, { x: 620, y: 15, w: 250, h: 290, x0: 1, x1: 14, y0: lo2 - pd, y1: hi2 + pd, xl: 'pieces 2ᵐ (m)', yl: 'Σ f′(B)ΔB', yf: v => sg(v) }), g2 = clipG(svg, 'iClipB', 620, 15, 250, 290);
+  [[itoL, 'var(--pt)'], [strL, 'var(--env)'], [rL, 'var(--bad2)']].forEach(([v, c]) => mk('line', { x1: 620, y1: H.Y(v), x2: 870, y2: H.Y(v), style: `stroke:${c};stroke-width:1.4;stroke-dasharray:6 4` }, g2));
+  [[1, 'var(--pt)'], [2, 'var(--env)'], [3, 'var(--bad2)']].forEach(([c, col]) => mk('path', { d: poly(H, S.map((q, j) => [j + 1, q[c]])), style: `fill:none;stroke:${col};stroke-width:2.2` }, g2));
+  const fin = S[13], R = [];
+  R.push(`At t = 1 (B₁ = ${f3(BT)}): f(B₁) = ${p.lab} = <span class="kex">${f3(p.f(BT))}</span>. Itô’s formula with ${gn(steps)} steps${steps !== n ? ` (${gn(n)} rounded so the steps fit the 16,384-point path)` : ''} gives <span class="kpt">${f3(ito[ito.length - 1][1])}</span>; the ordinary chain rule gives <span class="kbad">${f3(ord[ord.length - 1][1])}</span>, missing the term ½∫f″ dt = ${f3(corr / 2)}.`);
+  R.push(`With 16,384 pieces: left sum <span class="kpt">${f3(fin[1])}</span> (Itô limit ${f3(itoL)}), midpoint <span class="kenv">${f3(fin[2])}</span> (Stratonovich limit ${f3(strL)}), right sum <span class="kbad">${f3(fin[3])}</span> (limit ${f3(rL)}). The three limits differ because Σ(ΔB)² doesn’t vanish.`);
+  $('iOut').innerHTML = ro(R);
+}
+const aI = anim(It, 'iPlay', () => drawI(), 4000);
+$('iPlay').onclick = () => { if (It.anim){ aI.stop(); It.e = 1; drawI(); } else if (readI()) aI.play(); };
+hookInputs(['iN', 'iS'], () => { markI(-1); aI.stop(); It.e = 1; $('iDesc').textContent = 'Custom steps and path (' + IPR[It.i].name + ').'; if (readI()) drawI(); });
+
+/* =====================================================================
+   6. SDE SIMULATOR (EULER–MARUYAMA)
+   ===================================================================== */
+const SPR = [
+  { name: 'Particle on a spring', al: 'spring pull <i class="gk">θ</i>', a: (x, A) => -A * x, b: (x, s) => s, x0: 2, T: 3, v: ['2', '1', '300'], Y: [-2.5, 3], exact: (t, A, s) => ({ m: 2 * Math.exp(-A * t), v: A > 0 ? s * s * (1 - Math.exp(-2 * A * t)) / (2 * A) : s * s * t }), desc: 'The Ornstein–Uhlenbeck process dX = −θX dt + σ dB: a bead on a spring in warm water, starting at 2. The pull drags the average to 0; the kicks keep it spread, settling at variance σ²/(2θ) = 0.25.' },
+  { name: 'Spring, no noise', al: 'spring pull <i class="gk">θ</i>', a: (x, A) => -A * x, b: (x, s) => s, x0: 2, T: 3, v: ['2', '0', '300'], Y: [-2.5, 3], exact: (t, A, s) => ({ m: 2 * Math.exp(-A * t), v: A > 0 ? s * s * (1 - Math.exp(-2 * A * t)) / (2 * A) : s * s * t }), desc: 'The same equation with σ = 0: an ordinary differential equation. Every path is the same curve 2e^(−2t); there is no spread to describe.' },
+  { name: 'Ink in a stream', al: 'stream speed <i class="gk">v</i>', a: (x, A) => A, b: (x, s) => s, x0: 0, T: 3, v: ['1', '0.5', '300'], Y: [-1, 5], exact: (t, A, s) => ({ m: A * t, v: s * s * t }), desc: 'dX = v dt + σ dB: an ink molecule carried downstream at speed v while diffusing. The cloud’s centre moves like vt; its width grows like σ√t, much more slowly.' },
+  { name: 'Noisy population', al: 'growth rate <i class="gk">r</i>', a: (x, A) => A * x, b: (x, s) => s * x, x0: 10, T: 3, v: ['0.5', '0.8', '300'], Y: [0, 80], gbm: true, exact: (t, A, s) => ({ m: 10 * Math.exp(A * t), v: 100 * Math.exp(2 * A * t) * (Math.exp(s * s * t) - 1) }), desc: 'Geometric Brownian motion dX = rX dt + σX dB: a population whose growth rate swings with good and bad years (made-up numbers). The mean grows like 10e^(0.5t), but the typical (median) population like 10e^((0.5 − 0.32)t): most paths end well below the mean.' },
+  { name: 'Neuron firing', al: 'input <i class="gk">μ</i>', a: (x, A) => A - x, b: (x, s) => s, x0: 0, T: 10, v: ['0.9', '0.4', '1000'], Y: [-.6, 1.3], neuron: true, desc: 'A leaky neuron: its voltage obeys dV = (μ − V) dt + σ dB, and when it reaches the threshold 1 it fires a spike and resets to 0 (units made up). With μ = 0.9 the input alone never reaches 1, so every spike is caused by noise. Try σ = 0 (silent) and σ = 0.8.' }
+];
+const Sd = { i: 0, e: 1, anim: null }, SM = 400;
+const markS = buttons('sPresets', SPR, i => setS(i));
+function setS(i){ const p = SPR[i]; Sd.i = i; markS(i); $('sA').value = p.v[0]; $('sB').value = p.v[1]; $('sN').value = p.v[2]; $('sAl').innerHTML = p.al; $('sDesc').textContent = p.desc; if (readS()) aS.play(); }
+function readS(){
+  const p = SPR[Sd.i], A = parseNum($('sA').value), s = parseNum($('sB').value), n = parseNum($('sN').value); let e = '';
+  if ([A, s, n].some(isNaN)) e = 'Fill in every box with a number.'; else if (Math.abs(A) > 5) e = 'Keep the rate between −5 and 5.'; else if (s < 0 || s > 3) e = 'Keep the noise between 0 and 3.'; else if (!Number.isInteger(n) || n < 5 || n > 3000) e = 'Steps must be a whole number from 5 to 3,000.';
+  $('sErr').textContent = e; if (e) return false;
+  const R = gen(77), dt = p.T / n, sq = Math.sqrt(dt), paths = [], spikes = [];
+  for (let m = 0; m < SM; m++){ const P = new Float32Array(n + 1); P[0] = p.x0; let x = p.x0; const sp = [];
+    for (let k = 1; k <= n; k++){ x = x + p.a(x, A) * dt + p.b(x, s) * sq * R.z(); if (p.gbm) x = Math.max(x, 0); if (p.neuron && x >= 1){ sp.push(k * dt); x = 0; } P[k] = x; }
+    paths.push(P); spikes.push(sp); }
+  Object.assign(Sd, { A, s, n, dt, paths, spikes }); return true;
+}
+function drawS(){
+  const svg = $('sSvg'); svg.innerHTML = ''; const p = SPR[Sd.i], { A, s, n, paths, spikes } = Sd, k = Sd.anim ? Math.max(1, Math.round(n * Sd.e)) : n, t = k / n * p.T, Y = p.Y, sk = Math.max(1, Math.floor(n / 500));
+  const F = frame(svg, { x: 60, y: 15, w: 480, h: 290, x0: 0, x1: p.T, y0: Y[0], y1: Y[1], xl: 'time t', yl: p.neuron ? 'voltage V' : 'X' }), g = clipG(svg, 'sClipA', 60, 15, 480, 290);
+  if (p.neuron) mk('line', { x1: 60, y1: F.Y(1), x2: 540, y2: F.Y(1), style: 'stroke:var(--bad2);stroke-width:1.5;stroke-dasharray:6 4' }, g);
+  for (let m = 39; m >= 0; m--){ const P = paths[m], d = []; for (let j = 0; j <= k; j += sk) d.push([j / n * p.T, P[j]]); d.push([t, P[k]]); mk('path', { d: poly(F, d), style: `fill:none;stroke:${m ? 'var(--path)' : 'var(--pt)'};stroke-width:${m ? 1 : 2.2};stroke-opacity:${m ? .5 : 1}` }, g); }
+  if (p.neuron) spikes[0].filter(ts => ts <= t).forEach(ts => mk('line', { x1: F.X(ts), y1: F.Y(1), x2: F.X(ts), y2: F.Y(1.25), style: 'stroke:var(--bad2);stroke-width:2' }, g));
+  const js = Array.from({ length: 61 }, (_, q) => Math.round(k * q / 60)), mm = js.map(j => mean(paths.map(P => P[j]))), sdv = js.map(j => Math.sqrt(varr(paths.map(P => P[j]))));
+  [[0, 'var(--env)', 2.4], [1, 'var(--env)', 1.4], [-1, 'var(--env)', 1.4]].forEach(([c, col, w]) => mk('path', { d: poly(F, js.map((j, q) => [j / n * p.T, mm[q] + c * sdv[q]])), style: `fill:none;stroke:${col};stroke-width:${w}` }, g));
+  if (p.exact) mk('path', { d: poly(F, pts(200, 0, p.T, tt => p.exact(tt, A, s).m)), style: 'fill:none;stroke:var(--ex);stroke-width:2.2;stroke-dasharray:7 4' }, g);
+  const vals = paths.map(P => P[k]), lo = Y[0], hi = Y[1], E = p.exact ? p.exact(t, A, s) : null;
+  let peak = 0; if (E && E.v > 1e-9){ peak = p.gbm ? 0 : npdf(E.m, E.m, E.v); }
+  const nb = 30, w = (hi - lo) / nb, cnt = new Array(nb).fill(0); vals.forEach(v => { const q = Math.floor((v - lo) / w); if (q >= 0 && q < nb) cnt[q]++; }); const hmax = Math.max(...cnt) / (SM * w);
+  const lnpdf = x => { if (x <= 0) return 0; const mu = Math.log(10) + (A - s * s / 2) * t, v = s * s * t; return v > 0 ? Math.exp(-((Math.log(x) - mu) ** 2) / (2 * v)) / (x * Math.sqrt(2 * Math.PI * v)) : 0; };
+  const H = frame(svg, { x: 620, y: 15, w: 250, h: 290, x0: lo, x1: hi, y0: 0, y1: Math.max(hmax, Math.min(peak || 0, hmax * 2.5), 1e-6) * 1.15, xl: `X at t = ${f2(t)}`, yl: 'density' }), g2 = clipG(svg, 'sClipB', 620, 15, 250, 290);
+  hist(g2, H, vals, lo, hi, nb, SM);
+  if (E && E.v > 1e-9) mk('path', { d: poly(H, pts(300, lo, hi, x => p.gbm ? lnpdf(x) : npdf(x, E.m, E.v))), style: 'fill:none;stroke:var(--ex);stroke-width:2.4' }, g2);
+  if (E && E.v <= 1e-9) mk('line', { x1: H.X(E.m), y1: 15, x2: H.X(E.m), y2: 305, style: 'stroke:var(--ex);stroke-width:2.4' }, g2);
+  const R = [`t = ${f2(t)}, Δt = ${sg(Sd.dt)}. Over ${SM} paths: mean <span class="kenv">${f3(mean(vals))}</span>, standard deviation ${f3(Math.sqrt(varr(vals)))}${E ? `; exact mean <span class="kex">${f3(E.m)}</span>, standard deviation ${f3(Math.sqrt(E.v))}` : ''}.`];
+  R.push(`One path (purple) is at ${f3(vals[0])} now: a single path can sit far from the mean. Monte Carlo error in the mean ≈ sd/√${SM} = ${f3(Math.sqrt(varr(vals) / SM))}.`);
+  if (p.gbm){ const med = vals.slice().sort((a, b) => a - b)[SM / 2], below = vals.filter(v => v < mean(vals)).length / SM; R.push(`<span class="kbad">Mean ≠ typical:</span> the median is ${f3(med)} (theory 10e^((r − σ²/2)t) = ${f3(10 * Math.exp((A - s * s / 2) * t))}), and ${f2(below * 100)}% of paths are below the mean.`); }
+  if (p.neuron){ const tot = spikes.reduce((a, sp) => a + sp.filter(ts => ts <= t).length, 0); R.push(`Spikes so far: ${gn(tot)} across ${SM} neurons, an average firing rate of ${f3(tot / SM / Math.max(t, 1e-9))} per time unit. ${s === 0 ? 'With no noise the voltage creeps up to μ = ' + num(A) + (A < 1 ? ' and never fires.' : ' and fires regularly.') : A < 1 ? 'The input alone would settle at μ < 1, so every spike is noise-driven.' : ''}`); }
+  if (p.name === 'Particle on a spring' && A > 0) R.push(`Long-run spread: variance σ²/(2θ) = ${f3(s * s / (2 * A))}, standard deviation ${f3(Math.sqrt(s * s / (2 * A)))}: the pull and the kicks balance.`);
+  $('sOut').innerHTML = ro(R);
+}
+const aS = anim(Sd, 'sPlay', () => drawS(), 4500);
+$('sPlay').onclick = () => { if (Sd.anim){ aS.stop(); Sd.e = 1; drawS(); } else if (readS()) aS.play(); };
+hookInputs(['sA', 'sB', 'sN'], () => { markS(-1); aS.stop(); Sd.e = 1; $('sDesc').textContent = 'Custom values (' + SPR[Sd.i].name.toLowerCase() + ').'; if (readS()) drawS(); });
+
+/* =====================================================================
+   7. WALKERS BETWEEN WALLS
+   ===================================================================== */
+const WPR = [
+  { name: 'Ink drop, far walls', v: ['5', '10'], T: 1, desc: 'Walls 5 units away on each side: in one unit of time almost no walker reaches them, so the cloud is just the spreading bell curve of the heat equation with variance t.' },
+  { name: 'Between walls', v: ['0.3', '1'], T: .3, desc: 'Start at 0.3 between walls at 0 and 1. Walkers that touch a wall are absorbed; the survivors’ histogram follows the heat equation with u = 0 at both walls. 30% should exit on the right.' },
+  { name: 'Near a wall', v: ['0.1', '1'], T: .3, desc: 'Start at 0.1, close to the left wall: about 90% are absorbed there, and many within the first moments.' },
+  { name: 'In the middle', v: ['0.5', '1'], T: .3, desc: 'Start in the middle: a fair 50–50 chance of either wall, and the longest mean exit time, x₀(L − x₀) = 0.25.' },
+  { name: 'Wide corridor', v: ['1', '4'], T: 3, desc: 'Walls at 0 and 4, start at 1: P(right first) = 1/4 and mean exit time 1·3 = 3. Wider gaps mean much longer waits: exit time grows like the square of the size.' }
+];
+const Wl = { i: 0, e: 1, anim: null }, WM = 2000;
+const markW = buttons('wPresets', WPR, i => setW(i));
+function setW(i){ const p = WPR[i]; Wl.i = i; markW(i); $('wX').value = p.v[0]; $('wL').value = p.v[1]; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){
+  const p = WPR[Wl.i], x0 = parseNum($('wX').value), L = parseNum($('wL').value); let e = '';
+  if (isNaN(x0) || isNaN(L)) e = 'Fill in both boxes with numbers.'; else if (L < .5 || L > 10) e = 'Keep the wall distance L between 0.5 and 10.'; else if (x0 <= 0 || x0 >= L) e = `Start strictly between the walls, 0 < x₀ < ${num(L)}.`;
+  $('wErr').textContent = e; if (e) return false;
+  const T = Wl.i >= 0 && x0 === +p.v[0] && L === +p.v[1] ? p.T : Math.min(3, .3 * L * L), n = 400, dt = T / n, sq = Math.sqrt(dt), R = gen(99), paths = [];
+  for (let m = 0; m < WM; m++){ const P = new Float32Array(n + 1).fill(NaN); let x = x0; P[0] = x; let hit = null;
+    for (let k = 1; k <= n; k++){ const xo = x; x += sq * R.z(); const side = cross(xo, x, L, dt, R); if (side >= 0){ hit = { k, side }; P[k] = side ? L : 0; break; } P[k] = x; } paths.push({ P, hit }); }
+  // a separate run to absorption, to estimate P(right first) and the mean exit time
+  const R2 = gen(123), dt2 = L * L / 4000, sq2 = Math.sqrt(dt2); let right = 0, tsum = 0, done = 0;
+  for (let m = 0; m < WM; m++){ let x = x0, k = 0, side = -1; while (side < 0 && k < 200000){ const xo = x; x += sq2 * R2.z(); k++; side = cross(xo, x, L, dt2, R2); } if (side === 1) right++; if (side >= 0){ tsum += k * dt2; done++; } }
+  Object.assign(Wl, { x0, L, T, n, dt, paths, pR: right / WM, mT: tsum / Math.max(1, done) }); return true;
+}
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const { x0, L, T, n, paths } = Wl, k = Wl.anim ? Math.max(1, Math.round(n * Wl.e)) : n, t = k / n * T;
+  const F = frame(svg, { x: 60, y: 15, w: 460, h: 300, x0: 0, x1: T, y0: -.05 * L, y1: 1.05 * L, xl: 'time t', yl: 'position x' }), g = clipG(svg, 'wClipA', 60, 15, 460, 300);
+  [0, L].forEach(y => mk('line', { x1: 60, y1: F.Y(y), x2: 520, y2: F.Y(y), style: 'stroke:var(--bad2);stroke-width:2.4' }, g));
+  for (let m = 39; m >= 0; m--){ const { P, hit } = paths[m], d = []; for (let j = 0; j <= k; j++){ if (isNaN(P[j])) break; d.push([j / n * T, P[j]]); } mk('path', { d: poly(F, d), style: `fill:none;stroke:${m ? 'var(--path)' : 'var(--pt)'};stroke-width:${m ? 1 : 2};stroke-opacity:${m ? .6 : 1}` }, g); if (hit && hit.k <= k) mk('circle', { cx: F.X(hit.k / n * T), cy: F.Y(hit.side ? L : 0), r: 3.5, style: 'fill:var(--bad2)' }, g); }
+  // survivors against the heat equation
+  const alive = paths.filter(q => !q.hit || q.hit.k > k).map(q => q.P[k]), u = x => { let s = 0; for (let m = 1; m <= 200; m++){ const kk = m * Math.PI / L; s += 2 / L * Math.sin(kk * x0) * Math.sin(kk * x) * Math.exp(-kk * kk * t / 2); } return Math.max(0, s); };
+  const top = Math.min(4 / L, Math.max(u(x0), ...pts(60, 0, L, u).map(q => q[1]))) * 1.25 + .05 / L, H = frame(svg, { x: 610, y: 15, w: 260, h: 145, x0: 0, x1: L, y0: 0, y1: t < 1e-6 ? 1 : Math.max(top, .1), xl: '', yl: 'survivor density' }), g2 = clipG(svg, 'wClipB', 610, 15, 260, 145);
+  if (t > 1e-6){ hist(g2, H, alive, 0, L, 30, WM); mk('path', { d: poly(H, pts(200, 0, L, u)), style: 'fill:none;stroke:var(--ex);stroke-width:2.2' }, g2); }
+  const P2 = frame(svg, { x: 610, y: 210, w: 260, h: 105, x0: 0, x1: L, y0: 0, y1: 1, xl: 'start x₀', yl: 'P(right wall first)' }), g3 = clipG(svg, 'wClipC', 610, 210, 260, 105);
+  mk('line', { x1: P2.X(0), y1: P2.Y(0), x2: P2.X(L), y2: P2.Y(1), style: 'stroke:var(--ex);stroke-width:2.2' }, g3); mk('circle', { cx: P2.X(x0), cy: P2.Y(Wl.pR), r: 6, style: 'fill:var(--pt);stroke:var(--ink)' }, g3);
+  const gone = WM - alive.length, gR = paths.filter(q => q.hit && q.hit.k <= k && q.hit.side).length, surv = integ(u, 0, L);
+  const R = [`t = ${f3(t)}: ${gn(alive.length)} of ${gn(WM)} walkers survive (${f2(alive.length / WM * 100)}%; the heat equation predicts ${f2(Math.min(1, surv) * 100)}%). Absorbed so far: ${gn(gone - gR)} on the left, ${gn(gR)} on the right.`];
+  R.push(`Run to the end: ${f2(Wl.pR * 100)}% reach the right wall first; theory x₀/L = ${f2(x0 / L * 100)}%. Mean exit time ${f3(Wl.mT)}; theory x₀(L − x₀) = ${f3(x0 * (L - x0))}. (Between steps, each walker is also checked for touching a wall it can’t be seen to reach, the Brownian-bridge correction; without it the simulation overcounts survivors.)`);
+  $('wOut').innerHTML = ro(R);
+}
+function cross(xo, x, L, dt, R){   // did the walker touch a wall during this step? 1 = right, 0 = left, −1 = no. Also catches touches between the two checked positions (Brownian bridge: chance e^(−2·d₁·d₂/Δt))
+  if (x >= L) return 1; if (x <= 0) return 0; const u = R.u();
+  if (u < Math.exp(-2 * xo * x / dt)) return 0; if (u < Math.exp(-2 * xo * x / dt) + Math.exp(-2 * (L - xo) * (L - x) / dt)) return 1; return -1; }
+function integ(fn, a, b){ let s = 0; const n = 200, h = (b - a) / n; for (let k = 0; k <= n; k++) s += (k === 0 || k === n ? 1 : k % 2 ? 4 : 2) * fn(a + k * h); return s * h / 3; }
+const aW = anim(Wl, 'wPlay', () => drawW(), 4500);
+$('wPlay').onclick = () => { if (Wl.anim){ aW.stop(); Wl.e = 1; drawW(); } else if (readW()) aW.play(); };
+hookInputs(['wX', 'wL'], () => { markW(-1); aW.stop(); Wl.e = 1; $('wDesc').textContent = 'Custom start and walls.'; if (readW()) drawW(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { vr: 'Spread after time t', ito: 'Apply Itô’s formula', em: 'One Euler–Maruyama step', ev: 'The mean of an SDE', ex: 'Which wall first?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+function qVr(){
+  const d = pick([1, 2, 3, 5]), f = pick([4, 9, 16, 25, 100]), ok = `${num(d * Math.sqrt(f))} μm`;
+  qMC(`A pollen grain wanders a typical ${d} μm in 1 second. About how far after ${f} seconds?`, ok, [[`${num(d * f)} μm`, `Distance doesn’t grow like time: independent kicks add in variance, so distance grows like √t, not t.`], [`${d} μm`, 'The spread keeps growing: variance is proportional to time.'], [`${num(d * f * f)} μm`, 'Variance grows like t, distance like √t; it never grows like t².']],
+    `Typical distance ∝ √t: ${d} × √${f} = ${d} × ${num(Math.sqrt(f))} = ${num(d * Math.sqrt(f))} μm.`);
+}
+const IT = [
+  ['B²', '2B dB + dt', [['2B dB', 'That is the ordinary chain rule; Itô adds ½f″ dt = ½·2 dt = dt.'], ['2B dB + 2 dt', 'The correction is ½f″ dt, and f″ = 2, so it is dt, not 2 dt.'], ['2B dB − dt', 'The correction has the sign of f″, which is +2 here.']], 'f′ = 2B, f″ = 2: df = 2B dB + ½·2 dt.'],
+  ['B³', '3B² dB + 3B dt', [['3B² dB', 'That is the ordinary chain rule; Itô adds ½f″ dt with f″ = 6B.'], ['3B² dB + 6B dt', 'The correction is ½f″ dt = ½·6B dt = 3B dt.'], ['3B² dB + 3 dt', 'f″ = 6B depends on B, so the correction does too.']], 'f′ = 3B², f″ = 6B: df = 3B² dB + 3B dt.'],
+  ['e^B', 'e^B dB + ½e^B dt', [['e^B dB', 'That is the ordinary chain rule; Itô adds ½f″ dt = ½e^B dt.'], ['e^B dB + e^B dt', 'The correction carries a factor ½: ½f″ dt.'], ['½e^B dt', 'The dB term f′ dB is still there; Itô adds to it, it doesn’t replace it.']], 'f′ = f″ = e^B: df = e^B dB + ½e^B dt.'],
+  ['sin B', 'cos B dB − ½ sin B dt', [['cos B dB', 'That is the ordinary chain rule; Itô adds ½f″ dt with f″ = −sin B.'], ['cos B dB + ½ sin B dt', 'f″ = −sin B, so the correction is −½ sin B dt.'], ['−sin B dB + ½ cos B dt', 'f′ = cos B multiplies dB; f″ = −sin B goes with dt.']], 'f′ = cos B, f″ = −sin B: df = cos B dB − ½ sin B dt.'],
+  ['B⁴', '4B³ dB + 6B² dt', [['4B³ dB', 'That is the ordinary chain rule; Itô adds ½f″ dt with f″ = 12B².'], ['4B³ dB + 12B² dt', 'The correction is ½f″ dt = 6B² dt.'], ['4B³ dB + 6B dt', 'f″ = 12B², so the correction is 6B² dt.']], 'f′ = 4B³, f″ = 12B²: df = 4B³ dB + 6B² dt.']
+];
+function qIto(){ const [f, ok, bad, why] = pick(IT); qMC(`B is a Brownian motion. What is d(${f}) by Itô’s formula?`, `d(${f}) = ${ok}`, bad.map(([b, m]) => [`d(${f}) = ${b}`, m]), `Itô’s formula: df(B) = f′(B) dB + ½f″(B) dt. ${why}`); }
+function qEm(){
+  const form = pick([0, 1]), x0 = pick([1, 2, 4]), dt = pick([.01, .04, .25]), Z = pick([-1.5, -1, .5, 1, 2]), s = pick([.5, 1, 2]), th = pick([1, 2, 3]);
+  const r = v => num(Math.round(v * 1e4) / 1e4), drift = form ? th * x0 : -th * x0, noise = form ? s * x0 : s, ok = x0 + drift * dt + noise * Math.sqrt(dt) * Z;
+  const eq = form ? `dX = ${th}X dt + ${num(s)}X dB` : `dX = −${th}X dt + ${num(s)} dB`;
+  qMC(`Take one Euler–Maruyama step for ${eq} from X₀ = ${x0} with Δt = ${num(dt)} and random draw Z = ${num(Z)}. What is X₁?`, r(ok),
+    [[r(x0 + drift * dt + noise * dt * Z), 'The noise is multiplied by √Δt, not Δt: variance must grow like Δt.'], [r(x0 + drift * dt), 'That leaves out the random kick b(X₀)√Δt·Z.'], [r(x0 + drift * dt + noise * Z), 'The kick must be scaled by √Δt; without it the noise doesn’t depend on the step size.']],
+    `X₁ = X₀ + a(X₀)Δt + b(X₀)√Δt Z = ${x0} + (${num(drift)})(${num(dt)}) + (${num(noise)})(${num(Math.sqrt(dt))})(${num(Z)}) = ${r(ok)}.`);
+}
+function qEv(){
+  const form = pick([0, 1, 2]);
+  if (form === 0){ const th = pick([1, 2, 3]), x0 = pick([2, 4, 5]); qMC(`dX = −${th}X dt + σ dB with X₀ = ${x0}. What is E[X<sub>t</sub>]?`, `${x0}e<sup>−${th}t</sup>`, [[`${x0}e<sup>−${th}t</sup> + σ√t`, 'The dB term has mean 0, so σ never enters the mean.'], ['0', `The mean starts at ${x0} and only decays toward 0.`], [`${x0}e<sup>(−${th} + σ²/2)t</sup>`, 'The σ²/2 correction appears for log X of noisy growth, not for an additive noise term.']], `Take expectations: dE[X] = −${th}E[X] dt (the dB part averages to 0), so E[X] = ${x0}e^(−${th}t).`); return; }
+  if (form === 1){ const r = pick([.1, .2, .5]), x0 = pick([10, 100]); qMC(`A population follows dX = ${r}X dt + σX dB with X₀ = ${x0}. What is E[X<sub>t</sub>]?`, `${x0}e<sup>${r}t</sup>`, [[`${x0}e<sup>(${r} − σ²/2)t</sup>`, 'That is the median (typical) path, from Itô’s formula for ln X. The mean has no σ²/2.'], [`${x0}e<sup>(${r} + σ²/2)t</sup>`, 'The noise term σX dB has mean 0; it changes the spread, not the mean.'], [`${x0}(1 + ${r}t)`, 'The mean solves dm = rm dt, an exponential, not a straight line.']], `dE[X] = ${r}E[X] dt, so E[X] = ${x0}e^(${r}t). The median is smaller, ${x0}e^((${r} − σ²/2)t).`); return; }
+  const v = pick([1, 2, 3]), x0 = pick([0, 1, 5]), t = pick([2, 4]); qMC(`Ink drifts with dX = ${v} dt + 0.5 dB from X₀ = ${x0}. What is E[X<sub>${t}</sub>]?`, `${x0 + v * t}`, [[`${x0 + v * t + .5 * Math.sqrt(t)}`, 'The noise has mean 0: it spreads the ink but doesn’t move its centre.'], [`${x0 + v}`, `The drift acts for the whole time: ${v} per unit time for ${t} units.`], [`${x0}`, `The stream carries the cloud at speed ${v}.`]], `E[X] = x₀ + vt = ${x0} + ${v}·${t} = ${x0 + v * t}; the spread is 0.5√${t}.`);
+}
+function qEx(){
+  const L = pick([1, 2, 4, 5, 10]), x0 = pick([...Array(L * 4 - 1).keys()].map(k => (k + 1) / 4).filter(v => v * 4 % 1 === 0 && v !== L / 2)), ok = x0 / L, r = v => num(Math.round(v * 1000) / 1000);
+  if (Math.random() < .6) qMC(`A particle does Brownian motion between absorbing walls at 0 and ${L}, starting at ${num(x0)}. What is the chance it hits ${L} before 0?`, r(ok), [[r(1 - ok), `That is the chance of the left wall: the closer wall is the more likely one, and ${num(x0)} is ${x0 < L / 2 ? 'closer to 0' : `closer to ${L}`}.`], ['0.5', 'Only a start in the middle gives 50–50; position matters.'], [r((x0 / L) ** 2), 'The answer is linear in x₀ (Brownian motion is a fair game): x₀/L.']], `Optional stopping: E[X at exit] = x₀, so L·p = ${num(x0)}, p = ${num(x0)}/${L} = ${r(ok)}.`);
+  else { const T = x0 * (L - x0); qMC(`Brownian motion (dX = dB) starts at ${num(x0)} between walls at 0 and ${L}. What is its mean exit time?`, r(T), [[r(x0 * L), 'The formula is x₀(L − x₀): zero at either wall, largest in the middle.'], [r(Math.min(x0, L - x0)), 'Time to cover a distance d grows like d², not d.'], [r(T / 2), 'For dX = dB the exit time is x₀(L − x₀), with no ½ (that comes from B² − t being a martingale).']], `E[τ] = x₀(L − x₀) = ${num(x0)}·${num(L - x0)} = ${r(T)}.`); }
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['vr', 'ito', 'em', 'ev', 'ex']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ vr: qVr, ito: qIto, em: qEm, ev: qEv, ex: qEx })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setR(0); setQ(0); setI(0); setS(0); setW(0);
+qNew();
+</script>
+</body></html>
