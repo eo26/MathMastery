@@ -1,0 +1,865 @@
+<style>
+/* ===================== Page-specific styles (8.M.3) ===================== */
+/* The best path (extremal) green; the path you are testing purple; the wiggle η orange; other candidate paths gold, blue and slate; trouble red. */
+:root{ --best:#1D9E75; --pt:#7F4FC9; --eta:#D4602A; --c1:#B8900F; --c2:#3B7DD8; --c3:#5D6B85; --c4:#C2417A; --bad2:#D8443A; --sand:#F1E3C2; --water:#D6E8F5; }
+@media (prefers-color-scheme:dark){ :root{ --best:#5DCAA5; --pt:#C4A6FF; --eta:#F2905E; --c1:#E8C860; --c2:#7FB0F0; --c3:#A9B4CC; --c4:#F08CB8; --bad2:#F07B72; --sand:#3A3424; --water:#1E3140; } }
+.kbest{color:var(--best);font-weight:700}.kpt{color:var(--pt);font-weight:700}.keta{color:var(--eta);font-weight:700}.kc1{color:var(--c1);font-weight:700}.kc2{color:var(--c2);font-weight:700}.kc3{color:var(--c3);font-weight:700}.kc4{color:var(--c4);font-weight:700}.kbad{color:var(--bad2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:84px}
+.box2{border-left:4px solid var(--pt);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Masters</span>
+  <span class="pid">8.M.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Calculus of Variations</h1>
+  <p class="dek">Ordinary calculus finds the best number. The calculus of variations finds the best curve: the fastest slide, the lowest-hanging chain, the path light actually takes.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Treat a cost of a whole path as a <b>functional</b> <i>J</i>[<i>y</i>], and find its best paths by wiggling them: the <b>Euler–Lagrange equation</b>.</li>
+      <li>Solve the classics: the <b>brachistochrone</b>, the <b>catenary</b>, the <b>catenoid</b> soap film, and <b>Fermat’s principle</b> of least time.</li>
+      <li>See physics as optimization: the <b>principle of least action</b>.</li>
+      <li>Handle <b>constraints</b> with Lagrange multipliers, and minimize numerically when formulas run out.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Wiggle the path: the Euler–Lagrange equation</h2>
+  <p>A function eats a number and gives a number. A <b>functional</b> eats a whole function and gives a number: the length of a path, the time to slide down a ramp, the energy of a hanging chain. Most have the form</p>
+  <div class="box2"><i>J</i>[<i>y</i>] = ∫<sub><i>a</i></sub><sup><i>b</i></sup> <i>L</i>(<i>x</i>, <i>y</i>, <i>y</i>′) <i>dx</i>,  with the ends <i>y</i>(<i>a</i>), <i>y</i>(<i>b</i>) fixed.</div>
+  <p>The integrand <i>L</i> is called the <b>Lagrangian</b>. For length it is √(1 + <i>y</i>′²). How do you find the <i>y</i> that makes <i>J</i> smallest? Use the trick from ordinary calculus, where the bottom of a valley is where the slope is zero. Take a candidate path <i>y</i>, add a small wiggle ε<i>η</i>(<i>x</i>) that is zero at both ends, and look at the ordinary function <i>J</i>(ε) = <i>J</i>[<i>y</i> + ε<i>η</i>]. If <i>y</i> is best, ε = 0 must be the bottom, so its derivative there, the <b>first variation</b> δ<i>J</i>, is zero for every wiggle. Working that out (integrate by parts once) gives the <b>Euler–Lagrange equation</b>:</p>
+  <div class="box2">∂<i>L</i>/∂<i>y</i> − (<i>d</i>/<i>dx</i>)(∂<i>L</i>/∂<i>y</i>′) = 0</div>
+  <p>A path that solves it is an <b>extremal</b> (or stationary path). For length, ∂<i>L</i>/∂<i>y</i> = 0 and ∂<i>L</i>/∂<i>y</i>′ = <i>y</i>′/√(1 + <i>y</i>′²), so the slope is constant: the shortest path is a straight line, as you’d hope. Being stationary only means flat in every direction, like the bottom of a valley, the top of a hill or a saddle. Whether it is truly a minimum is decided by the <b>second variation</b>, the curvature of <i>J</i>(ε) at 0.</p>
+  <p>Physics runs on this. For a ball of mass <i>m</i> thrown straight up, the <b>action</b> is <i>S</i> = ∫ (kinetic energy − potential energy) <i>dt</i> = ∫ (½<i>m</i><i>y</i>′² − <i>mgy</i>) <i>dt</i>. Its Euler–Lagrange equation is <i>my</i>″ = −<i>mg</i>: Newton’s law. The <b>principle of least action</b> says nature picks the path that makes the action stationary (for short times, the smallest).</p>
+</section>
+<section class="wide">
+  <div class="card" id="wg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Wiggle a path</h3>
+      <span class="sub">Left: the <span class="kbest">path being tested</span> and the <span class="kpt">wiggled path</span> <i>y</i> + ε<i>η</i>, with the <span class="keta">wiggle η</span> below. Right: the cost <i>J</i>(ε) for every ε from −1 to 1, with its tangent at ε = 0. Flat tangent = stationary. Type ε and the wiggle mode <i>k</i> (η = sin of <i>k</i> half-waves); Play sweeps ε.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>amount ε</span><input id="wE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>mode <i>k</i></span><input id="wK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wPlay">Play</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--best)"></i><span>path being tested (ε = 0)</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>wiggled path</span></span>
+      <span><i class="sw" style="background:var(--eta)"></i><span>wiggle η</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>tangent at ε = 0</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The brachistochrone: the fastest slide</h2>
+  <p>In 1696 Johann Bernoulli challenged Europe’s mathematicians: which ramp shape takes a bead, sliding without friction, from a point A to a lower point B in the least time? This is the <b>brachistochrone</b> (Greek for “shortest time”). The straight line is shortest, but it is not fastest: a steeper start builds up speed early, and the extra distance is covered fast. Too steep a start wastes time going down and then sideways. Energy gives the speed at depth <i>d</i> below the start: <i>v</i> = √(2<i>gd</i>). So the time is</p>
+  <div class="box2"><i>T</i>[<i>y</i>] = ∫ <i>ds</i>/<i>v</i> = ∫ √(1 + <i>y</i>′²) / √(2<i>g</i>·depth) <i>dx</i></div>
+  <p>Its Lagrangian doesn’t involve <i>x</i>, and then the Euler–Lagrange equation has a first integral, the <b>Beltrami identity</b>: <i>L</i> − <i>y</i>′ ∂<i>L</i>/∂<i>y</i>′ is constant along an extremal. Here it says (1 + <i>y</i>′²)·depth is constant, and the solution is a <b>cycloid</b>, the curve traced by a point on the rim of a rolling wheel: <i>x</i> = <i>a</i>(θ − sin θ), depth = <i>a</i>(1 − cos θ). It reaches B in time θ<sub>B</sub>√(<i>a</i>/<i>g</i>). Remarkably, a bead released anywhere on an upside-down cycloid reaches the bottom in the same time (the <b>tautochrone</b> property).</p>
+</section>
+<section class="wide">
+  <div class="card" id="br">
+    <div class="card-h"><span class="tag">Explore</span><h3>The brachistochrone race</h3>
+      <span class="sub">Left: five ramps from A to B, with beads released together: <span class="kc3">straight line</span>, <span class="kc1">parabola</span>, <span class="kc2">circular arc</span>, <span class="kc4">drop then slide</span>, and the <span class="kbest">cycloid</span>. Right: each one’s time. Frictionless, <i>g</i> = 9.8 m/s². Type the width and the drop of B (metres); Play releases the beads.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>width (m)</span><input id="bW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>drop (m)</span><input id="bH" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--best)"></i><span>cycloid</span></span>
+      <span><i class="sw" style="background:var(--c3)"></i><span>straight line</span></span>
+      <span><i class="sw" style="background:var(--c1)"></i><span>parabola</span></span>
+      <span><i class="sw" style="background:var(--c2)"></i><span>circular arc</span></span>
+      <span><i class="sw" style="background:var(--c4)"></i><span>drop then slide</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Constraints: hanging chains and soap films</h2>
+  <p>A chain hangs to make its potential energy ∫ <i>y</i> <i>ds</i> as small as possible. Without a rule, the answer would be silly: an infinitely long chain dangling to the ground, or, with the ends fixed, nothing sensible at all. The chain has a fixed length, ∫ <i>ds</i> = ℓ. This is an <b>isoperimetric problem</b>: minimize one integral while another is held fixed. As in 8.U.5, add a <b>Lagrange multiplier</b> λ and make <i>J</i> − λ·(length) stationary with no constraint. The answer is the <b>catenary</b> <i>y</i> = <i>a</i> cosh((<i>x</i> − <i>x</i><sub>0</sub>)/<i>a</i>) + <i>c</i>, the shape of every power line and of an upside-down arch that stands in pure compression (the Gateway Arch is close to one). It looks like a parabola but isn’t: a parabola is the shape of a cable carrying an evenly spread load, like a suspension bridge deck. The same constraint idea answers Queen Dido’s legendary problem, enclosing the most land with a rope of given length along a straight shore: a semicircle, or a circular arc when the ends are fixed.</p>
+  <p>Dip two rings in soapy water and pull them apart: the film makes a surface of least area, a <b>minimal surface</b>. Rotating a curve <i>r</i>(<i>x</i>) gives area 2π∫ <i>r</i>√(1 + <i>r</i>′²) <i>dx</i>, the same integrand as the chain, so the profile is again a cosh curve: the surface is a <b>catenoid</b>. But for rings of radius <i>R</i> a distance <i>d</i> apart, the equation <i>R</i> = <i>a</i> cosh(<i>d</i>/2<i>a</i>) has two solutions when <i>d</i> &lt; 1.3255<i>R</i> (one stable, one unstable) and none beyond. Pull the rings past that and the film snaps into two flat discs.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Hanging chain and soap film</h3>
+      <span class="sub">Chain presets: the <span class="kbest">catenary</span>, a <span class="kc1">parabola</span> and a <span class="kc4">V shape</span> of the same length, and the <span class="kc3">straight line</span> you’d get by ignoring the length; right, the height of each one’s centre of mass (lower = less energy). Soap presets: the <span class="kbest">stable catenoid</span>, the <span class="kbad">unstable</span> one, or the snapped discs; right, the graph of <i>a</i> cosh(<i>d</i>/2<i>a</i>) whose crossings with <i>R</i> are the solutions. Play lowers the chain or pulls the rings apart.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span id="cAl">length ℓ</span><input id="cA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span id="cBl">right post height</span><input id="cB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--best)"></i><span>catenary / stable catenoid</span></span>
+      <span><i class="sw" style="background:var(--c1)"></i><span>parabola</span></span>
+      <span><i class="sw" style="background:var(--c4)"></i><span>V shape</span></span>
+      <span><i class="sw" style="background:var(--c3)"></i><span>constraint ignored</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>unstable / snapped</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Fermat’s principle: light takes the quickest path</h2>
+  <p>A lifeguard on the sand sees a swimmer in trouble out in the water. Running is faster than swimming, so the quickest route is not the straight line: run a bit further along the sand and swim less. Total time is <i>T</i>(<i>x</i>) = (distance on sand)/<i>v</i><sub>1</sub> + (distance in water)/<i>v</i><sub>2</sub>, and setting <i>T</i>′(<i>x</i>) = 0 gives</p>
+  <div class="box2">sin θ<sub>1</sub> / <i>v</i><sub>1</sub> = sin θ<sub>2</sub> / <i>v</i><sub>2</sub>,  angles measured from the normal (the perpendicular to the shoreline).</div>
+  <p>Light obeys exactly this. <b>Fermat’s principle</b> says light travels between two points along a path of stationary travel time. Light is slower in water and glass, by the <b>refractive index</b> <i>n</i> = <i>c</i>/<i>v</i>, so the rule becomes <b>Snell’s law</b> <i>n</i><sub>1</sub> sin θ<sub>1</sub> = <i>n</i><sub>2</sub> sin θ<sub>2</sub>. Entering a slower medium, light bends toward the normal. When the index changes gradually, as in air over a hot road, the path bends smoothly, and you see the sky reflected in the road as a shimmering puddle: a <b>mirage</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Light and the lifeguard</h3>
+      <span class="sub">Left: start A in the upper medium, target B in the lower one. The <span class="kpt">purple route</span> crosses the boundary where you choose; the <span class="kbest">green route</span> is the fastest. Right: the total time <i>T</i>(<i>x</i>) for every crossing point. Type the crossing point and the two speeds; Play races a runner along each route.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>crossing <i>x</i></span><input id="fX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>speed above <i>v</i>₁</span><input id="fV1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>speed below <i>v</i>₂</span><input id="fV2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--best)"></i><span>fastest route</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>your route</span></span>
+      <span><i class="sw" style="background:var(--c3)"></i><span>straight line</span></span>
+      <span><i class="sw" style="background:var(--muted)"></i><span>normal to the boundary</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>When formulas run out: let the computer slide downhill</h2>
+  <p>Most functionals can’t be minimized by hand. The direct approach replaces the path by its heights at <i>N</i> points, so <i>J</i> becomes an ordinary function of <i>N</i> numbers, and then walks downhill (<b>gradient descent</b>), checking each step really lowers <i>J</i>. One refinement matters a lot: the raw gradient is dominated by jagged, point-to-point wiggles, so the explorer smooths it first (a <b>Sobolev gradient</b>), which turns hundreds of tiny steps into a few dozen good ones.</p>
+  <p>This is also where the existence question bites. A minimizing path need not exist: for <i>J</i> = ∫ ((<i>y</i>′² − 1)² + <i>y</i>²) <i>dx</i> (Bolza’s example), zigzags with slopes ±1 make <i>J</i> as small as you like, but no actual path reaches 0. And an extremal need not be a minimum: for a pendulum swing that lasts long enough, the true motion is a saddle of the action, and walking downhill runs away from it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Gradient descent on a path</h3>
+      <span class="sub">Left: the <span class="kc3">starting path</span>, the <span class="kpt">path after each step</span>, and the <span class="kbest">exact answer</span> where there is one. Right: <i>J</i> after each step. Type the number of points <i>N</i> and the number of steps; Play replays the descent.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="cin">
+      <label class="field"><span>points <i>N</i></span><input id="nN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps</span><input id="nS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="nPlay">Play</button>
+    </div>
+    <div class="err" id="nErr"></div>
+    <svg class="box" id="nSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="nOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--c3)"></i><span>starting path</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>current path</span></span>
+      <span><i class="sw" style="background:var(--best)"></i><span>exact answer</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>running away</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>The straight line isn’t fastest</h4><p>Shortest and fastest are different functionals. For the classic race, the straight ramp takes 1.19 s and the cycloid 1.00 s. When B is far away and only a little lower, the fastest ramp even dips below B and climbs back up.</p></div>
+    <div class="t"><h4>Stationary isn’t the same as minimal</h4><p>The Euler–Lagrange equation finds paths where every first variation is zero. A pendulum’s true motion over a long enough time is a saddle of the action: some wiggles raise it, others lower it. Check the second variation, or the size of the time span.</p></div>
+    <div class="t"><h4>Assuming a best path exists</h4><p>In ordinary calculus, a nice function on a closed interval has a minimum. For functionals that can fail: Bolza’s example has paths with cost as small as you like, but none with cost 0. Their slopes oscillate faster and faster, converging to no path that does the job.</p></div>
+    <div class="t"><h4>Forgetting the constraint</h4><p>Minimize a chain’s energy and forget its length, and the “answer” is the straight line between the posts, which is shorter than the chain. Every fixed quantity needs its own Lagrange multiplier, and the multiplier changes the equation.</p></div>
+    <div class="t"><h4>Two solutions, or none</h4><p>Boundary value problems are not initial value problems. The soap film equation has two catenoids for close rings, one stable and one not, and none at all once <i>d</i> &gt; 1.3255<i>R</i>. Always check which solution you have, and whether one exists.</p></div>
+    <div class="t"><h4>Checking only a few paths</h4><p>Comparing the straight line, a parabola and a circle and picking the best doesn’t find the best path; it finds the best of three. The Euler–Lagrange equation compares against every possible wiggle at once.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ J[y] = \int_a^b L(x, y, y')\,dx,\qquad \frac{d}{d\varepsilon}J[y + \varepsilon\eta]\Big|_{\varepsilon=0} = \int_a^b \Big(\frac{\partial L}{\partial y} - \frac{d}{dx}\frac{\partial L}{\partial y'}\Big)\eta\,dx = 0 \;\;\forall \eta \;\Rightarrow\; \frac{\partial L}{\partial y} - \frac{d}{dx}\frac{\partial L}{\partial y'} = 0 \]</div>
+  <div class="math">\[ L = L(y, y'):\quad L - y'\frac{\partial L}{\partial y'} = C\ \ (\text{Beltrami});\qquad L = L(x, y'):\quad \frac{\partial L}{\partial y'} = C \]</div>
+  <div class="math">\[ \text{brachistochrone: } x = a(\theta - \sin\theta),\ \ \text{depth} = a(1 - \cos\theta),\ \ T = \theta_B\sqrt{a/g};\qquad \text{catenary: } y = a\cosh\frac{x - x_0}{a} + c \]</div>
+  <div class="math">\[ \min \int y\,ds \text{ subject to } \int ds = \ell:\quad \text{make } \int (y - \lambda)\sqrt{1 + y'^2}\,dx \text{ stationary};\qquad \text{catenoid: } R = a\cosh\frac{d}{2a} \text{ solvable iff } \frac dR \le 1.3255 \]</div>
+  <div class="math">\[ S = \int_{t_0}^{t_1} \big(\tfrac12 m\dot y^2 - V(y)\big)\,dt \;\Rightarrow\; m\ddot y = -V'(y);\qquad n_1\sin\theta_1 = n_2\sin\theta_2 \]</div>
+  <p>Python bends a 60-point ramp to minimize the sliding time, and compares with the exact cycloid:</p>
+<pre class="py">import numpy as np                                     # arrays
+from scipy.optimize import minimize                    # a general-purpose minimizer
+g, W, H, N = 9.8, np.pi, 2.0, 60                       # gravity (m/s²), ramp width and drop (m), inside points
+x = np.linspace(0, W, N + 2)                           # fixed x positions, ends included
+def travel_time(inner):                                # time for a bead to slide along the broken line
+    y = np.concatenate([[0.0], inner, [-H]])           # heights; start at 0, end at −H
+    ds = np.hypot(np.diff(x), np.diff(y))              # length of each little segment
+    v = np.sqrt(2*g*np.maximum(-y, 0))                 # speed at each point, from energy: ½v² = g·depth
+    if np.any(y[1:] >= 0): return 1e9                  # a bead can't climb back to its starting height
+    return np.sum(2*ds / (v[:-1] + v[1:]))             # on a straight piece the speed changes evenly: t = 2·length/(v₁ + v₂)
+line = -H * x[1:-1] / W                                # start from the straight ramp
+print(round(travel_time(line), 4))                     # straight ramp: 1.1896 s
+best = minimize(travel_time, line, method='L-BFGS-B')  # let the computer bend the ramp
+print(round(best.fun, 4))                              # the bent ramp: 1.0049 s
+print(round(np.pi*np.sqrt(1/g), 4))                    # exact cycloid time π√(a/g) with a = 1: 1.0035 s</pre>
+  <p>The computer, knowing nothing about cycloids, finds a ramp within 0.15% of Bernoulli’s answer; the small gap is the price of using 61 straight pieces.</p>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> stochastic calculus (8.M.4), where paths are random, and the best strategy for a random process leads to optimal control and Hamilton–Jacobi–Bellman equations, close cousins of this page.</li>
+    <li><b>Later in this book:</b> optimization and optimal control, geodesics (the straightest paths on curved surfaces) in differential geometry, and finite element methods, which solve PDEs by minimizing energy functionals.</li>
+    <li><b>In the world:</b> rocket and robot trajectories, ramp and roller-coaster design, power lines and arches, lenses and fibre optics, GPS routes and computer animation, and all of classical and quantum mechanics, which are written as action principles.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Functional</b>A rule that turns a whole function into a number, like J[y] = ∫ L dx.</div>
+    <div class="term"><b>Lagrangian</b>The integrand L(x, y, y′) of a functional.</div>
+    <div class="term"><b>Variation (wiggle)</b>A small change εη(x) of a path, zero at the fixed ends.</div>
+    <div class="term"><b>First variation</b>dJ/dε at ε = 0: the functional’s slope in the direction η.</div>
+    <div class="term"><b>Second variation</b>d²J/dε² at ε = 0: decides minimum, maximum or saddle.</div>
+    <div class="term"><b>Euler–Lagrange equation</b>∂L/∂y − d/dx(∂L/∂y′) = 0.</div>
+    <div class="term"><b>Extremal</b>A path solving the Euler–Lagrange equation (stationary path).</div>
+    <div class="term"><b>Beltrami identity</b>If L has no x: L − y′∂L/∂y′ is constant.</div>
+    <div class="term"><b>Action</b>∫ (kinetic − potential energy) dt.</div>
+    <div class="term"><b>Principle of least action</b>Nature’s paths make the action stationary.</div>
+    <div class="term"><b>Brachistochrone</b>The curve of fastest frictionless descent.</div>
+    <div class="term"><b>Cycloid</b>The curve traced by a point on a rolling wheel’s rim.</div>
+    <div class="term"><b>Tautochrone</b>Equal descent time from any starting point, a property of the cycloid.</div>
+    <div class="term"><b>Isoperimetric problem</b>Optimize one integral while another is held fixed.</div>
+    <div class="term"><b>Lagrange multiplier</b>The number λ that adds a constraint to the functional.</div>
+    <div class="term"><b>Catenary</b>y = a cosh((x − x₀)/a) + c: the hanging-chain curve.</div>
+    <div class="term"><b>Minimal surface</b>A surface of least area for its boundary, like a soap film.</div>
+    <div class="term"><b>Catenoid</b>The minimal surface made by rotating a catenary.</div>
+    <div class="term"><b>Fermat’s principle</b>Light follows paths of stationary travel time.</div>
+    <div class="term"><b>Refractive index</b>n = c/v: how much a material slows light.</div>
+    <div class="term"><b>Snell’s law</b>n₁ sin θ₁ = n₂ sin θ₂.</div>
+    <div class="term"><b>Mirage</b>Light bent by gradually changing air temperature.</div>
+    <div class="term"><b>Gradient descent</b>Repeatedly stepping in the direction that lowers J fastest.</div>
+    <div class="term"><b>Sobolev gradient</b>A smoothed gradient that ignores jagged point-to-point noise.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: write an Euler–Lagrange equation, compute a functional, use Snell’s law, name the winning curve, and spot the conserved quantity.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.M.3 · Prerequisites: 8.U.5 (optimization and Lagrange multipliers), 8.U.8 (ordinary differential equations), 8.M.2 (numerical methods) · Leads to: 8.M.4 (stochastic calculus)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS
+   ===================================================================== */
+const ex10 = v => { const e = Math.floor(Math.log10(Math.abs(v))); return `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`.replace('-', '−'); };   // big numbers as ×10ⁿ
+const ro = R => R.map(r => `<div class="ro-line">${r}</div>`).join('');
+const pts = (n, a, b, fn) => Array.from({ length: n + 1 }, (_, k) => { const x = a + (b - a) * k / n; return [x, fn(x)]; });
+function integ(fn, a, b, n){ let s = 0; const h = (b - a) / n; for (let k = 0; k <= n; k++) s += (k === 0 || k === n ? 1 : k % 2 ? 4 : 2) * fn(a + k * h); return s * h / 3; }   // Simpson's rule (n even)
+function bisect(f, lo, hi, it){ let flo = f(lo); for (let k = 0; k < (it || 100); k++){ const m = (lo + hi) / 2, fm = f(m); if ((fm < 0) === (flo < 0)){ lo = m; flo = fm; } else hi = m; } return (lo + hi) / 2; }
+const G = 9.8;
+
+/* =====================================================================
+   3. WIGGLE A PATH
+   ===================================================================== */
+const WPR = [
+  { name: 'Shortest path', L: (x, y, p) => Math.sqrt(1 + p * p), a: 0, b: 4, base: x => x / 2, dbase: () => .5, A: 1, Y: [-1.2, 3.2], xl: 'x', yl: 'y', Jl: 'length J', e: '0.6', k: '1', desc: 'J = ∫ √(1 + y′²) dx, the length, from (0, 0) to (4, 2). The straight line is the extremal: J(ε) has a flat bottom at ε = 0 for every wiggle. Try k = 2 and 3.' },
+  { name: 'Not the best path', L: (x, y, p) => Math.sqrt(1 + p * p), a: 0, b: 4, base: x => x / 2 + .6 * Math.sin(Math.PI * x / 4), dbase: x => .5 + .6 * Math.PI / 4 * Math.cos(Math.PI * x / 4), A: 1, Y: [-1.2, 3.2], xl: 'x', yl: 'y', Jl: 'length J', e: '0.6', k: '1', desc: 'Non-example. The same length functional, tested on a bent path. The tangent at ε = 0 is tilted: a small wiggle in the right direction (ε < 0 here) makes the path shorter, so this path can’t be the best.' },
+  { name: 'Thrown ball (action)', L: (t, y, p) => .5 * p * p - G * y, a: 0, b: 2, base: t => 4.9 * t * (2 - t), dbase: t => 4.9 * (2 - 2 * t), A: 3, Y: [-3, 8], xl: 'time t (s)', yl: 'height y (m)', Jl: 'action S (per kg)', e: '0.5', k: '1', desc: 'A ball thrown up so that it lands 2 s later. The action S = ∫ (½y′² − gy) dt, per kilogram, is stationary at the true path y = 4.9t(2 − t), and here it is a minimum: every wiggle raises it.' },
+  { name: 'Stationary, not minimum', L: (t, y, p) => .5 * p * p - .5 * y * y, a: 0, b: 4, base: t => Math.sin(t) / Math.sin(4), dbase: t => Math.cos(t) / Math.sin(4), A: 1.2, Y: [-2.5, 2.5], xl: 'time t', yl: 'position y', Jl: 'action S', e: '0.5', k: '1', desc: 'Non-example. A spring (y″ = −y) moving from y = 0 to y = 1 over 4 time units, longer than half its period π. The true motion is stationary, but for k = 1 the action has a maximum at ε = 0 (a saddle overall). Try k = 2: then it is a minimum.' }
+];
+const Wg = { i: 0, e: 1, anim: null };
+const markW = buttons('wPresets', WPR, i => setW(i));
+function setW(i){ const p = WPR[i]; Wg.i = i; markW(i); $('wE').value = p.e; $('wK').value = p.k; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){ const e = parseNum($('wE').value), k = parseNum($('wK').value); let er = '';
+  if (isNaN(e) || isNaN(k)) er = 'Fill in both boxes with numbers.'; else if (e < -1 || e > 1) er = 'Keep ε between −1 and 1.'; else if (!Number.isInteger(k) || k < 1 || k > 6) er = 'The mode k must be a whole number from 1 to 6.';
+  $('wErr').textContent = er; if (er) return false; Wg.eps = e; Wg.k = k; return true; }
+function Jw(p, k, e){ const w = Math.PI * k / (p.b - p.a); return integ(x => p.L(x, p.base(x) + e * p.A * Math.sin(w * (x - p.a)), p.dbase(x) + e * p.A * w * Math.cos(w * (x - p.a))), p.a, p.b, 400); }
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const p = WPR[Wg.i], k = Wg.k, e = Wg.anim ? -1 + 2 * Wg.e : Wg.eps, w = Math.PI * k / (p.b - p.a), eta = x => p.A * Math.sin(w * (x - p.a));
+  const F = frame(svg, { x: 60, y: 15, w: 440, h: 220, x0: p.a, x1: p.b, y0: p.Y[0], y1: p.Y[1], xl: '', yl: p.yl }), g = clipG(svg, 'wClipA', 60, 15, 440, 220);
+  mk('path', { d: poly(F, pts(300, p.a, p.b, p.base)), style: 'fill:none;stroke:var(--best);stroke-width:2.6' }, g);
+  mk('path', { d: poly(F, pts(300, p.a, p.b, x => p.base(x) + e * eta(x))), style: 'fill:none;stroke:var(--pt);stroke-width:2.6' }, g);
+  [p.a, p.b].forEach(x => mk('circle', { cx: F.X(x), cy: F.Y(p.base(x)), r: 5, style: 'fill:var(--ink)' }, g));
+  const E = frame(svg, { x: 60, y: 260, w: 440, h: 60, x0: p.a, x1: p.b, y0: -p.A * 1.2, y1: p.A * 1.2, xl: p.xl, yl: '' }), g3 = clipG(svg, 'wClipC', 60, 260, 440, 60);
+  mk('line', { x1: 60, y1: E.Y(0), x2: 500, y2: E.Y(0), style: 'stroke:var(--line2)' }, g3); mk('path', { d: poly(E, pts(200, p.a, p.b, x => e * eta(x))), style: 'fill:none;stroke:var(--eta);stroke-width:2.2' }, g3);
+  tx(svg, 64, 272, 'εη', { style: 'font-size:12px;font-weight:600;fill:var(--eta)' });
+  // J(ε)
+  const es = Array.from({ length: 81 }, (_, j) => -1 + j / 40), Js = es.map(v => Jw(p, k, v)), lo = Math.min(...Js), hi = Math.max(...Js), pad = (hi - lo) * .12 + 1e-6, J0 = Jw(p, k, 0), d1 = (Jw(p, k, 1e-4) - Jw(p, k, -1e-4)) / 2e-4, d2 = (Jw(p, k, 1e-2) - 2 * J0 + Jw(p, k, -1e-2)) / 1e-4;
+  const H = frame(svg, { x: 580, y: 15, w: 290, h: 300, x0: -1, x1: 1, y0: lo - pad, y1: hi + pad, xl: 'ε', yl: p.Jl, yf: v => sg(v) }), g2 = clipG(svg, 'wClipB', 580, 15, 290, 300);
+  mk('path', { d: poly(H, es.map((v, j) => [v, Js[j]])), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g2);
+  mk('line', { x1: H.X(-1), y1: H.Y(J0 - d1), x2: H.X(1), y2: H.Y(J0 + d1), style: 'stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4' }, g2);
+  mk('circle', { cx: H.X(0), cy: H.Y(J0), r: 5.5, style: 'fill:var(--best);stroke:var(--ink)' }, g2);
+  mk('circle', { cx: H.X(e), cy: H.Y(Jw(p, k, e)), r: 6.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, g2);
+  const flat = Math.abs(d1) < 1e-4 * Math.max(1, Math.abs(J0)), R = [];
+  R.push(`J at ε = 0: ${f3(J0)}. Wiggled (ε = ${f2(e)}): ${f3(Jw(p, k, e))}.`);
+  R.push(`First variation dJ/dε at 0 = <b>${Math.abs(d1) < 1e-6 ? '0' : sg(d1)}</b>: ${flat ? '<span class="kbest">flat</span>, so the path is stationary for this wiggle.' : '<span class="kbad">not zero</span>, so some small wiggle improves the path: it is not an extremal.'}`);
+  R.push(`Second variation d²J/dε² = ${sg(d2)}: ${d2 > 1e-9 ? 'positive, a minimum in this direction.' : d2 < -1e-9 ? '<span class="kbad">negative, a maximum in this direction</span>: stationary, but not a minimum.' : 'zero.'}${p.name === 'Stationary, not minimum' ? ` With η = 1.2·sin(kπt/4) it equals ∫(η′² − η²) dt = 2·1.2²·((kπ/4)² − 1), negative only for k = 1.` : ''}`);
+  $('wOut').innerHTML = ro(R);
+}
+const aW = anim(Wg, 'wPlay', () => drawW(), 4000);
+$('wPlay').onclick = () => { if (Wg.anim){ aW.stop(); Wg.e = 1; drawW(); } else if (readW()) aW.play(); };
+hookInputs(['wE', 'wK'], () => { markW(-1); aW.stop(); Wg.e = 1; $('wDesc').textContent = 'Custom wiggle (' + WPR[Wg.i].name.toLowerCase() + ').'; if (readW()) drawW(); });
+
+/* =====================================================================
+   4. BRACHISTOCHRONE RACE
+   ===================================================================== */
+const BPR = [
+  { name: 'Classic race', v: ['3.1416', '2'], desc: 'B is π m across and 2 m down, so the cycloid is exactly half a turn of a wheel of radius 1 m. The straight ramp is shortest but slowest of the smooth curves.' },
+  { name: 'Long and shallow', v: ['6', '1'], desc: 'B far away and only 1 m down. The fastest ramp dips well below B (to the wheel’s full depth 2a) to build speed, then climbs back up.' },
+  { name: 'Steep', v: ['1', '3'], desc: 'B almost straight below A. All ramps are close; the cycloid barely curves.' },
+  { name: 'Skate ramp', v: ['4', '2.5'], desc: 'A skateboard ramp 4 m long with a 2.5 m drop. Frictionless, which real wheels aren’t, but the ranking survives a little friction.' }
+];
+const Br = { i: 0, e: 1, anim: null };
+const markB = buttons('bPresets', BPR, i => setB(i));
+function setB(i){ const p = BPR[i]; Br.i = i; markB(i); $('bW').value = p.v[0]; $('bH').value = p.v[1]; $('bDesc').textContent = p.desc; if (readB()) aB.play(); }
+function timeAlong(P){   // exact sliding time along a broken line: on each straight piece speed changes evenly, t = 2·length/(v₁ + v₂)
+  const T = [0]; for (let k = 1; k < P.length; k++){ const v1 = Math.sqrt(2 * G * Math.max(0, -P[k - 1][1])), v2 = Math.sqrt(2 * G * Math.max(0, -P[k][1])), ds = Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); T.push(T[k - 1] + (v1 + v2 > 0 ? 2 * ds / (v1 + v2) : 0)); } return T; }
+function readB(){
+  const w = parseNum($('bW').value), h = parseNum($('bH').value); let e = '';
+  if (isNaN(w) || isNaN(h)) e = 'Fill in both boxes with numbers.'; else if (w < .3 || w > 10 || h < .3 || h > 6) e = 'Keep the width between 0.3 and 10 m and the drop between 0.3 and 6 m.';
+  $('bErr').textContent = e; if (e) return false;
+  const th = bisect(t => (t - Math.sin(t)) / (1 - Math.cos(t)) - w / h, 1e-6, 2 * Math.PI - 1e-6), a = h / (1 - Math.cos(th)), N = 2000, gr = k => (k / N) ** 2;   // cycloid through B; points crowd near the start where the speed is 0
+  const cx = (w * w + h * h) / (2 * w), arcA = Math.atan2(-h, w - cx), arc = Array.from({ length: N + 1 }, (_, k) => { const ang = Math.PI + (((arcA + 2 * Math.PI) % (2 * Math.PI)) - Math.PI) * gr(k); return [cx + cx * Math.cos(ang), cx * Math.sin(ang)]; });
+  const paths = [
+    { k: 'c3', name: 'straight line', P: Array.from({ length: N + 1 }, (_, k) => [w * gr(k), -h * gr(k)]) },
+    { k: 'c1', name: 'parabola', P: Array.from({ length: N + 1 }, (_, k) => { const x = w * gr(k), u = 1 - x / w; return [x, -h * (1 - u * u)]; }) },
+    { k: 'c2', name: 'circular arc', P: arc },
+    { k: 'c4', name: 'drop then slide', P: [...Array.from({ length: N / 2 + 1 }, (_, k) => [0, -h * gr(2 * k)]), ...Array.from({ length: N / 2 }, (_, k) => [w * (k + 1) / (N / 2), -h])] },
+    { k: 'best', name: 'cycloid', P: Array.from({ length: N + 1 }, (_, k) => { const t = th * gr(k); return [a * (t - Math.sin(t)), -a * (1 - Math.cos(t))]; }) }
+  ];
+  paths.forEach(q => { q.T = timeAlong(q.P); q.t = q.T[q.T.length - 1]; });
+  Object.assign(Br, { w, h, th, a, paths, exact: th * Math.sqrt(a / G), cx }); return true;
+}
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; const { w, h, a, paths } = Br, depth = Math.max(...paths.map(q => Math.max(...q.P.map(r => -r[1])))), tmax = Math.max(...paths.map(q => q.t)), tau = (Br.anim ? Br.e : 1) * tmax * 1.02;
+  const sc = Math.min(470 / w, 270 / depth), P = { x: 60, y: 30 }, X = x => P.x + x * sc, Y = y => P.y - y * sc;
+  mk('line', { x1: X(0) - 10, y1: Y(0), x2: X(w) + 10, y2: Y(0), style: 'stroke:var(--line2);stroke-dasharray:3 4' }, svg);
+  paths.forEach(q => { let d = ''; q.P.forEach((pt, k) => { if (k % 4 === 0 || k === q.P.length - 1) d += (d ? 'L' : 'M') + X(pt[0]).toFixed(1) + ' ' + Y(pt[1]).toFixed(1); }); mk('path', { d, style: `fill:none;stroke:var(--${q.k});stroke-width:${q.k === 'best' ? 3 : 2}` }, svg); });
+  paths.forEach(q => { const T = q.T; let j = T.findIndex(v => v >= tau); if (j < 0) j = T.length - 1; const pt = q.P[j]; mk('circle', { cx: X(pt[0]), cy: Y(pt[1]), r: 7, style: `fill:var(--${q.k});stroke:var(--ink);stroke-width:1.5` }, svg); });
+  tx(svg, X(0) - 8, Y(0) - 8, 'A', { style: 'font-size:13px;font-weight:700' }); tx(svg, X(w) + 8, Y(-h) + 4, 'B', { style: 'font-size:13px;font-weight:700' });
+  // times
+  const order = paths.slice().sort((p1, p2) => p1.t - p2.t), H = frame(svg, { x: 640, y: 20, w: 230, h: 280, x0: 0, x1: tmax * 1.15, y0: 0, y1: 5, xl: 'time to B (s)', yl: '', yf: () => '' });
+  order.forEach((q, j) => { const y0 = H.Y(4.6 - j), hb = 32; mk('rect', { x: H.X(0), y: y0, width: H.X(q.t) - H.X(0), height: hb, style: `fill:var(--${q.k});fill-opacity:.85` }, svg); tx(svg, H.X(0) + 6, y0 + hb / 2 + 4, `${q.name} ${f3(q.t)} s`, { style: 'font-size:12px;font-weight:600' }); if (tau >= q.t) tx(svg, H.X(q.t) + 4, y0 + hb / 2 + 4, '✓', { style: 'font-size:13px' }); });
+  const st = paths[0], cy = paths[4], R = [];
+  R.push(`Cycloid: wheel radius a = ${f3(a)} m, turned through θ_B = ${f3(Br.th)} rad (${f2(Br.th * 180 / Math.PI)}°); exact time θ_B√(a/g) = <b>${f3(Br.exact)} s</b> (computed from the drawn curve: ${f3(cy.t)} s).`);
+  R.push(`Straight line ${f3(st.t)} s, which is ${f2((st.t / cy.t - 1) * 100)}% slower although it is ${f2((1 - Math.hypot(w, h) / cy.P.reduce((s, q, k) => k ? s + Math.hypot(q[0] - cy.P[k - 1][0], q[1] - cy.P[k - 1][1]) : 0, 0)) * 100)}% shorter. Ranking: ${order.map(q => q.name).join(' < ')}.`);
+  R.push(Br.th > Math.PI + 1e-3 ? `θ_B > π: the cycloid dips <span class="kbad">below B</span>, to ${f2(2 * a)} m deep, and climbs back up.` : Math.abs(Br.th - Math.PI) <= 1e-3 ? 'θ_B = π: B is exactly the lowest point of the cycloid.' : 'θ_B < π: the cycloid descends all the way to B.');
+  $('bOut').innerHTML = ro(R);
+}
+const aB = anim(Br, 'bPlay', () => drawB(), 4500);
+$('bPlay').onclick = () => { if (Br.anim){ aB.stop(); Br.e = 1; drawB(); } else if (readB()) aB.play(); };
+hookInputs(['bW', 'bH'], () => { markB(-1); aB.stop(); Br.e = 1; $('bDesc').textContent = 'Custom end point.'; if (readB()) drawB(); });
+
+/* =====================================================================
+   5. HANGING CHAIN AND SOAP FILM
+   ===================================================================== */
+const CPR = [
+  { name: 'Power line', kind: 'chain', v: ['2.2', '0'], desc: 'Posts 2 m apart, a 2.2 m chain. The catenary and the parabola of the same length almost coincide; the catenary’s centre of mass is still a little lower.' },
+  { name: 'Loose chain', kind: 'chain', v: ['3.5', '0'], desc: 'A long, droopy chain: now the catenary’s flat-bottomed cosh shape clearly differs from the parabola.' },
+  { name: 'Uneven posts', kind: 'chain', v: ['3', '0.8'], desc: 'The right post 0.8 m higher. The lowest point moves toward the lower post; the shape is the same cosh curve, shifted.' },
+  { name: 'Soap film, close rings', kind: 'soap', v: ['0.8', '1'], desc: 'Rings of radius 1 a distance 0.8 apart: two catenoids solve the equation. The wide one is the film you see; the thin one is unstable and its area is larger.' },
+  { name: 'Near the limit', kind: 'soap', v: ['1.3', '1'], desc: 'd = 1.3R, just under the limit 1.3255R: the two solutions have nearly merged. Past d = 1.0554R the stable catenoid already has more area than the two flat discs (it is only a local minimum).' },
+  { name: 'Film snaps', kind: 'soap', v: ['1.5', '1'], desc: 'Non-example. d = 1.5R: no catenoid exists. The film pops and leaves two flat discs, one in each ring.' }
+];
+const Cs = { i: 0, kind: 'chain', e: 1, anim: null };
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const p = CPR[i]; Cs.i = i; Cs.kind = p.kind; markC(i); $('cA').value = p.v[0]; $('cB').value = p.v[1]; $('cAl').textContent = p.kind === 'chain' ? 'chain length ℓ' : 'ring gap d'; $('cBl').textContent = p.kind === 'chain' ? 'right post height' : 'ring radius R'; $('cDesc').textContent = p.desc; if (readC()) aC.play(); }
+const arclen = (f, a, b) => { let s = 0, py = f(a); const n = 2000; for (let k = 1; k <= n; k++){ const x = a + (b - a) * k / n, y = f(x); s += Math.hypot((b - a) / n, y - py); py = y; } return s; };
+const comY = (f, a, b) => { let s = 0, m = 0, py = f(a); const n = 2000; for (let k = 1; k <= n; k++){ const x = a + (b - a) * k / n, y = f(x), ds = Math.hypot((b - a) / n, y - py); s += ds * (y + py) / 2; m += ds; py = y; } return s / m; };   // centre-of-mass height
+function catenary(W, dh, L){ const a = Math.exp(bisect(la => 2 * Math.exp(la) * Math.sinh(W / (2 * Math.exp(la))) - Math.sqrt(L * L - dh * dh), -6, 6)), xm = W / 2 - a * Math.atanh(dh / L), c = -a * Math.cosh(-xm / a); return { a, xm, f: x => a * Math.cosh((x - xm) / a) + c }; }
+function readC(){
+  const A = parseNum($('cA').value), B = parseNum($('cB').value); let e = '';
+  if (isNaN(A) || isNaN(B)) e = 'Fill in both boxes with numbers.';
+  else if (Cs.kind === 'chain' && (B < -1.5 || B > 1.5)) e = 'Keep the right post between −1.5 and 1.5 m.';
+  else if (Cs.kind === 'chain' && (A <= Math.hypot(2, B) + .005 || A > 6)) e = `The chain must be longer than the gap between the posts (${f3(Math.hypot(2, B))} m) and at most 6 m.`;
+  else if (Cs.kind === 'soap' && (A <= .05 || A > 3 || B < .3 || B > 2)) e = 'Keep the gap between 0.05 and 3 and the radius between 0.3 and 2.';
+  $('cErr').textContent = e; if (e) return false; Cs.A = A; Cs.B = B; return true;
+}
+function soapSol(d, R){   // the a's with R = a cosh(d/2a): none, or two
+  const f = a => a * Math.cosh(d / (2 * a)), am = d / (2 * 1.19967864), fm = f(am);   // the smallest value of f is at d/(2a) = 1.19968
+  if (fm > R) return { none: true, am, fm };
+  return { am, fm, aS: bisect(a => f(a) - R, am, R), aU: bisect(a => f(a) - R, d / 200, am) };
+}
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; const R = [], fr = Cs.anim ? Cs.e : 1;
+  if (Cs.kind === 'chain'){ const W = 2, dh = Cs.B, L = Math.hypot(W, dh) + (Cs.A - Math.hypot(W, dh)) * Math.max(.02, fr), cat = catenary(W, dh, L);
+    const al = bisect(al => arclen(x => al * x * x + (dh - al * W * W) / W * x, 0, W) - L, 0, 200), par = x => al * x * x + (dh - al * W * W) / W * x;   // parabola (opening up) of the same length
+    const vx = W / 2, vy = bisect(yv => Math.hypot(vx, yv) + Math.hypot(W - vx, dh - yv) - L, Math.min(0, dh) - 10, Math.min(0, dh)), V = x => x < vx ? vy * x / vx : vy + (dh - vy) * (x - vx) / (W - vx);   // V shape of the same length
+    const ymin = Math.min(...pts(200, 0, W, cat.f).map(q => q[1]), ...pts(200, 0, W, par).map(q => q[1]), vy), F = frame(svg, { x: 60, y: 15, w: 480, h: 300, x0: -.2, x1: W + .2, y0: Math.min(-.3, ymin - .2), y1: Math.max(.6, dh + .4), xl: 'x (m)', yl: 'height (m)' }), g = clipG(svg, 'cClipA', 60, 15, 480, 300);
+    mk('line', { x1: F.X(0), y1: F.Y(0), x2: F.X(W), y2: F.Y(dh), style: 'stroke:var(--c3);stroke-width:2;stroke-dasharray:6 4' }, g);
+    mk('path', { d: poly(F, pts(100, 0, W, V)), style: 'fill:none;stroke:var(--c4);stroke-width:2' }, g);
+    mk('path', { d: poly(F, pts(300, 0, W, par)), style: 'fill:none;stroke:var(--c1);stroke-width:2.2;stroke-dasharray:8 4' }, g);
+    mk('path', { d: poly(F, pts(300, 0, W, cat.f)), style: 'fill:none;stroke:var(--best);stroke-width:3' }, g);
+    [[0, 0], [W, dh]].forEach(([x, y]) => { mk('line', { x1: F.X(x), y1: F.Y(y), x2: F.X(x), y2: F.Y(Math.min(-.3, ymin - .2)), style: 'stroke:var(--ink);stroke-width:4' }, g); mk('circle', { cx: F.X(x), cy: F.Y(y), r: 5, style: 'fill:var(--ink)' }, g); });
+    const cm = [['catenary', comY(cat.f, 0, W), 'best'], ['parabola', comY(par, 0, W), 'c1'], ['V shape', comY(V, 0, W), 'c4']], lo = Math.min(...cm.map(q => q[1])), hi = Math.max(...cm.map(q => q[1]), dh / 2);
+    const H = frame(svg, { x: 640, y: 15, w: 230, h: 300, x0: 0, x1: 3.6, y0: Math.min(lo * 1.15, lo - .05), y1: Math.max(0, hi) + .05, xl: '', yl: 'centre-of-mass height (m)', xf: () => '', yf: v => sg(v) });
+    cm.forEach(([nm, v, k], j) => { mk('rect', { x: H.X(j + .4), y: H.Y(Math.max(0, v)), width: H.X(.7) - H.X(0), height: Math.abs(H.Y(v) - H.Y(0)), style: `fill:var(--${k})` }, svg); tx(svg, H.X(j + .75), H.Y(0) - 6, nm, { 'text-anchor': 'middle', style: 'font-size:11px' }); });
+    mk('line', { x1: 640, y1: H.Y(0), x2: 870, y2: H.Y(0), style: 'stroke:var(--ink)' }, svg);
+    R.push(`Chain length ${f3(L)} m between posts 2 m apart. Catenary y = a cosh((x − x₀)/a) + c with a = <b>${f3(cat.a)}</b>, lowest point at x₀ = ${f3(cat.xm)} m, height ${f3(cat.f(Math.max(0, Math.min(W, cat.xm))))} m.`);
+    R.push(`Centre-of-mass heights: catenary <span class="kbest">${f3(cm[0][1])}</span>, parabola <span class="kc1">${f3(cm[1][1])}</span>, V shape <span class="kc4">${f3(cm[2][1])}</span> m: the catenary is lowest, by ${f3((cm[1][1] - cm[0][1]) * 1000)} mm against the parabola. Ignoring the length constraint gives the straight line, only ${f3(Math.hypot(W, dh))} m long.`);
+  } else { const R0 = Cs.B, d = Math.max(.05, Cs.A * fr), S = soapSol(d, R0), Fx = frame(svg, { x: 60, y: 15, w: 480, h: 285, x0: -1.7, x1: 1.7, y0: -1.25 * R0, y1: 1.25 * R0, xl: 'axis x', yl: 'radius' }), g = clipG(svg, 'cClipA', 60, 15, 480, 285);
+    [-d / 2, d / 2].forEach(x => { mk('ellipse', { cx: Fx.X(x), cy: Fx.Y(0), rx: 7, ry: Fx.Y(0) - Fx.Y(R0), style: 'fill:none;stroke:var(--ink);stroke-width:3' }, g); });
+    if (S.none){ [-d / 2, d / 2].forEach(x => mk('ellipse', { cx: Fx.X(x), cy: Fx.Y(0), rx: 7, ry: Fx.Y(0) - Fx.Y(R0), style: 'fill:var(--bad2);fill-opacity:.35;stroke:none' }, g)); tx(svg, 300, 40, 'no catenoid: the film snaps into two discs', { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:600;fill:var(--bad2)' }); }
+    else { const pr = a => pts(200, -d / 2, d / 2, x => a * Math.cosh(x / a));
+      mk('path', { d: poly(Fx, pr(S.aS)) + poly(Fx, pr(S.aS).map(([x, y]) => [x, -y])).replace('M', 'M'), style: 'fill:none;stroke:var(--best);stroke-width:3' }, g);
+      mk('path', { d: `${poly(Fx, pr(S.aS))}L${Fx.X(d / 2)} ${Fx.Y(-R0)}${poly(Fx, pr(S.aS).map(([x, y]) => [x, -y]).reverse()).replace('M', 'L')}Z`, style: 'fill:var(--best);fill-opacity:.12;stroke:none' }, g);
+      mk('path', { d: poly(Fx, pr(S.aU)) + poly(Fx, pr(S.aU).map(([x, y]) => [x, -y])), style: 'fill:none;stroke:var(--bad2);stroke-width:2;stroke-dasharray:6 4' }, g); }
+    mk('line', { x1: Fx.X(-1.7), y1: Fx.Y(0), x2: Fx.X(1.7), y2: Fx.Y(0), style: 'stroke:var(--line2);stroke-dasharray:3 4' }, g);
+    const H = frame(svg, { x: 640, y: 15, w: 230, h: 285, x0: 0, x1: 1.6 * R0, y0: 0, y1: 2.5 * R0, xl: 'a', yl: 'a cosh(d/2a)', yf: v => sg(v) }), g2 = clipG(svg, 'cClipB', 640, 15, 230, 285);
+    mk('path', { d: poly(H, pts(300, d / 60, 1.6 * R0, a => Math.min(5 * R0, a * Math.cosh(d / (2 * a))))), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g2);
+    mk('line', { x1: 640, y1: H.Y(R0), x2: 870, y2: H.Y(R0), style: 'stroke:var(--c3);stroke-width:2;stroke-dasharray:6 4' }, g2); tx(g2, 866, H.Y(R0) - 6, `R = ${num(R0)}`, { 'text-anchor': 'end', style: 'font-size:11.5px' });
+    if (!S.none){ mk('circle', { cx: H.X(S.aS), cy: H.Y(R0), r: 6, style: 'fill:var(--best);stroke:var(--ink)' }, g2); mk('circle', { cx: H.X(S.aU), cy: H.Y(R0), r: 6, style: 'fill:var(--bad2);stroke:var(--ink)' }, g2); }
+    const area = a => Math.PI * a * (d + a * Math.sinh(d / a)), discs = 2 * Math.PI * R0 * R0;
+    R.push(`Rings of radius ${num(R0)} at distance d = ${f3(d)} (d/R = ${f3(d / R0)}; solutions exist only up to 1.3255).`);
+    R.push(S.none ? `<span class="kbad">No solution:</span> the smallest value of a cosh(d/2a) is ${f3(S.fm)}, above R. The film becomes two discs, total area 2πR² = ${f3(discs)}.` : `Two catenoids: <span class="kbest">a = ${f3(S.aS)}</span> (stable; neck radius ${f3(S.aS)}, area ${f3(area(S.aS))}) and <span class="kbad">a = ${f3(S.aU)}</span> (unstable; area ${f3(area(S.aU))}). Two flat discs would have area ${f3(discs)}${area(S.aS) > discs ? ': <span class="kbad">less than the stable catenoid</span>, which is only a local minimum here' : ''}.`);
+  }
+  $('cOut').innerHTML = ro(R);
+}
+const aC = anim(Cs, 'cPlay', () => drawC(), 3500);
+$('cPlay').onclick = () => { if (Cs.anim){ aC.stop(); Cs.e = 1; drawC(); } else if (readC()) aC.play(); };
+hookInputs(['cA', 'cB'], () => { markC(-1); aC.stop(); Cs.e = 1; $('cDesc').textContent = Cs.kind === 'chain' ? 'Custom chain.' : 'Custom rings.'; if (readC()) drawC(); });
+
+/* =====================================================================
+   6. FERMAT AND THE LIFEGUARD
+   ===================================================================== */
+const FPR = [
+  { name: 'Lifeguard', v: ['40', '7', '2'], A: [0, 30], B: [60, -20], u: 'm', tu: 's', top: 'sand', bot: 'water', desc: 'The lifeguard (A) runs at 7 m/s on sand and swims at 2 m/s. The swimmer (B) is 20 m out and 60 m along. Crossing straight toward B is slow; the best crossing point is much further along.' },
+  { name: 'Light into water', v: ['20', '1', '0.752'], A: [0, 30], B: [60, -20], u: 'units', tu: 'time units', top: 'air', bot: 'water', desc: 'Light in water travels at 1/1.33 of its speed in air (refractive index 1.33). The quickest path bends toward the normal in the water: Snell’s law.' },
+  { name: 'Light out of water', v: ['20', '0.752', '1'], A: [0, 30], B: [60, -20], u: 'units', tu: 'time units', top: 'water', bot: 'air', desc: 'The same light going the other way: now it bends away from the normal as it enters the faster medium.' },
+  { name: 'Glass', v: ['20', '1', '0.667'], A: [0, 30], B: [60, -20], u: 'units', tu: 'time units', top: 'air', bot: 'glass', desc: 'Glass, refractive index 1.5: a stronger bend than water.' },
+  { name: 'Equal speeds', v: ['36', '1', '1'], A: [0, 30], B: [60, -20], u: 'units', tu: 'time units', top: 'same', bot: 'same', desc: 'Both speeds equal: the fastest route is the straight line, crossing at x = 36.' }
+];
+const Fm = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const p = FPR[i]; Fm.i = i; markF(i); ['fX', 'fV1', 'fV2'].forEach((id, j) => $(id).value = p.v[j]); $('fDesc').textContent = p.desc; if (readF()) aF.play(); }
+function readF(){ const p = FPR[Fm.i], [x, v1, v2] = ['fX', 'fV1', 'fV2'].map(id => parseNum($(id).value)); let e = '';
+  if ([x, v1, v2].some(isNaN)) e = 'Fill in every box with a number.'; else if (x < 0 || x > p.B[0]) e = `Cross somewhere from 0 to ${p.B[0]}.`; else if (v1 <= 0 || v2 <= 0 || v1 > 20 || v2 > 20) e = 'Speeds must be above 0 and at most 20.';
+  $('fErr').textContent = e; if (e) return false;
+  const T = c => Math.hypot(c - p.A[0], p.A[1]) / v1 + Math.hypot(p.B[0] - c, p.B[1]) / v2; let lo = 0, hi = p.B[0]; for (let k = 0; k < 200; k++){ const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; T(m1) < T(m2) ? hi = m2 : lo = m1; }
+  Object.assign(Fm, { x, v1, v2, T, xb: (lo + hi) / 2 }); return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const p = FPR[Fm.i], { x, v1, v2, T, xb } = Fm, A = p.A, B = p.B, F = frame(svg, { x: 60, y: 15, w: 470, h: 290, x0: -5, x1: 65, y0: -30, y1: 37, xl: '', yl: '' }), g = clipG(svg, 'fClipA', 60, 15, 470, 290);
+  mk('rect', { x: 60, y: F.Y(37), width: 470, height: F.Y(0) - F.Y(37), style: 'fill:var(--sand)' }, g); mk('rect', { x: 60, y: F.Y(0), width: 470, height: F.Y(-30) - F.Y(0), style: 'fill:var(--water)' }, g);
+  mk('line', { x1: 60, y1: F.Y(0), x2: 530, y2: F.Y(0), style: 'stroke:var(--ink);stroke-width:1.5' }, g);
+  tx(g, 524, F.Y(37) + 16, `${p.top}: speed ${num(v1)}`, { 'text-anchor': 'end', style: 'font-size:12px;font-weight:600' }); tx(g, 524, F.Y(-30) - 8, `${p.bot}: speed ${num(v2)}`, { 'text-anchor': 'end', style: 'font-size:12px;font-weight:600' });
+  mk('line', { x1: F.X(A[0]), y1: F.Y(A[1]), x2: F.X(B[0]), y2: F.Y(B[1]), style: 'stroke:var(--c3);stroke-width:1.6;stroke-dasharray:5 4' }, g);
+  [[xb, 'best', 3], [x, 'pt', 2.6]].forEach(([c, k, w]) => { mk('path', { d: `M${F.X(A[0])} ${F.Y(A[1])}L${F.X(c)} ${F.Y(0)}L${F.X(B[0])} ${F.Y(B[1])}`, style: `fill:none;stroke:var(--${k});stroke-width:${w}` }, g); });
+  mk('line', { x1: F.X(xb), y1: F.Y(18), x2: F.X(xb), y2: F.Y(-18), style: 'stroke:var(--muted);stroke-width:1.3;stroke-dasharray:3 3' }, g);
+  // racers
+  const race = (c, tau) => { const t1 = Math.hypot(c - A[0], A[1]) / v1; if (tau <= t1){ const s = tau / t1; return [A[0] + (c - A[0]) * s, A[1] * (1 - s)]; } const t2 = Math.hypot(B[0] - c, B[1]) / v2, s = Math.min(1, (tau - t1) / t2); return [c + (B[0] - c) * s, B[1] * s]; };
+  const tau = (Fm.anim ? Fm.e : 1) * Math.max(T(x), T(xb)) * 1.02;
+  [[xb, 'best'], [x, 'pt']].forEach(([c, k]) => { const q = race(c, tau); mk('circle', { cx: F.X(q[0]), cy: F.Y(q[1]), r: 7, style: `fill:var(--${k});stroke:var(--ink);stroke-width:1.5` }, g); });
+  tx(g, F.X(A[0]) - 12, F.Y(A[1]) - 8, 'A', { style: 'font-size:13px;font-weight:700' }); tx(g, F.X(B[0]) + 6, F.Y(B[1]) + 14, 'B', { style: 'font-size:13px;font-weight:700' });
+  // T(x)
+  const Ts = pts(200, 0, B[0], T), lo = Math.min(...Ts.map(q => q[1])), hi = Math.max(...Ts.map(q => q[1])), H = frame(svg, { x: 610, y: 15, w: 260, h: 290, x0: 0, x1: B[0], y0: lo - (hi - lo) * .08, y1: hi + (hi - lo) * .08, xl: 'crossing point x', yl: `total time (${p.tu})`, yf: v => sg(v) }), g2 = clipG(svg, 'fClipB', 610, 15, 260, 290);
+  mk('path', { d: poly(H, Ts), style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, g2);
+  mk('circle', { cx: H.X(xb), cy: H.Y(T(xb)), r: 6, style: 'fill:var(--best);stroke:var(--ink)' }, g2); mk('circle', { cx: H.X(x), cy: H.Y(T(x)), r: 6.5, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, g2);
+  const ang = c => [Math.atan2(c - A[0], A[1]), Math.atan2(B[0] - c, -B[1])], [a1, a2] = ang(xb), [b1, b2] = ang(x), deg = r => f2(r * 180 / Math.PI) + '°', R = [];
+  R.push(`Your crossing x = ${f2(x)}: time <span class="kpt">${f3(T(x))} ${p.tu}</span>. Best crossing x = ${f2(xb)}: <span class="kbest">${f3(T(xb))} ${p.tu}</span>. The straight line (crossing at ${f2(A[1] * B[0] / (A[1] - B[1]))}) takes ${f3(T(A[1] * B[0] / (A[1] - B[1])))}.`);
+  R.push(`At the best crossing: θ₁ = ${deg(a1)}, θ₂ = ${deg(a2)}; sin θ₁/v₁ = ${f3(Math.sin(a1) / v1)} and sin θ₂/v₂ = ${f3(Math.sin(a2) / v2)}: <b>equal</b> (Snell’s law). At yours: ${f3(Math.sin(b1) / v1)} against ${f3(Math.sin(b2) / v2)}${Math.abs(x - xb) < .05 ? ', equal too' : `; cross ${x < xb ? 'further along' : 'sooner'} to save time`}.`);
+  if (v1 !== v2) R.push(`Refractive index ratio n₂/n₁ = v₁/v₂ = ${f3(v1 / v2)}: the route bends ${v2 < v1 ? 'toward' : 'away from'} the normal below the boundary.`);
+  $('fOut').innerHTML = ro(R);
+}
+const aF = anim(Fm, 'fPlay', () => drawF(), 4000);
+$('fPlay').onclick = () => { if (Fm.anim){ aF.stop(); Fm.e = 1; drawF(); } else if (readF()) aF.play(); };
+hookInputs(['fX', 'fV1', 'fV2'], () => { markF(-1); aF.stop(); Fm.e = 1; $('fDesc').textContent = 'Custom crossing and speeds (' + FPR[Fm.i].name.toLowerCase() + ').'; if (readF()) drawF(); });
+
+/* =====================================================================
+   7. GRADIENT DESCENT ON A PATH
+   ===================================================================== */
+let nseed = 5; const nrnd = () => (nseed = (nseed * 16807) % 2147483647) / 2147483647;
+const seg = (x, y, k) => [x[k + 1] - x[k], y[k + 1] - y[k]];
+const NPR = [
+  { name: 'Shortest path', a: 0, b: 4, ya: 0, yb: 2, J: (x, y) => { let s = 0; for (let k = 0; k + 1 < x.length; k++){ const [dx, dy] = seg(x, y, k); s += Math.hypot(dx, dy); } return s; }, init: x => x / 2 + .8 * Math.sin(Math.PI * x / 2) + .4 * Math.sin(3 * Math.PI * x / 4), exact: x => x / 2, exJ: Math.sqrt(20), Y: [-1.2, 3.2], N: '30', S: '40', Jl: 'length', desc: 'Start from a wavy path from (0, 0) to (4, 2) and minimize its length. Every step straightens it; it ends on the straight line, length √20 ≈ 4.472.' },
+  { name: 'Fastest ramp', a: 0, b: Math.PI, ya: 0, yb: -2, J: (x, y) => { let s = 0; for (let k = 0; k + 1 < x.length; k++){ if (k > 0 && y[k] >= 0) return Infinity; const [dx, dy] = seg(x, y, k), v1 = Math.sqrt(2 * G * Math.max(0, -y[k])), v2 = Math.sqrt(2 * G * Math.max(0, -y[k + 1])); s += 2 * Math.hypot(dx, dy) / (v1 + v2); } return s; }, init: x => -2 * x / Math.PI, exact: null, cyc: true, exJ: Math.PI / Math.sqrt(G), Y: [-2.6, .3], N: '40', S: '80', Jl: 'time (s)', desc: 'Minimize the sliding time from the straight ramp. Without being told about cycloids, the descent finds one: the time drops from 1.19 s toward the exact 1.0035 s.' },
+  { name: 'Hanging chain', a: 0, b: 2, ya: 0, yb: 0, J: (x, y) => { let s = 0, l = 0; for (let k = 0; k + 1 < x.length; k++){ const [dx, dy] = seg(x, y, k), ds = Math.hypot(dx, dy); s += ds * (y[k] + y[k + 1]) / 2; l += ds; } return s + 30 * (l - 3) ** 2; }, init: x => -.9 * Math.sin(Math.PI * x / 2), exactF: () => catenary(2, 0, 3).f, Y: [-1.5, .3], N: '30', S: '120', Jl: 'energy + penalty', len: 3, desc: 'Minimize the potential energy of a 3 m chain between posts 2 m apart. The length is kept near 3 by a penalty, a stand-in for the Lagrange multiplier. It settles onto the catenary.' },
+  { name: 'Dido’s fence', a: 0, b: 2, ya: 0, yb: 0, J: (x, y) => { let s = 0, l = 0; for (let k = 0; k + 1 < x.length; k++){ const [dx, dy] = seg(x, y, k), ds = Math.hypot(dx, dy); s -= dx * (y[k] + y[k + 1]) / 2; l += ds; } return s + 30 * (l - 2.6) ** 2; }, init: x => .6 * Math.sin(Math.PI * x / 2) ** 3, dido: true, Y: [-.3, 1.3], N: '30', S: '150', Jl: '−area + penalty', len: 2.6, desc: 'Enclose the most area between a straight shore and a 2.6 m fence fixed at two posts 2 m apart (we minimize −area, with a penalty keeping the length 2.6). The answer is a circular arc.' },
+  { name: 'Thrown ball', a: 0, b: 2, ya: 0, yb: 0, J: (x, y) => { let s = 0; for (let k = 0; k + 1 < x.length; k++){ const [dt, dy] = seg(x, y, k); s += (.5 * (dy / dt) ** 2 - G * (y[k] + y[k + 1]) / 2) * dt; } return s; }, init: x => 0, exact: t => 4.9 * t * (2 - t), Y: [-1, 6], N: '30', S: '40', Jl: 'action', desc: 'Minimize the action of a ball that leaves the ground and lands 2 s later, starting from “never leaves the ground”. The descent finds the parabola y = 4.9t(2 − t): least action gives Newton’s law.' },
+  { name: 'Stationary, not minimum', a: 0, b: 4, ya: 0, yb: 1, J: (x, y) => { let s = 0; for (let k = 0; k + 1 < x.length; k++){ const [dt, dy] = seg(x, y, k); s += (.5 * (dy / dt) ** 2 - .5 * ((y[k] + y[k + 1]) / 2) ** 2) * dt; } return s; }, init: t => Math.sin(t) / Math.sin(4) + .05 * Math.sin(Math.PI * t / 4), exact: t => Math.sin(t) / Math.sin(4), Y: [-6, 6], N: '30', S: '60', Jl: 'action', desc: 'Non-example. The spring from the wiggle explorer, starting just next to its true motion. Walking downhill runs away from it: the true motion is a saddle of the action, and the action has no minimum at all.' },
+  { name: 'No best path', a: 0, b: 1, ya: 0, yb: 0, J: (x, y) => { let s = 0; for (let k = 0; k + 1 < x.length; k++){ const [dx, dy] = seg(x, y, k); s += (((dy / dx) ** 2 - 1) ** 2 + ((y[k] + y[k + 1]) / 2) ** 2) * dx; } return s; }, init: () => .002 * (2 * nrnd() - 1), raw: true, Y: [-.3, .3], N: '20', S: '200', Jl: 'J', desc: 'Non-example (Bolza). J = ∫((y′² − 1)² + y²) dx. Slopes ±1 make the first term 0, and staying near y = 0 makes the second small: a zigzag with m teeth has J = 1/(12m²), so finer zigzags always do better and no path reaches 0. The descent itself gets stuck in a rough zigzag: walking downhill finds local dips.' }
+];
+const Nm = { i: 0, e: 1, anim: null };
+const markN = buttons('nPresets', NPR, i => setN(i));
+function setN(i){ const p = NPR[i]; Nm.i = i; markN(i); $('nN').value = p.N; $('nS').value = p.S; $('nDesc').textContent = p.desc; if (readN()) aN.play(); }
+function thomasSolve(n, r){ const c = new Float64Array(n), d = new Float64Array(n); c[0] = -1 / 2; d[0] = r[0] / 2; for (let i = 1; i < n; i++){ const m = 2 + c[i - 1]; c[i] = -1 / m; d[i] = (r[i] + d[i - 1]) / m; } const z = new Float64Array(n); z[n - 1] = d[n - 1]; for (let i = n - 2; i >= 0; i--) z[i] = d[i] - c[i] * z[i + 1]; return z; }   // solves tridiag(−1, 2, −1) z = r
+function readN(){
+  const p = NPR[Nm.i], N = parseNum($('nN').value), S = parseNum($('nS').value); let e = '';
+  if (isNaN(N) || isNaN(S)) e = 'Fill in both boxes with numbers.'; else if (!Number.isInteger(N) || N < 6 || N > 80) e = 'N must be a whole number from 6 to 80.'; else if (!Number.isInteger(S) || S < 1 || S > 400) e = 'Steps must be a whole number from 1 to 400.';
+  $('nErr').textContent = e; if (e) return false;
+  nseed = 5; const x = Array.from({ length: N + 2 }, (_, k) => p.a + (p.b - p.a) * k / (N + 1)), y = x.map((v, k) => k === 0 ? p.ya : k === N + 1 ? p.yb : (p.init(v) + (p.cyc ? 0 : 0))), dx = (p.b - p.a) / (N + 1);
+  const Jy = yy => p.J(x, yy), hist = [y.slice()], Js = [Jy(y)]; let alpha = .1, run = false;
+  for (let s = 0; s < S; s++){ const cur = hist[hist.length - 1], J0 = Js[Js.length - 1], gr = new Float64Array(N);
+    for (let i = 1; i <= N; i++){ const hh = 1e-6 * Math.max(1, Math.abs(cur[i])), a = cur.slice(), b = cur.slice(); a[i] += hh; b[i] -= hh; gr[i - 1] = (Jy(a) - Jy(b)) / (2 * hh); }
+    const dir = p.raw ? Array.from(gr, v => -v / dx) : Array.from(thomasSolve(N, Array.from(gr, v => v / dx)), v => -v);   // Sobolev: smooth the gradient by inverting the second-difference matrix
+    const slope = dir.reduce((A, v, i) => A + v * gr[i], 0); if (!(slope < 0)) break;
+    let a = Math.min(alpha * 2, 1e6), nxt, Jn, ok = false;
+    for (let t = 0; t < 60; t++){ nxt = cur.map((v, i) => i === 0 || i === N + 1 ? v : v + a * dir[i - 1]); Jn = Jy(nxt); if (isFinite(Jn) && Jn <= J0 + 1e-4 * a * slope){ ok = true; break; } a /= 2; }
+    if (!ok) break; alpha = a; hist.push(nxt); Js.push(Jn); if (Math.max(...nxt.map(Math.abs)) > 1e3){ run = true; break; } }
+  let exact = null, exJ = p.exJ;
+  if (p.exact) exact = p.exact; if (p.exactF) exact = p.exactF();
+  if (p.cyc){ const th = Math.PI, a = 1; exact = 'cyc'; }
+  if (p.dido){ const ph = bisect(f => Math.sin(f) / f - 2 / p.len, 1e-6, Math.PI - 1e-6), Rr = 1 / Math.sin(ph), yc = -Rr * Math.cos(ph); exact = X => yc + Math.sqrt(Math.max(0, Rr * Rr - (X - 1) ** 2)); exJ = -(Rr * Rr * ph - Math.sin(ph) * Math.cos(ph) * Rr * Rr); Nm.arc = { ph, Rr }; }
+  if (p.name === 'Hanging chain'){ const f = exact; exJ = comY(f, 0, 2) * 3; }
+  if (p.name === 'Thrown ball') exJ = integ(t => .5 * (4.9 * (2 - 2 * t)) ** 2 - G * 4.9 * t * (2 - t), 0, 2, 400);
+  if (p.name === 'Stationary, not minimum') exJ = integ(t => .5 * (Math.cos(t) / Math.sin(4)) ** 2 - .5 * (Math.sin(t) / Math.sin(4)) ** 2, 0, 4, 400);
+  Object.assign(Nm, { N, S, x, hist, Js, run, exact, exJ }); return true;
+}
+function drawN(){
+  const svg = $('nSvg'); svg.innerHTML = ''; const p = NPR[Nm.i], { x, hist, Js } = Nm, k = Nm.anim ? Math.round((hist.length - 1) * Nm.e) : hist.length - 1, cur = hist[k];
+  const F = frame(svg, { x: 60, y: 15, w: 480, h: 290, x0: p.a, x1: p.b, y0: p.Y[0], y1: p.Y[1], xl: p.name === 'Thrown ball' || p.name.startsWith('Stationary') ? 'time t' : 'x', yl: 'y' }), g = clipG(svg, 'nClipA', 60, 15, 480, 290);
+  if (Nm.exact === 'cyc'){ mk('path', { d: poly(F, pts(300, 0, Math.PI, t => 0).map((_, j) => { const t = Math.PI * j / 300; return [t - Math.sin(t), -(1 - Math.cos(t))]; })), style: 'fill:none;stroke:var(--best);stroke-width:2.6;stroke-dasharray:7 4' }, g); }
+  else if (Nm.exact) mk('path', { d: poly(F, pts(300, p.a, p.b, Nm.exact)), style: 'fill:none;stroke:var(--best);stroke-width:2.6;stroke-dasharray:7 4' }, g);
+  mk('path', { d: poly(F, x.map((v, j) => [v, hist[0][j]])), style: 'fill:none;stroke:var(--c3);stroke-width:1.6' }, g);
+  const runaway = Nm.run && k === hist.length - 1;
+  mk('path', { d: poly(F, x.map((v, j) => [v, Math.max(-1e4, Math.min(1e4, cur[j]))])), style: `fill:none;stroke:${runaway ? 'var(--bad2)' : 'var(--pt)'};stroke-width:2.6` }, g);
+  x.forEach((v, j) => { if (j && j < x.length - 1) mk('circle', { cx: F.X(v), cy: F.Y(Math.max(p.Y[0] - 1, Math.min(p.Y[1] + 1, cur[j]))), r: 2.6, style: 'fill:var(--pt)' }, g); });
+  const lo = Math.min(...Js), hi = Math.max(...Js), sym = p.name === 'Stationary, not minimum', H = frame(svg, { x: 620, y: 15, w: 250, h: 290, x0: 0, x1: Math.max(1, Js.length - 1), y0: sym ? Math.max(lo, -200) : lo - (hi - lo) * .05 - 1e-9, y1: hi + (hi - lo) * .05 + 1e-9, xl: 'step', yl: p.Jl, yf: v => sg(v) }), g2 = clipG(svg, 'nClipB', 620, 15, 250, 290);
+  if (isFinite(Nm.exJ)) mk('line', { x1: 620, y1: H.Y(Nm.exJ), x2: 870, y2: H.Y(Nm.exJ), style: 'stroke:var(--best);stroke-width:1.8;stroke-dasharray:6 4' }, g2);
+  mk('path', { d: poly(H, Js.slice(0, k + 1).map((v, j) => [j, v])), style: 'fill:none;stroke:var(--pt);stroke-width:2.2' }, g2);
+  const s4 = v => Math.abs(v) > 1e5 ? ex10(v) : num(Number(v.toPrecision(5))), R = [`Step ${k} of ${hist.length - 1}: ${p.Jl} = <b>${s4(Js[k])}</b>${isFinite(Nm.exJ) && Nm.exJ !== undefined ? ` (exact answer ${s4(Nm.exJ)})` : ''}; started at ${s4(Js[0])}.`];
+  if (p.len){ let l = 0; for (let j = 0; j + 1 < x.length; j++) l += Math.hypot(x[j + 1] - x[j], cur[j + 1] - cur[j]); R.push(`Length now ${f3(l)} m (target ${num(p.len)}); the penalty holds it close.`); }
+  if (p.name === 'Fastest ramp') R.push(`The straight ramp took ${f3(Js[0])} s; the exact cycloid takes π/√g = ${f3(Math.PI / Math.sqrt(G))} s. The remaining gap comes from using ${Nm.N + 1} straight pieces.`);
+  if (p.name === 'Stationary, not minimum') R.push(Nm.run ? '<span class="kbad">Running away:</span> the path swells and the action falls without limit. The true motion (dashed) is stationary but sits on a saddle.' : 'The action keeps falling as the path swells away from the true motion (dashed).');
+  if (p.name === 'No best path'){ let sw = 0; for (let j = 1; j + 1 < cur.length; j++) if ((cur[j] - cur[j - 1]) * (cur[j + 1] - cur[j]) < 0) sw++; const m = (Nm.N + 1) / 2; R.push(`The slope changes sign ${sw} times: a rough zigzag, stuck in a local dip. A perfect zigzag with the finest teeth this grid allows (${num(m)} teeth) has J = 1/(12m²) = ${s4(1 / (12 * m * m))}; finer grids allow smaller J still, approaching 0, but no actual path gets there.`); }
+  $('nOut').innerHTML = ro(R);
+}
+const aN = anim(Nm, 'nPlay', () => drawN(), 4500);
+$('nPlay').onclick = () => { if (Nm.anim){ aN.stop(); Nm.e = 1; drawN(); } else if (readN()) aN.play(); };
+hookInputs(['nN', 'nS'], () => { markN(-1); aN.stop(); Nm.e = 1; $('nDesc').textContent = 'Custom grid and steps (' + NPR[Nm.i].name.toLowerCase() + ').'; if (readN()) drawN(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { el: 'Write the Euler–Lagrange equation', jv: 'Compute a functional', sn: 'Snell’s law', win: 'Which curve wins?', cq: 'Spot the conserved quantity' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const co = (c, v, first) => c === 0 ? '' : `${first ? (c < 0 ? '−' : '') : (c < 0 ? ' − ' : ' + ')}${Math.abs(c) === 1 && v ? '' : Math.abs(c)}${v}`;
+const fr = (n, d) => { const g0 = gcd(Math.abs(n), Math.abs(d)); n /= g0; d /= g0; if (d < 0){ n = -n; d = -d; } return d === 1 ? `${n}` : `${n}/${d}`.replace('-', '−'); };
+const rhs = (b, c, a) => { const B = fr(2 * b, 2 * a), C = fr(c, 2 * a); const parts = []; if (b) parts.push(`${B === '1' ? '' : B === '−1' ? '−' : B}y`); if (c) parts.push(C); let s = parts.join(' + ').replace('+ −', '− '); return s || '0'; };
+function qEl(){
+  const a = pick([1, 2, 3]), b = pick([-2, -1, 1, 2, 3]), c = pick([0, 2, 4, -6]), L = `${co(a, 'y′²', true)}${co(b, 'y²')}${co(c, 'y')}`;
+  const ok = `y″ = ${rhs(b, c, a)}`;
+  qMC(`L = ${L}. Which is the Euler–Lagrange equation?`, ok,
+    [[`y″ = ${rhs(-b, -c, a)}`, 'Sign slip: the equation is ∂L/∂y − d/dx(∂L/∂y′) = 0, so 2ay″ = ∂L/∂y.'], [`y″ = ${rhs(b, 2 * c, 2 * a)}`, 'Both derivatives bring down a 2: ∂(ay′²)/∂y′ = 2ay′ and ∂(by²)/∂y = 2by.'], [`y′ = ${rhs(b, c, a)}`, 'd/dx of ∂L/∂y′ = 2ay′ gives 2ay″, a second derivative.']],
+    `∂L/∂y = ${co(2 * b, 'y', true)}${co(c, '')}; ∂L/∂y′ = ${2 * a}y′, whose x-derivative is ${2 * a}y″. Setting ∂L/∂y = d/dx(∂L/∂y′): ${2 * a}y″ = ${co(2 * b, 'y', true)}${co(c, '')}.`);
+}
+function qJv(){
+  if (Math.random() < .5){ const k = rint(1, 4), ok = fr(k * k, 2 * k - 1);
+    qMC(`Compute J[y] = ∫<sub>0</sub><sup>1</sup> (y′)² dx for y = x${k === 1 ? '' : sup(k)}.`, ok, [[fr(1, 2 * k + 1), 'That integrates y², not (y′)²: differentiate first.'], [fr(k, 2 * k - 1), `(y′)² = (${k}x^${k - 1})² = ${k * k}x^${2 * k - 2}: the factor ${k} gets squared.`], [fr(k * k, 2 * k - 2 || 1) === ok ? fr(k * k, 2 * k) : fr(k * k, 2 * k - 2 || 1), 'Integrating xⁿ gives xⁿ⁺¹/(n + 1): add 1 to the power.']],
+      `y′ = ${k === 1 ? '1' : `${k}x${k === 2 ? '' : sup(k - 1)}`}, (y′)² = ${k * k}x${2 * k - 2 ? sup(2 * k - 2) : '⁰'}, and ∫₀¹ = ${k * k}/(${2 * k - 1}) = ${ok}.`); return; }
+  const dx = pick([3, 5, 6, 8]), dy = { 3: 4, 5: 12, 6: 8, 8: 6 }[dx], L = Math.hypot(dx, dy);
+  qMC(`What is the length J[y] = ∫ √(1 + y′²) dx of the straight line from (0, 0) to (${dx}, ${dy})?`, `${L}`, [[`${dx + dy}`, 'That adds the horizontal and vertical distances; the length uses Pythagoras.'], [`${dx}`, 'That is only the horizontal extent; the slope adds length.'], [`${Math.round(Math.sqrt(1 + (dy / dx) ** 2) * 100) / 100}`, `√(1 + y′²) is the length per unit of x; multiply by the width ${dx}.`]],
+    `y′ = ${dy}/${dx} is constant, so J = ${dx}·√(1 + (${dy}/${dx})²) = √(${dx}² + ${dy}²) = ${L}.`);
+}
+function qSn(){
+  const [n1, n2, nm] = pick([[1, 1.33, 'air into water'], [1, 1.5, 'air into glass'], [1.33, 1, 'water into air'], [1.5, 1.33, 'glass into water']]), th = pick([20, 30, 40, 45]), s2 = n1 * Math.sin(th * Math.PI / 180) / n2;
+  if (s2 >= 1){ qSn(); return; }
+  const ang = v => `${Math.round(v * 10) / 10}°`, ok = ang(Math.asin(s2) * 180 / Math.PI);
+  qMC(`Light goes from ${nm} (n = ${n1} → ${n2}) at ${th}° from the normal. At what angle does it continue?`, ok,
+    [[ang(Math.asin(Math.min(1, n2 * Math.sin(th * Math.PI / 180) / n1)) * 180 / Math.PI), 'The indices are swapped: n₁ sin θ₁ = n₂ sin θ₂, with n₁ on the incoming side.'], [ang(th * n1 / n2), 'Snell’s law relates the sines, not the angles themselves.'], [`${th}°`, `Different media (${n1} ≠ ${n2}) always bend the light, except straight along the normal.`]],
+    `sin θ₂ = ${n1}·sin ${th}°/${n2} = ${f3(s2)}, so θ₂ = ${ok}: ${n2 > n1 ? 'toward' : 'away from'} the normal, into the ${n2 > n1 ? 'slower' : 'faster'} medium.`);
+}
+const CURVES = ['Straight line', 'Cycloid', 'Catenary (cosh)', 'Parabola', 'Circular arc'];
+const WS = [['the shortest path between two points in a plane', 0, 'Length ∫√(1 + y′²) dx has ∂L/∂y = 0, so y′ is constant.'], ['the ramp along which a bead slides fastest from A to B', 1, 'The brachistochrone is a cycloid, the path of a point on a rolling wheel.'], ['the shape of a chain or power line hanging between two posts', 2, 'Minimum energy at fixed length gives y = a cosh((x − x₀)/a) + c.'], ['the profile of a soap film stretched between two coaxial rings', 2, 'The minimal surface of revolution is a catenoid, whose profile is a cosh curve.'], ['the path of a ball thrown through the air (no air resistance)', 3, 'Least action gives y″ = −g, a parabola.'], ['the fence (of fixed length) that encloses the most land against a straight shore, with fixed ends', 4, 'The isoperimetric problem gives constant curvature: a circular arc.']];
+const WW = ['A straight line minimizes length, not time, energy or area.', 'The cycloid solves the fastest-descent problem only.', 'The catenary comes from minimum energy at fixed length (or minimal surfaces of revolution).', 'A parabola is the path of a projectile, or a cable carrying an evenly spread horizontal load.', 'A circular arc solves the fixed-length, maximum-area problem.'];
+function qWin(){ const [s, k, why] = pick(WS); qMC(`Which curve is ${s}?`, CURVES[k], CURVES.map((c, j) => [c, WW[j]]).filter((_, j) => j !== k), why, CURVES); }
+const CQ = ['∂L/∂y′ is constant', 'L − y′·∂L/∂y′ is constant (Beltrami)', 'y itself is constant', 'Nothing simple'];
+const CS = [['√(1 + y′²)/x', 0, 'no y'], ['x·y′²', 0, 'no y'], ['√(1 + y′²)/√(−y)  (the brachistochrone)', 1, 'no x'], ['y·√(1 + y′²)  (the chain)', 1, 'no x'], ['½y′² − 9.8y  (the thrown ball, with time as x)', 1, 'no x'], ['√(1 + y′²)·e<sup>x</sup>', 0, 'no y'], ['x·y·y′²', 3, 'both x and y']];
+function qCq(){ const [s, k, why] = pick(CS);
+  const M = ['∂L/∂y′ is constant when L has no y at all: then ∂L/∂y = 0 and the Euler–Lagrange equation says d/dx(∂L/∂y′) = 0.', 'The Beltrami identity needs L to have no explicit x.', 'Nothing forces the path itself to be flat.', 'There is a simple first integral here; look at which variable is missing.'];
+  qMC(`L = ${s}. Which statement holds along every extremal?`, CQ[k], CQ.map((c, j) => [c, M[j]]).filter((_, j) => j !== k), k === 3 ? 'L contains both x and y, so neither shortcut applies; you must solve the full second-order equation.' : `L has ${why}. ${M[k]}`, CQ); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['el', 'jv', 'sn', 'win', 'cq']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ el: qEl, jv: qJv, sn: qSn, win: qWin, cq: qCq })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setW(0); setB(0); setC(0); setF(0); setN(0);
+qNew();
+</script>
+</body></html>

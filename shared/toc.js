@@ -150,7 +150,7 @@ window.MM_TOC = [
     { id: '8.U.9', title: 'Systems of Differential Equations', built: true, url: 'https://claude.ai/artifact/B8deTeXaRtCo6KDi1HKXM2' },
     { id: '8.M.1', title: 'Partial Differential Equations', built: true, url: 'https://claude.ai/artifact/Sb5FCnoNM5eBnJfXKPoh5A' },
     { id: '8.M.2', title: 'Numerical Methods for Differential Equations', built: true, url: 'https://claude.ai/artifact/WQKtMDjuypqUaNCnLPBbyF' },
-    { id: '8.M.3', title: 'Calculus of Variations' },
+    { id: '8.M.3', title: 'Calculus of Variations', built: true, url: 'https://claude.ai/artifact/UagmJTLCxUfpYktapFdTu8' },
     { id: '8.M.4', title: 'Stochastic Calculus' },
   ]},
   { ch: 9, title: 'Probability', pages: [
