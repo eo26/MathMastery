@@ -33,7 +33,7 @@ window.MM_TOC = [
     { id: '2.B.5', title: 'What Makes a Proof', built: true, url: 'https://claude.ai/artifact/DxcV6fD1DZ5g4K7eBmYiWG' },
     { id: '2.U.1', title: 'Quantifiers: For All and There Exists', built: true, url: 'https://claude.ai/artifact/DYXATUycUkv6DmRa6Rwpzf' },
     { id: '2.U.2', title: 'Proof Techniques: Direct, Contradiction, Contrapositive', built: true, url: 'https://claude.ai/artifact/4Tu7vdpf1rCiHJk6L543aH' },
-    { id: '2.U.3', title: 'Mathematical Induction' },
+    { id: '2.U.3', title: 'Mathematical Induction', built: true, url: 'https://claude.ai/artifact/Lr5oDuXMUs3RfR9QZF7zw5' },
     { id: '2.U.4', title: 'Functions and Relations as Sets' },
     { id: '2.U.5', title: 'Combinatorics: Permutations, Combinations, Pigeonholes' },
     { id: '2.U.6', title: 'Graphs and Networks' },
