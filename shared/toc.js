@@ -56,7 +56,7 @@ window.MM_TOC = [
     { id: '3.B.13', title: 'Inverse Functions', built: true, url: 'https://claude.ai/artifact/6HSQUUdkAzSR4Q4ZVowNB3' },
     { id: '3.B.14', title: 'Logarithms', url: 'https://claude.ai/artifact/2z9S6MW54Wv2QaJoxx7HLw', built: true },
     { id: '3.B.15', title: 'Complex Numbers and Polynomial Roots', built: true, url: 'https://claude.ai/artifact/EF9Nmoqb9XjeciRh5jAD8D' },
-    { id: '3.U.1', title: 'Groups: The Algebra of Symmetry' },
+    { id: '3.U.1', title: 'Groups: The Algebra of Symmetry', built: true, url: 'https://claude.ai/artifact/PJFdxDD1qGk6XLf3x539PZ' },
     { id: '3.U.2', title: 'Rings and Fields' },
     { id: '3.U.3', title: 'Polynomials over Fields' },
     { id: '3.M.1', title: 'Finite Fields and Error-Correcting Codes' },
