@@ -1,0 +1,912 @@
+<style>
+/* ===================== Page-specific styles (8.M.1) ===================== */
+/* Temperatures from blue (cold) to red (hot); the current solution purple; starting shapes gold; steady states and helper lines slate; shocks red; modes teal. */
+:root{ --sl:#8A96AE; --pt:#7F4FC9; --st0:#B8900F; --md:#1D9E75; --rt:#D4602A; --lf:#1D9E75; --bad2:#D8443A; --ss:#5D6B85; }
+@media (prefers-color-scheme:dark){ :root{ --sl:#8C97AE; --pt:#C4A6FF; --st0:#E8C860; --md:#5DCAA5; --rt:#F2905E; --lf:#5DCAA5; --bad2:#F07B72; --ss:#A9B4CC; } }
+.kpt{color:var(--pt);font-weight:700}.kst0{color:var(--st0);font-weight:700}.kmd{color:var(--md);font-weight:700}.krt{color:var(--rt);font-weight:700}.klf{color:var(--lf);font-weight:700}.kbad{color:var(--bad2);font-weight:700}.kss{color:var(--ss);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:80px}
+.box2{border-left:4px solid var(--pt);padding:6px 14px;background:var(--paper);border-radius:6px;margin:12px 0}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 8 · Calculus › Masters</span>
+  <span class="pid">8.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 8 · Calculus</div>
+  <h1>Partial Differential Equations</h1>
+  <p class="dek">Heat spreads, strings ring, ink drifts, traffic jams. When a quantity changes in space and time at once, its law is a partial differential equation, and each kind has its own personality.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Meet the four classic equations: <b>heat</b>, <b>wave</b>, <b>Laplace</b> and <b>transport</b>, and what <b>boundary conditions</b> and <b>initial conditions</b> they need.</li>
+      <li>Solve them by <b>separation of variables</b>: break a shape into <b>Fourier modes</b>, and let each mode decay or ring on its own.</li>
+      <li>Follow information along <b>characteristics</b>, and watch smooth data break into a <b>shock</b>.</li>
+      <li>Compute them with <b>finite differences</b>, and respect the <b>stability condition</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The heat equation: everything averages out</h2>
+  <p>Let <i>u</i>(<i>x</i>, <i>t</i>) be the temperature at position <i>x</i> along a metal rod at time <i>t</i>. A <b>partial differential equation</b> (PDE) links an unknown function of several variables to its <b>partial derivatives</b>, written <i>u<sub>t</sub></i> = ∂<i>u</i>/∂<i>t</i>, <i>u<sub>xx</sub></i> = ∂²<i>u</i>/∂<i>x</i>², and so on. Heat flows from hot to cold, at a rate proportional to the temperature slope (Fourier’s law). Where the temperature graph curves up (<i>u<sub>xx</sub></i> &gt; 0), a point is colder than the average of its neighbours, so it warms. That gives the <b>heat equation</b> (or diffusion equation)</p>
+  <div class="box2"><i>u<sub>t</sub></i> = <i>k</i> <i>u<sub>xx</sub></i>,  with <b>diffusivity</b> <i>k</i> &gt; 0.</div>
+  <p>The same equation describes perfume spreading through a room or a drop of dye in still water. To pin down one answer it needs an <b>initial condition</b> <i>u</i>(<i>x</i>, 0) (the starting temperatures) and a <b>boundary condition</b> at each end: either the end temperature is held fixed (a <b>Dirichlet condition</b>, ends in ice water) or no heat crosses it, <i>u<sub>x</sub></i> = 0 (a <b>Neumann condition</b>, insulated ends). As time runs, bumps flatten and the rod approaches a <b>steady state</b> where <i>u<sub>t</sub></i> = 0: a straight line between fixed end temperatures, or the average starting temperature if the ends are insulated (heat can’t escape, so the total is conserved).</p>
+  <p>A computer solves it with <b>finite differences</b>: put points Δ<i>x</i> apart, step time by Δ<i>t</i>, and replace each new value by the old one plus <i>r</i> × (left − 2·middle + right), with <i>r</i> = <i>k</i>Δ<i>t</i>/Δ<i>x</i>². This simple <b>explicit scheme</b> has a <b>stability condition</b>: <i>r</i> ≤ ½. Take bigger time steps and a zigzag grows until the numbers explode.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ht">
+    <div class="card-h"><span class="tag">Explore</span><h3>Heat on a rod</h3>
+      <span class="sub">Top: the rod, coloured by temperature. Left: <span class="kst0">the starting temperatures</span>, <span class="kpt">now</span>, and <span class="kss">the steady state</span>. Right: the size of each Fourier mode now (bars) against the theory <i>e</i><sup>−<i>k</i>(<i>n</i>π)²<i>t</i></sup> (dots): the higher modes die first. Type the diffusivity <i>k</i> and the step ratio <i>r</i>; Play runs time. Rod 1 m long, time in hours; numbers made up.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <label class="field"><span>diffusivity <i>k</i></span><input id="hK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>step ratio <i>r</i></span><input id="hR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="hPlay">Play</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="hOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--st0)"></i><span>starting temperatures</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>now</span></span>
+      <span><i class="sw" style="background:var(--ss)"></i><span>steady state</span></span>
+      <span><i class="sw" style="background:var(--md)"></i><span>mode sizes now; dots = theory</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The wave equation: shapes travel without fading</h2>
+  <p>Pluck a guitar string. The tension pulls each piece toward the average of its neighbours, but now that pull changes the <i>acceleration</i>, not the velocity. That one extra time derivative changes everything:</p>
+  <div class="box2"><i>u<sub>tt</sub></i> = <i>c</i>² <i>u<sub>xx</sub></i>,  with <b>wave speed</b> <i>c</i> = √(tension / mass per length).</div>
+  <p>The <b>wave equation</b> needs two initial conditions, the starting shape and the starting velocity, like the spring in 8.U.8. Its general solution is astonishingly simple, <b>d’Alembert’s formula</b>: with zero starting velocity, <i>u</i>(<i>x</i>, <i>t</i>) = ½[<i>f</i>(<i>x</i> − <i>ct</i>) + <i>f</i>(<i>x</i> + <i>ct</i>)]. The starting shape splits into two half-size copies, one sliding right and one sliding left at speed <i>c</i>, forever, without blurring. At a fixed end a copy bounces back upside down. The lines <i>x</i> ± <i>ct</i> = constant, along which the copies ride, are the equation’s <b>characteristics</b>: information travels along them at finite speed.</p>
+  <p>On a string of length <i>L</i> with fixed ends, the motion repeats every 2<i>L</i>/<i>c</i>. The simplest motions are <b>standing waves</b> sin(<i>n</i>π<i>x</i>/<i>L</i>) cos(<i>n</i>π<i>ct</i>/<i>L</i>), which keep their shape and just pulse. Their frequencies <i>nc</i>/(2<i>L</i>) are the <b>harmonics</b>: the <b>fundamental</b> (<i>n</i> = 1) sets the note, and the mix of higher ones gives the instrument its tone. A drum skin or soap film obeys the same equation in two dimensions, with more complicated patterns of modes.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Waves on a string</h3>
+      <span class="sub">Top left: the string now (<span class="kpt">purple</span>) is the sum of a <span class="krt">right-moving half</span> and a <span class="klf">left-moving half</span>; the dashed gold curve is where it started. Bottom left: time runs downward, colour shows <i>u</i> (red up, blue down), and the thin lines are the characteristics from the pluck point. Right: the harmonics, |<i>b<sub>n</sub></i>| at frequency <i>nc</i>/2 (string length 1). Type the speed <i>c</i> and the pluck or pulse position <i>p</i>; Play runs two full periods.</span></div>
+    <div class="row" id="wPresets"></div>
+    <div class="desc" id="wDesc"></div>
+    <div class="cin">
+      <label class="field"><span>speed <i>c</i></span><input id="wC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>position <i>p</i></span><input id="wP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wPlay">Play</button>
+    </div>
+    <div class="err" id="wErr"></div>
+    <svg class="box" id="wSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="wOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--st0)"></i><span>starting shape</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>string now</span></span>
+      <span><i class="sw" style="background:var(--rt)"></i><span>right-moving half</span></span>
+      <span><i class="sw" style="background:var(--lf)"></i><span>left-moving half</span></span>
+      <span><i class="sw" style="background:var(--md)"></i><span>harmonic sizes</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Separation of variables and Fourier modes</h2>
+  <p>Both equations are <b>linear</b>: sums of solutions are solutions. So look for the simplest solutions, a shape in <i>x</i> times a function of <i>t</i>: <i>u</i> = <i>X</i>(<i>x</i>)<i>T</i>(<i>t</i>). This is <b>separation of variables</b>. Substituting into the heat equation and dividing by <i>XT</i> gives <i>T</i>′/(<i>kT</i>) = <i>X</i>″/<i>X</i>; the left side depends only on <i>t</i>, the right only on <i>x</i>, so both equal a constant −λ. With ends held at 0, the only shapes that fit are <i>X</i> = sin(<i>n</i>π<i>x</i>/<i>L</i>) with λ = (<i>n</i>π/<i>L</i>)². These are the <b>eigenfunctions</b> (or <b>modes</b>) of the problem, and each one simply decays: <i>T</i> = <i>e</i><sup>−<i>k</i>(<i>n</i>π/<i>L</i>)²<i>t</i></sup>. Mode <i>n</i> dies <i>n</i>² times faster than mode 1, which is why heat smooths out wiggles first.</p>
+  <p>To solve any starting shape, write it as a sum of modes, a <b>Fourier sine series</b>:</p>
+  <div class="box2"><i>f</i>(<i>x</i>) = Σ <i>b<sub>n</sub></i> sin(<i>n</i>π<i>x</i>/<i>L</i>),  <i>b<sub>n</sub></i> = (2/<i>L</i>) ∫<sub>0</sub><sup><i>L</i></sup> <i>f</i>(<i>x</i>) sin(<i>n</i>π<i>x</i>/<i>L</i>) <i>dx</i></div>
+  <p>The <b>Fourier coefficients</b> <i>b<sub>n</sub></i> measure how much of each mode the shape contains; the formula works because different sine modes are <b>orthogonal</b> (the integral of a product of two different ones is 0). Then multiply each term by its own time factor: <i>e</i><sup>−<i>k</i>(<i>n</i>π/<i>L</i>)²<i>t</i></sup> for heat, cos(<i>n</i>π<i>ct</i>/<i>L</i>) for waves. Near a jump, the partial sums overshoot by about 9% of the jump, however many terms you take: the <b>Gibbs phenomenon</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fo">
+    <div class="card-h"><span class="tag">Explore</span><h3>Building a shape from sine modes</h3>
+      <span class="sub">Left: the <span class="kst0">target shape</span> on [0, 1] and the <span class="kpt">sum of the first N modes</span>; for small N each mode is drawn faintly. Right: the coefficients <i>b<sub>n</sub></i>. Type N; Play adds the modes one at a time.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span>modes N</span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--st0)"></i><span>target shape</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>sum of N modes</span></span>
+      <span><i class="sw" style="background:var(--md)"></i><span>individual modes and coefficients</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>Gibbs overshoot</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Laplace’s equation: the steady state in two dimensions</h2>
+  <p>Hold the four edges of a square metal plate at fixed temperatures and wait. The heat equation in two dimensions, <i>u<sub>t</sub></i> = <i>k</i>(<i>u<sub>xx</sub></i> + <i>u<sub>yy</sub></i>), settles to a steady state with <i>u<sub>t</sub></i> = 0:</p>
+  <div class="box2"><i>u<sub>xx</sub></i> + <i>u<sub>yy</sub></i> = 0  (<b>Laplace’s equation</b>, also written Δ<i>u</i> = 0)</div>
+  <p>Its solutions are <b>harmonic functions</b>. They have a beautiful property: the value at any point equals the average over any circle around it (the <b>mean value property</b>). So a harmonic function has no hot spots or cold spots inside; its maximum and minimum lie on the edge (the <b>maximum principle</b>). The same equation gives the shape of a soap film on a bent wire frame, the electric potential in empty space and the flow of groundwater. There is no time and no initial condition, only boundary values: Laplace’s equation describes equilibrium.</p>
+  <p>The mean value property is also a way to compute it. On a grid, repeatedly replace each inside value by the average of its four neighbours. This <b>relaxation</b> (Jacobi or Gauss–Seidel iteration) is literally running a heat equation until it stops changing. The explorer uses <b>successive over-relaxation</b>, which overshoots each update a little (by a factor ω = 1.8) to converge much faster.</p>
+  <p>The four equations sort into three types. For <i>Au<sub>xx</sub></i> + <i>Bu<sub>xy</sub></i> + <i>Cu<sub>yy</sub></i> + (lower-order terms) = 0, the sign of <i>B</i>² − 4<i>AC</i> decides, just as it decides the shape of a conic section: negative is <b>elliptic</b> (Laplace: smooth, equilibrium), zero is <b>parabolic</b> (heat: smoothing as time runs forward), positive is <b>hyperbolic</b> (waves: finite speed, sharp features survive).</p>
+</section>
+<section class="wide">
+  <div class="card" id="lp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Steady temperatures in a plate</h3>
+      <span class="sub">Left: the plate, coloured by temperature, with contour lines every 10°, as the relaxation runs. Right, top: the largest change in one sweep (log scale). Right, bottom: the <span class="kpt">centre temperature</span> against the <span class="kss">exact value</span>. Type the four edge temperatures (0 to 100); Play runs the sweeps.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span>top</span><input id="lT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>right</span><input id="lR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>bottom</span><input id="lB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>left</span><input id="lL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lPlay">Play</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:hsl(215,85%,50%)"></i><span>cold (0°)</span></span>
+      <span><i class="sw" style="background:hsl(12,85%,50%)"></i><span>hot (100°)</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>centre during the sweeps</span></span>
+      <span><i class="sw" style="background:var(--ss)"></i><span>exact centre value</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Transport, characteristics and shocks</h2>
+  <p>Ink dropped into a river flowing at speed <i>c</i> just drifts downstream: <i>u<sub>t</sub></i> + <i>c u<sub>x</sub></i> = 0, the <b>transport equation</b> (or advection equation). Its solution is <i>u</i>(<i>x</i>, <i>t</i>) = <i>f</i>(<i>x</i> − <i>ct</i>): the starting shape slides along the straight characteristic lines <i>x</i> = <i>x</i><sub>0</sub> + <i>ct</i>, staying constant along each.</p>
+  <p>Many laws of nature have the form of a <b>conservation law</b> <i>u<sub>t</sub></i> + <i>f</i>(<i>u</i>)<i><sub>x</sub></i> = 0: the amount in a stretch changes only by what flows across its ends, at the flux <i>f</i>(<i>u</i>). Then <i>u</i> still stays constant along characteristics, but they move at speed <i>f</i>′(<i>u</i>), which depends on <i>u</i>. In <b>Burgers’ equation</b> <i>u<sub>t</sub></i> + <i>uu<sub>x</sub></i> = 0, high values move faster, so the back of a bump catches up with its front. At the <b>breaking time</b> <i>t</i>* = 1/max(−<i>f</i>′(<i>u</i><sub>0</sub>)′) the characteristics cross, the formula would give several values at once, and a <b>shock</b> forms: a jump that moves at the speed fixed by conservation, the <b>Rankine–Hugoniot condition</b> <i>s</i> = [<i>f</i>(<i>u<sub>L</sub></i>) − <i>f</i>(<i>u<sub>R</sub></i>)]/(<i>u<sub>L</sub></i> − <i>u<sub>R</sub></i>). Where characteristics spread apart instead, a jump opens into a smooth <b>rarefaction fan</b>.</p>
+  <p>Traffic is the friendliest example. With density ρ (0 empty, 1 bumper to bumper) and speed proportional to 1 − ρ, the flow of cars is <i>f</i> = ρ(1 − ρ): the <b>traffic flow model</b> of Lighthill, Whitham and Richards. Disturbances travel at <i>f</i>′ = 1 − 2ρ, which is negative in dense traffic, so a jam wave moves backward even though every car moves forward. When a light turns green, the queue dissolves as a rarefaction fan.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Characteristics and shocks</h3>
+      <span class="sub">Top left: the <i>x</i>–<i>t</i> plane (time up), coloured by <i>u</i> from a finite-volume computation, with the characteristic lines from the start; the purple line is the current time. Bottom left: <span class="kst0">the start</span>, <span class="kpt">now</span>, and in red what the characteristics alone would give (several values where they have crossed). Right: the flux <i>f</i>(<i>u</i>); a chord’s slope is a shock’s speed. Type a time <i>t</i>; Play runs time.</span></div>
+    <div class="row" id="tPresets"></div>
+    <div class="desc" id="tDesc"></div>
+    <div class="cin">
+      <label class="field"><span>time <i>t</i></span><input id="tT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tPlay">Play</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <svg class="box" id="tSvg" viewBox="0 0 900 450" style="margin-top:8px"></svg>
+    <div class="readout" id="tOut"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sl)"></i><span>characteristics</span></span>
+      <span><i class="sw" style="background:var(--st0)"></i><span>start</span></span>
+      <span><i class="sw" style="background:var(--pt)"></i><span>now (computed)</span></span>
+      <span><i class="sw" style="background:var(--bad2)"></i><span>characteristics only / shock</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>Running heat backwards</h4><p>Going back in time multiplies mode <i>n</i> by <i>e</i><sup>+<i>k</i>(<i>n</i>π)²<i>t</i></sup>. The tiniest measurement error in a high mode grows astronomically. The backward heat equation is <b>ill-posed</b>: its solution doesn’t depend continuously on the data. You can’t unblur by simply reversing the blur.</p></div>
+    <div class="t"><h4>Forgetting the boundary conditions</h4><p>The PDE alone has infinitely many solutions. The same rod with the same start ends at 0° with ends in ice water but at the average temperature with insulated ends. A problem is <b>well-posed</b> only with the right initial and boundary conditions: one solution, depending continuously on the data.</p></div>
+    <div class="t"><h4>An unstable time step</h4><p>The explicit scheme needs <i>r</i> = <i>k</i>Δ<i>t</i>/Δ<i>x</i>² ≤ ½. At <i>r</i> = 0.55 the shortest zigzag is multiplied by 1 − 4<i>r</i> = −1.2 every step and explodes. Halving Δ<i>x</i> forces Δ<i>t</i> down by 4. (For waves and transport the rule is the <b>CFL condition</b> <i>c</i>Δ<i>t</i>/Δ<i>x</i> ≤ 1.)</p></div>
+    <div class="t"><h4>Expecting more terms to kill the overshoot</h4><p>At a jump, the Fourier partial sums overshoot by about 9% of the jump for every N. More terms squeeze the overshoot closer to the jump but never shrink its height. The series still converges at each point, just not uniformly.</p></div>
+    <div class="t"><h4>Thinking waves smooth out like heat</h4><p>The heat equation turns a corner into a smooth curve instantly. The wave equation carries a corner, or a jump, along the characteristics forever, unchanged. Hyperbolic equations keep the roughness of their data.</p></div>
+    <div class="t"><h4>Smooth data, then a shock</h4><p>Nonlinear transport can break perfectly smooth data into a jump in finite time. After that, the formula “constant along characteristics” gives several values at once; the physical answer is the shock moving at the Rankine–Hugoniot speed.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Now, in symbols</h2>
+  <div class="math">\[ u_t = k u_{xx},\quad u(0,t) = u(L,t) = 0:\qquad u(x,t) = \sum_{n\ge1} b_n e^{-k(n\pi/L)^2 t}\sin\frac{n\pi x}{L},\qquad b_n = \frac{2}{L}\int_0^L f(x)\sin\frac{n\pi x}{L}\,dx \]</div>
+  <div class="math">\[ u_{tt} = c^2 u_{xx},\ u_t(x,0) = 0:\qquad u(x,t) = \tfrac12\big[f(x - ct) + f(x + ct)\big] = \sum_{n\ge1} b_n \cos\frac{n\pi c t}{L}\sin\frac{n\pi x}{L},\qquad \text{frequencies } \frac{nc}{2L} \]</div>
+  <div class="math">\[ u_{xx} + u_{yy} = 0:\quad u(\mathbf{x}_0) = \frac{1}{2\pi r}\oint_{|\mathbf{x}-\mathbf{x}_0| = r} u\,ds,\qquad \min_{\partial\Omega} u \le u \le \max_{\partial\Omega} u \]</div>
+  <div class="math">\[ Au_{xx} + Bu_{xy} + Cu_{yy} + \dots = 0:\quad B^2 - 4AC \;\begin{cases} < 0 & \text{elliptic} \\ = 0 & \text{parabolic} \\ > 0 & \text{hyperbolic} \end{cases} \]</div>
+  <div class="math">\[ u_t + f(u)_x = 0:\quad \frac{dx}{dt} = f'(u) \text{ along characteristics},\qquad t^* = \frac{1}{\max\big(-\tfrac{d}{dx} f'(u_0(x))\big)},\qquad s = \frac{f(u_L) - f(u_R)}{u_L - u_R} \]</div>
+  <div class="math">\[ u_i^{n+1} = u_i^n + r\,(u_{i+1}^n - 2u_i^n + u_{i-1}^n),\quad r = \frac{k\,\Delta t}{\Delta x^2} \le \frac12 \]</div>
+  <p>Python solves the heat equation two ways, by finite differences and by the Fourier series, and shows the stability condition at work:</p>
+<pre class="py">import numpy as np                                     # arrays
+k, L, N = 0.01, 1.0, 100                               # diffusivity (m²/hour), rod length (m), grid intervals
+x = np.linspace(0, L, N + 1); dx = L / N               # grid points and spacing
+u0 = 100*np.sin(np.pi*x) + 30*np.sin(5*np.pi*x)        # starting temperatures; both ends held at 0
+T = 5.0                                                # run for 5 hours
+exact = (100*np.sin(np.pi*x)*np.exp(-k*np.pi**2*T)     # each sine mode decays at its own rate k(nπ)²
+         + 30*np.sin(5*np.pi*x)*np.exp(-k*(5*np.pi)**2*T))
+def ftcs(r):                                           # explicit finite differences with ratio r = kΔt/Δx²
+    u = u0.copy(); dt = r*dx**2/k; n = int(round(T/dt))   # time step and number of steps
+    for _ in range(n):
+        u[1:-1] += r*(u[2:] - 2*u[1:-1] + u[:-2])      # new value = old + r × (left − 2·middle + right)
+    return u                                           # the ends stay at 0
+print(round(exact[50], 4))                             # temperature at the middle, exact: 61.0499
+print(round(ftcs(0.25)[50], 4), round(np.abs(ftcs(0.25) - exact).max(), 4))   # stable: 61.0487, error 0.0012
+print(f"{np.abs(ftcs(0.55)).max():.2e}")               # r > 1/2: the numbers explode, 1.89e+57
+b = [2*np.trapezoid(u0*np.sin(n*np.pi*x), x) for n in range(1, 7)]   # Fourier sine coefficients of the start
+print(np.round(b, 3) + 0.0)                            # [100. 0. 0. 0. 30. 0.]</pre>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> numerical methods for differential equations (8.M.2): finite differences, stability and accuracy made precise, for ODEs and PDEs.</li>
+    <li><b>Later in this book:</b> the calculus of variations (8.M.3), where Laplace’s equation reappears as the condition for the least-energy shape; stochastic calculus (8.M.4), where the heat equation turns out to describe random walks; and Fourier analysis in general.</li>
+    <li><b>In the world:</b> weather and climate models, heat sinks and building insulation, musical instruments and concert halls, earthquake waves, medical imaging (MRI and CT reconstruction), image blurring and sharpening, groundwater and pollution, traffic engineering, and aircraft and car aerodynamics.</li>
+  </ul>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Partial differential equation (PDE)</b>An equation linking an unknown function of several variables and its partial derivatives.</div>
+    <div class="term"><b>Partial derivative</b>The rate of change in one variable with the others held fixed: u<sub>t</sub>, u<sub>x</sub>, u<sub>xx</sub>.</div>
+    <div class="term"><b>Heat (diffusion) equation</b>u<sub>t</sub> = k u<sub>xx</sub>: spreading and smoothing.</div>
+    <div class="term"><b>Diffusivity</b>The constant k: how fast heat or dye spreads.</div>
+    <div class="term"><b>Initial condition</b>The state at t = 0: u(x, 0) (and u<sub>t</sub>(x, 0) for waves).</div>
+    <div class="term"><b>Boundary condition</b>What happens at the edges for all time.</div>
+    <div class="term"><b>Dirichlet condition</b>The value at the boundary is fixed.</div>
+    <div class="term"><b>Neumann condition</b>The slope (flow) at the boundary is fixed; u<sub>x</sub> = 0 is insulated.</div>
+    <div class="term"><b>Steady state</b>A solution that no longer changes in time.</div>
+    <div class="term"><b>Finite differences</b>Replacing derivatives by differences between grid values.</div>
+    <div class="term"><b>Explicit scheme</b>A method computing each new value directly from old ones.</div>
+    <div class="term"><b>Stability condition</b>A limit on the time step (r ≤ ½ for heat) beyond which errors explode.</div>
+    <div class="term"><b>CFL condition</b>cΔt/Δx ≤ 1: a wave mustn’t cross more than one cell per step.</div>
+    <div class="term"><b>Wave equation</b>u<sub>tt</sub> = c² u<sub>xx</sub>: shapes travel at speed c.</div>
+    <div class="term"><b>Wave speed</b>c = √(tension / mass per length) for a string.</div>
+    <div class="term"><b>d’Alembert’s formula</b>u = ½[f(x − ct) + f(x + ct)]: two travelling copies.</div>
+    <div class="term"><b>Characteristics</b>Curves in the x–t plane along which information travels.</div>
+    <div class="term"><b>Standing wave</b>A mode that keeps its shape and only changes size: sin(nπx/L)cos(nπct/L).</div>
+    <div class="term"><b>Harmonics / fundamental</b>The frequencies nc/2L; n = 1 is the fundamental.</div>
+    <div class="term"><b>Linear (PDE)</b>Sums and multiples of solutions are solutions.</div>
+    <div class="term"><b>Separation of variables</b>Looking for solutions X(x)T(t).</div>
+    <div class="term"><b>Eigenfunction / mode</b>A shape the equation only rescales: sin(nπx/L).</div>
+    <div class="term"><b>Fourier sine series</b>f = Σ b<sub>n</sub> sin(nπx/L).</div>
+    <div class="term"><b>Fourier coefficient</b>b<sub>n</sub> = (2/L)∫ f sin(nπx/L) dx.</div>
+    <div class="term"><b>Orthogonal</b>The integral of the product of two different modes is 0.</div>
+    <div class="term"><b>Gibbs phenomenon</b>The ~9% overshoot of Fourier sums at a jump.</div>
+    <div class="term"><b>Laplace’s equation</b>u<sub>xx</sub> + u<sub>yy</sub> = 0: equilibrium.</div>
+    <div class="term"><b>Harmonic function</b>A solution of Laplace’s equation.</div>
+    <div class="term"><b>Mean value property</b>A harmonic function equals its average over any circle.</div>
+    <div class="term"><b>Maximum principle</b>Highest and lowest values lie on the boundary.</div>
+    <div class="term"><b>Relaxation / successive over-relaxation</b>Repeatedly averaging neighbours (with a small overshoot ω) until nothing changes.</div>
+    <div class="term"><b>Elliptic / parabolic / hyperbolic</b>B² − 4AC negative / zero / positive: Laplace / heat / wave type.</div>
+    <div class="term"><b>Transport (advection) equation</b>u<sub>t</sub> + cu<sub>x</sub> = 0: shapes drift at speed c.</div>
+    <div class="term"><b>Conservation law</b>u<sub>t</sub> + f(u)<sub>x</sub> = 0, with flux f.</div>
+    <div class="term"><b>Burgers’ equation</b>u<sub>t</sub> + uu<sub>x</sub> = 0: the simplest equation that forms shocks.</div>
+    <div class="term"><b>Breaking time</b>When characteristics first cross.</div>
+    <div class="term"><b>Shock</b>A moving jump in the solution.</div>
+    <div class="term"><b>Rankine–Hugoniot condition</b>Shock speed s = [f(u<sub>L</sub>) − f(u<sub>R</sub>)]/(u<sub>L</sub> − u<sub>R</sub>).</div>
+    <div class="term"><b>Rarefaction fan</b>A jump that opens into a smooth ramp as characteristics spread.</div>
+    <div class="term"><b>Traffic flow model</b>ρ<sub>t</sub> + (ρ(1 − ρ))<sub>x</sub> = 0 (Lighthill–Whitham–Richards).</div>
+    <div class="term"><b>Well-posed / ill-posed</b>Has exactly one solution depending continuously on the data / doesn’t.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">10</span>Check yourself</h2>
+  <p>Five kinds of questions: name the equation or its type, mode decay rates and frequencies, Fourier coefficients, steady states, and where a pulse is.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">8.M.1 · Prerequisites: 8.U.8 (ordinary differential equations), 8.U.9 (systems of differential equations), 8.U.4 (partial derivatives) · Leads to: 8.M.2 (numerical methods), 8.M.3 (calculus of variations), 8.M.4 (stochastic calculus)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS
+   ===================================================================== */
+function hsl2rgb(h, s, l){ s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [255 * f(0), 255 * f(8), 255 * f(4)]; }   // HSL colour to RGB
+function heatHSL(t){ t = clamp01(t); const d = Math.abs(2 * t - 1); return [t < .5 ? 215 : 12, 12 + 73 * d, dark() ? 20 + 36 * d : 97 - 47 * d]; }   // blue (0) through pale (½) to red (1), readable in both modes
+function heatImage(svg, x, y, w, h, nx, ny, val){   // draw a colour map from a canvas: val(i, j) in [0, 1], j = 0 is the top row
+  const c = document.createElement('canvas'); c.width = nx; c.height = ny; const ctx = c.getContext('2d'), im = ctx.createImageData(nx, ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const [r, g, b] = hsl2rgb(...heatHSL(val(i, j))), o = 4 * (j * nx + i); im.data[o] = r; im.data[o + 1] = g; im.data[o + 2] = b; im.data[o + 3] = 255; }
+  ctx.putImageData(im, 0, 0); mk('image', { x, y, width: w, height: h, href: c.toDataURL(), preserveAspectRatio: 'none' }, svg);
+}
+function bars(svg, F, vals, col, w){ vals.forEach((v, k) => mk('rect', { x: F.X(k + 1) - w / 2, y: F.Y(Math.max(0, v)), width: w, height: Math.max(0, F.Y(0) - F.Y(Math.max(0, v))), style: `fill:${col}` }, svg)); }   // bars for n = 1, 2, …
+const pts = (n, a, b, fn) => Array.from({ length: n + 1 }, (_, k) => { const x = a + (b - a) * k / n; return [x, fn(x)]; });   // sample a function into [x, y] pairs
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // repeatable pseudo-random numbers
+const ro = R => R.map(r => `<div class="ro-line">${r}</div>`).join('');
+
+/* =====================================================================
+   3. HEAT ON A ROD
+   ===================================================================== */
+const HPR = [
+  { name: 'Hot spot', u0: x => 100 * Math.exp(-(((x - .5) / .1) ** 2)), bc: 'fixed', a: 0, b: 0, k: '0.01', r: '0.25', T: 10, Y: [0, 100], desc: 'A rod with both ends in ice water (0°) and a hot spot in the middle. The spot spreads and sinks; the steady state is 0° everywhere.' },
+  { name: 'Rod cooling', u0: () => 90, bc: 'fixed', a: 20, b: 20, k: '0.01', r: '0.25', T: 15, Y: [0, 100], desc: 'A rod at 90° with its ends suddenly held at room temperature, 20°. Cooling starts at the ends and works inward; after a while only the slowest mode, a single arch, is left.' },
+  { name: 'Ends at 0° and 100°', u0: () => 0, bc: 'fixed', a: 0, b: 100, k: '0.01', r: '0.25', T: 15, Y: [0, 100], desc: 'A cold rod with its right end held at 100°. Heat leaks in until the temperature is a straight line from 0 to 100: the steady state solves u_xx = 0.' },
+  { name: 'Insulated ends', u0: x => x < .5 ? 80 : x > .5 ? 20 : 50, bc: 'ins', a: 0, b: 0, k: '0.01', r: '0.25', T: 15, Y: [0, 100], desc: 'Left half at 80°, right half at 20°, ends wrapped so no heat escapes (u_x = 0). Total heat is conserved, so the rod settles at the average, 50°. Modes are cosines here.' },
+  { name: 'Jagged start', u0: x => 50 + 30 * Math.sin(Math.PI * x) + 15 * Math.sin(9 * Math.PI * x) + 8 * Math.sin(23 * Math.PI * x), bc: 'fixed', a: 50, b: 50, k: '0.01', r: '0.25', T: 6, Y: [0, 100], desc: 'Modes 1, 9 and 23 on top of 50°. Mode 9 dies 81 times faster than mode 1 and mode 23 dies 529 times faster: the wiggles vanish almost at once.' },
+  { name: 'Unstable step', u0: () => 90, bc: 'fixed', a: 20, b: 20, k: '0.01', r: '0.55', T: 15, Y: [-50, 150], unst: true, desc: 'Non-example. The rod-cooling problem with r = 0.55, just over ½. The shortest zigzag is multiplied by 1 − 4r = −1.2 each step, and the computation blows up. Try r = 0.5 and 0.45.' },
+  { name: 'Heat run backwards', u0: x => 60 * Math.sin(Math.PI * x) + 20 * Math.sin(3 * Math.PI * x), bc: 'fixed', a: 0, b: 0, k: '0.01', r: '0.25', T: 1, Y: [-50, 150], back: true, desc: 'Non-example. A smooth profile plus measurement noise of 0.01°, run backward in time. Each mode n grows like e^(k(nπ)²t), so the noise in the highest modes explodes within minutes.' }
+];
+const Ht = { i: 0, e: 1, anim: null };
+const markH = buttons('hPresets', HPR, i => setH(i));
+function setH(i){ const p = HPR[i]; Ht.i = i; markH(i); $('hK').value = p.k; $('hR').value = p.r; $('hDesc').textContent = p.desc; if (readH()) aH.play(); }
+const HN = 100;
+function readH(){
+  const p = HPR[Ht.i], k = parseNum($('hK').value), r = parseNum($('hR').value); let e = '';
+  if (isNaN(k) || isNaN(r)) e = 'Fill in both boxes with numbers.'; else if (k <= 0 || k > 1) e = 'Keep k between 0 and 1 (and above 0).'; else if (r <= 0 || r > 1) e = 'Keep r between 0 and 1 (and above 0).'; else if (p.T * k / (r / HN / HN) > 60000) e = 'That needs too many time steps; raise r or lower k.';
+  $('hErr').textContent = e; if (e) return false;
+  const dx = 1 / HN, dt = r * dx * dx / k, n = Math.ceil(p.T / dt - 1e-9), s = p.back ? -1 : 1, X = Array.from({ length: HN + 1 }, (_, i) => i * dx);
+  let u = X.map(p.u0); if (p.bc === 'fixed'){ u[0] = p.a; u[HN] = p.b; } seed = 7; if (p.back) u = u.map((v, i) => i && i < HN ? v + .01 * (2 * rnd() - 1) : v);
+  const F = [{ t: 0, u: u.slice() }], every = Math.max(1, Math.round(n / 150)); let blow = null;
+  for (let m = 1; m <= n; m++){ const v = u.slice();
+    for (let i = 1; i < HN; i++) v[i] = u[i] + s * r * (u[i + 1] - 2 * u[i] + u[i - 1]);
+    if (p.bc === 'ins'){ v[0] = u[0] + s * r * 2 * (u[1] - u[0]); v[HN] = u[HN] + s * r * 2 * (u[HN - 1] - u[HN]); }
+    u = v; if (m % every === 0 || m === n) F.push({ t: Math.min(p.T, m * dt), u: u.slice(), m });
+    if (u.some(w => !isFinite(w) || Math.abs(w) > 1e5)){ blow = { m, t: m * dt }; F.push({ t: m * dt, u: u.slice(), m }); break; } }
+  Object.assign(Ht, { k, r, dt, n, X, F, blow, avg: X.map(p.u0).reduce((A, v, i) => A + v * (i === 0 || i === HN ? .5 : 1), 0) / HN }); return true;
+}
+function modes(p, X, u, avg){   // sizes of modes 1..12 of u minus its steady state (sines for fixed ends, cosines for insulated)
+  const ss = x => p.bc === 'fixed' ? p.a + (p.b - p.a) * x : avg;
+  return Array.from({ length: 12 }, (_, j) => { const n = j + 1; let S = 0; X.forEach((x, i) => { const w = i === 0 || i === HN ? .5 : 1; S += w * (u[i] - ss(x)) * (p.bc === 'fixed' ? Math.sin(n * Math.PI * x) : Math.cos(n * Math.PI * x)); }); return Math.abs(2 * S / HN); });
+}
+function drawH(){
+  const svg = $('hSvg'); svg.innerHTML = ''; const p = HPR[Ht.i], F = Ht.F, idx = Ht.anim ? Math.round((F.length - 1) * Ht.e) : F.length - 1, fr = F[idx], lo = p.Y[0], hi = p.Y[1], cl = v => Math.max(lo - .5 * (hi - lo), Math.min(hi + .5 * (hi - lo), v));
+  // the rod
+  heatImage(svg, 60, 14, 520, 30, HN + 1, 1, i => (fr.u[i] - 0) / 100); mk('rect', { x: 60, y: 14, width: 520, height: 30, rx: 4, style: 'fill:none;stroke:var(--line2)' }, svg);
+  tx(svg, 586, 34, p.bc === 'ins' ? 'insulated ends' : `ends at ${num(p.a)}° and ${num(p.b)}°`, { style: 'font-size:12px;fill:var(--muted)' });
+  // temperature graph
+  const G = frame(svg, { x: 60, y: 70, w: 520, h: 280, x0: 0, x1: 1, y0: lo, y1: hi, xl: 'position x (m)', yl: 'temperature u (°)' }), g = clipG(svg, 'hClipA', 60, 70, 520, 280);
+  const ss = x => p.bc === 'fixed' ? p.a + (p.b - p.a) * x : Ht.avg;
+  mk('path', { d: poly(G, pts(50, 0, 1, ss)), style: 'fill:none;stroke:var(--ss);stroke-width:2;stroke-dasharray:7 5' }, g);
+  mk('path', { d: poly(G, Ht.X.map((x, i) => [x, F[0].u[i]])), style: 'fill:none;stroke:var(--st0);stroke-width:2;stroke-dasharray:5 4' }, g);
+  mk('path', { d: poly(G, Ht.X.map((x, i) => [x, cl(fr.u[i])])), style: 'fill:none;stroke:var(--pt);stroke-width:3' }, g);
+  // mode sizes against theory
+  const M0 = modes(p, Ht.X, F[0].u, Ht.avg), M = modes(p, Ht.X, fr.u, Ht.avg), top = Math.max(...M0, 1e-9) * 1.1, sgn = p.back ? -1 : 1;
+  const B = frame(svg, { x: 650, y: 70, w: 220, h: 280, x0: .3, x1: 12.7, y0: 0, y1: top, xl: 'mode n', yl: 'mode size', xf: v => Math.abs(v - Math.round(v)) < 1e-6 && v % 2 === 0 ? num(v) : '', yf: v => num(Math.round(v)) }), gb = clipG(svg, 'hClipB', 650, 70, 220, 280);
+  bars(gb, B, M, 'var(--md)', 11);
+  M0.forEach((m, j) => { const th = m * Math.exp(-sgn * Ht.k * ((j + 1) * Math.PI) ** 2 * fr.t); if (m > top * 1e-3) mk('circle', { cx: B.X(j + 1), cy: B.Y(Math.min(th, top * 1.2)), r: 4, style: 'fill:var(--bg);stroke:var(--ink);stroke-width:1.5' }, gb); });
+  // readout
+  const R = [], stable = Ht.r <= .5 + 1e-12, mid = fr.u[HN / 2];
+  R.push(`k = ${sg(Ht.k)}, r = kΔt/Δx² = ${sg(Ht.r)}, so Δx = 0.01 m and Δt = ${sg(Ht.dt)} h: ${gn(Ht.n)} steps for ${num(p.T)} hour${p.T === 1 ? '' : 's'}. ${stable ? 'r ≤ ½: <b>stable</b>.' : `<span class="kbad">r > ½: unstable</span>; the shortest zigzag is multiplied by 1 − 4r = ${sg(1 - 4 * Ht.r)} each step.`}`);
+  R.push(Ht.blow && idx === F.length - 1 ? `<span class="kbad">Blew up</span> after ${gn(Ht.blow.m)} steps (t = ${f3(Ht.blow.t)} h${p.back ? ' backward' : ''}): values passed 100,000°.` : `${p.back ? 'Backward time' : 'Time'} t = ${f3(fr.t)} h. Middle of the rod: ${f2(mid)}°. Steady state there: ${f2(ss(.5))}°.`);
+  if (!p.back && !Ht.blow) R.push(`Mode 1 decays like e^(−kπ²t) = e^(−${sg(Ht.k * Math.PI ** 2)}t): it shrinks to ${f3(Math.exp(-Ht.k * Math.PI ** 2 * fr.t))} of its size by now. Mode n decays n² times faster.${p.bc === 'ins' ? ` Insulated: the average stays ${f2(Ht.avg)}°.` : ''}`);
+  if (p.back) R.push('Running backward multiplies mode n by e^(+k(nπ)²t). For n = 99 that is e^(' + sg(Ht.k * (99 * Math.PI) ** 2) + ' per hour): the 0.01° noise wins at once. The backward heat equation is ill-posed.');
+  $('hOut').innerHTML = ro(R);
+}
+const aH = anim(Ht, 'hPlay', () => drawH(), 5000);
+$('hPlay').onclick = () => { if (Ht.anim){ aH.stop(); Ht.e = 1; drawH(); } else if (readH()) aH.play(); };
+hookInputs(['hK', 'hR'], () => { markH(-1); aH.stop(); Ht.e = 1; $('hDesc').textContent = 'Custom k and r (' + HPR[Ht.i].name.toLowerCase() + ').'; if (readH()) drawH(); });
+
+/* =====================================================================
+   4. WAVES ON A STRING
+   ===================================================================== */
+const WPR = [
+  { name: 'Guitar pluck', f: (x, p) => x < p ? x / p : (1 - x) / (1 - p), c: '1', p: '0.2', desc: 'Pulled up at p = 0.2 and let go: two half-size corners race apart, bounce off the ends upside down, and recombine every 2L/c. Plucking at 1/5 of the length leaves out harmonics 5, 10, 15, …' },
+  { name: 'Pulse splits', f: (x, p) => Math.exp(-(((x - p) / .05) ** 2)), c: '1', p: '0.5', desc: 'A narrow bump in the middle splits into two half-height bumps moving apart at speed c: d’Alembert’s formula in action.' },
+  { name: 'Reflection', f: (x, p) => Math.exp(-(((x - p) / .05) ** 2)), c: '1', p: '0.2', desc: 'The left-moving half reaches the fixed end x = 0 at t = p/c and comes back upside down. A fixed end reflects with a sign flip.' },
+  { name: 'Standing wave', f: x => Math.sin(2 * Math.PI * x), c: '1', p: '0.5', desc: 'The starting shape is mode 2, sin 2πx. It never travels; it just pulses as cos(2πct), with a still point (a node) in the middle. (p doesn’t matter here.)' },
+  { name: 'Corners stay sharp', f: (x, p) => Math.abs(x - p) < .1 ? 1 : 0, c: '1', p: '0.5', desc: 'Non-example of smoothing. A flat-topped block: its jumps split and travel and reflect, but never round off, unlike heat. Hyperbolic equations keep the roughness of their data.' }
+];
+const Wv = { i: 0, e: 1, anim: null };
+const markW = buttons('wPresets', WPR, i => setW(i));
+function setW(i){ const p = WPR[i]; Wv.i = i; markW(i); $('wC').value = p.c; $('wP').value = p.p; $('wDesc').textContent = p.desc; if (readW()) aW.play(); }
+function readW(){
+  const c = parseNum($('wC').value), q = parseNum($('wP').value); let e = '';
+  if (isNaN(c) || isNaN(q)) e = 'Fill in both boxes with numbers.'; else if (c < .2 || c > 5) e = 'Keep the speed c between 0.2 and 5.'; else if (q < .05 || q > .95) e = 'Keep the position p between 0.05 and 0.95.';
+  $('wErr').textContent = e; if (e) return false;
+  const p = WPR[Wv.i], f = x => p.f(x, q), ext = x => { x = ((x % 2) + 2) % 2; return x <= 1 ? f(x) : -f(2 - x); };   // odd, period-2 extension of the shape
+  const T = 4 / c, b = Array.from({ length: 15 }, (_, j) => { const n = j + 1, M = 2000; let S = 0; for (let m = 0; m <= M; m++){ const x = m / M; S += (m === 0 || m === M ? .5 : 1) * f(x) * Math.sin(n * Math.PI * x); } return 2 * S / M; });
+  Object.assign(Wv, { c, q, f, ext, T, b }); return true;
+}
+function drawW(){
+  const svg = $('wSvg'); svg.innerHTML = ''; const p = WPR[Wv.i], { c, q, ext, T, b } = Wv, t = T * (Wv.anim ? Wv.e : 1), u = x => (ext(x - c * t) + ext(x + c * t)) / 2;
+  // string now
+  const G = frame(svg, { x: 60, y: 14, w: 520, h: 170, x0: 0, x1: 1, y0: -1.15, y1: 1.15, xl: '', yl: 'height u' }), g = clipG(svg, 'wClipA', 60, 14, 520, 170);
+  mk('path', { d: poly(G, pts(400, 0, 1, Wv.f)), style: 'fill:none;stroke:var(--st0);stroke-width:1.8;stroke-dasharray:5 4' }, g);
+  mk('path', { d: poly(G, pts(400, 0, 1, x => ext(x - c * t) / 2)), style: 'fill:none;stroke:var(--rt);stroke-width:1.6' }, g);
+  mk('path', { d: poly(G, pts(400, 0, 1, x => ext(x + c * t) / 2)), style: 'fill:none;stroke:var(--lf);stroke-width:1.6' }, g);
+  mk('path', { d: poly(G, pts(400, 0, 1, u)), style: 'fill:none;stroke:var(--pt);stroke-width:3' }, g);
+  [0, 1].forEach(x => mk('circle', { cx: G.X(x), cy: G.Y(0), r: 5, style: 'fill:var(--ink)' }, svg));
+  // x–t picture, time downward
+  const H = { x: 60, y: 220, w: 520, h: 150 }; heatImage(svg, H.x, H.y, H.w, H.h, 160, 90, (i, j) => { const x = i / 159, tt = T * j / 89; return .5 + .5 * (ext(x - c * tt) + ext(x + c * tt)) / 2; });
+  mk('rect', { x: H.x, y: H.y, width: H.w, height: H.h, style: 'fill:none;stroke:var(--line2)' }, svg);
+  const g2 = clipG(svg, 'wClipB', H.x, H.y, H.w, H.h), XT = (x, tt) => [H.x + x * H.w, H.y + tt / T * H.h];
+  if (p.name !== 'Standing wave') [-1, 1].forEach(s => { const P = []; for (let k = 0; k <= 400; k++){ const tt = T * k / 400; let x = q + s * c * tt; x = ((x % 2) + 2) % 2; if (x > 1) x = 2 - x; P.push(XT(x, tt)); }
+    let d = ''; P.forEach((pt, k) => d += (k && Math.abs(pt[0] - P[k - 1][0]) < H.w / 4 ? 'L' : 'M') + pt[0].toFixed(1) + ' ' + pt[1].toFixed(1)); mk('path', { d, style: 'fill:none;stroke:var(--ink);stroke-width:1.5;stroke-opacity:.7' }, g2); });
+  mk('line', { x1: H.x, y1: XT(0, t)[1], x2: H.x + H.w, y2: XT(0, t)[1], style: 'stroke:var(--pt);stroke-width:2.4' }, g2);
+  tx(svg, H.x, H.y - 6, 'time ↓ (0 to two periods)', { style: 'font-size:11.5px;fill:var(--muted)' }); tx(svg, H.x + H.w, H.y + H.h + 15, 'position x', { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  // harmonics
+  const top = Math.max(...b.map(Math.abs)) * 1.15, B = frame(svg, { x: 650, y: 14, w: 220, h: 356, x0: .3, x1: 15.7, y0: 0, y1: top, xl: 'harmonic n', yl: '|b_n|', xf: v => Math.abs(v - Math.round(v)) < 1e-6 && (v === 1 || v % 5 === 0) ? num(v) : '', yf: v => sg(v) });
+  bars(svg, B, b.map(Math.abs), 'var(--md)', 10);
+  // readout
+  const R = [], per = 2 / c, big = b.map((v, j) => [Math.abs(v), j + 1]).filter(v => v[0] > top * .02).slice(0, 4);
+  R.push(`Speed c = ${sg(c)}: one round trip takes 2L/c = ${sg(per)}. Fundamental frequency c/2L = ${sg(c / 2)}; harmonics ${sg(c)}, ${sg(1.5 * c)}, ${sg(2 * c)}, …`);
+  R.push(`Now t = ${f3(t)} (${f2(t / per)} periods). u(${num(q)}, t) = ½[f(${num(q)} − ${sg(c * t)}) + f(${num(q)} + ${sg(c * t)})] = ${f3(u(q))}.`);
+  R.push(`Biggest harmonics: ${big.map(([v, n]) => `b${SUB ? sub(n) : n} = ${sg(b[n - 1])}`).join(', ')}.${p.name === 'Guitar pluck' ? ` Harmonics with n·p a whole number are missing: ${b.map((v, j) => [v, j + 1]).filter(([v]) => Math.abs(v) < 1e-6).map(([, n]) => n).join(', ') || 'none here'}.` : ''}`);
+  $('wOut').innerHTML = ro(R);
+}
+const aW = anim(Wv, 'wPlay', () => drawW(), 8000);
+$('wPlay').onclick = () => { if (Wv.anim){ aW.stop(); Wv.e = 1; drawW(); } else if (readW()) aW.play(); };
+hookInputs(['wC', 'wP'], () => { markW(-1); aW.stop(); Wv.e = 1; $('wDesc').textContent = 'Custom speed and position (' + WPR[Wv.i].name.toLowerCase() + ').'; if (readW()) drawW(); });
+
+/* =====================================================================
+   5. FOURIER MODES
+   ===================================================================== */
+const FPR = [
+  { name: 'Square wave', f: () => 1, N: '9', Y: [-.3, 1.4], ex: n => n % 2 ? (n === 1 ? '4/π' : `4/(${n}π)`) : '0', desc: 'f = 1 on (0, 1). With the ends held at 0, the sine series sees a jump at each end. Only odd modes appear, with b_n = 4/(nπ): slow, 1/n decay because of the jumps.' },
+  { name: 'Gibbs overshoot', f: () => 1, N: '60', Y: [-.3, 1.4], ex: n => n % 2 ? (n === 1 ? '4/π' : `4/(${n}π)`) : '0', gibbs: true, desc: 'The square wave with 60 modes. The sum still overshoots to about 1.18 next to each jump, 9% of the jump from −1 to 1 in the odd extension. Try N = 20 and 150: the bump narrows but keeps its height.' },
+  { name: 'Plucked string', f: x => x < .5 ? 2 * x : 2 - 2 * x, N: '5', Y: [-.3, 1.2], ex: n => n % 2 ? `${n % 4 === 1 ? '' : '−'}${n === 1 ? '8/π²' : `8/(${n}²π²)`}` : '0', desc: 'A triangle, like a string plucked in the middle. A corner but no jump, so b_n = ±8/(n²π²) falls like 1/n²: a few modes already look good.' },
+  { name: 'Sawtooth', f: x => x, N: '9', Y: [-.4, 1.4], ex: n => `${n % 2 ? '' : '−'}${n === 1 ? '2/π' : `2/(${n}π)`}`, desc: 'f = x. Zero at the left end but 1 at the right end, where the series must drop back to 0: a jump, so b_n = ±2/(nπ) and Gibbs overshoot at x = 1.' },
+  { name: 'Smooth arch', f: x => 4 * x * (1 - x), N: '3', Y: [-.3, 1.2], ex: n => n % 2 ? (n === 1 ? '32/π³' : `32/(${n}³π³)`) : '0', desc: 'f = 4x(1 − x), zero at both ends with no corners. b_n = 32/(n³π³) for odd n: so fast that mode 1 alone is within 3%.' },
+  { name: 'Pure mode', f: x => Math.sin(3 * Math.PI * x), N: '5', Y: [-1.2, 1.2], ex: n => n === 3 ? '1' : '0', desc: 'f = sin 3πx is already a mode: b_3 = 1 and every other coefficient is 0, by orthogonality.' }
+];
+const Fo = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const p = FPR[i]; Fo.i = i; markF(i); $('fN').value = p.N; $('fDesc').textContent = p.desc; if (readF()) aF.play(); }
+function coefs(p){ if (p.b) return p.b; const M = 4000, X = Array.from({ length: M + 1 }, (_, m) => m / M), Fv = X.map(p.f); return p.b = Array.from({ length: 200 }, (_, j) => { let S = 0; for (let m = 0; m <= M; m++) S += (m === 0 || m === M ? 1 : m % 2 ? 4 : 2) * Fv[m] * Math.sin((j + 1) * Math.PI * X[m]); return 2 * S / (3 * M); }); }   // Simpson's rule
+function readF(){ const N = parseNum($('fN').value); let e = ''; if (isNaN(N)) e = 'Fill in the box with a number.'; else if (!Number.isInteger(N) || N < 1 || N > 200) e = 'N must be a whole number from 1 to 200.'; $('fErr').textContent = e; if (e) return false; Fo.N = N; coefs(FPR[Fo.i]); return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; const p = FPR[Fo.i], b = p.b, N = Fo.anim ? Math.max(1, Math.round(Fo.N * Fo.e)) : Fo.N, S = x => { let s = 0; for (let n = 1; n <= N; n++) s += b[n - 1] * Math.sin(n * Math.PI * x); return s; };
+  const G = frame(svg, { x: 60, y: 14, w: 520, h: 300, x0: 0, x1: 1, y0: p.Y[0], y1: p.Y[1], xl: 'x', yl: 'f(x)' }), g = clipG(svg, 'fClipA', 60, 14, 520, 300);
+  mk('line', { x1: 60, y1: G.Y(0), x2: 580, y2: G.Y(0), style: 'stroke:var(--line2)' }, g);
+  if (N <= 6) for (let n = 1; n <= N; n++) if (Math.abs(b[n - 1]) > 1e-6) mk('path', { d: poly(G, pts(300, 0, 1, x => b[n - 1] * Math.sin(n * Math.PI * x))), style: 'fill:none;stroke:var(--md);stroke-width:1.2;stroke-opacity:.6' }, g);
+  mk('path', { d: poly(G, pts(600, 0, 1, p.f)), style: 'fill:none;stroke:var(--st0);stroke-width:2.4' }, g);
+  const SP = pts(Math.max(800, 12 * N), 0, 1, S); mk('path', { d: poly(G, SP), style: 'fill:none;stroke:var(--pt);stroke-width:2.6' }, g);
+  let mx = SP.reduce((A, q) => q[1] > A[1] ? q : A, [0, -1e9]);
+  const jump = p.name === 'Square wave' || p.gibbs || p.name === 'Sawtooth';
+  if (jump && mx[1] > 1.02){ mk('line', { x1: 60, y1: G.Y(1), x2: 580, y2: G.Y(1), style: 'stroke:var(--bad2);stroke-dasharray:4 4' }, g); mk('circle', { cx: G.X(mx[0]), cy: G.Y(mx[1]), r: 5, style: 'fill:var(--bad2)' }, g); }
+  // coefficients
+  const show = Math.min(30, Math.max(N, 10)), top = Math.max(...b.slice(0, show).map(Math.abs)) * 1.15, B = frame(svg, { x: 650, y: 14, w: 220, h: 300, x0: .3, x1: show + .7, y0: -top, y1: top, xl: 'mode n', yl: 'b_n', xf: v => Math.abs(v - Math.round(v)) < 1e-6 && (v === 1 || v % 5 === 0) ? num(v) : '', yf: v => sg(v) });
+  b.slice(0, show).forEach((v, j) => mk('rect', { x: B.X(j + 1) - 3.5, y: B.Y(Math.max(v, 0)), width: 7, height: Math.abs(B.Y(v) - B.Y(0)), style: `fill:var(--md);fill-opacity:${j < N ? 1 : .25}` }, svg));
+  mk('line', { x1: 650, y1: B.Y(0), x2: 870, y2: B.Y(0), style: 'stroke:var(--ink)' }, svg);
+  // readout
+  let err = 0; for (let m = 0; m < 2000; m++){ const x = (m + .5) / 2000; err += (p.f(x) - S(x)) ** 2 / 2000; }
+  const R = [`N = ${N} modes. First coefficients: ${[1, 2, 3, 4, 5].map(n => p.ex(n) === '0' || p.ex(n) === '1' ? `b${sub(n)} = ${p.ex(n)}` : `b${sub(n)} = ${p.ex(n)} ≈ ${sg(b[n - 1])}`).join(', ')}.`];
+  R.push(`Mean squared error ∫(f − S_N)² dx ${err < 1e-8 ? '≈ 0' : '= ' + sg(err)}.${jump ? ` Highest point of the sum: <span class="kbad">${f3(mx[1])}</span> at x = ${f3(mx[0])} (the target is 1): an overshoot of ${f3(mx[1] - 1)}${N >= 20 ? ', close to the Gibbs limit 0.179' : ''}.` : ''}`);
+  R.push(`In the heat equation each term gets the factor e^(−k(nπ)²t), so term ${N} fades ${gn(N * N)} times faster than term 1; in the wave equation term n rings at frequency nc/2.`);
+  $('fOut').innerHTML = ro(R);
+}
+const aF = anim(Fo, 'fPlay', () => drawF(), () => Math.min(6000, 1200 + 120 * Fo.N));
+$('fPlay').onclick = () => { if (Fo.anim){ aF.stop(); Fo.e = 1; drawF(); } else if (readF()) aF.play(); };
+hookInputs(['fN'], () => { markF(-1); aF.stop(); Fo.e = 1; $('fDesc').textContent = 'Custom number of modes (' + FPR[Fo.i].name.toLowerCase() + ').'; if (readF()) drawF(); });
+
+/* =====================================================================
+   6. LAPLACE: STEADY PLATE
+   ===================================================================== */
+const LPR = [
+  { name: 'One hot edge', v: ['100', '0', '0', '0'], desc: 'Top edge at 100°, the others at 0°. By symmetry and superposition (four rotated copies add up to 100° everywhere), the centre must be exactly 25°.' },
+  { name: 'Opposite edges', v: ['100', '0', '100', '0'], desc: 'Top and bottom at 100°, left and right at 0°. The centre is 50°; heat flows in from the hot edges and out through the cold ones.' },
+  { name: 'Hot corner', v: ['100', '100', '0', '0'], desc: 'Top and right hot, bottom and left cold: a sharp change at two corners, smooth everywhere inside. The centre is 50°.' },
+  { name: 'Four temperatures', v: ['80', '40', '0', '20'], desc: 'Four different edges. The centre is their average, 35°: the mean value property at work, combined with symmetry.' },
+  { name: 'Soap film', v: ['100', '0', '0', '0'], sinTop: true, desc: 'A wire frame bent up along the top as 100·sin(πx), flat elsewhere; the soap film’s height also solves Laplace’s equation. Exact centre: 100·sinh(π/2)/sinh(π) ≈ 19.93.' }
+];
+const Lp = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LPR, i => setL(i));
+function setL(i){ const p = LPR[i]; Lp.i = i; Lp.sin = !!p.sinTop; markL(i); ['lT', 'lR', 'lB', 'lL'].forEach((id, j) => $(id).value = p.v[j]); $('lDesc').textContent = p.desc; if (readL()) aL.play(); }
+const LN = 40;
+function readL(){
+  const v = ['lT', 'lR', 'lB', 'lL'].map(id => parseNum($(id).value)); let e = '';
+  if (v.some(isNaN)) e = 'Fill in all four edges with numbers.'; else if (v.some(a => a < 0 || a > 100)) e = 'Keep the edge temperatures between 0 and 100.';
+  $('lErr').textContent = e; if (e) return false;
+  const [T, Rr, Bm, Lf] = v, n = LN, U = Array.from({ length: n + 1 }, () => new Float64Array(n + 1));   // U[j][i]: j = 0 is the top row
+  for (let i = 0; i <= n; i++){ U[0][i] = Lp.sin ? T * Math.sin(Math.PI * i / n) : T; U[n][i] = Bm; } for (let j = 1; j < n; j++){ U[j][0] = Lf; U[j][n] = Rr; }
+  if (!Lp.sin){ U[0][0] = (T + Lf) / 2; U[0][n] = (T + Rr) / 2; U[n][0] = (Bm + Lf) / 2; U[n][n] = (Bm + Rr) / 2; }
+  const frames = [U.map(r => r.slice())], dmax = [], cen = [U[n / 2][n / 2]];
+  for (let s = 1; s <= 300; s++){ let d = 0; for (let j = 1; j < n; j++) for (let i = 1; i < n; i++){ const nv = (U[j - 1][i] + U[j + 1][i] + U[j][i - 1] + U[j][i + 1]) / 4, ch = 1.8 * (nv - U[j][i]); U[j][i] += ch; d = Math.max(d, Math.abs(ch)); }
+    dmax.push(d); cen.push(U[n / 2][n / 2]); frames.push(U.map(r => r.slice())); if (d < 1e-7) break; }
+  Object.assign(Lp, { v, frames, dmax, cen, exact: Lp.sin ? T * Math.sinh(Math.PI / 2) / Math.sinh(Math.PI) : (T + Rr + Bm + Lf) / 4 }); return true;
+}
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; const { frames, dmax, cen, exact } = Lp, k = Lp.anim ? Math.round((frames.length - 1) * Lp.e) : frames.length - 1, U = frames[k], n = LN, P = { x: 60, y: 20, w: 340, h: 340 };
+  heatImage(svg, P.x, P.y, P.w, P.h, n + 1, n + 1, (i, j) => U[j][i] / 100); mk('rect', { x: P.x, y: P.y, width: P.w, height: P.h, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, svg);
+  const F = { X: x => P.x + x * P.w, Y: y => P.y + (1 - y) * P.h }, val = (x, y) => { const fi = x * n, fj = (1 - y) * n, i = Math.min(n - 1, Math.floor(fi)), j = Math.min(n - 1, Math.floor(fj)), a = fi - i, c = fj - j; return (1 - a) * (1 - c) * U[j][i] + a * (1 - c) * U[j][i + 1] + (1 - a) * c * U[j + 1][i] + a * c * U[j + 1][i + 1]; };
+  for (let L = 10; L < 100; L += 10) mk('path', { d: contour(F, val, L, 0, 1, 0, 1, 60), style: `fill:none;stroke:var(--ink);stroke-width:${L === 50 ? 1.6 : .9};stroke-opacity:.55` }, svg);
+  mk('circle', { cx: P.x + P.w / 2, cy: P.y + P.h / 2, r: 6, style: 'fill:var(--pt);stroke:var(--ink);stroke-width:1.5' }, svg);
+  const [T, Rr, Bm, Lf] = Lp.v; tx(svg, P.x + P.w / 2, P.y - 5, Lp.sin ? `top ${num(T)}·sin πx` : `top ${num(T)}°`, { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, P.x + P.w / 2, P.y + P.h + 16, `bottom ${num(Bm)}°`, { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  tx(svg, P.x - 6, P.y + P.h / 2, `${num(Lf)}°`, { 'text-anchor': 'end', style: 'font-size:12px;font-weight:600' }); tx(svg, P.x + P.w + 6, P.y + P.h / 2, `${num(Rr)}°`, { style: 'font-size:12px;font-weight:600' });
+  // convergence
+  const S = dmax.length, D = frame(svg, { x: 480, y: 20, w: 390, h: 140, x0: 0, x1: S, y0: -7, y1: 2, xl: 'sweep', yl: 'largest change (°)', yf: pow10 }), gd = clipG(svg, 'lClipA', 480, 20, 390, 140);
+  mk('path', { d: poly(D, dmax.slice(0, Math.max(1, k)).map((d, s) => [s + 1, lg(d)])), style: 'fill:none;stroke:var(--md);stroke-width:2.2' }, gd);
+  const cm = Math.min(...cen), cM = Math.max(...cen, exact), C = frame(svg, { x: 480, y: 210, w: 390, h: 150, x0: 0, x1: S, y0: Math.min(0, cm), y1: Math.max(10, cM * 1.15), xl: 'sweep', yl: 'centre temperature (°)' }), gc = clipG(svg, 'lClipB', 480, 210, 390, 150);
+  mk('line', { x1: 480, y1: C.Y(exact), x2: 870, y2: C.Y(exact), style: 'stroke:var(--ss);stroke-width:2;stroke-dasharray:7 5' }, gc);
+  mk('path', { d: poly(C, cen.slice(0, k + 1).map((v, s) => [s, v])), style: 'fill:none;stroke:var(--pt);stroke-width:2.6' }, gc);
+  // readout
+  let lo = 1e9, hi = -1e9; for (let j = 1; j < n; j++) for (let i = 1; i < n; i++){ lo = Math.min(lo, U[j][i]); hi = Math.max(hi, U[j][i]); }
+  const R = [`Sweep ${k} of ${S}${k ? `: largest change ${sg(dmax[k - 1])}°` : ' (start: inside at 0°)'}. Centre ${f3(U[n / 2][n / 2])}° against the exact ${f3(exact)}°${Lp.sin ? '' : ' (the average of the four edges)'}.`];
+  const c = U[n / 2][n / 2], nb = (U[n / 2 - 1][n / 2] + U[n / 2 + 1][n / 2] + U[n / 2][n / 2 - 1] + U[n / 2][n / 2 + 1]) / 4;
+  R.push(`Mean value check at the centre: the average of its four neighbours is ${f3(nb)}°${k === S ? ', the same as the centre: the plate is in equilibrium' : `, while the centre is ${f3(c)}°: not settled yet`}. Inside values range from ${f2(lo)}° to ${f2(hi)}°, within the edge values (maximum principle).`);
+  R.push('Over-relaxation (ω = 1.8) converges in about ' + S + ' sweeps; plain Gauss–Seidel averaging (ω = 1) needs about 2,400 sweeps on this 40 × 40 grid to reach the same accuracy.');
+  $('lOut').innerHTML = ro(R);
+}
+const aL = anim(Lp, 'lPlay', () => drawL(), 4500);
+$('lPlay').onclick = () => { if (Lp.anim){ aL.stop(); Lp.e = 1; drawL(); } else if (readL()) aL.play(); };
+hookInputs(['lT', 'lR', 'lB', 'lL'], () => { markL(-1); Lp.sin = false; aL.stop(); Lp.e = 1; $('lDesc').textContent = 'Custom edge temperatures.'; if (readL()) drawL(); });
+
+/* =====================================================================
+   7. CHARACTERISTICS AND SHOCKS
+   ===================================================================== */
+const burg = { f: u => u * u / 2, fp: u => u, crit: 0, U: [0, 1.2], yl: 'u' }, traf = { f: u => u * (1 - u), fp: u => 1 - 2 * u, crit: .5, U: [0, 1], yl: 'density ρ' };
+const TPR = [
+  { name: 'Ink in a river', fl: { f: u => .5 * u, fp: () => .5, crit: null, U: [0, 1.1], yl: 'ink u' }, u0: x => Math.exp(-(((x - .3) / .08) ** 2)), T: 2, desc: 'u_t + 0.5u_x = 0: the river flows at 0.5. Every characteristic has the same slope, so the ink cloud slides downstream unchanged (no spreading in this model).' },
+  { name: 'Smooth bump breaks', fl: burg, u0: x => .2 + .8 * Math.exp(-(((x - .4) / .15) ** 2)), T: 2, bump: true, desc: 'Burgers’ equation u_t + uu_x = 0. The top of the bump moves at 1, the base at 0.2: the front steepens until characteristics cross and a shock forms. After that the red curve, from characteristics alone, folds over.' },
+  { name: 'Shock from a step', fl: burg, u0: x => x < .5 ? 1 : .2, T: 2, jump: [.5, 1, .2], desc: 'Burgers with u = 1 behind and 0.2 ahead. Characteristics run into each other at once; the shock moves at the Rankine–Hugoniot speed (1 + 0.2)/2 = 0.6.' },
+  { name: 'Rarefaction', fl: burg, u0: x => x < .5 ? .2 : 1, T: 1.2, jump: [.5, .2, 1], fan: true, desc: 'The reverse step: fast values ahead of slow ones. Characteristics spread apart and the jump opens into a straight ramp, a rarefaction fan from x = 0.5.' },
+  { name: 'Green light', fl: traf, u0: x => x < 1 ? .95 : 0, T: 1.5, jump: [1, .95, 0], fan: true, desc: 'Cars queued at a red light (ρ = 0.95) at x = 1, empty road ahead. At t = 0 it turns green. The front car leaves at full speed 1, while the start of motion spreads back through the queue at speed 1 − 2(0.95) = −0.9.' },
+  { name: 'Traffic jam wave', fl: traf, u0: x => x < 1 ? .3 : .9, T: 2, jump: [1, .3, .9], desc: 'Light traffic (ρ = 0.3) runs into a slow, dense patch (ρ = 0.9). The jam’s back edge is a shock moving at (f(0.3) − f(0.9))/(0.3 − 0.9) = −0.2: backward, though every car drives forward.' }
+];
+const Tr = { i: 0, e: 1, anim: null };
+const markT = buttons('tPresets', TPR, i => setT(i));
+function setT(i){ Tr.i = i; markT(i); simT(); $('tT').value = num(TPR[i].T); $('tDesc').textContent = TPR[i].desc; if (readT()) aT.play(); }
+const TN = 400, TX = 2;
+function simT(){   // Godunov finite volumes for u_t + f(u)_x = 0 on [0, 2]; frames stored for the x–t picture
+  const p = TPR[Tr.i], { f, fp, crit } = p.fl, dx = TX / TN, X = Array.from({ length: TN }, (_, i) => (i + .5) * dx);
+  let u = X.map(p.u0); const smax = Math.max(...[0, .2, .5, .9, 1, 1.2].map(v => Math.abs(fp(v)))), dt = .4 * dx / smax, n = Math.ceil(p.T / dt), fr = [u.slice()], every = n / 160;
+  const G = (a, b) => { const c = [f(a), f(b)]; if (crit !== null && crit > Math.min(a, b) && crit < Math.max(a, b)) c.push(f(crit)); return a <= b ? Math.min(...c) : Math.max(...c); };   // Godunov flux
+  let next = every;
+  for (let m = 1; m <= n; m++){ const Fl = new Float64Array(TN + 1); for (let i = 0; i <= TN; i++) Fl[i] = G(u[Math.max(0, i - 1)], u[Math.min(TN - 1, i)]);
+    const h = Math.min(dt, p.T - (m - 1) * dt); u = u.map((v, i) => v - h / dx * (Fl[i + 1] - Fl[i])); if (m >= next || m === n){ fr.push(u.slice()); next += every; } }
+  let tb = null; if (p.bump){ let mx = 0; for (let i = 1; i < TN; i++) mx = Math.max(mx, -(fp(p.u0(X[i])) - fp(p.u0(X[i - 1]))) / dx); tb = 1 / mx; }
+  Object.assign(Tr, { X, fr, tb });
+}
+function readT(){ const p = TPR[Tr.i], t = parseNum($('tT').value); let e = ''; if (isNaN(t)) e = 'Fill in the box with a number.'; else if (t < 0 || t > p.T) e = `Pick a time from 0 to ${num(p.T)}.`; $('tErr').textContent = e; if (e) return false; Tr.t = t; return true; }
+function drawT(){
+  const svg = $('tSvg'); svg.innerHTML = ''; const p = TPR[Tr.i], { f, fp, U, yl } = p.fl, { X, fr } = Tr, t = Tr.anim ? Tr.t * Tr.e : Tr.t, k = Math.round(t / p.T * (fr.length - 1)), u = fr[k], lo = U[0], hi = U[1];
+  // x–t plane, time up
+  const P = { x: 60, y: 14, w: 520, h: 230 }; heatImage(svg, P.x, P.y, P.w, P.h, 200, 100, (i, j) => { const fk = Math.round((99 - j) / 99 * (fr.length - 1)), v = fr[fk][Math.round(i / 199 * (TN - 1))]; return (v - lo) / (hi - lo); });
+  const XT = frame(svg, { ...P, x0: 0, x1: TX, y0: 0, y1: p.T, xl: '', yl: 'time t' }), g = clipG(svg, 'tClipA', P.x, P.y, P.w, P.h);
+  for (let m = 0; m <= 32; m++){ const x0 = TX * m / 32, s = fp(p.u0(x0)); mk('line', { x1: XT.X(x0), y1: XT.Y(0), x2: XT.X(x0 + s * p.T), y2: XT.Y(p.T), style: 'stroke:var(--ink);stroke-width:1;stroke-opacity:.55' }, g); }
+  if (p.fan){ const [xj, a, b] = p.jump; for (let m = 1; m < 8; m++){ const s = fp(a + (b - a) * m / 8); mk('line', { x1: XT.X(xj), y1: XT.Y(0), x2: XT.X(xj + s * p.T), y2: XT.Y(p.T), style: 'stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;stroke-opacity:.7' }, g); } }
+  if (p.jump && !p.fan){ const [xj, a, b] = p.jump, s = (f(a) - f(b)) / (a - b); mk('line', { x1: XT.X(xj), y1: XT.Y(0), x2: XT.X(xj + s * p.T), y2: XT.Y(p.T), style: 'stroke:var(--bad2);stroke-width:2.6' }, g); }
+  if (Tr.tb && Tr.tb < p.T) mk('line', { x1: P.x, y1: XT.Y(Tr.tb), x2: P.x + P.w, y2: XT.Y(Tr.tb), style: 'stroke:var(--bad2);stroke-width:1.5;stroke-dasharray:6 4' }, g);
+  mk('line', { x1: P.x, y1: XT.Y(t), x2: P.x + P.w, y2: XT.Y(t), style: 'stroke:var(--pt);stroke-width:2.6' }, g);
+  // profile now
+  const Q = frame(svg, { x: 60, y: 290, w: 520, h: 120, x0: 0, x1: TX, y0: lo - .05, y1: hi, xl: 'position x', yl }), g2 = clipG(svg, 'tClipB', 60, 290, 520, 120);
+  mk('path', { d: poly(Q, pts(400, 0, TX, p.u0)), style: 'fill:none;stroke:var(--st0);stroke-width:1.8;stroke-dasharray:5 4' }, g2);
+  if (p.bump || p.jump){ const C = []; for (let m = 0; m <= 600; m++){ const x0 = TX * m / 600; C.push([x0 + fp(p.u0(x0)) * t, p.u0(x0)]); } mk('path', { d: poly(Q, C), style: 'fill:none;stroke:var(--bad2);stroke-width:1.6;stroke-dasharray:3 3' }, g2); }
+  mk('path', { d: poly(Q, X.map((x, i) => [x, u[i]])), style: 'fill:none;stroke:var(--pt);stroke-width:2.8' }, g2);
+  // flux
+  const Fq = frame(svg, { x: 650, y: 14, w: 220, h: 230, x0: U[0], x1: U[1], y0: Math.min(0, ...pts(50, U[0], U[1], f).map(q => q[1])), y1: Math.max(...pts(50, U[0], U[1], f).map(q => q[1])) * 1.15 + .01, xl: yl, yl: 'flux f' });
+  mk('path', { d: poly(Fq, pts(100, U[0], U[1], f)), style: 'fill:none;stroke:var(--md);stroke-width:2.4' }, svg);
+  if (p.jump){ const [, a, b] = p.jump; mk('line', { x1: Fq.X(a), y1: Fq.Y(f(a)), x2: Fq.X(b), y2: Fq.Y(f(b)), style: `stroke:${p.fan ? 'var(--muted)' : 'var(--bad2)'};stroke-width:2${p.fan ? ';stroke-dasharray:5 4' : ''}` }, svg); [a, b].forEach((v, j) => { mk('circle', { cx: Fq.X(v), cy: Fq.Y(f(v)), r: 4.5, style: 'fill:var(--ink)' }, svg); tx(svg, Fq.X(v), Fq.Y(f(v)) - 8, j ? 'ahead' : 'behind', { 'text-anchor': 'middle', style: 'font-size:11px' }); }); }
+  // readout
+  const R = [], eq = p.fl === burg ? 'u_t + (u²/2)_x = 0 (Burgers)' : p.fl === traf ? 'ρ_t + (ρ(1 − ρ))_x = 0 (traffic)' : 'u_t + 0.5u_x = 0 (transport)';
+  R.push(`${eq}. Characteristic speed f′(u) = ${p.fl === burg ? 'u' : p.fl === traf ? '1 − 2ρ' : '0.5'}. Now t = ${f3(t)}.`);
+  if (p.name === 'Ink in a river'){ let im = 0; u.forEach((v, i) => { if (v > u[im]) im = i; }); R.push(`The peak started at x = 0.3; now it is at x = ${f3(X[im])} (formula 0.3 + 0.5t = ${f3(.3 + .5 * t)}). The peak height has dropped from 1 to ${f3(u[im])} only because the computation smears the shape (numerical diffusion); the true solution keeps it at 1.`); }
+  if (p.bump){ let iw = 1; for (let i = 1; i < TN; i++) if (u[i - 1] - u[i] > u[iw - 1] - u[iw]) iw = i; R.push(`Breaking time t* = 1/max(−u₀′) = <b>${f3(Tr.tb)}</b>. ${t < Tr.tb ? 'Not yet: the front is steepening.' : `<span class="kbad">Shock</span> at x ≈ ${f3(X[iw])}, jumping from about ${f2(u[Math.max(0, iw - 4)])} to ${f2(u[Math.min(TN - 1, iw + 3)])}. The red curve shows the fold the characteristics would give.`}`); }
+  if (p.jump){ const [xj, a, b] = p.jump, s = (f(a) - f(b)) / (a - b);
+    if (p.fan) R.push(`Rarefaction: the ramp runs from x = ${f3(xj + fp(a) * t)} (speed f′ = ${sg(fp(a))}) to x = ${f3(xj + fp(b) * t)} (speed ${sg(fp(b))}). ${p.fl === traf ? `The front car is at x = ${f3(xj + t)}.` : ''}`);
+    else { let iw = 1; for (let i = 1; i < TN; i++) if (Math.abs(u[i] - u[i - 1]) > Math.abs(u[iw] - u[iw - 1])) iw = i; R.push(`Rankine–Hugoniot: s = (f(${num(a)}) − f(${num(b)}))/(${num(a)} − ${num(b)}) = (${sg(f(a))} − ${sg(f(b))})/${sg(a - b)} = <b>${sg(s)}</b>. Predicted shock position ${num(xj)} + ${pm(s)}t = ${f3(xj + s * t)}; computed ${f3(X[iw])}.`); } }
+  $('tOut').innerHTML = ro(R);
+}
+const aT = anim(Tr, 'tPlay', () => drawT(), 4500);
+$('tPlay').onclick = () => { if (Tr.anim){ aT.stop(); Tr.e = 1; drawT(); } else if (readT()) aT.play(); };
+hookInputs(['tT'], () => { markT(-1); aT.stop(); Tr.e = 1; $('tDesc').textContent = 'Custom time (' + TPR[Tr.i].name.toLowerCase() + ').'; if (readT()) drawT(); });
+
+/* =====================================================================
+   8. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+const qTitles = { typ: 'Name the equation', mod: 'Modes: decay and frequency', cof: 'Find a Fourier coefficient', std: 'Find the steady state', pls: 'Where is the pulse?' };
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = c; b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = s; qChoices(opts, opts.indexOf(ok), k => (opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why);
+}
+const EQS = ['Heat: u<sub>t</sub> = k u<sub>xx</sub>', 'Wave: u<sub>tt</sub> = c² u<sub>xx</sub>', 'Laplace: u<sub>xx</sub> + u<sub>yy</sub> = 0', 'Transport: u<sub>t</sub> + c u<sub>x</sub> = 0'];
+const EQWHY = ['The heat equation spreads and smooths as time runs; it has one time derivative.', 'The wave equation carries shapes at finite speed and oscillates; it has two time derivatives.', 'Laplace’s equation has no time at all: it describes a steady state.', 'The transport equation only moves a shape along at speed c, without spreading or oscillating.'];
+const SCN = [['The temperature along a rod as it cools over time', 0], ['Perfume spreading through a still room', 0], ['A vibrating guitar string', 1], ['Sound travelling down an organ pipe', 1], ['The steady temperature inside a plate with fixed edge temperatures', 2], ['The height of a soap film on a bent wire frame', 2], ['The electric potential in empty space between charged plates', 2], ['Dye carried by a river at constant speed, ignoring spreading', 3], ['Smoke carried by a steady wind, ignoring spreading', 3]];
+function qTyp(){
+  if (Math.random() < .5){ const [s, k] = pick(SCN); qMC(`Which equation models this? <b>${s}</b>.`, EQS[k], EQS.map((e, j) => [e, EQWHY[j]]).filter((_, j) => j !== k), EQWHY[k], EQS); return; }
+  const kind = pick([0, 1, 2]); let A, B, C, D;
+  do { A = rint(-3, 3); B = rint(-4, 4); C = rint(-3, 3); D = B * B - 4 * A * C; } while (A === 0 && C === 0 || (kind === 0 ? D >= 0 : kind === 1 ? D !== 0 : D <= 0));
+  const term = (c, s, first) => c === 0 ? '' : `${first ? (c < 0 ? '−' : '') : (c < 0 ? ' − ' : ' + ')}${Math.abs(c) === 1 ? '' : Math.abs(c)}${s}`, eq = (term(A, 'u<sub>xx</sub>', true) + term(B, 'u<sub>xy</sub>', !A) + term(C, 'u<sub>yy</sub>', !A && !B)).trim(), L = ['Elliptic', 'Parabolic', 'Hyperbolic'];
+  const MSG = [`Elliptic needs B² − 4AC < 0; here it is ${gn(D)}.`, `Parabolic needs B² − 4AC = 0 exactly; here it is ${gn(D)}.`, `Hyperbolic needs B² − 4AC > 0; here it is ${gn(D)}.`];
+  qMC(`What type is ${eq} = 0?`, L[kind], L.map((l, j) => [l, MSG[j]]).filter((_, j) => j !== kind), `A = ${A}, B = ${B}, C = ${C}: B² − 4AC = ${gn(B * B)} − ${gn(4 * A * C).replace('−', '(−') + (4 * A * C < 0 ? ')' : '')} = ${gn(D)}.`, L);
+}
+function qMod(){
+  if (Math.random() < .5){ const n = rint(2, 6), ok = `${n * n} times faster`;
+    qMC(`In the heat equation u<sub>t</sub> = k u<sub>xx</sub> on a rod with ends at 0, how much faster does the mode sin(${n}πx/L) decay than sin(πx/L)?`, ok,
+      [[`${n} times faster`, `The decay rate is k(nπ/L)², which grows like n², not n: the second derivative brings down n twice.`], [`${n * n * n} times faster`, 'Only two x-derivatives act on the mode, giving (nπ/L)², so n².'], ['The same rate', 'Every mode has its own rate k(nπ/L)²: wigglier modes die faster.']],
+      `u = e^(−λt) sin(nπx/L) solves the equation when λ = k(nπ/L)². The ratio of rates is ${n}² = ${n * n}.`); return; }
+  const n = rint(2, 4), L = pick([.5, 1, 2]), c = pick([100, 200, 300, 400]), fr = n * c / (2 * L);
+  qMC(`A string of length ${num(L)} m has wave speed ${c} m/s and fixed ends. What is the frequency of harmonic n = ${n}?`, `${gn(fr)} Hz`,
+    [[`${gn(n * c / L)} Hz`, 'The fundamental fits half a wavelength on the string: wavelength 2L/n, so frequency nc/(2L).'], [`${gn(c / (2 * L))} Hz`, `That is the fundamental, n = 1. Harmonic ${n} is ${n} times higher.`], [`${gn(n * n * c / (2 * L))} Hz`, 'Frequencies go up like n, not n²; it is decay rates in the heat equation that go like n².']],
+    `f_n = nc/(2L) = ${n}·${c}/(2·${num(L)}) = ${gn(fr)} Hz.`);
+}
+function qCof(){
+  if (Math.random() < .5){ const A = rint(2, 9), m = rint(1, 3), B = rint(2, 9), q = m + rint(1, 4), ask = pick([m, q, q + 1, m + q]), ok = ask === m ? A : ask === q ? B : 0;
+    qMC(`f(x) = ${A} sin(${m === 1 ? '' : m}πx) + ${B} sin(${q}πx) on [0, 1]. What is the Fourier sine coefficient b<sub>${ask}</sub>?`, gn(ok),
+      [[gn(ask === m ? B : A), 'Each coefficient belongs to its own mode: b_n is the amount of sin(nπx), read off directly.'], [gn(A + B), 'Different modes are orthogonal: each b_n picks out only its own mode, not the total.'], [gn(ok === 0 ? 1 : 0), ok === 0 ? `sin(${ask}πx) doesn’t appear at all, and orthogonality gives exactly 0.` : 'The mode does appear, so its coefficient is not 0.'], [gn(2 * (ok || A)), 'The factor 2 in b_n = 2∫ f sin(nπx) dx cancels ∫ sin² = ½; the coefficient is just the amplitude.']],
+      `By orthogonality, 2∫₀¹ sin(nπx) sin(mπx) dx is 1 if n = m and 0 otherwise, so b_${ask} = ${gn(ok)}.`); return; }
+  const n = rint(1, 6), ok = n % 2 ? `4/(${n === 1 ? '' : n}π)` : '0';
+  qMC(`f(x) = 1 on (0, 1). What is its Fourier sine coefficient b<sub>${n}</sub>?`, ok,
+    [[n % 2 ? `2/(${n === 1 ? '' : n}π)` : `4/(${n}π)`, n % 2 ? 'b_n = 2∫₀¹ sin(nπx) dx = 2(1 − cos nπ)/(nπ); for odd n, 1 − cos nπ = 2, giving 4/(nπ).' : `For even n, cos nπ = 1 and 1 − cos nπ = 0: the even modes cancel.`], [`1/${n}`, 'Forgot the π from integrating sin(nπx).'], [n % 2 ? '0' : `2/(${n}π)`, n % 2 ? 'Odd modes are present: only even ones vanish.' : 'For even n, 1 − cos nπ = 0, so b_n = 0.']],
+    `b_n = 2∫₀¹ sin(nπx) dx = 2(1 − cos nπ)/(nπ) = ${n % 2 ? `4/(${n}π)` : '0'} for n = ${n}.`);
+}
+function qStd(){
+  const form = pick([0, 1, 2]);
+  if (form === 0){ const a = pick([0, 10, 20, 30]), b = pick([60, 80, 100]), fr = pick([.25, .75, .2, .4]), v = a + (b - a) * fr;
+    qMC(`A rod of length 1 m has its left end held at ${a}° and its right end at ${b}°. Long after, what is the temperature at x = ${num(fr)} m?`, `${num(v)}°`,
+      [[`${num((a + b) / 2)}°`, 'That is the value at the middle. The steady state is a straight line, so use the position.'], [`${num(b - (b - a) * fr)}°`, `That measures from the wrong end: at x = 0 the temperature is ${a}°.`], [`${num(a + b * fr)}°`, 'The line runs from the left value to the right value: a + (b − a)x.']],
+      `Steady state: u_t = 0, so u_xx = 0 and u is a straight line: ${a} + (${b} − ${a})·${num(fr)} = ${num(v)}°.`); return; }
+  if (form === 1){ const A = pick([20, 40, 60, 80]), B = pick([0, 10, 30, 50].filter(v => v !== A)), fr = pick([.5, .25, .75]), v = A * fr + B * (1 - fr);
+    qMC(`An insulated rod (no heat escapes at the ends) starts with its left ${num(fr * 100)}% at ${A}° and the rest at ${B}°. What temperature does it settle at?`, `${num(v)}°`,
+      [[`${num((A + B) / 2)}°`, fr === .5 ? 'Check the arithmetic.' : `That ignores how much of the rod is at each temperature: weight by length, ${num(fr * 100)}% and ${num(100 - fr * 100)}%.`], ['0°', 'With insulated ends the heat can’t leave, so it doesn’t cool to 0°.'], [`${num(Math.max(A, B))}°`, 'Heat spreads out until the rod is uniform; nothing stays at the hottest value.']],
+      `Insulated ends conserve total heat, and the steady state is constant, so it is the average: ${num(fr)}·${A} + ${num(1 - fr)}·${B} = ${num(v)}°.`); return; }
+  const e = [pick([0, 20, 40, 60, 80, 100]), pick([0, 20, 40, 60, 80, 100]), pick([0, 20, 40, 60, 80, 100]), pick([0, 20, 40, 60, 80, 100])], v = e.reduce((a, b) => a + b) / 4;
+  if (Math.max(...e) === Math.min(...e)) e[0] = e[0] === 100 ? 0 : 100;
+  const w = e.reduce((a, b) => a + b) / 4;
+  qMC(`A square plate has its top edge at ${e[0]}°, right at ${e[1]}°, bottom at ${e[2]}° and left at ${e[3]}°. In the steady state, what is the temperature at the centre?`, `${num(w)}°`,
+    [[`${num((Math.max(...e) + Math.min(...e)) / 2)}°`, 'Not the midpoint of the hottest and coldest edge: every edge counts equally.'], [`${num(e[0])}°`, 'The centre feels all four edges, not just the top.'], [`${num(e.reduce((a, b) => a + b))}°`, 'Four copies of the problem add up; the centre is the average, so divide by 4.'], [`${num(e.reduce((a, b) => a + b) / 2)}°`, 'There are four edges, each with an equal share: divide the total by 4, not 2.'], [`${num(Math.max(...e))}°`, 'The centre averages all four edges; by the maximum principle it lies strictly between the coldest and hottest edge here.']],
+    `Rotating the square by 90° four times and adding the four solutions gives a plate with every edge at ${e.reduce((a, b) => a + b)}°, whose centre is ${e.reduce((a, b) => a + b)}°; each copy has the same centre value, so it is ${num(w)}°.`);
+}
+function qPls(){
+  if (Math.random() < .5){ const L = 10, x0 = rint(3, 7), c = pick([1, 2]), t = rint(1, Math.min(x0, L - x0) / c | 0 || 1), a = x0 - c * t, b = x0 + c * t;
+    qMC(`A string of length ${L} m with fixed ends starts at rest with a narrow bump at x = ${x0} m. The wave speed is ${c} m/s. Where are the bumps at t = ${t} s?`, `${a} m and ${b} m, each half as tall`,
+      [[`${b} m, full height`, 'Starting at rest, the bump splits: half goes right and half goes left (d’Alembert).'], [`${x0 - c * t / 2} m and ${x0 + c * t / 2} m, each half as tall`, `Each copy moves at the full speed c = ${c}, covering ct = ${c * t} m.`], [`${a} m and ${b} m, full height`, 'The two copies are half-size: u = ½[f(x − ct) + f(x + ct)].']],
+      `u = ½[f(x − ${c}t) + f(x + ${c}t)]: copies at ${x0} ± ${c}·${t}.`); return; }
+  const x0 = rint(2, 6), c = pick([.5, 1, 2]), t = rint(2, 6), ok = x0 + c * t;
+  qMC(`Ink is dropped at x = ${x0} km in a river flowing at ${num(c)} km/h, modelled by u<sub>t</sub> + ${num(c)}u<sub>x</sub> = 0. Where is the centre of the ink after ${t} hours?`, `${num(ok)} km`,
+    [[`${num(x0 - c * t)} km`, 'u = f(x − ct) moves the shape forward, toward larger x.'], [`${num(c * t)} km`, 'It started at x = ' + x0 + ', so add the distance travelled.'], [`${num(x0 + c / t)} km`, 'Distance is speed times time, ct.']],
+    `Along characteristics x = x₀ + ct: ${x0} + ${num(c)}·${t} = ${num(ok)} km.`);
+}
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['typ', 'mod', 'cof', 'std', 'pls']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ typ: qTyp, mod: qMod, cof: qCof, std: qStd, pls: qPls })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   9. START
+   ===================================================================== */
+setH(0); setW(0); setF(0); setL(0); setT(0);
+qNew();
+</script>
+</body></html>
