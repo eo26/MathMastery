@@ -87,7 +87,7 @@ window.MM_TOC = [
     { id: '5.B.5', title: 'Trigonometric Identities', built: true, url: 'https://claude.ai/artifact/BB1vy4rh6YvAapajeRnkGt' },
     { id: '5.B.6', title: 'Inverse Trigonometric Functions', built: true, url: 'https://claude.ai/artifact/KMD2jXj7yu7C2Z1FmGivRw' },
     { id: '5.U.1', title: 'Euler\'s Formula', built: true, url: 'https://claude.ai/artifact/XyVMHsHEzYrnbrrYogHuwb' },
-    { id: '5.U.2', title: 'Fourier Series' },
+    { id: '5.U.2', title: 'Fourier Series', built: true, url: 'https://claude.ai/artifact/9vin3eTosu14gDjRpzQ3rp' },
     { id: '5.M.1', title: 'The Fourier Transform and Signal Processing' },
   ]},
   { ch: 6, title: 'Sequences, Series & Limits', pages: [
