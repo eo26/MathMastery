@@ -96,7 +96,7 @@ window.MM_TOC = [
     { id: '6.B.3', title: 'Geometric Sequences and Series', built: true, url: 'https://claude.ai/artifact/37raTy4R41uLzEPTaiS82b' },
     { id: '6.B.4', title: 'Sigma Notation', built: true, url: 'https://claude.ai/artifact/R7rXkp2icDLzN6V7z5aGbi' },
     { id: '6.B.5', title: 'Where a Sequence Is Heading: Limits', built: true, url: 'https://claude.ai/artifact/LBNbMvSpXJb32QSVafhhG3' },
-    { id: '6.U.1', title: 'Convergence Made Precise' },
+    { id: '6.U.1', title: 'Convergence Made Precise', built: true, url: 'https://claude.ai/artifact/56XRy3KYvBzPuMUsGntz3o' },
     { id: '6.U.2', title: 'Continuity' },
     { id: '6.U.3', title: 'Recurrence Relations' },
     { id: '6.M.1', title: 'Metric Spaces and Completeness' },
