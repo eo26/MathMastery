@@ -58,7 +58,7 @@ window.MM_TOC = [
     { id: '3.B.15', title: 'Complex Numbers and Polynomial Roots', built: true, url: 'https://claude.ai/artifact/EF9Nmoqb9XjeciRh5jAD8D' },
     { id: '3.U.1', title: 'Groups: The Algebra of Symmetry', built: true, url: 'https://claude.ai/artifact/PJFdxDD1qGk6XLf3x539PZ' },
     { id: '3.U.2', title: 'Rings and Fields', built: true, url: 'https://claude.ai/artifact/V6XBjkABckih6NzcYkFdD4' },
-    { id: '3.U.3', title: 'Polynomials over Fields' },
+    { id: '3.U.3', title: 'Polynomials over Fields', built: true, url: 'https://claude.ai/artifact/Dj2XwjffG11RkksKgFD25M' },
     { id: '3.M.1', title: 'Finite Fields and Error-Correcting Codes' },
     { id: '3.M.2', title: 'Galois Theory: Why There Is No Quintic Formula' },
   ]},
