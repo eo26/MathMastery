@@ -73,7 +73,7 @@ window.MM_TOC = [
     { id: '4.B.8', title: 'Coordinate Geometry', built: true, url: 'https://claude.ai/artifact/1uRvzVsdRqQQYxPVtxqkyy' },
     { id: '4.B.9', title: 'Slides, Turns and Flips', built: true, url: 'https://claude.ai/artifact/BUvmZovhx4E8HqGcGBBK2F' },
     { id: '4.U.1', title: 'Conic Sections', built: true, url: 'https://claude.ai/artifact/VaoMxqYar8A456dXGAFaXS' },
-    { id: '4.U.2', title: 'Parametric Curves and Polar Coordinates' },
+    { id: '4.U.2', title: 'Parametric Curves and Polar Coordinates', built: true, url: 'https://claude.ai/artifact/8GdpYp3hqyhsQLy98vdS8K' },
     { id: '4.U.3', title: 'Lines and Planes in 3D' },
     { id: '4.U.4', title: 'Non-Euclidean Geometry' },
     { id: '4.M.1', title: 'Curves and Surfaces: Differential Geometry' },
