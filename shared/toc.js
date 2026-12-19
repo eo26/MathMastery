@@ -117,7 +117,7 @@ window.MM_TOC = [
     { id: '7.U.1', title: 'Vector Spaces and Subspaces', built: true, url: 'https://claude.ai/artifact/8BkKuvJ1YKLc6jV5NYDw4e' },
     { id: '7.U.2', title: 'The Four Fundamental Subspaces', built: true, url: 'https://claude.ai/artifact/6HJJ682pKUJtFbNYoerZRa' },
     { id: '7.U.3', title: 'Change of Basis', built: true, url: 'https://claude.ai/artifact/D2Q4UhDPSqKDnUkXDW76TV' },
-    { id: '7.U.4', title: 'Eigenvalues and Eigenvectors' },
+    { id: '7.U.4', title: 'Eigenvalues and Eigenvectors', built: true, url: 'https://claude.ai/artifact/46MJphUZfeREYbai21m3oo' },
     { id: '7.U.5', title: 'Diagonalization' },
     { id: '7.U.6', title: 'Orthogonality and Projections' },
     { id: '7.U.7', title: 'Least Squares' },
