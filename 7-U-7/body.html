@@ -1,0 +1,968 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.U.7) ===================== */
+/* data points ink, best fit green, your line purple, residuals orange, outliers red, the column space blue */
+:root{ --fit:#1D9E75; --you:#7F77DD; --res:#D26A12; --sa:#2F6FDB; --lad:#C2417D; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --fit:#5DCAA5; --you:#A9A3F0; --res:#F0A050; --sa:#6EA2F5; --lad:#EB7DB0; --st:#8A93A6; } }
+.kfit{color:var(--fit);font-weight:700}.kyou{color:var(--you);font-weight:700}.kres{color:var(--res);font-weight:700}.ksa{color:var(--sa);font-weight:700}.klad{color:var(--lad);font-weight:700}
+.mtx{display:inline-grid;vertical-align:middle;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:5px;padding:2px 7px;margin:2px 4px;font:14px var(--mono);line-height:1.5}
+.mtx .mr{display:flex;gap:10px;justify-content:flex-end}.mtx .mr span{min-width:24px;text-align:right}
+.cin input{width:62px}
+.cin input.data{width:420px}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Undergraduate</span>
+  <span class="pid">7.U.7</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Least Squares</h1>
+  <p class="dek">Real measurements never fall exactly on a line, so A<b>x</b> = <b>b</b> has no solution. Least squares finds the next best thing: the <b>x</b> that makes A<b>x</b> as close to <b>b</b> as possible. It is the projection of 7.U.6 in disguise, and it is how lines, curves and trends are fitted to data everywhere.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Fit a <b>best-fit line</b> by minimising the <b>sum of squared errors</b>, and see the <b>residuals</b> as the errors.</li>
+      <li>Solve the <b>normal equations</b> <i>A</i><sup>T</sup><i>A</i><b>x̂</b> = <i>A</i><sup>T</sup><b>b</b>, and see the fit as projecting <b>b</b> onto the column space.</li>
+      <li>Fit curves (parabolas, exponentials, waves) with the same method, and recognise <b>overfitting</b> and <b>outliers</b>.</li>
+      <li>Check a fit with its residuals.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The line that misses least</h2>
+  <p>A made-up plant is measured once a week: 2.1, 3.0, 4.2, 4.8, 6.1, 6.9 and 8.2 cm at weeks 0 to 6. We want a line <i>y</i> = <i>C</i> + <i>Dt</i> through the points. Each point gives an equation <i>C</i> + <i>Dt<sub>i</sub></i> = <i>y<sub>i</sub></i>: seven equations, two unknowns, and no line hits them all. So we choose the line that misses least. The miss at each point, <i>e<sub>i</sub></i> = <i>y<sub>i</sub></i> − (<i>C</i> + <i>Dt<sub>i</sub></i>), is the <b>residual</b>; we minimise the <b>sum of squared errors</b></p>
+  <p style="text-align:center;font-size:18px">SSE = <i>e</i><sub>1</sub>² + <i>e</i><sub>2</sub>² + ⋯ + <i>e<sub>n</sub></i>².</p>
+  <p>Squaring makes every miss count as positive, punishes big misses more than small ones, and (the real reason) leads to linear equations for <i>C</i> and <i>D</i>. The winner is the <b>best-fit line</b>, also called the <b>regression line</b>. Note that the misses are measured <i>vertically</i>, in the <i>y</i> direction: we are predicting <i>y</i> from <i>t</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Fit a line by hand</h3>
+      <span class="sub">Your line <span class="kyou">y = C + Dt</span>, the data, each <span class="kres">residual</span> as a vertical stick, and its square drawn as an actual square: the SSE is their total area. The <span class="kfit">best-fit line</span> is dashed. Try to beat it (you can’t). Play slides your line onto the best one. Type <i>C</i> and <i>D</i>, or the data as <code>t, y; t, y; …</code>.</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span>intercept <span class="kyou">C</span></span><input id="lC" type="text" autocomplete="off"></label>
+      <label class="field"><span>slope <span class="kyou">D</span></span><input id="lD" type="text" autocomplete="off"></label>
+      <label class="field"><span>data (t, y; t, y; …)</span><input id="lData" class="data" type="text" autocomplete="off"></label>
+      <button class="primary" id="lPlay">Play</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The bowl of errors</h2>
+  <p>SSE depends on the two numbers <i>C</i> and <i>D</i>. Plot it over the (<i>C</i>, <i>D</i>) plane and it is a bowl, a paraboloid with a single lowest point. At the bottom both slopes are zero: ∂SSE/∂<i>C</i> = 0 and ∂SSE/∂<i>D</i> = 0. Working these out gives two linear equations, exactly the normal equations of section 3. A computer can also walk downhill step by step (<b>gradient descent</b>, the method used to train neural networks); for a narrow bowl it zig-zags slowly, which is one reason we prefer to solve the equations directly when we can.</p>
+</section>
+<section class="wide">
+  <div class="card" id="eb">
+    <div class="card-h"><span class="tag">Explore</span><h3>The error bowl</h3>
+      <span class="sub">Left: SSE for every (<i>C</i>, <i>D</i>), darker where it is smaller, with level curves; the <span class="kfit">green dot</span> is the bottom. Click anywhere to choose a starting point. Play walks downhill by gradient descent; the path is purple. Right: the data with the line at the current point. Choose a data set below.</span></div>
+    <div class="row" id="bPresets"></div>
+    <div class="desc" id="bDesc"></div>
+    <div class="cin">
+      <label class="field"><span>start <i>C</i></span><input id="bC" type="text" autocomplete="off"></label>
+      <label class="field"><span>start <i>D</i></span><input id="bD" type="text" autocomplete="off"></label>
+      <button class="primary" id="bPlay">Play</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <svg class="box" id="bSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="bOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>The normal equations and the projection picture</h2>
+  <p>Write the equations as <i>A</i><b>x</b> = <b>b</b>, with one row per data point: the <b>design matrix</b> <i>A</i> has a column of 1s (for <i>C</i>) and a column of <i>t</i>’s (for <i>D</i>), and <b>b</b> holds the <i>y</i>’s. SSE is |<b>b</b> − <i>A</i><b>x</b>|², the squared distance from <b>b</b> to the point <i>A</i><b>x</b> of the column space. So the best <b>x̂</b> makes <i>A</i><b>x̂</b> the closest point of <i>C</i>(<i>A</i>) to <b>b</b>: the projection <b>p</b> (7.U.6). The residual vector <b>e</b> = <b>b</b> − <b>p</b> is perpendicular to every column, which gives</p>
+  <p style="text-align:center;font-size:18px"><i>A</i><sup>T</sup><i>A</i> <b>x̂</b> = <i>A</i><sup>T</sup><b>b</b>.</p>
+  <p>With three data points, <b>b</b> lives in ℝ³ and the column space is a plane, so the whole story fits in one 3D picture. The two consequences of <i>A</i><sup>T</sup><b>e</b> = <b>0</b>: the residuals add up to 0 (perpendicular to the column of 1s), and the best line passes through the average point (<i>t̄</i>, <i>ȳ</i>).</p>
+</section>
+<section class="wide">
+  <div class="card" id="pj">
+    <div class="card-h"><span class="tag">Explore</span><h3>The projection picture</h3>
+      <span class="sub">Left, in ℝ³: the column space of <i>A</i> (spanned by <span class="ksa">(1, 1, 1)</span> and <span class="ksa">(t₁, t₂, t₃)</span>), the data vector <b>b</b>, its projection <span class="kfit">p</span> and the residual <span class="kres">e</span> at a right angle. <b>Drag to turn.</b> Right: the same fit as a line through three points; <b>p</b> holds the heights of the line. Play drops <b>b</b>. Type three <i>t</i>’s and three <i>y</i>’s.</span></div>
+    <div class="row" id="jPresets"></div>
+    <div class="desc" id="jDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span><i>t</i>₁</span><input id="jT0" type="text" autocomplete="off"></label><label class="field"><span><i>t</i>₂</span><input id="jT1" type="text" autocomplete="off"></label><label class="field"><span><i>t</i>₃</span><input id="jT2" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span><i>y</i>₁</span><input id="jY0" type="text" autocomplete="off"></label><label class="field"><span><i>y</i>₂</span><input id="jY1" type="text" autocomplete="off"></label><label class="field"><span><i>y</i>₃</span><input id="jY2" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="jPlay">Play</button>
+    </div>
+    <div class="err" id="jErr"></div>
+    <svg class="box drag" id="jSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="jOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Fitting curves</h2>
+  <p>Nothing above needed a straight line. Least squares works whenever the model is <b>linear in the unknowns</b>: <i>y</i> = <i>C</i> + <i>Dt</i> + <i>Et</i>² is a parabola in <i>t</i>, but linear in <i>C</i>, <i>D</i>, <i>E</i>, so <i>A</i> just gets a third column of <i>t</i>². A <b>thrown ball</b> follows a parabola; the fitted <i>E</i> is −<i>g</i>/2. Waves work too: <i>C</i> + <i>D</i> sin + <i>E</i> cos fits <b>seasonal temperatures</b>. An exponential <i>y</i> = <i>a</i>e<sup><i>bt</i></sup>, as in <b>bacteria growth</b>, is not linear in <i>a</i> and <i>b</i>, but its logarithm ln <i>y</i> = ln <i>a</i> + <i>bt</i> is: fit a line to the logs.</p>
+  <p>More columns always lower the SSE, but that doesn’t make the model better. With as many unknowns as points, a polynomial passes through every point exactly and swings wildly between them: <b>overfitting</b>. It describes the noise, not the trend, and predicts badly.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Curve fitting</h3>
+      <span class="sub">The data and the <span class="kfit">fitted curve</span> for the chosen model, with the residuals. The readout gives the formula, the SSE and <b>R²</b>, the share of the variation in <i>y</i> that the model explains. Play adds the model’s columns one at a time. Choose a model, a polynomial degree (1 to 9), or type your own data.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="setrow">Model: <span class="row" id="fModels" style="margin:0"></span></div>
+    <div class="cin">
+      <label class="field"><span>degree</span><input id="fN" type="text" autocomplete="off"></label>
+      <label class="field"><span>data (t, y; t, y; …)</span><input id="fData" class="data" type="text" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Outliers</h2>
+  <p>Squaring the errors has a cost: a single wild point, an <b>outlier</b> (a typo, a broken sensor), has a huge squared error, and the line bends towards it to cut that error down. Points far out in <i>t</i> have the most leverage. One remedy is <b>least absolute deviations</b>: minimise |<i>e</i><sub>1</sub>| + ⋯ + |<i>e<sub>n</sub></i>| instead, which shrugs off a single bad point; it has no neat formula and is solved by repeated weighted least squares. The other remedy is to look at the data and the residuals before trusting a fit.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ol">
+    <div class="card-h"><span class="tag">Explore</span><h3>Outliers</h3>
+      <span class="sub">The <span class="kfit">least-squares line</span> and the <span class="klad">least-absolute-deviations line</span>, with the suspect point in red. Drag the red point and watch which line follows it. Play moves the red point from its “honest” position to where it is now. Choose a data set below.</span></div>
+    <div class="row" id="oPresets"></div>
+    <div class="desc" id="oDesc"></div>
+    <div class="cin">
+      <label class="field"><span>red point <i>t</i></span><input id="oT" type="text" autocomplete="off"></label>
+      <label class="field"><span>red point <i>y</i></span><input id="oY" type="text" autocomplete="off"></label>
+      <button class="primary" id="oPlay">Play</button>
+    </div>
+    <div class="err" id="oErr"></div>
+    <svg class="box" id="oSvg" viewBox="0 0 900 340" style="margin-top:8px;touch-action:none"></svg>
+    <div class="readout" id="oOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Reading the residuals</h2>
+  <p>After a fit, plot the residuals against <i>t</i>. If the model has the right shape, they scatter randomly around 0, with signs switching often. A smile or frown (positive at the ends, negative in the middle, or the reverse) means the model is missing a curve. A funnel shape means the spread grows with <i>t</i>. A lone big residual flags an outlier. Some checks always hold for a fit with an intercept, so they test the arithmetic rather than the model: the residuals add up to 0, and <i>A</i><sup>T</sup><b>e</b> = <b>0</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Residual checks</h3>
+      <span class="sub">Top: the data and the fit. Bottom: the <span class="kres">residual plot</span>, residual against <i>t</i>, with + and − signs. The readout checks that the residuals add to 0, that <i>A</i><sup>T</sup><b>e</b> = <b>0</b>, and counts the sign changes (few changes suggest a pattern). Play draws the residuals one by one. Choose the model and data set.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="setrow">Model: <span class="row" id="rModels" style="margin:0"></span></div>
+    <div class="cin">
+      <label class="field"><span>data (t, y; t, y; …)</span><input id="rData" class="data" type="text" autocomplete="off"></label>
+      <button class="primary" id="rPlay">Play</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="rOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Vertical, not perpendicular</h4><p>Least squares measures misses straight up and down, because it predicts <i>y</i> from <i>t</i>. Measuring perpendicular distance to the line gives a different line (total least squares, related to the SVD of 7.U.10). Swapping the roles, predicting <i>t</i> from <i>y</i>, gives yet another line.</p></div>
+    <div class="t"><h4>2. Overfitting</h4><p>Eight points and a degree-7 polynomial: SSE = 0, and a useless curve that wiggles between the points. A lower SSE is not a better model; check with points that weren’t used in the fit.</p></div>
+    <div class="t"><h4>3. Dependent columns</h4><p>If every measurement is at the same <i>t</i>, the columns 1 and <i>t</i> are parallel, <i>A</i><sup>T</sup><i>A</i> is singular, and the slope can’t be determined. The same happens with a column that is a combination of others (say <i>t</i> in metres and <i>t</i> in centimetres). The normal equations then have no unique solution.</p></div>
+    <div class="t"><h4>4. Extrapolation</h4><p>The plant grew about 1 cm a week for 6 weeks; the line predicts 52 cm at week 50. A fit describes the data range; outside it, nothing guarantees the pattern continues.</p></div>
+    <div class="t"><h4>5. The wrong shape</h4><p>A line through curved data still produces “the best line”, with an R² that may even look decent. The residual plot gives it away: a clear smile instead of random scatter.</p></div>
+    <div class="t"><h4>6. Fitting the logs changes the target</h4><p>Fitting a line to ln <i>y</i> minimises the squared errors of the logs, which weights relative errors, not the squared errors of <i>y</i> itself. Usually that is what you want for growth data, but it is not the same as the least-squares exponential.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ A = \begin{bmatrix} 1 & t_1 \\ \vdots & \vdots \\ 1 & t_n \end{bmatrix},\quad \mathbf b = \begin{bmatrix} y_1 \\ \vdots \\ y_n \end{bmatrix},\qquad \min_{\mathbf x} \|\mathbf b - A\mathbf x\|^2 \iff A^TA\,\hat{\mathbf x} = A^T\mathbf b \]</div>
+  <div class="math">\[ \begin{bmatrix} n & \sum t_i \\ \sum t_i & \sum t_i^2 \end{bmatrix} \begin{bmatrix} \hat C \\ \hat D \end{bmatrix} = \begin{bmatrix} \sum y_i \\ \sum t_iy_i \end{bmatrix},\qquad \hat D = \frac{\sum (t_i - \bar t)(y_i - \bar y)}{\sum (t_i - \bar t)^2},\quad \hat C = \bar y - \hat D\bar t \]</div>
+  <div class="math">\[ \mathbf p = A\hat{\mathbf x},\qquad \mathbf e = \mathbf b - \mathbf p,\qquad A^T\mathbf e = \mathbf 0,\qquad R^2 = 1 - \frac{\sum e_i^2}{\sum (y_i - \bar y)^2} \]</div>
+  <p>Python fits the plant line with the normal equations and with numpy’s least-squares routine, then a parabola to the thrown ball to estimate gravity.</p>
+<pre class="py">import numpy as np                                    # numpy for matrices
+
+t = np.arange(7)                                      # weeks 0..6
+y = np.array([2.1, 3.0, 4.2, 4.8, 6.1, 6.9, 8.2])    # made-up plant heights (cm)
+A = np.column_stack([np.ones(7), t])                  # design matrix: a column of 1s and a column of t
+x_hat = np.linalg.solve(A.T @ A, A.T @ y)             # normal equations A^T A x = A^T y
+print(x_hat.round(4))                                 # [2.0429 1.    ]: y = 2.04 + 1.00 t
+print(np.linalg.lstsq(A, y, rcond=None)[0].round(4))  # the same answer from numpy's least-squares solver
+e = y - A @ x_hat                                     # residuals
+print(round(e.sum(), 10), (A.T @ e).round(10))        # 0 and [0, 0]: e is perpendicular to both columns
+
+tb = np.arange(8) * 0.25                              # thrown ball: times 0, 0.25, ..., 1.75 s
+hb = np.array([1.5, 3.5, 4.7, 5.6, 5.5, 5.2, 3.9, 2.3])  # made-up heights (m)
+E, D, C = np.polyfit(tb, hb, 2)                       # best parabola C + D t + E t^2 (highest power first)
+print(round(-2 * E, 2))                               # 9.75: close to gravity, 9.8 m/s^2 (-2E)</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 7.U.8 builds orthonormal bases with Gram–Schmidt, giving <i>A</i> = <i>QR</i>, the numerically safer way to solve least squares.</li>
+    <li><b>Later in this book:</b> the SVD (7.U.10) and the pseudoinverse handle dependent columns; regression with statistics, confidence intervals and R² in Chapter 10; gradient descent and regularisation in optimisation.</li>
+    <li><b>In the world:</b> calibrating instruments, GPS position fixes from many satellites, trend lines in science and economics, fitting orbits (Gauss and Legendre invented least squares around 1800 for exactly that), and the training of most machine-learning models.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Least squares</b>Choosing <b>x</b> to minimise |<b>b</b> − <i>A</i><b>x</b>|².</div>
+    <div class="term"><b>Residual</b><i>e<sub>i</sub></i> = <i>y<sub>i</sub></i> − (fitted value): the vertical miss.</div>
+    <div class="term"><b>Sum of squared errors (SSE)</b>The total of the squared residuals.</div>
+    <div class="term"><b>Best-fit (regression) line</b>The line with the smallest SSE.</div>
+    <div class="term"><b>Intercept, slope</b><i>C</i> and <i>D</i> in <i>y</i> = <i>C</i> + <i>Dt</i>.</div>
+    <div class="term"><b>Design matrix A</b>One row per data point, one column per unknown.</div>
+    <div class="term"><b>Normal equations</b><i>A</i><sup>T</sup><i>A</i><b>x̂</b> = <i>A</i><sup>T</sup><b>b</b>.</div>
+    <div class="term"><b>Gradient descent</b>Minimising by repeatedly stepping downhill.</div>
+    <div class="term"><b>Linear in the unknowns</b>The model is a combination of fixed functions, with unknown coefficients.</div>
+    <div class="term"><b>R²</b>The share of the variation in <i>y</i> explained by the fit (1 is perfect).</div>
+    <div class="term"><b>Overfitting</b>A model so flexible that it fits the noise.</div>
+    <div class="term"><b>Outlier</b>A point far from the pattern of the rest.</div>
+    <div class="term"><b>Least absolute deviations</b>Minimising the sum of |<i>e<sub>i</sub></i>| instead of <i>e<sub>i</sub></i>².</div>
+    <div class="term"><b>Residual plot</b>Residuals against <i>t</i>: random scatter means a good shape.</div>
+    <div class="term"><b>Extrapolation</b>Predicting outside the range of the data.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: setting up <i>A</i> and <b>b</b>, the best line through three points, properties of the residual, which models are linear in the unknowns, and reading a residual plot.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.U.7 · Prerequisites: 7.U.6 (projections), 7.U.2 (four subspaces), 8.B (partial derivatives, optional) · Leads to: 7.U.8 (Gram–Schmidt and QR), 7.U.10 (SVD), Chapter 10 (regression)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3 and 7.U.1–7.U.6)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+// ---- small vector arithmetic ----
+const add = (a, b) => a.map((v, i) => v + b[i]), scl = (c, a) => a.map(v => c * v), dot3 = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const len = a => Math.sqrt(dot3(a, a)), unit = a => scl(1 / len(a), a);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// Gram–Schmidt: an orthonormal basis for the span of a list (dependent vectors are skipped)
+function gs(list){ const out = []; list.forEach(v => { let w = v.slice(); out.forEach(e => w = add(w, scl(-dot3(w, e), e))); if (len(w) > 1e-9 * Math.max(1, len(v))) out.push(unit(w)); }); return out; }
+// a number as a fraction when it is one (3/2), else a rounded decimal
+const fr = v => { if (Math.abs(v) < 1e-10) return '0'; const f = toFrac(v); return f ? (f[1] === 1 ? String(f[0]) : `${f[0]}/${f[1]}`).replace('-', '−') : num(v); };
+const vec = a => '(' + a.map(fr).join(', ') + ')';
+// a combination like "2v₁ − v₂" (zero terms dropped)
+function comb(cs, names){ let s = ''; cs.forEach((c, i) => { if (Math.abs(c) < 1e-10) return; const a = Math.abs(c), t = (Math.abs(a - 1) < 1e-10 ? '' : fr(a) + '·') + names[i]; s += s ? (c < 0 ? ' − ' : ' + ') + t : (c < 0 ? '−' : '') + t; }); return s || '0'; }
+// Gauss–Jordan elimination on a matrix (array of rows): reduced rows, pivot columns, rank
+function rref(M){ const A = M.map(r => r.slice()), m = A.length, n = m ? A[0].length : 0, piv = []; let r = 0;
+  const big = Math.max(1, ...A.flat().map(Math.abs)), tol = 1e-9 * big;
+  for (let c = 0; c < n && r < m; c++){ let p = r; for (let i = r + 1; i < m; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+    if (Math.abs(A[p][c]) < tol) continue; [A[r], A[p]] = [A[p], A[r]]; const d = A[r][c]; A[r] = A[r].map(v => v / d);
+    for (let i = 0; i < m; i++) if (i !== r){ const f = A[i][c]; if (f) A[i] = A[i].map((v, j) => v - f * A[r][j]); }
+    piv.push(c); r++; }
+  A.forEach(row => row.forEach((v, j) => { if (Math.abs(v) < 1e-10) row[j] = 0; }));
+  return { R: A, piv, rank: piv.length }; }
+// columns → rows of a matrix
+const colsToM = cols => cols[0].map((_, i) => cols.map(c => c[i]));
+// for vectors (columns), which are pivots, and how each redundant one is made from earlier pivots
+function depInfo(cols){ const { R, piv } = rref(colsToM(cols)), dep = {};
+  cols.forEach((_, j) => { if (!piv.includes(j)){ const cs = cols.map(() => 0); piv.forEach((pc, i) => { if (pc < j) cs[pc] = R[i][j]; }); dep[j] = cs; } });
+  return { piv, dep, rank: piv.length }; }
+const SPANW = ['just the origin (the trivial subspace)', 'a line through the origin', 'a plane through the origin', 'all of 3D space'];
+const NM = k => 'v' + sub(k + 1);
+
+// ---- a turnable 3D view: drag to change yaw and pitch ----
+function V3(svgId, redraw, yaw){ const st = { yaw: yaw ?? -0.62, pitch: 0.38 }, svg = $(svgId); let d = null;
+  svg.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('[data-v]')) return; d = { x: ev.clientX, y: ev.clientY, yaw: st.yaw, pitch: st.pitch }; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointermove', ev => { if (!d) return; const k = 900 / svg.getBoundingClientRect().width; st.yaw = d.yaw + (ev.clientX - d.x) * k * .008; st.pitch = Math.max(-1.3, Math.min(1.45, d.pitch + (ev.clientY - d.y) * k * .008)); redraw(); });
+  const end = () => { d = null; svg.style.cursor = ''; }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  return st; }
+// the camera: 3D point → [screen x, screen y, depth]; z is up
+function cam(st, cx, cy, s){ const a = Math.cos(st.yaw), b = Math.sin(st.yaw), c = Math.cos(st.pitch), d = Math.sin(st.pitch);
+  return p => { const x1 = p[0] * a - p[1] * b, y1 = p[0] * b + p[1] * a; return [cx + s * x1, cy - s * (p[2] * c + y1 * d), y1 * c - p[2] * d]; }; }
+const seg3 = (g, C, p, q, style) => { const A = C(p), B = C(q); return mk('line', { x1: A[0].toFixed(1), y1: A[1].toFixed(1), x2: B[0].toFixed(1), y2: B[1].toFixed(1), style }, g); };
+const poly3 = (g, C, pts, style) => mk('path', { d: pts.map((p, i) => { const q = C(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'Z', style }, g);
+function arrow3(g, C, p, q, col, w){ const A = C(p), B = C(q); if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 2){ mk('circle', { cx: B[0], cy: B[1], r: 3, style: `fill:${col}` }, g); return; } arrowHead(g, A[0], A[1], B[0], B[1], col, w || 2.6); }
+function axes3(g, C, L){ [['x', [1, 0, 0], 'var(--ci)'], ['y', [0, 1, 0], 'var(--cj)'], ['z', [0, 0, 1], 'var(--ck)']].forEach(([n, e, col]) => {
+    seg3(g, C, scl(-L, e), scl(L, e), `stroke:${col};stroke-width:1.2;stroke-opacity:.75`); const t = C(scl(L * 1.08, e)); tx(g, t[0], t[1] + 4, n, { 'text-anchor': 'middle', style: `font:600 13px var(--sans);fill:${col}` }); }); }
+// a square patch of a plane: centre p0, orthonormal directions e1, e2, half-size h, with grid lines
+function plane3(g, C, p0, e1, e2, h, col, op){ const P = (s, t) => add(p0, add(scl(s * h, e1), scl(t * h, e2)));
+  poly3(g, C, [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:${Math.min(1, op * 3)};stroke-width:1`);
+  for (let k = -2; k <= 2; k++){ seg3(g, C, P(k / 3, -1), P(k / 3, 1), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); seg3(g, C, P(-1, k / 3), P(1, k / 3), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); } }
+function cube3(g, C, L, col, op){ const v = [-L, L], P = []; v.forEach(x => v.forEach(y => v.forEach(z => P.push([x, y, z]))));
+  [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].forEach(f => poly3(g, C, f.map(i => P[i]), `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:.5;stroke-width:1`)); }
+const lab3 = (g, C, p, s, col, dx, dy) => { const q = C(p); tx(g, q[0] + (dx || 6), q[1] + (dy || -6), s, { style: `font:600 13px var(--sans);fill:${col}` }); };
+const T = A => A[0].map((_, j) => A.map(r => r[j]));                      // the transpose
+const mul = (A, x) => A.map(r => dot3(r, x));                              // A times a vector
+const lcm = (a, b) => a / gcd(a, b) * b;
+// a vector scaled to whole numbers with no common factor: (1/2, 1, 1/2) → (1, 2, 1)
+function intz(x){ const d = x.reduce((m, t) => { const q = toFrac(t); return q ? lcm(m, q[1]) : m; }, 1); let y = x.map(t => Math.round(t * d * 1e6) / 1e6); if (y.every(isInt)){ const g = y.reduce((a, t) => gcd(a, Math.round(t)), 0) || 1; y = y.map(t => t / g); if (y.find(t => t !== 0) < 0) y = y.map(t => -t); } return y.map(t => t === 0 ? 0 : t); }
+// special solutions of A x = 0: one per free column (free variable 1, others 0)
+function special(A){ const n = A[0].length, { R, piv } = rref(A); return [...Array(n).keys()].filter(j => !piv.includes(j)).map(f => { const x = Array(n).fill(0); x[f] = 1; piv.forEach((pc, i) => x[pc] = -R[i][f]); return x.map(t => Math.abs(t) < 1e-12 ? 0 : t); }); }
+// all four subspaces at once
+function four(A){ const m = A.length, n = A[0].length, { R, piv } = rref(A), r = piv.length;
+  return { m, n, r, R, piv, col: piv.map(j => A.map(row => row[j])), row: R.slice(0, r), nul: special(A), lnul: special(T(A)) }; }
+// a matrix typed as "1, 2; 3, 4"
+function readM(id, errId, maxR, maxC, lim){ const s = $(id).value.trim(); let e = '', A = null;
+  const rows = s.split(/;|\n/).map(t => t.trim()).filter(t => t);
+  if (!rows.length) e = 'Type the matrix: entries separated by commas, rows by semicolons, like 1, 2; 3, 4.';
+  else { A = rows.map(t => t.split(/[,\s]+/).filter(u => u !== '').map(u => readV(u)));
+    if (A.some(r => r.some(v => isNaN(v)))) e = 'Every entry must be a number (fractions like 1/3 are fine). Separate entries with commas and rows with semicolons.';
+    else if (A.some(r => r.length !== A[0].length)) e = 'Every row must have the same number of entries.';
+    else if (A.length > maxR || A[0].length > maxC) e = `Keep the matrix at most ${maxR} × ${maxC}.`;
+    else if (A.flat().some(v => Math.abs(v) > lim)) e = `Keep the entries between −${lim} and ${lim}.`; }
+  $(errId).textContent = e; return e ? null : A; }
+const mtxStr = A => A.map(r => r.map(fr).join(', ')).join('; ');
+const mH = M => '<span class="mtx">' + M.map(r => '<span class="mr">' + r.map(v => `<span>${fr(v)}</span>`).join('') + '</span>').join('') + '</span>';
+const vlist = L => L.length ? L.map(vec).join(', ') : 'none: the space is just {0}';
+const RN = k => 'ℝ' + sup(k);
+// ---- 2 × 2 matrices ----
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j]));          // A times B
+const det2 = M => M[0][0] * M[1][1] - M[0][1] * M[1][0];
+const inv2 = M => { const d = det2(M); return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]]; };
+const cols2 = (b1, b2) => [[b1[0], b2[0]], [b1[1], b2[1]]];                                       // P = [b1 b2]
+const clean = M => M.map(r => r.map(v => Math.abs(v) < 1e-10 ? 0 : v));
+// read a list of boxes as numbers within ±lim
+function readBoxes(ids, errId, lim){ const v = ids.map(id => readV($(id).value)); const e = v.some(t => isNaN(t) || Math.abs(t) > lim) ? `Type numbers from −${lim} to ${lim} in every box.` : ''; $(errId).textContent = e; return e ? null : v; }
+// an equal-scale 2D panel with axes through 0
+function panel(svg, x, y, w, h, half){ const k = w / (2 * half), hy = h / k / 2, F = pframe(svg, { x, y, w, h, x0: -half, x1: half, y0: -hy, y1: hy, xstep: 1, ystep: 1 }); mk('line', { x1: F.X(0), y1: F.y, x2: F.X(0), y2: F.y + F.h, style: 'stroke:var(--ax);stroke-width:1.1' }, F.g); F.half = half; F.hy = hy; return F; }
+function arr2(F, a, b, col, w, dash){ if (Math.hypot(F.X(b[0]) - F.X(a[0]), F.Y(b[1]) - F.Y(a[1])) < 3) return; arrowHead(F.g, F.X(a[0]), F.Y(a[1]), F.X(b[0]), F.Y(b[1]), col, w || 2.6); if (dash) F.g.lastChild.previousSibling.setAttribute('stroke-dasharray', '6 4'); }
+function bgrid(F, b1, b2, col, op){ const G = 14; for (let k = -G; k <= G; k++) [[b1, b2], [b2, b1]].forEach(([p, q]) => { const a = add(scl(k, p), scl(-G, q)), b = add(scl(k, p), scl(G, q)); mk('line', { x1: F.X(a[0]), y1: F.Y(a[1]), x2: F.X(b[0]), y2: F.Y(b[1]), style: `stroke:${col};stroke-opacity:${k ? op : op * 2.2};stroke-width:${k ? 1 : 1.6}` }, F.g); }); }
+const lab2 = (svg, F, p, s, col, dx, dy) => tx(svg, F.X(p[0]) + (dx ?? 8), F.Y(p[1]) + (dy ?? -8), s, { style: `font:700 13.5px var(--sans);fill:${col}` });
+// a small matrix drawn in SVG with brackets
+function sMat(g, x, y, M, col, cw){ cw = cw || 54; const m = M.length, n = M[0].length, ch = 26; mk('path', { d: `M${x + 6} ${y}h-7v${m * ch + 6}h7M${x + n * cw - 6} ${y}h7v${m * ch + 6}h-7`, style: `fill:none;stroke:${col || 'var(--ink)'};stroke-width:1.5` }, g);
+  M.forEach((r, i) => r.forEach((v, j) => tx(g, x + j * cw + cw / 2, y + i * ch + 20, fr(v), { 'text-anchor': 'middle', style: `font:600 14px var(--mono);fill:${col || 'var(--ink)'}` }))); return n * cw; }
+// drag a point in a panel: onMove gets the snapped point
+function dragIn(svgId, tag, getF, onMove){ const svg = $(svgId); let F = null;
+  svg.addEventListener('pointerdown', ev => { const t = ev.target.getAttribute && ev.target.getAttribute('data-v'); if (!t || !t.startsWith(tag)) return; F = getF(t); svg.setPointerCapture(ev.pointerId); });
+  svg.addEventListener('pointermove', ev => { if (!F) return; const r = svg.getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+    onMove([Math.round((-F.half + (px - F.x) / F.w * 2 * F.half) * 2) / 2, Math.round((-F.hy + (F.y + F.h - py) / F.h * 2 * F.hy) * 2) / 2]); });
+  const end = () => F = null; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); }
+const fmt = v => Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1e4) / 1e4);
+const g3 = v => Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);
+const fv = v => '(' + v.map(g3).join(', ') + ')';
+const pf = (svg, o) => ({ ...pframe(svg, o), x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1 });   // a plot frame that also remembers its ranges
+const mmG = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0)));
+// least squares with the columns given as functions of t: returns coefficients, fitted values, residuals, SSE (null if the columns are dependent)
+function lsq(fs, ts, ys){ const A = ts.map(t => fs.map(f => f(t))), At = T(A), G = mmG(At, A), r = mul(At, ys), m = fs.length, { R, piv } = rref(G.map((row, i) => [...row, r[i]]));
+  if (piv.filter(p => p < m).length < m) return null; const x = Array(m).fill(0); piv.forEach((pc, i) => { if (pc < m) x[pc] = R[i][m]; });
+  const yh = A.map(row => dot3(row, x)), e = ys.map((y, i) => y - yh[i]); return { x, yh, e, sse: e.reduce((s, v) => s + v * v, 0), A }; }
+// data typed as "t, y; t, y; ..."
+function readData(id, errId, minN){ const s = $(id).value.trim(), pts = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (pts.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the data as pairs t, y separated by semicolons, like 0, 2; 1, 3.5; 2, 5.'; else if (pts.length < minN) e = `Type at least ${minN} points.`; else if (pts.length > 30) e = 'Use at most 30 points.'; else if (pts.flat().some(v => Math.abs(v) > 1e5)) e = 'Keep the numbers below 100000 in size.';
+  $(errId).textContent = e; return e ? null : pts; }
+const dataStr = pts => pts.map(p => p.join(', ')).join('; ');
+const LINE = [t => 1, t => t];
+const r2 = (ys, sse) => { const m = ys.reduce((a, b) => a + b, 0) / ys.length, st = ys.reduce((s, y) => s + (y - m) ** 2, 0); return st > 0 ? 1 - sse / st : 1; };
+// a data plot frame with some room around the points
+function dframe(svg, box, pts, extraY){ const ts = pts.map(p => p[0]), ys = [...pts.map(p => p[1]), ...(extraY || [])], t0 = Math.min(...ts), t1 = Math.max(...ts), pad = (t1 - t0 || 1) * .08, [y0, y1] = yr(ys, [], .12);
+  return pf(svg, { ...box, x0: t0 - pad, x1: t1 + pad, y0, y1, xl: box.xl || 't', yl: box.yl || 'y' }); }
+const dots = (F, pts, col, r) => pts.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: r || 4.5, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.2` }, F.g));
+const curve = (F, f, style, a, b) => { a = a ?? F.x0; b = b ?? F.x1; let d = '', up = false; for (let k = 0; k <= 300; k++){ const t = a + (b - a) * k / 300, v = f(t); if (!isFinite(v)){ up = false; continue; } d += (up ? 'L' : 'M') + F.X(t).toFixed(1) + ' ' + F.Y(Math.max(F.y0 - (F.y1 - F.y0), Math.min(F.y1 + (F.y1 - F.y0), v))).toFixed(1); up = true; } mk('path', { d, style: 'fill:none;' + style }, F.g); };
+
+const DATA = {
+  plant: [[0, 2.1], [1, 3.0], [2, 4.2], [3, 4.8], [4, 6.1], [5, 6.9], [6, 8.2]],
+  spring: [[0, 0.1], [1, 2.1], [2, 3.9], [3, 6.2], [4, 7.9], [5, 10.1]],
+  ball: [[0, 1.5], [0.25, 3.5], [0.5, 4.7], [0.75, 5.6], [1, 5.5], [1.25, 5.2], [1.5, 3.9], [1.75, 2.3]],
+  bact: [[0, 100], [1, 148], [2, 227], [3, 335], [4, 512], [5, 760], [6, 1130]],
+  temp: [[1, 3], [2, 5], [3, 9], [4, 14], [5, 18], [6, 22], [7, 25], [8, 24], [9, 20], [10, 14], [11, 8], [12, 4]],
+  curved: [[0, 1], [1, 1.6], [2, 3.1], [3, 5.4], [4, 8.9], [5, 13.2], [6, 19]],
+  noisy8: [[0, 1.2], [1, 2.6], [2, 2.4], [3, 4.1], [4, 3.7], [5, 5.6], [6, 5.2], [7, 7.1]]
+};
+
+/* =====================================================================
+   3. FIT A LINE BY HAND
+   ===================================================================== */
+const LPR = [
+  { name: 'plant growth (made up)', d: 'plant', C: 1, D: 1.3, desc: 'Weekly heights of a made-up plant. Your line starts too steep; the best line is about y = 2.04 + 1.00t, growing 1 cm a week.' },
+  { name: 'spring stretch (made up)', d: 'spring', C: 1, D: 1.5, desc: 'Stretch (cm) for weights of 0 to 5 kg: Hooke’s law says stretch ∝ weight, and the best slope, about 2 cm per kg, is the spring’s softness.' },
+  { name: 'flat guess', d: 'plant', C: 5, D: 0, desc: 'A flat line at the average height: the squares are large at both ends. Tilting the line shrinks them.' },
+  { name: 'four points', d: null, data: [[0, 1], [1, 3], [2, 2], [3, 5]], C: 1, D: 1, desc: 'Four made-up points with a lot of scatter: even the best line leaves sizeable squares.' }
+];
+const Fl = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LPR, i => setL(i));
+function setL(i){ const P = LPR[i]; Fl.i = i; markL(i); $('lData').value = dataStr(P.d ? DATA[P.d] : P.data); $('lC').value = P.C; $('lD').value = P.D; $('lDesc').innerHTML = sx(P.desc); readL(); Fl.e = 1; drawL(); }
+function readL(){ const pts = readData('lData', 'lErr', 2); if (!pts) return false; const C = readV($('lC').value), D = readV($('lD').value); if ([C, D].some(v => isNaN(v) || Math.abs(v) > 1e4)){ $('lErr').textContent = 'Type numbers for C and D.'; return false; }
+  const fit = lsq(LINE, pts.map(p => p[0]), pts.map(p => p[1])); if (!fit){ $('lErr').textContent = 'All the t values are equal: the slope can’t be determined (trap 3).'; return false; } Object.assign(Fl, { pts, C, D, fit }); return true; }
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; clipN = 0; const { pts, fit } = Fl, e = Fl.anim ? ease(Fl.e) : 0, C = Fl.C + e * (fit.x[0] - Fl.C), D = Fl.D + e * (fit.x[1] - Fl.D), f = t => C + D * t;
+  const F = dframe(svg, { x: 60, y: 20, w: 560, h: 300 }, pts, pts.map(p => f(p[0])));
+  curve(F, t => fit.x[0] + fit.x[1] * t, 'stroke:var(--fit);stroke-width:2;stroke-dasharray:8 5');
+  let sse = 0; pts.forEach(([t, y]) => { const yh = f(t), r = y - yh; sse += r * r; const X = F.X(t), Y1 = F.Y(y), Y2 = F.Y(yh), s = Math.abs(Y1 - Y2); mk('rect', { x: X, y: Math.min(Y1, Y2), width: s, height: s, style: 'fill:var(--res);fill-opacity:.16;stroke:var(--res);stroke-opacity:.5' }, F.g); mk('line', { x1: X, y1: Y1, x2: X, y2: Y2, style: 'stroke:var(--res);stroke-width:2' }, F.g); });
+  curve(F, f, 'stroke:var(--you);stroke-width:2.6'); dots(F, pts);
+  const g = mk('g', {}, svg); [[`your line`, 'var(--you)'], [`y = ${g3(C)} + ${g3(D)}t`, 'var(--you)'], [`SSE = ${g3(sse)}`, 'var(--res)'], ['', ''], ['best line', 'var(--fit)'], [`y = ${g3(fit.x[0])} + ${g3(fit.x[1])}t`, 'var(--fit)'], [`SSE = ${g3(fit.sse)}`, 'var(--fit)']].forEach(([s, c], k) => tx(g, 660, 50 + k * 28, s, { style: `font:600 14px var(--mono);fill:${c}` }));
+  $('lOut').innerHTML = ro([`Your SSE is ${g3(sse)}; the best possible is ${g3(fit.sse)}${sse - fit.sse < 1e-6 ? ' <span class="kp">: you found it.</span>' : `, ${g3(sse - fit.sse)} less.`}`, `The best line passes through the average point (${g3(pts.reduce((s, p) => s + p[0], 0) / pts.length)}, ${g3(pts.reduce((s, p) => s + p[1], 0) / pts.length)}), and its residuals add to ${g3(fit.e.reduce((a, b) => a + b, 0))}.`]);
+}
+const aL = anim(Fl, 'lPlay', () => { drawL(); if (Fl.e >= 1){ Fl.C = Fl.fit.x[0]; Fl.D = Fl.fit.x[1]; $('lC').value = g3(Fl.C); $('lD').value = g3(Fl.D); } }, 1800);   // at the end, the inputs take the best values
+$('lPlay').onclick = () => { if (Fl.anim){ aL.stop(); Fl.e = 0; drawL(); } else if (readL()) aL.play(); };
+hookInputs(['lC', 'lD', 'lData'], () => { aL.stop(); markL(-1); if (readL()){ Fl.e = 0; $('lDesc').textContent = 'Your own line and data.'; drawL(); } });
+
+/* =====================================================================
+   4. THE ERROR BOWL
+   ===================================================================== */
+const BPR = [
+  { name: 'plant growth (made up)', d: 'plant', C: 7, D: -0.5, desc: 'From a bad start, gradient descent slides into the long, narrow valley and then creeps along it: t runs from 0 to 6, so changing D affects SSE far more than changing C.' },
+  { name: 'centred times', d: null, data: [[-3, 2.1], [-2, 3.0], [-1, 4.2], [0, 4.8], [1, 6.1], [2, 6.9], [3, 8.2]], C: 1, D: -0.5, desc: 'The same heights with t shifted to −3 … 3 (centred). Now the bowl is round, the columns of A are orthogonal, and descent heads straight for the bottom.' },
+  { name: 'spring (made up)', d: 'spring', C: 4, D: 0, desc: 'The spring data from a flat start.' }
+];
+const Eb = { i: 0, e: 1, anim: null };
+const markB = buttons('bPresets', BPR, i => setB(i));
+function setB(i){ const P = BPR[i]; Eb.i = i; markB(i); Eb.pts = P.d ? DATA[P.d] : P.data; $('bC').value = P.C; $('bD').value = P.D; $('bDesc').innerHTML = sx(P.desc); if (readB()){ Eb.e = 0; drawB(); } }
+function readB(){ const C = readV($('bC').value), D = readV($('bD').value); if ([C, D].some(v => isNaN(v) || Math.abs(v) > 100)){ $('bErr').textContent = 'Type numbers from −100 to 100.'; return false; } $('bErr').textContent = '';
+  const pts = Eb.pts, ts = pts.map(p => p[0]), ys = pts.map(p => p[1]), fit = lsq(LINE, ts, ys), sse = (c, d) => pts.reduce((s, [t, y]) => s + (y - c - d * t) ** 2, 0);
+  const G = [[pts.length, ts.reduce((a, b) => a + b, 0)], [ts.reduce((a, b) => a + b, 0), ts.reduce((a, b) => a + b * b, 0)]], lmax = (G[0][0] + G[1][1]) / 2 + Math.sqrt(((G[0][0] - G[1][1]) / 2) ** 2 + G[0][1] ** 2), alpha = 0.9 / (2 * lmax);
+  const path = [[C, D]]; for (let k = 0; k < 120; k++){ const [c, d] = path[k]; let gc = 0, gd = 0; pts.forEach(([t, y]) => { const r = y - c - d * t; gc += -2 * r; gd += -2 * r * t; }); path.push([c - alpha * gc, d - alpha * gd]); }
+  Object.assign(Eb, { fit, sse, path, C, D }); return true; }
+let bF = null;
+function drawB(){
+  const svg = $('bSvg'); svg.innerHTML = ''; clipN = 0; const { fit, sse, path, pts } = Eb, [Cb, Db] = fit.x, k = Eb.anim ? Math.min(path.length - 1, Math.floor(Eb.e * path.length)) : 0;
+  const dC = Math.max(3, Math.abs(Eb.C - Cb) * 1.3, ...path.slice(0, k + 1).map(p => Math.abs(p[0] - Cb) * 1.1)), dD = Math.max(1.2, Math.abs(Eb.D - Db) * 1.3, ...path.slice(0, k + 1).map(p => Math.abs(p[1] - Db) * 1.1));
+  const F = pf(svg, { x: 55, y: 20, w: 420, h: 300, x0: Cb - dC, x1: Cb + dC, y0: Db - dD, y1: Db + dD, xl: 'intercept C', yl: 'slope D' }); bF = F;
+  const N = 60, cells = [], lo = Math.log(fit.sse + 1e-3); let hi = lo; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const c = F.x0 + (F.x1 - F.x0) * (i + .5) / N, d = F.y0 + (F.y1 - F.y0) * (j + .5) / N, v = Math.log(sse(c, d) + 1e-3); hi = Math.max(hi, v); cells.push([i, j, v]); }
+  cells.forEach(([i, j, v]) => { const t = (v - lo) / (hi - lo || 1); mk('rect', { x: F.x + F.w * i / N, y: F.y + F.h * (1 - (j + 1) / N), width: F.w / N + .5, height: F.h / N + .5, style: `fill:var(--sa);fill-opacity:${(.65 * (1 - t)).toFixed(3)}` }, F.g); });
+  // level curves: the ellipses SSE = SSEmin·(1 + k)
+  const G = [[pts.length, pts.reduce((s, p) => s + p[0], 0)], [pts.reduce((s, p) => s + p[0], 0), pts.reduce((s, p) => s + p[0] * p[0], 0)]];
+  [0.5, 2, 6, 15, 40].forEach(lv => { let d = ''; for (let a = 0; a <= 120; a++){ const th = a * 2 * PI / 120, u = [Math.cos(th), Math.sin(th)], q = u[0] * u[0] * G[0][0] + 2 * u[0] * u[1] * G[0][1] + u[1] * u[1] * G[1][1], s = Math.sqrt(lv / q); d += (a ? 'L' : 'M') + F.X(Cb + s * u[0]).toFixed(1) + ' ' + F.Y(Db + s * u[1]).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--ink);stroke-opacity:.25;stroke-width:1' }, F.g); });
+  let pd = ''; for (let i = 0; i <= k; i++) pd += (i ? 'L' : 'M') + F.X(path[i][0]).toFixed(1) + ' ' + F.Y(path[i][1]).toFixed(1); if (k) mk('path', { d: pd, style: 'fill:none;stroke:var(--you);stroke-width:2' }, F.g);
+  mk('circle', { cx: F.X(Cb), cy: F.Y(Db), r: 6, style: 'fill:var(--fit);stroke:var(--bg);stroke-width:1.5' }, F.g); mk('circle', { cx: F.X(path[k][0]), cy: F.Y(path[k][1]), r: 6, style: 'fill:var(--you);stroke:var(--bg);stroke-width:1.5' }, F.g);
+  mk('rect', { x: F.x, y: F.y, width: F.w, height: F.h, 'data-v': 'bowl', style: 'fill:transparent;cursor:crosshair' }, svg);
+  const [c, d] = path[k], R = dframe(svg, { x: 540, y: 20, w: 330, h: 300 }, pts); curve(R, t => Cb + Db * t, 'stroke:var(--fit);stroke-width:2;stroke-dasharray:7 5'); curve(R, t => c + d * t, 'stroke:var(--you);stroke-width:2.4'); dots(R, pts);
+  $('bOut').innerHTML = ro([`Step ${k} of gradient descent: C = ${g3(c)}, D = ${g3(d)}, SSE = ${g3(sse(c, d))}.`, `The bottom of the bowl: C = ${g3(Cb)}, D = ${g3(Db)}, SSE = ${g3(fit.sse)}, found in one go by the normal equations.` + (Eb.anim || k ? '' : ' Press Play to walk downhill.')]);
+}
+const aB = anim(Eb, 'bPlay', () => drawB(), 5000);
+$('bPlay').onclick = () => { if (Eb.anim){ aB.stop(); drawB(); } else if (readB()) aB.play(); };
+hookInputs(['bC', 'bD'], () => { aB.stop(); if (readB()){ Eb.e = 0; drawB(); } });
+$('bSvg').addEventListener('click', ev => { if (!(ev.target.getAttribute && ev.target.getAttribute('data-v') === 'bowl')) return; const r = $('bSvg').getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k, F = bF;
+  $('bC').value = g3(F.x0 + (px - F.x) / F.w * (F.x1 - F.x0)); $('bD').value = g3(F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); aB.stop(); if (readB()) aB.play(); });
+
+/* =====================================================================
+   5. THE PROJECTION PICTURE
+   ===================================================================== */
+const JPR = [
+  { name: 'three points', t: [0, 1, 2], y: [6, 0, 0], desc: 'The classic example: the best line through (0, 6), (1, 0), (2, 0) is y = 5 − 3t. p = (5, 2, −1), e = (1, −2, 1).' },
+  { name: 'nearly on a line', t: [0, 1, 2], y: [1, 2.2, 2.9], desc: 'The points are almost in line, so b is almost in the plane and the residual is tiny.' },
+  { name: 'on a line exactly', t: [1, 2, 3], y: [2, 4, 6], desc: 'y = 2t exactly: b lies in the column space, p = b, and e = 0.' },
+  { name: 'all the same t (fails)', t: [1, 1, 1], y: [1, 2, 3], desc: 'The two columns (1, 1, 1) and (1, 1, 1) are parallel: the column space is a line, AᵀA is singular, and there is no unique best line.' }
+];
+const Pj = { i: 0, e: 1, anim: null };
+Pj.st = V3('jSvg', () => drawJ(), 0.6);
+const markJ = buttons('jPresets', JPR, i => setJ(i)), JIDS = ['jT0', 'jT1', 'jT2', 'jY0', 'jY1', 'jY2'];
+function setJ(i){ const P = JPR[i]; Pj.i = i; markJ(i); [...P.t, ...P.y].forEach((v, j) => $(JIDS[j]).value = v); $('jDesc').innerHTML = sx(P.desc); if (readJ()) aJ.play(); else drawJ(); }
+function readJ(){ const v = readBoxes(JIDS, 'jErr', 9); if (!v) return false; Pj.t = v.slice(0, 3); Pj.y = v.slice(3); Pj.fit = lsq(LINE, Pj.t, Pj.y); return true; }
+function drawJ(){
+  const svg = $('jSvg'); svg.innerHTML = ''; clipN = 0; const { t, y, fit } = Pj, ones = [1, 1, 1], b = y, L = Math.max(3, ...b.map(Math.abs), ...t.map(Math.abs)) * 1.1, C = cam(Pj.st, 270, 200, 115 / L), g = mk('g', {}, svg), te = Pj.anim ? ease(Pj.e) : 1;
+  const E = gs([ones, t]); if (E.length === 2) plane3(g, C, [0, 0, 0], E[0], E[1], L, 'var(--sa)', .12); else seg3(g, C, scl(-1.5 * L, E[0]), scl(1.5 * L, E[0]), 'stroke:var(--sa);stroke-width:5;stroke-opacity:.4');
+  axes3(g, C, L);
+  arrow3(g, C, [0, 0, 0], ones, 'var(--sa)', 2.4); lab3(g, C, ones, '(1,1,1)', 'var(--sa)'); arrow3(g, C, [0, 0, 0], t, 'var(--sa)', 2.4); lab3(g, C, t, 't', 'var(--sa)');
+  arrow3(g, C, [0, 0, 0], b, 'var(--ink)', 2.6); lab3(g, C, b, 'b', 'var(--ink)');
+  if (fit){ const p = fit.yh, e = fit.e; seg3(g, C, b, add(b, scl(-te, e)), 'stroke:var(--res);stroke-width:2.4;stroke-dasharray:6 4'); if (te >= 1){ arrow3(g, C, [0, 0, 0], p, 'var(--fit)', 2.8); lab3(g, C, p, 'p', 'var(--fit)', 6, 16); } }
+  mk('circle', { cx: C([0, 0, 0])[0], cy: C([0, 0, 0])[1], r: 3, style: 'fill:var(--ink)' }, g); tx(svg, 14, 22, 'drag to turn (the x, y, z axes hold y₁, y₂, y₃)', { style: 'font:12px var(--sans);fill:var(--muted)' });
+  mk('line', { x1: 560, y1: 20, x2: 560, y2: 360, style: 'stroke:var(--line2)' }, svg);
+  const pts = t.map((ti, i) => [ti, y[i]]), F = dframe(svg, { x: 610, y: 30, w: 260, h: 290 }, pts, fit ? fit.yh : []);
+  if (fit){ curve(F, s => fit.x[0] + fit.x[1] * s, 'stroke:var(--fit);stroke-width:2.4'); pts.forEach(([ti, yi], i) => { mk('line', { x1: F.X(ti), y1: F.Y(yi), x2: F.X(ti), y2: F.Y(fit.yh[i]), style: 'stroke:var(--res);stroke-width:2' }, F.g); mk('circle', { cx: F.X(ti), cy: F.Y(fit.yh[i]), r: 3.5, style: 'fill:var(--fit)' }, F.g); }); }
+  dots(F, pts);
+  if (!fit){ $('jOut').innerHTML = ro(['<span class="kf">AᵀA is singular:</span> the columns (1, 1, 1) and t point the same way, so the column space is only a line and the intercept and slope can’t be separated.']); return; }
+  const A = fit.A, AtA = mmG(T(A), A);
+  $('jOut').innerHTML = ro([`A = [[1, ${t.map(g3).join('], [1, ')}]], AᵀA = [[${AtA[0].map(g3).join(', ')}], [${AtA[1].map(g3).join(', ')}]], Aᵀb = ${fv(mul(T(A), b))}: x̂ = (C, D) = ${fv(fit.x)}, the line y = ${Math.abs(fit.x[0]) < 5e-10 ? '' : g3(fit.x[0]) + (fit.x[1] < 0 ? ' − ' : ' + ')}${g3(Math.abs(fit.x[1]))}t.`,
+    `p = Ax̂ = <span class="kfit">${fv(fit.yh)}</span> (the line’s heights at the three t’s), e = b − p = <span class="kres">${fv(fit.e)}</span>. e·(1,1,1) = ${g3(fit.e.reduce((a, b) => a + b, 0))}, e·t = ${g3(dot3(fit.e, t))}: perpendicular to the plane. SSE = |e|² = ${g3(fit.sse)}.`]);
+}
+const aJ = anim(Pj, 'jPlay', () => drawJ(), 1800);
+$('jPlay').onclick = () => { if (Pj.anim){ aJ.stop(); Pj.e = 1; drawJ(); } else if (readJ()) aJ.play(); };
+hookInputs(JIDS, () => { aJ.stop(); markJ(-1); if (readJ()){ Pj.e = 1; $('jDesc').textContent = 'Your own three points.'; drawJ(); } });
+
+/* =====================================================================
+   6. CURVE FITTING
+   ===================================================================== */
+const MODELS = [{ name: 'polynomial' }, { name: 'exponential (fit logs)' }, { name: 'yearly wave' }];
+const FPR = [
+  { name: 'thrown ball (made up)', d: 'ball', m: 0, n: 2, desc: 'Heights of a made-up thrown ball every quarter second. A parabola fits well; its t² coefficient is about −4.9, so gravity ≈ 9.75 m/s², close to the true 9.8.' },
+  { name: 'spring: a line', d: 'spring', m: 0, n: 1, desc: 'Hooke’s law: a straight line is the right shape, and R² is close to 1.' },
+  { name: 'bacteria (made up)', d: 'bact', m: 1, n: 1, desc: 'A made-up culture counted every hour. Fitting a line to ln y gives y ≈ 99.8·e^(0.406t): about 50% growth per hour.' },
+  { name: 'temperatures (made up)', d: 'temp', m: 2, n: 1, desc: 'Monthly average temperatures (°C, made up) fitted by C + D·sin(2πt/12) + E·cos(2πt/12): one yearly wave.' },
+  { name: 'overfitting', d: 'noisy8', m: 0, n: 7, desc: 'Eight noisy points that roughly follow a line, fitted with a degree-7 polynomial: it passes through every point (SSE ≈ 0) and swings wildly in between. Try degree 1.' },
+  { name: 'curved data, line', d: 'curved', m: 0, n: 1, desc: 'Curved data forced into a line: R² is still about 0.92, which looks fine, but see the residuals in section 6.' }
+];
+const Cf = { i: 0, e: 1, anim: null, m: 0 };
+const markF = buttons('fPresets', FPR, i => setF(i)), markFM = buttons('fModels', MODELS, i => { Cf.m = i; markFM(i); if (readF()){ Cf.e = 1; drawF(); } });
+function setF(i){ const P = FPR[i]; Cf.i = i; markF(i); $('fData').value = dataStr(DATA[P.d]); $('fN').value = P.n; Cf.m = P.m; markFM(P.m); $('fDesc').innerHTML = sx(P.desc); if (readF()) aF.play(); }
+function modelCols(m, n, ts){ const lo = Math.min(...ts), hi = Math.max(...ts), mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
+  if (m === 0) return { fs: [...Array(n + 1).keys()].map(k => t => ((t - mid) / half) ** k), lab: k => k === 0 ? '1' : 's' + (k > 1 ? sup(k) : ''), scaled: { mid, half } };
+  if (m === 1) return { fs: LINE, lab: k => ['1', 't'][k] };
+  return { fs: [t => 1, t => Math.sin(2 * PI * t / 12), t => Math.cos(2 * PI * t / 12)], lab: k => ['1', 'sin(2πt/12)', 'cos(2πt/12)'][k] }; }
+function readF(){ const pts = readData('fData', 'fErr', 2); if (!pts) return false; const n = parseNum($('fN').value); if (Cf.m === 0 && !isN(n, 1, 9)){ $('fErr').textContent = 'Type a whole-number degree from 1 to 9.'; return false; }
+  if (Cf.m === 1 && pts.some(p => p[1] <= 0)){ $('fErr').textContent = 'The exponential model needs every y above 0 (we take logarithms).'; return false; }
+  if (Cf.m === 0 && n + 1 > pts.length){ $('fErr').textContent = `Degree ${n} needs at least ${n + 1} points; there are ${pts.length}.`; return false; } Cf.pts = pts; Cf.n = n; return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; clipN = 0; const { pts, m } = Cf, ts = pts.map(p => p[0]), ys = pts.map(p => p[1]), M = modelCols(m, Cf.n, ts), kAll = M.fs.length, k = Cf.anim ? Math.max(1, Math.min(kAll, Math.ceil(Cf.e * kAll))) : kAll;
+  const fsK = M.fs.slice(0, k), target = m === 1 ? ys.map(Math.log) : ys, fit = lsq(fsK, ts, target);
+  if (!fit){ $('fOut').innerHTML = ro(['<span class="kf">The columns are dependent</span> (some t values repeat too much for this model): AᵀA is singular.']); return; }
+  const g0 = t => fsK.reduce((s, f, j) => s + fit.x[j] * f(t), 0), model = m === 1 ? t => Math.exp(g0(t)) : g0, yh = ts.map(model), sse = ys.reduce((s, y, i) => s + (y - yh[i]) ** 2, 0);
+  const F = dframe(svg, { x: 60, y: 20, w: 560, h: 290 }, pts); curve(F, model, 'stroke:var(--fit);stroke-width:2.6');
+  pts.forEach(([t, y], i) => mk('line', { x1: F.X(t), y1: F.Y(y), x2: F.X(t), y2: F.Y(Math.max(F.y0, Math.min(F.y1, yh[i]))), style: 'stroke:var(--res);stroke-width:1.8' }, F.g)); dots(F, pts);
+  let form; if (m === 0){ const { mid, half } = M.scaled; const c = fit.x; // convert back to powers of t
+    const poly = [0]; c.forEach((ck, j) => { let term = [1]; for (let q = 0; q < j; q++){ const nxt = Array(term.length + 1).fill(0); term.forEach((v, i) => { nxt[i] += -mid / half * v; nxt[i + 1] += v / half; }); term = nxt; } term.forEach((v, i) => poly[i] = (poly[i] || 0) + ck * v); });
+    form = 'y = ' + poly.map((v, i) => [v, i]).filter(([v, i]) => Math.abs(v) * Math.max(1, ...ts.map(Math.abs)) ** i > 5e-4).map(([v, i], j) => (j ? (v < 0 ? ' − ' : ' + ') : (v < 0 ? '−' : '')) + (Math.abs(v) >= .01 ? g3(Math.abs(v)) : num(+Math.abs(v).toPrecision(3))) + (i ? 't' + (i > 1 ? sup(i) : '') : '')).join(''); Cf.poly = poly; }   // tiny coefficients keep 3 significant digits
+  else if (m === 1) form = k < 2 ? `y = ${g3(Math.exp(fit.x[0]))}` : `y = ${g3(Math.exp(fit.x[0]))}·e^(${g3(fit.x[1])}t), from ln y = ${g3(fit.x[0])} + ${g3(fit.x[1])}t`;
+  else form = 'y = ' + fit.x.map((v, j) => (j ? (v < 0 ? ' − ' : ' + ') : (v < 0 ? '−' : '')) + g3(Math.abs(v)) + (j ? '·' + M.lab(j) : '')).join('');
+  const g = mk('g', {}, svg); [[`columns used: ${k} of ${kAll}`, 'var(--muted)'], [`SSE = ${g3(sse)}`, 'var(--res)'], [`R² = ${g3(r2(ys, sse))}`, 'var(--fit)']].forEach(([s, c], j) => tx(g, 650, 50 + j * 28, s, { style: `font:600 14px var(--mono);fill:${c}` }));
+  const R = [form + '.'];
+  if (m === 0 && k >= pts.length) R.push('<span class="kf">As many unknowns as points:</span> the curve passes through every point, so SSE ≈ 0, but look at the swings between points. That is overfitting.');
+  if (m === 0 && Cf.n === 2 && Math.abs(r2(ys, sse) - 1) < .05 && Cf.poly) R.push(`The t² coefficient ${g3(Cf.poly[2])}; for a thrown ball it is −g/2, so this data suggests g ≈ ${g3(-2 * Cf.poly[2])}.`);
+  $('fOut').innerHTML = ro(R);
+}
+const aF = anim(Cf, 'fPlay', () => drawF(), () => 700 * modelCols(Cf.m, Cf.n, Cf.pts ? Cf.pts.map(p => p[0]) : [0, 1]).fs.length + 400);
+$('fPlay').onclick = () => { if (Cf.anim){ aF.stop(); Cf.e = 1; drawF(); } else if (readF()) aF.play(); };
+hookInputs(['fN', 'fData'], () => { aF.stop(); markF(-1); if (readF()){ Cf.e = 1; $('fDesc').textContent = 'Your own data and model.'; drawF(); } });
+
+/* =====================================================================
+   7. OUTLIERS
+   ===================================================================== */
+const OPR = [
+  { name: 'a typo in the middle', base: 'plant', k: 3, at: [3, 12], desc: 'The week-3 height 4.8 typed as 12. The least-squares line lifts noticeably; the absolute-deviations line barely moves.' },
+  { name: 'a bad point at the end', base: 'plant', k: 6, at: [6, 2], desc: 'The last point is far out in t, so it has the most leverage: the least-squares slope drops sharply.' },
+  { name: 'honest data', base: 'plant', k: 3, at: [3, 4.8], desc: 'No outlier: the two lines nearly agree.' },
+  { name: 'spring, broken sensor', base: 'spring', k: 0, at: [0, 6], desc: 'The zero-weight reading jumped to 6 cm: least squares tilts the whole line to compromise.' }
+];
+const Ol = { i: 0, e: 1, anim: null };
+const markO = buttons('oPresets', OPR, i => setO(i));
+function setO(i){ const P = OPR[i]; Ol.i = i; markO(i); Ol.base = DATA[P.base].map(p => p.slice()); Ol.k = P.k; $('oT').value = P.at[0]; $('oY').value = P.at[1]; $('oDesc').innerHTML = sx(P.desc); if (readO()) aO.play(); }
+function readO(){ const t = readV($('oT').value), y = readV($('oY').value); if ([t, y].some(v => isNaN(v) || Math.abs(v) > 100)){ $('oErr').textContent = 'Type numbers from −100 to 100.'; return false; } $('oErr').textContent = ''; Ol.at = [t, y]; return true; }
+function lad(pts){ let x = lsq(LINE, pts.map(p => p[0]), pts.map(p => p[1])).x; for (let it = 0; it < 80; it++){ const w = pts.map(([t, y]) => 1 / Math.max(1e-4, Math.abs(y - x[0] - x[1] * t))); let a = 0, b = 0, c = 0, d = 0, e = 0; pts.forEach(([t, y], i) => { a += w[i]; b += w[i] * t; c += w[i] * t * t; d += w[i] * y; e += w[i] * t * y; }); const det = a * c - b * b; if (Math.abs(det) < 1e-12) break; x = [(c * d - b * e) / det, (a * e - b * d) / det]; } return x; }
+let oF = null;
+function drawO(){
+  const svg = $('oSvg'); svg.innerHTML = ''; clipN = 0; const honest = Ol.base[Ol.k], e = Ol.anim ? ease(Ol.e) : 1, cur = add(scl(1 - e, honest), scl(e, Ol.at)), pts = Ol.base.map((p, i) => i === Ol.k ? cur : p);
+  const ls = lsq(LINE, pts.map(p => p[0]), pts.map(p => p[1])).x, la = lad(pts), all = [...Ol.base, Ol.at];
+  const F = dframe(svg, { x: 60, y: 20, w: 560, h: 290 }, all); oF = F;
+  curve(F, t => ls[0] + ls[1] * t, 'stroke:var(--fit);stroke-width:2.6'); curve(F, t => la[0] + la[1] * t, 'stroke:var(--lad);stroke-width:2.4;stroke-dasharray:8 5');
+  dots(F, pts.filter((_, i) => i !== Ol.k)); mk('circle', { cx: F.X(honest[0]), cy: F.Y(honest[1]), r: 4.5, style: 'fill:none;stroke:var(--st);stroke-width:1.4;stroke-dasharray:2 2' }, F.g);
+  mk('circle', { cx: F.X(cur[0]), cy: F.Y(cur[1]), r: 7, 'data-v': 'ob', style: 'fill:var(--fail);stroke:var(--bg);stroke-width:1.5;cursor:move' }, svg);
+  const g = mk('g', {}, svg); [['least squares', 'var(--fit)'], [`y = ${g3(ls[0])} + ${g3(ls[1])}t`, 'var(--fit)'], ['', ''], ['least absolute deviations', 'var(--lad)'], [`y = ${g3(la[0])} + ${g3(la[1])}t`, 'var(--lad)']].forEach(([s, c], k) => tx(g, 650, 60 + k * 28, s, { style: `font:600 13.5px var(--mono);fill:${c}` }));
+  const hl = lsq(LINE, Ol.base.map(p => p[0]), Ol.base.map(p => p[1])).x;
+  const Ls = x => `y = ${g3(x[0])} ${x[1] < 0 ? '−' : '+'} ${g3(Math.abs(x[1]))}t`;   // a line as text
+  $('oOut').innerHTML = ro([`Red point at (${g3(cur[0])}, ${g3(cur[1])}); honest value (${g3(honest[0])}, ${g3(honest[1])}) dotted.`, `Without the outlier: ${Ls(hl)}. With it: least squares ${Ls(ls)}, least absolute deviations ${Ls(la)}. The squared error gives one bad point a loud voice.`]);
+}
+const aO = anim(Ol, 'oPlay', () => drawO(), 2000);
+$('oPlay').onclick = () => { if (Ol.anim){ aO.stop(); Ol.e = 1; drawO(); } else if (readO()) aO.play(); };
+hookInputs(['oT', 'oY'], () => { aO.stop(); markO(-1); if (readO()){ Ol.e = 1; $('oDesc').textContent = 'Your own outlier.'; drawO(); } });
+(function(){ const svg = $('oSvg'); let on = false; svg.addEventListener('pointerdown', ev => { if (ev.target.getAttribute && ev.target.getAttribute('data-v') === 'ob'){ on = true; aO.stop(); Ol.e = 1; svg.setPointerCapture(ev.pointerId); } });
+  svg.addEventListener('pointermove', ev => { if (!on || !oF) return; const r = svg.getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k, F = oF; $('oT').value = g3(Math.round((F.x0 + (px - F.x) / F.w * (F.x1 - F.x0)) * 10) / 10); $('oY').value = g3(Math.round((F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)) * 10) / 10); markO(-1); if (readO()){ $('oDesc').textContent = 'Drag the red point.'; drawO(); } });
+  const end = () => on = false; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); })();
+
+/* =====================================================================
+   8. RESIDUAL CHECKS
+   ===================================================================== */
+const RMOD = [{ name: 'line' }, { name: 'parabola' }];
+const RPR = [
+  { name: 'line on straight data', d: 'plant', m: 0, desc: 'The plant data and a line: residuals scatter on both sides with no pattern.' },
+  { name: 'line on curved data', d: 'curved', m: 0, desc: 'Curved data and a line: the residuals form a smile (+ at the ends, − in the middle). The line has the wrong shape.' },
+  { name: 'parabola on curved data', d: 'curved', m: 1, desc: 'The same data with a parabola: the smile is gone and the residuals are small and patternless.' },
+  { name: 'line with an outlier', d: null, data: [[0, 2.1], [1, 3.0], [2, 4.2], [3, 12], [4, 6.1], [5, 6.9], [6, 8.2]], m: 0, desc: 'One residual towers over the rest: an outlier to investigate.' }
+];
+const Rc = { i: 0, e: 1, anim: null, m: 0 };
+const markR = buttons('rPresets', RPR, i => setR(i)), markRM = buttons('rModels', RMOD, i => { Rc.m = i; markRM(i); if (readR()){ Rc.e = 1; drawR(); } });
+function setR(i){ const P = RPR[i]; Rc.i = i; markR(i); $('rData').value = dataStr(P.d ? DATA[P.d] : P.data); Rc.m = P.m; markRM(P.m); $('rDesc').innerHTML = sx(P.desc); if (readR()) aR.play(); }
+function readR(){ const pts = readData('rData', 'rErr', 3); if (!pts) return false; Rc.pts = pts; return true; }
+function drawR(){
+  const svg = $('rSvg'); svg.innerHTML = ''; clipN = 0; const { pts, m } = Rc, ts = pts.map(p => p[0]), ys = pts.map(p => p[1]), fs = m ? [t => 1, t => t, t => t * t] : LINE, fit = lsq(fs, ts, ys);
+  if (!fit){ $('rOut').innerHTML = ro(['<span class="kf">The columns are dependent</span>: not enough different t values for this model.']); return; }
+  const n = pts.length, kk = Rc.anim ? Math.min(n, Math.floor(Rc.e * (n + 1))) : n, model = t => fs.reduce((s, f, j) => s + fit.x[j] * f(t), 0);
+  const F = dframe(svg, { x: 60, y: 15, w: 560, h: 180 }, pts); curve(F, model, 'stroke:var(--fit);stroke-width:2.4'); dots(F, pts);
+  const em = Math.max(...fit.e.map(Math.abs), 1e-6) * 1.25, G = pf(svg, { x: 60, y: 225, w: 560, h: 150, x0: F.x0, x1: F.x1, y0: -em, y1: em, xl: 't', yl: 'residual' }); hline(G, 0, 'stroke:var(--ink);stroke-width:1.2');
+  for (let i = 0; i < kk; i++){ const [t] = pts[i], r = fit.e[i]; mk('line', { x1: G.X(t), y1: G.Y(0), x2: G.X(t), y2: G.Y(r), style: 'stroke:var(--res);stroke-width:2.4' }, G.g); mk('circle', { cx: G.X(t), cy: G.Y(r), r: 4.5, style: 'fill:var(--res)' }, G.g); tx(svg, G.X(t), r >= 0 ? G.Y(r) - 8 : G.Y(r) + 18, r >= 0 ? '+' : '−', { 'text-anchor': 'middle', style: 'font:700 14px var(--sans);fill:var(--res)' }); }
+  const sum = fit.e.reduce((a, b) => a + b, 0), Ate = mul(T(fit.A), fit.e), signs = fit.e.map(r => Math.abs(r) < 1e-9 ? 0 : Math.sign(r)).filter(s => s), changes = signs.slice(1).filter((s, i) => s !== signs[i]).length, big = Math.max(...fit.e.map(Math.abs)), typ = Math.sqrt(fit.sse / n);
+  const g = mk('g', {}, svg); [[`Σ e = ${g3(sum)} ✓`, 'var(--pass)'], [`Aᵀe = ${fv(Ate)} ✓`, 'var(--pass)'], [`sign changes: ${changes} of ${signs.length - 1}`, 'var(--ink)'], [`R² = ${g3(r2(ys, fit.sse))}`, 'var(--fit)']].forEach(([s, c], k) => tx(g, 650, 50 + k * 30, s, { style: `font:600 14px var(--mono);fill:${c}` }));
+  const verdict = big > 2.3 * typ && n >= 5 ? 'One residual is much bigger than the others: <span class="kf">check that point for an outlier.</span>' : changes <= Math.max(1, Math.floor((signs.length - 1) / 3)) ? '<span class="kf">Few sign changes: the residuals follow a pattern</span>, so the model is missing part of the shape.' : '<span class="kp">The residuals switch sign often and show no pattern</span>: the model’s shape looks right.';
+  $('rOut').innerHTML = ro([`Residuals ${fv(fit.e)}. They add to ${g3(sum)} and Aᵀe = ${fv(Ate)}, as every least-squares fit with an intercept guarantees.`, verdict]);
+}
+const aR = anim(Rc, 'rPlay', () => drawR(), 2400);
+$('rPlay').onclick = () => { if (Rc.anim){ aR.stop(); Rc.e = 1; drawR(); } else if (readR()) aR.play(); };
+hookInputs(['rData'], () => { aR.stop(); markR(-1); if (readR()){ Rc.e = 1; $('rDesc').textContent = 'Your own data.'; drawR(); } });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { sa: 'Set up A and b', bl: 'The best line through three points', rp: 'Properties of the residual', lu: 'Linear in the unknowns?', rr: 'Read a residual plot' };
+function qSa(){ const ts = shuffle([0, 1, 2, 3, 4]).slice(0, 3).sort((a, b) => a - b), ys = ts.map(() => rint(1, 9)), quad = Math.random() < .4, row = t => quad ? `[1, ${t * t}]` : `[1, ${t}]`, mod = quad ? 'y = C + D·t²' : 'y = C + D·t';
+  const ok = `A = [${ts.map(row).join(', ')}], b = (${ys.join(', ')})`;
+  qMC(`Fit ${mod} to the points ${ts.map((t, i) => `(${t}, ${ys[i]})`).join(', ')}. Which A and b?`, ok, [[`A = [${ts.map(t => `[${quad ? t * t : t}]`).join(', ')}], b = (${ys.join(', ')})`, 'The intercept C needs its own column of 1s.'], [`A = [${ts.map((t, i) => `[1, ${ys[i]}]`).join(', ')}], b = (${ts.join(', ')})`, 'The y values go into b, the t values into A: we predict y from t.'], [`A = [${ts.map(t => `[1, ${t}]`).join(', ')}], b = (${ys.join(', ')})`, quad ? 'The model uses t², so the second column holds t².' : 'That is right; look again.']].filter(c => c[0] !== ok), `One row per point: [1, ${quad ? 't²' : 't'}] times (C, D) should give y.`); }
+function qBl(){ let y; do { y = [rint(0, 8), rint(0, 8), rint(0, 8)]; } while (y[0] === y[2] || y[0] === y[1] || y[0] + y[2] === 2 * y[1]);   // not in a line, so every wrong answer differs
+  const C = (y[0] + y[1] + y[2]) / 3, D = (y[2] - y[0]) / 2, L = (c, d) => `y = ${fmt(c)} ${d < 0 ? '−' : '+'} ${fmt(Math.abs(d))}t`;
+  qMC(`Find the best-fit line through (−1, ${y[0]}), (0, ${y[1]}), (1, ${y[2]}).`, L(C, D), [[L(y[1], D), 'With t = −1, 0, 1, AᵀA = diag(3, 2): C is the average of all three y’s, not the middle one.'], [L(C, y[2] - y[0]), 'D = Σtᵢyᵢ / Σtᵢ² = (y₃ − y₁)/2: divide by Σt² = 2.'], [L(C, (y[2] - y[1])), 'Use all three points: D = (y₃ − y₁)/2.'], [L((y[0] + y[2]) / 2, D), 'C is the average of all three y’s.']], `AᵀA = [[3, 0], [0, 2]], Aᵀb = (${y[0] + y[1] + y[2]}, ${y[2] - y[0]}): C = ${fmt(C)}, D = ${fmt(D)}.`); }
+const RPQ = [['They add up to 0 (when the model has an intercept)', true, 'e is perpendicular to the column of 1s.'], ['They are perpendicular to every column of A', true, 'Aᵀe = 0: that is the normal equations.'], ['They are all 0', false, 'Only when the points fit the model exactly.'], ['They are perpendicular to b', false, 'e is perpendicular to p = Ax̂, not to b.'], ['Each one is as small as possible', false, 'Only their sum of squares is minimal; one point may have a big residual.'], ['They are perpendicular to p = Ax̂', true, 'p lies in the column space, and e is perpendicular to all of it.']];
+function qRp(){ const tr = shuffle(RPQ.filter(r => r[1])), fa = shuffle(RPQ.filter(r => !r[1])), ok = tr[0]; qMC('For a least-squares fit, which statement about the residuals e = b − Ax̂ is always true?', ok[0], fa.slice(0, 3).map(f => [f[0], f[2]]), ok[2]); }
+const LUQ = [['y = C + D·t²', 0, 'C and D appear to the first power, multiplied by known functions 1 and t².'], ['y = C·sin t + D·cos t', 0, 'Known functions sin t and cos t, times unknown coefficients.'], ['y = C + D·ln t', 0, 'Columns 1 and ln t.'], ['y = C·e^(Dt)', 2, 'D sits inside the exponent; but ln y = ln C + Dt is linear.'], ['y = C·t^D', 2, 'D is an exponent; ln y = ln C + D ln t is linear in ln C and D.'], ['y = (C + Dt)²', 1, 'Expanding gives C², CD and D²: products of unknowns.'], ['y = sin(Ct) + D', 1, 'C sits inside the sine, and no simple transformation frees it.']];
+function qLu(){ const [m, k, why] = pick(LUQ), opts = ['Yes, directly', 'No', 'Only after taking logarithms']; qMC(`Can least squares fit the model ${m} directly as Ax = b?`, opts[k], opts.filter((_, j) => j !== k).map(o => [o, 'Ask: is y a sum of unknowns times known functions of t?']), why, opts); }
+const RRQ = [['+ + − − − − + +', 'The model is missing a curve (try a parabola)', 'A smile: positive at both ends, negative in the middle.'], ['− + + − + − − +', 'The model looks fine', 'Signs switch often with no pattern.'], ['0.1, −0.2, 0.1, 6.3, −0.1, 0.2, −0.3', 'There is an outlier', 'One residual dwarfs the others.'], ['0.1, −0.2, 0.5, −0.9, 1.6, −2.8', 'The spread grows with t', 'The sizes grow steadily: a funnel.'], ['− − − + + + + − − −', 'The model is missing a curve (try a parabola)', 'A frown: negative at both ends, positive in the middle.']];
+function qRr(){ const [pat, ok, why] = pick(RRQ), opts = [...new Set(RRQ.map(r => r[1]))]; qMC(`The residuals of a straight-line fit, in order of t, are: ${pat}. What do they suggest?`, ok, opts.filter(o => o !== ok).map(o => [o, why]), why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['sa', 'bl', 'rp', 'lu', 'rr']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ sa: qSa, bl: qBl, rp: qRp, lu: qLu, rr: qRr })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setL(0); setB(0); setJ(0); setF(0); setO(0); setR(0);
+qNew();
+</script>
+</body></html>

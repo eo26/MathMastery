@@ -120,7 +120,7 @@ window.MM_TOC = [
     { id: '7.U.4', title: 'Eigenvalues and Eigenvectors', built: true, url: 'https://claude.ai/artifact/46MJphUZfeREYbai21m3oo' },
     { id: '7.U.5', title: 'Diagonalization', built: true, url: 'https://claude.ai/artifact/F9WJJE6kRZb69JWNTn8SuE' },
     { id: '7.U.6', title: 'Orthogonality and Projections', built: true, url: 'https://claude.ai/artifact/QGKQ79EarB1CLAeA2diG7A' },
-    { id: '7.U.7', title: 'Least Squares' },
+    { id: '7.U.7', title: 'Least Squares', built: true, url: 'https://claude.ai/artifact/PTMj7ptD1Xmk2RCeY94mds' },
     { id: '7.U.8', title: 'Gram-Schmidt and QR' },
     { id: '7.U.9', title: 'Symmetric Matrices and the Spectral Theorem' },
     { id: '7.U.10', title: 'The Singular Value Decomposition' },
