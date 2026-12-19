@@ -115,7 +115,7 @@ window.MM_TOC = [
     { id: '7.B.11', title: 'Matrices of Any Size: Adding, Scaling and the Transpose', url: 'https://claude.ai/artifact/FnVPLrVpmFDcBMWfJfi6jh', built: true },
     { id: '7.B.12', title: 'Independence, Basis and Dimension: A First Look', url: 'https://claude.ai/artifact/8UTdHpsth25zojKbs5W35u', built: true },
     { id: '7.U.1', title: 'Vector Spaces and Subspaces', built: true, url: 'https://claude.ai/artifact/8BkKuvJ1YKLc6jV5NYDw4e' },
-    { id: '7.U.2', title: 'The Four Fundamental Subspaces' },
+    { id: '7.U.2', title: 'The Four Fundamental Subspaces', built: true, url: 'https://claude.ai/artifact/6HJJ682pKUJtFbNYoerZRa' },
     { id: '7.U.3', title: 'Change of Basis' },
     { id: '7.U.4', title: 'Eigenvalues and Eigenvectors' },
     { id: '7.U.5', title: 'Diagonalization' },
