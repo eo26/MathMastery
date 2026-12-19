@@ -1,0 +1,903 @@
+<style>
+/* ===================== Page-specific styles (6.U.3, shared with 6.U.1) ===================== */
+/* Terms are purple, terms inside the tolerance band green, outside red, terms before N grey; the band is blue; the limit gold. */
+:root{ --tm:#8A4FD0; --in:#1D9E75; --out:#D8443A; --pre:#A4ABB8; --bd:#2F6FDB; --lim:#B88A0E; --ax:#7A8396; --s1:#2F6FDB; --s2:#D26A12; --s3:#1D9E75; }
+@media (prefers-color-scheme:dark){ :root{ --tm:#B48CF0; --in:#5DCAA5; --out:#F07B72; --pre:#5E6678; --bd:#6EA2F5; --lim:#E8C15A; --ax:#8A93A6; --s1:#6EA2F5; --s2:#F0A050; --s3:#5DCAA5; } }
+.ktm{color:var(--tm);font-weight:700}.kin{color:var(--in);font-weight:700}.kout{color:var(--out);font-weight:700}.kbd{color:var(--bd);font-weight:700}.klim{color:var(--lim);font-weight:700}.kpre{color:var(--pre);font-weight:700}.ks1{color:var(--s1);font-weight:700}.ks2{color:var(--s2);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:110px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 6 · Sequences, Series &amp; Limits › Undergraduate</span>
+  <span class="pid">6.U.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 6 · Sequences, Series &amp; Limits</div>
+  <h1>Recurrence Relations</h1>
+  <p class="dek">A recurrence builds each term from the ones before it: next = some rule applied to now. Simple rules give steady growth or a settled balance; others oscillate, double their period again and again, or turn chaotic. This page shows how to solve the simple ones exactly and how to read the behaviour of the rest from a picture.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Unroll <i>x</i><sub><i>n</i>+1</sub> = <i>a</i>·<i>x<sub>n</sub></i> + <i>b</i> into a <b>closed form</b>, and find its balance point, the <b>fixed point</b>.</li>
+      <li>Read any <i>x</i><sub><i>n</i>+1</sub> = <i>g</i>(<i>x<sub>n</sub></i>) from a <b>cobweb diagram</b>, and tell <b>attracting</b> from <b>repelling</b> fixed points by the slope.</li>
+      <li>Solve second-order linear recurrences with the <b>characteristic equation</b>, and see Fibonacci ratios settle on the <b>golden ratio</b>.</li>
+      <li>Follow the <b>logistic map</b> from balance to <b>chaos</b>, and see <b>Newton’s method</b> as a recurrence that doubles its correct digits.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Next from now: x<sub>n+1</sub> = a·x<sub>n</sub> + b</h2>
+  <p>A <b>recurrence relation</b> gives each term from earlier ones; together with an <b>initial condition</b> like <i>x</i><sub>0</sub> = 90 it fixes the whole sequence. The simplest kind is <b>first-order</b> and <b>linear</b>: <i>x</i><sub><i>n</i>+1</sub> = <i>a</i>·<i>x<sub>n</sub></i> + <i>b</i>.</p>
+  <ul>
+    <li><b>Medicine</b> (made-up numbers): each 12 hours the body clears half the drug, then a 100 mg dose is taken: <i>x</i><sub><i>n</i>+1</sub> = 0.5·<i>x<sub>n</sub></i> + 100.</li>
+    <li><b>Cooling coffee</b> (made up): each minute, the gap to the 20 °C room shrinks by 10%: <i>T</i><sub><i>n</i>+1</sub> = 0.9·<i>T<sub>n</sub></i> + 2.</li>
+    <li><b>The Tower of Hanoi</b>: to move <i>n</i> + 1 discs, move <i>n</i> discs aside, move the biggest, then move the <i>n</i> back on top: <i>h</i><sub><i>n</i>+1</sub> = 2<i>h<sub>n</sub></i> + 1, with <i>h</i><sub>0</sub> = 0.</li>
+  </ul>
+  <p><b>Unrolling</b> finds a formula. The balance point <i>L</i> where <i>L</i> = <i>aL</i> + <i>b</i> is <i>L</i> = <i>b</i>/(1 − <i>a</i>) (when <i>a</i> ≠ 1): this is a <b>fixed point</b>, or equilibrium. Subtracting, <i>x</i><sub><i>n</i>+1</sub> − <i>L</i> = <i>a</i>(<i>x<sub>n</sub></i> − <i>L</i>), so the gap is multiplied by <i>a</i> every step:</p>
+  <p style="text-align:center;font-size:18px"><i>x<sub>n</sub></i> = <i>L</i> + <i>a<sup>n</sup></i>(<i>x</i><sub>0</sub> − <i>L</i>).</p>
+  <p>If |<i>a</i>| &lt; 1 the gap dies and <i>x<sub>n</sub></i> → <i>L</i> (the medicine level approaches 200 mg; the coffee approaches 20 °C). If |<i>a</i>| &gt; 1 the gap explodes: Hanoi needs <i>h<sub>n</sub></i> = 2<i><sup>n</sup></i> − 1 moves, and for 64 discs, at one move a second, that is about 585 billion years. A negative <i>a</i> makes the gap flip sign each step.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ua">
+    <div class="card-h"><span class="tag">Explore</span><h3>Unrolling x<sub>n+1</sub> = a·x<sub>n</sub> + b</h3>
+      <span class="sub">The <span class="ktm">terms</span> against <i>n</i>, with the fixed point <i>L</i> as the <span class="klim">gold line</span> and the gap to it shaded. Play adds the terms. Type <i>a</i>, <i>b</i>, the start <i>x</i>₀ and the number of terms (1 to 60).</span></div>
+    <div class="row" id="aPresets"></div>
+    <div class="desc" id="aDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="aA" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>b</i></span><input id="aB" type="text" autocomplete="off"></label>
+      <label class="field"><span>start <i>x</i>₀</span><input id="aX" type="text" autocomplete="off"></label>
+      <label class="field"><span>terms</span><input id="aN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="aPlay">Play</button>
+    </div>
+    <div class="err" id="aErr"></div>
+    <svg class="box" id="aSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="aOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Cobwebs: reading x<sub>n+1</sub> = g(x<sub>n</sub>) from a picture</h2>
+  <p>For a nonlinear rule <i>g</i> there is usually no formula, but a picture tells the story. Draw <i>y</i> = <i>g</i>(<i>x</i>) and the diagonal <i>y</i> = <i>x</i>. From <i>x</i><sub>0</sub>, go up to the curve: the height is <i>x</i><sub>1</sub>. Go across to the diagonal, which turns that height back into an input. Up or down to the curve again for <i>x</i><sub>2</sub>, and so on. This is a <b>cobweb diagram</b>.</p>
+  <p>Fixed points are where the curve crosses the diagonal. Near a fixed point <i>L</i>, the gap is multiplied by roughly the slope <i>g</i>′(<i>L</i>) each step, just as by <i>a</i> in section 1. So <i>L</i> is <b>attracting</b> if |<i>g</i>′(<i>L</i>)| &lt; 1 and <b>repelling</b> if |<i>g</i>′(<i>L</i>)| &gt; 1. A positive slope gives a staircase; a negative slope gives a spiral.</p>
+  <p>And if the terms do converge to some <i>L</i> and <i>g</i> is continuous, then <i>L</i> must be a fixed point: <i>L</i> = lim <i>x</i><sub><i>n</i>+1</sub> = lim <i>g</i>(<i>x<sub>n</sub></i>) = <i>g</i>(<i>L</i>) (6.U.2).</p>
+</section>
+<section class="wide">
+  <div class="card" id="cw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Cobweb diagram</h3>
+      <span class="sub">Left: <span class="ktm">y = g(x)</span>, the diagonal <i>y</i> = <i>x</i>, and the <span class="kout">cobweb</span>; fixed points are marked, <span class="kin">green</span> if attracting and <span class="kout">red</span> if repelling. Right: the terms against <i>n</i>. Type a rule <i>g</i>(<i>x</i>) (like <code>sqrt(2+x)</code>, <code>cos(x)</code>, <code>3.2x(1-x)</code>), the start and the number of steps (1 to 100). Play draws the cobweb.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>g</i>(<i>x</i>)</span><input id="cG" class="fx" type="text" autocomplete="off" style="width:200px"></label>
+      <label class="field"><span>start <i>x</i>₀</span><input id="cX" type="text" autocomplete="off"></label>
+      <label class="field"><span>steps</span><input id="cN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cPlay">Play</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Second-order linear recurrences</h2>
+  <p>In 1202 Fibonacci posed a puzzle about rabbits: each pair produces a new pair every month, starting in its second month. The numbers of pairs are 1, 1, 2, 3, 5, 8, …, with <i>F</i><sub><i>n</i>+2</sub> = <i>F</i><sub><i>n</i>+1</sub> + <i>F<sub>n</sub></i>. The same rule counts the ways to tile a 2-by-<i>n</i> strip with dominoes (the last domino is upright, or two lie flat), giving 1, 2, 3, 5, 8, ….</p>
+  <p>For any <i>x</i><sub><i>n</i>+2</sub> = <i>p</i>·<i>x</i><sub><i>n</i>+1</sub> + <i>q</i>·<i>x<sub>n</sub></i>, try <i>x<sub>n</sub></i> = <i>r<sup>n</sup></i>. Dividing by <i>r<sup>n</sup></i> leaves the <b>characteristic equation</b> <i>r</i>² = <i>pr</i> + <i>q</i>. Its two roots <i>r</i><sub>1</sub>, <i>r</i><sub>2</sub>, the <b>characteristic roots</b>, give every solution:</p>
+  <p style="text-align:center;font-size:18px"><i>x<sub>n</sub></i> = <i>A</i>·<i>r</i><sub>1</sub><sup><i>n</i></sup> + <i>B</i>·<i>r</i><sub>2</sub><sup><i>n</i></sup>, &nbsp; with <i>A</i>, <i>B</i> chosen to match <i>x</i><sub>0</sub> and <i>x</i><sub>1</sub>.</p>
+  <p>If the roots are equal, the second solution is <i>n</i>·<i>r<sup>n</sup></i>. If they are complex, <i>r</i> = ρ<i>e</i><sup>±<i>i</i>θ</sup> (5.U.1) and the terms oscillate like ρ<i><sup>n</sup></i> cos(<i>n</i>θ + φ). Either way, the root of largest size decides the long run.</p>
+</section>
+<section class="wide">
+  <div class="card" id="li">
+    <div class="card-h"><span class="tag">Explore</span><h3>Characteristic roots decide</h3>
+      <span class="sub">Left: the characteristic roots in the complex plane, with the unit circle; roots outside it make terms grow, inside it shrink. Right: the <span class="ktm">terms</span> (on a log-style scale if they get huge). Play adds the terms. Type <i>p</i>, <i>q</i>, <i>x</i>₀, <i>x</i>₁ and the number of terms (2 to 60).</span></div>
+    <div class="row" id="lPresets"></div>
+    <div class="desc" id="lDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>p</i></span><input id="lP" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>q</i></span><input id="lQ" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₀</span><input id="lX0" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₁</span><input id="lX1" type="text" autocomplete="off"></label>
+      <label class="field"><span>terms</span><input id="lN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lPlay">Play</button>
+    </div>
+    <div class="err" id="lErr"></div>
+    <svg class="box" id="lSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="lOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Fibonacci and the golden ratio</h2>
+  <p>For Fibonacci, <i>r</i>² = <i>r</i> + 1 gives the <b>golden ratio</b> φ = (1 + √5)/2 ≈ 1.618 and ψ = (1 − √5)/2 ≈ −0.618. Matching <i>F</i><sub>0</sub> = 0 and <i>F</i><sub>1</sub> = 1 gives <b>Binet’s formula</b> <i>F<sub>n</sub></i> = (φ<i><sup>n</sup></i> − ψ<i><sup>n</sup></i>)/√5. Since |ψ| &lt; 1, the ψ<i><sup>n</sup></i> part fades, so <i>F<sub>n</sub></i> is the whole number nearest φ<i><sup>n</sup></i>/√5, and the ratio <i>F</i><sub><i>n</i>+1</sub>/<i>F<sub>n</sub></i> → φ, alternately above and below.</p>
+  <p>Almost every pair of starting values does the same. The one exception is a start with no φ part at all, <i>x</i><sub>1</sub> = ψ·<i>x</i><sub>0</sub>; then the terms shrink like ψ<i><sup>n</sup></i>. But a computer can’t store ψ exactly, and the tiny rounding error is a φ part that grows by 1.618 every step.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fi">
+    <div class="card-h"><span class="tag">Explore</span><h3>Ratios settle on φ</h3>
+      <span class="sub">Left: squares with sides 1, 1, 2, 3, 5, … spiralling outwards (drawn when the terms are the Fibonacci numbers). Right: the ratio <i>x</i><sub><i>n</i>+1</sub>/<i>x<sub>n</sub></i> against <i>n</i>, with φ and ψ as <span class="klim">gold lines</span>. Play adds terms. Type the starting values and the number of terms (2 to 70).</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>x</i>₀</span><input id="fX0" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₁</span><input id="fX1" type="text" autocomplete="off" style="width:190px"></label>
+      <label class="field"><span>terms</span><input id="fN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The logistic map: from balance to chaos</h2>
+  <p>A population with limited food (made-up model, numbers scaled so 1 is the most the habitat can hold): next year’s population is <i>r</i>·<i>x</i>·(1 − <i>x</i>). Small <i>x</i> grows by the factor <i>r</i>; near 1, crowding cuts it back. This <b>logistic map</b>, studied by Robert May in 1976, is a famous example.</p>
+  <ul>
+    <li>For 1 &lt; <i>r</i> &lt; 3 the population settles at the fixed point 1 − 1/<i>r</i>.</li>
+    <li>At <i>r</i> = 3 that fixed point turns repelling, and the population alternates between two values: a cycle of period 2. Near <i>r</i> ≈ 3.449 it splits into period 4, then 8, 16, …, each <b>bifurcation</b> coming sooner (<b>period doubling</b>).</li>
+    <li>Beyond <i>r</i> ≈ 3.5699 the behaviour is mostly <b>chaos</b>: no cycle at all, and <b>sensitive dependence</b> on the start, so a change in the sixth decimal place grows until the two runs have nothing in common. Yet inside the chaos there are windows of order, like the period-3 window near <i>r</i> = 3.83.</li>
+  </ul>
+</section>
+<section class="wide">
+  <div class="card" id="lg">
+    <div class="card-h"><span class="tag">Explore</span><h3>The logistic map</h3>
+      <span class="sub">Left: the bifurcation diagram: for each <i>r</i> from 2.5 to 4, the values the population keeps visiting after it settles. The vertical line marks your <i>r</i>. Right: the first 60 years from your start (<span class="ktm">purple</span>) and from a start 0.000001 higher (<span class="ks2">orange</span>). Type <i>r</i> (0 to 4) and <i>x</i>₀ (between 0 and 1). Play sweeps <i>r</i> up to your value.</span></div>
+    <div class="row" id="gPresets"></div>
+    <div class="desc" id="gDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>r</i></span><input id="gR" type="text" autocomplete="off"></label>
+      <label class="field"><span>start <i>x</i>₀</span><input id="gX" type="text" autocomplete="off"></label>
+      <button class="primary" id="gPlay">Play</button>
+    </div>
+    <div class="err" id="gErr"></div>
+    <svg class="box" id="gSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="gOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Newton’s method is a recurrence</h2>
+  <p>To solve <i>f</i>(<i>x</i>) = 0, follow the tangent line at your guess down to where it crosses zero, and use that as the next guess:</p>
+  <p style="text-align:center;font-size:18px"><i>x</i><sub><i>n</i>+1</sub> = <i>x<sub>n</sub></i> − <i>f</i>(<i>x<sub>n</sub></i>)/<i>f</i>′(<i>x<sub>n</sub></i>).</p>
+  <p>This is a recurrence <i>x</i><sub><i>n</i>+1</sub> = <i>g</i>(<i>x<sub>n</sub></i>) whose fixed points are the roots of <i>f</i>, and at a simple root <i>g</i>′ = 0: the most attracting a fixed point can be. Near the root the error is roughly squared each step, so the number of correct digits roughly doubles (<b>quadratic convergence</b>). For <i>x</i>² − 2 it is exactly the √2 averaging rule from 6.U.1. Far from a root, though, Newton’s method can cycle or run away.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Newton’s method</h3>
+      <span class="sub">The graph of <span class="ktm">f</span>, the tangent line at each guess (dashed) and the guesses <i>x</i>₀, <i>x</i>₁, … on the axis. The readout lists the guesses and how many digits are correct. Type <i>f</i>(<i>x</i>) (like <code>x^3-x-1</code>, <code>cos(x)-x</code>, <code>atan(x)</code>), the first guess and the number of steps (1 to 12). Play takes the steps.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>f</i>(<i>x</i>)</span><input id="nF" class="fx" type="text" autocomplete="off" style="width:200px"></label>
+      <label class="field"><span>first guess <i>x</i>₀</span><input id="nX" type="text" autocomplete="off"></label>
+      <label class="field"><span>steps</span><input id="nN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="nPlay">Play</button>
+    </div>
+    <div class="err" id="nErr"></div>
+    <svg class="box" id="nSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="nOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. A fixed point may repel</h4><p>Solving <i>g</i>(<i>L</i>) = <i>L</i> finds the balance points, not where the sequence goes. <i>x</i>² has fixed points 0 and 1, but 1 repels (slope 2): start at 0.99 and you fall to 0; start at 1.01 and you shoot off to infinity.</p></div>
+    <div class="t"><h4>2. Starting values matter</h4><p>The same rule can give different fates: <i>x</i>² from 0.9 or from 1.1, Newton’s method from 1 or from 1.5 for arctan, Fibonacci’s rule from a start with no φ part. State the initial conditions; a recurrence without them is not a sequence.</p></div>
+    <div class="t"><h4>3. A limit is a fixed point only if g is continuous</h4><p>With <i>g</i>(<i>x</i>) = <i>x</i>/2 for <i>x</i> ≠ 0 and <i>g</i>(0) = 1, the terms 1, 1/2, 1/4, … tend to 0, yet <i>g</i>(0) = 1 ≠ 0. And a limit must exist first: the fixed point 1 − 1/<i>r</i> is never reached when <i>r</i> = 3.2.</p></div>
+    <div class="t"><h4>4. Repeated roots need n·rⁿ</h4><p>For <i>x</i><sub><i>n</i>+2</sub> = 4<i>x</i><sub><i>n</i>+1</sub> − 4<i>x<sub>n</sub></i>, the characteristic equation has the double root 2. <i>A</i>·2<i><sup>n</sup></i> + <i>B</i>·2<i><sup>n</sup></i> is only one free constant in disguise; the general solution is (<i>A</i> + <i>Bn</i>)·2<i><sup>n</sup></i>.</p></div>
+    <div class="t"><h4>5. Chaos isn’t randomness</h4><p>The logistic map is completely determined: the same start gives the same sequence every time. It is unpredictable in practice only because any error in the start, however tiny, grows until it swamps the answer. That is why weather can be forecast for days, not months.</p></div>
+    <div class="t"><h4>6. Small errors can grow</h4><p>Computing ψ<i><sup>n</sup></i> by the Fibonacci rule from 1 and ψ fails after about 40 steps: the rounding error is multiplied by φ each time, while the true answer shrinks. A formula can be exact while the recurrence that computes it is numerically unstable.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ x_{n+1} = a x_n + b \ \Rightarrow\ x_n = L + a^n (x_0 - L),\quad L = \frac{b}{1 - a}\ (a \ne 1); \qquad a = 1:\ x_n = x_0 + nb \]</div>
+  <div class="math">\[ x_{n+1} = g(x_n),\ g(L) = L:\quad |g'(L)| < 1 \Rightarrow L \text{ attracting}, \qquad |g'(L)| > 1 \Rightarrow L \text{ repelling} \]</div>
+  <div class="math">\[ x_{n+2} = p\,x_{n+1} + q\,x_n,\quad r^2 = pr + q:\qquad x_n = A r_1^n + B r_2^n\ (r_1 \ne r_2), \qquad x_n = (A + Bn)\, r^n\ (r_1 = r_2 = r) \]</div>
+  <div class="math">\[ F_n = \frac{\varphi^n - \psi^n}{\sqrt5},\quad \varphi = \frac{1 + \sqrt5}{2},\ \psi = \frac{1 - \sqrt5}{2}; \qquad x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)},\quad |x_{n+1} - x^*| \approx C\,|x_n - x^*|^2 \]</div>
+<pre class="py">phi = (1 + 5 ** 0.5) / 2                          # the golden ratio, 1.6180339887...
+a, b = 0, 1                                       # F0 = 0 and F1 = 1
+for n in range(1, 31):                            # compute F1 ... F30
+    a, b = b, a + b                               # slide along: (F(n-1), F(n)) becomes (F(n), F(n+1))
+print(a, b / a, phi)                              # F30 = 832040, and F31/F30 agrees with phi to 12 places
+
+x, y = 0.2, 0.200001                              # two logistic starts, one millionth apart
+for n in range(40):                               # 40 years with r = 3.9
+    x, y = 3.9 * x * (1 - x), 3.9 * y * (1 - y)   # apply the same rule to both
+print(round(x, 4), round(y, 4))                   # by now the two runs have drifted far apart
+
+x = 1.0                                           # Newton's method for x^2 - 2 = 0, starting at 1
+for n in range(5):                                # five steps
+    x = x - (x * x - 2) / (2 * x)                 # x - f(x)/f'(x), with f'(x) = 2x
+    print(x)                                      # 1.5, 1.41666..., 1.41421568..., 1.41421356237469..., then sqrt(2) to every digit</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 6.M.1 studies convergence in general spaces, where the contraction mapping theorem turns “|<i>g</i>′| &lt; 1” into a guarantee that the fixed point exists and the iteration finds it.</li>
+    <li><b>Later in this book:</b> generating functions and counting (Chapter 2); differential equations, the continuous cousins of recurrences, with the same characteristic equations (Chapter 8); matrix powers and eigenvalues, which solve systems of linear recurrences (Chapter 7); and numerical methods and their stability (Chapter 12).</li>
+    <li><b>In the world:</b> dosage schedules, population models in ecology, the running time of recursive algorithms (like Hanoi’s 2<i><sup>n</sup></i> − 1), digital filters in audio, and the root finders inside every calculator.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Recurrence relation</b>A rule giving each term from earlier terms.</div>
+    <div class="term"><b>Initial condition</b>The starting value(s), like <i>x</i>₀.</div>
+    <div class="term"><b>First-order, second-order</b>Each term uses the one before, or the two before.</div>
+    <div class="term"><b>Linear recurrence</b>Each term is a fixed combination of earlier ones (plus a constant).</div>
+    <div class="term"><b>Closed form</b>A formula for <i>x<sub>n</sub></i> directly in terms of <i>n</i>.</div>
+    <div class="term"><b>Unrolling</b>Substituting the rule into itself to spot the pattern.</div>
+    <div class="term"><b>Fixed point (equilibrium)</b><i>L</i> with <i>g</i>(<i>L</i>) = <i>L</i>: a start there stays there.</div>
+    <div class="term"><b>Attracting, repelling</b>Nearby terms move towards, or away from, the fixed point.</div>
+    <div class="term"><b>Cobweb diagram</b>Bouncing between <i>y</i> = <i>g</i>(<i>x</i>) and <i>y</i> = <i>x</i> to draw the iteration.</div>
+    <div class="term"><b>Characteristic equation, roots</b><i>r</i>² = <i>pr</i> + <i>q</i> and its solutions.</div>
+    <div class="term"><b>Golden ratio φ</b>(1 + √5)/2 ≈ 1.618, the limit of Fibonacci ratios.</div>
+    <div class="term"><b>Binet’s formula</b><i>F<sub>n</sub></i> = (φ<i><sup>n</sup></i> − ψ<i><sup>n</sup></i>)/√5.</div>
+    <div class="term"><b>Logistic map</b><i>x</i> ↦ <i>r</i>·<i>x</i>(1 − <i>x</i>).</div>
+    <div class="term"><b>Bifurcation, period doubling</b>A sudden change in behaviour as a parameter moves; cycles of period 2, 4, 8, ….</div>
+    <div class="term"><b>Chaos</b>Bounded, never-repeating behaviour with sensitive dependence.</div>
+    <div class="term"><b>Sensitive dependence</b>Tiny changes in the start grow until they dominate.</div>
+    <div class="term"><b>Newton’s method</b><i>x</i> ↦ <i>x</i> − <i>f</i>(<i>x</i>)/<i>f</i>′(<i>x</i>).</div>
+    <div class="term"><b>Quadratic convergence</b>The error is roughly squared each step: digits double.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: computing terms, finding a fixed point, attracting or repelling, the characteristic equation, and picking the closed form.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">6.U.3 · Prerequisites: 6.B.3 (geometric sequences), 6.U.1 (convergence), 6.U.2 (continuity), 5.U.1 (Euler’s formula) · Leads to: 6.M.1 (metric spaces and completeness), differential equations (Chapter 8), eigenvalues (Chapter 7)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.1 and 5.U.2): number formats, plots, formulas
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+function seqPlot(svg, box, xs, k, yl, colOf){
+  const big = Math.max(...xs.map(Math.abs)) > 2000, T = big ? slog : v => v, vals = xs.map(T);
+  const [y0, y1] = yr(vals, [0], .08);
+  const F = pframe(svg, Object.assign({ x0: -.5, x1: xs.length - .5, y0, y1, yl: big ? yl + ' (scale: sign·log₁₀(1 + |x|))' : yl, xl: 'n' }, box));
+  if (k > 1){ let d = ''; for (let n = 0; n < k; n++) d += (n ? 'L' : 'M') + F.X(n).toFixed(1) + ' ' + F.Y(vals[n]).toFixed(1); mk('path', { d, style: 'fill:none;stroke:var(--tm);stroke-width:1;stroke-opacity:.45' }, F.g); }
+  for (let n = 0; n < k; n++) dot(F, n, vals[n], colOf ? colOf(n) : 'var(--tm)', xs.length > 45 ? 2.6 : 3.4);
+  return { F, T }; }
+
+/* =====================================================================
+   3. UNROLLING x(n+1) = a·x(n) + b
+   ===================================================================== */
+const APR = [
+  { name: 'medicine (made up)', a: '0.5', b: '100', x: '0', N: 12, desc: 'Half the drug is cleared every 12 hours, then 100 mg is taken. The level approaches L = 100/(1 − 0.5) = 200 mg, and the gap halves each dose.' },
+  { name: 'cooling coffee (made up)', a: '0.9', b: '2', x: '90', N: 40, desc: 'Each minute the gap to the 20 °C room shrinks by 10%: T = 20 + 70·0.9ⁿ. Slower than the medicine, because 0.9 is closer to 1.' },
+  { name: 'Tower of Hanoi', a: '2', b: '1', x: '0', N: 12, desc: 'hₙ₊₁ = 2hₙ + 1, h₀ = 0: the moves needed for n discs are 2ⁿ − 1. The “fixed point” −1 repels: the gap doubles every step.' },
+  { name: 'a = −0.5: zig-zag in', a: '-0.5', b: '3', x: '6', N: 15, desc: 'A negative a flips the gap’s sign each step: the terms jump from side to side of L = 2 while closing in.' },
+  { name: 'a = 1: no fixed point', a: '1', b: '3', x: '0', N: 15, desc: 'xₙ₊₁ = xₙ + 3 is an arithmetic sequence (6.B.2): it never settles, and L = b/(1 − a) makes no sense.' },
+  { name: 'a = −1: forever flipping', a: '-1', b: '4', x: '1', N: 15, desc: 'The gap is multiplied by −1: it never shrinks or grows, so the terms alternate between 1 and 3 forever around L = 2.' }
+];
+const Ua = { i: 0, e: 1, anim: null };
+const markA = buttons('aPresets', APR, i => setA(i));
+function setA(i){ const P = APR[i]; Ua.i = i; markA(i); $('aA').value = P.a; $('aB').value = P.b; $('aX').value = P.x; $('aN').value = P.N; $('aDesc').textContent = P.desc; if (readA()) aA.play(); }
+function readA(){ const a = readV($('aA').value), b = readV($('aB').value), x = readV($('aX').value), N = parseNum($('aN').value); let e = '';
+  if ([a, b, x].some(v => isNaN(v) || Math.abs(v) > 1000)) e = 'Type numbers for a, b and x₀ (between −1000 and 1000).'; else if (!isN(N, 1, 60)) e = 'Terms must be a whole number from 1 to 60.';
+  $('aErr').textContent = e; if (e) return false; Object.assign(Ua, { a, b, x0: x, N }); const xs = [x]; for (let n = 1; n < N; n++) xs.push(a * xs[n - 1] + b); Ua.xs = xs; return true; }
+function drawA(){
+  const svg = $('aSvg'); svg.innerHTML = ''; clipN = 0; const { a, b, x0, xs, N } = Ua, k = Ua.anim ? Math.max(1, Math.ceil(Ua.e * N)) : N, hasL = Math.abs(1 - a) > 1e-12, L = hasL ? b / (1 - a) : null;
+  const { F, T } = seqPlot(svg, { x: 60, y: 22, w: 820, h: 270 }, hasL && Math.abs(L) < 1e6 ? xs : xs, k, 'xₙ');
+  if (hasL){ const yL = T(L); hline(F, yL, 'stroke:var(--lim);stroke-width:2'); tx(svg, F.x + F.w - 6, F.Y(yL) - 6, `L = ${sd(L)}`, { 'text-anchor': 'end', style: 'font:600 12.5px var(--mono);fill:var(--lim)' });
+    for (let n = 0; n < k; n++) mk('line', { x1: F.X(n), y1: F.Y(yL), x2: F.X(n), y2: F.Y(T(xs[n])), style: 'stroke:var(--lim);stroke-width:2;stroke-opacity:.35' }, F.g); }
+  const R = [`x_{${k - 1}} = ${sd(xs[k - 1])}.`];
+  if (hasL){ R.push(`Fixed point L = b/(1 − a) = ${sd(L)}. Closed form: xₙ = L + aⁿ·(x₀ − L) = ${sd(L)} ${x0 - L < 0 ? '−' : '+'} ${sd(Math.abs(x0 - L))}·(${sd(a)})^{n}.`);
+    R.push(Math.abs(x0 - L) < 1e-12 ? 'You started on the fixed point, so you stay there.' : Math.abs(a) < 1 ? `|a| < 1: the gap is multiplied by ${sd(a)} each step, so xₙ → ${sd(L)}${a < 0 ? ', zig-zagging' : ''}.` : Math.abs(a) > 1 ? `|a| > 1: the gap is multiplied by ${sd(a)} each step and explodes; L repels.` : 'a = −1: the gap flips sign but keeps its size, so the terms alternate forever.'); }
+  else R.push(`a = 1: xₙ = x₀ + n·b = ${sd(x0)} + ${sd(b)}n. ${b === 0 ? 'Every term equals x₀.' : 'No fixed point: the terms march off steadily.'}`);
+  $('aOut').innerHTML = ro(R);
+}
+const aA = anim(Ua, 'aPlay', () => drawA(), () => 600 + Ua.N * 90);
+$('aPlay').onclick = () => { if (Ua.anim){ aA.stop(); Ua.e = 1; drawA(); } else if (readA()) aA.play(); };
+hookInputs(['aA', 'aB', 'aX', 'aN'], () => { aA.stop(); markA(-1); if (readA()){ Ua.e = 1; $('aDesc').textContent = 'Your own a, b, x₀.'; drawA(); } });
+
+/* =====================================================================
+   4. COBWEB DIAGRAM
+   ===================================================================== */
+const CPR = [
+  { name: '√(2 + x)', g: 'sqrt(2+x)', x: '0', N: 8, v: [-.2, 2.6], desc: 'A staircase up to the fixed point 2, where the slope is 1/4: each step cuts the gap to about a quarter.' },
+  { name: 'cos x', g: 'cos(x)', x: '1', N: 20, v: [0, 1.2], desc: 'A spiral into 0.7391…, the solution of cos x = x from 6.U.2. The slope there is −0.67: negative (so a spiral) and less than 1 in size (so it closes in).' },
+  { name: '1 + 1/x → φ', g: '1+1/x', x: '1', N: 10, v: [.8, 2.2], desc: 'The ratios of Fibonacci numbers obey xₙ₊₁ = 1 + 1/xₙ: 1, 2, 1.5, 1.667, 1.6, … spiralling into φ ≈ 1.618.' },
+  { name: 'x² from 0.9', g: 'x^2', x: '0.9', N: 8, v: [-.1, 1.3], desc: 'Two fixed points, 0 and 1. From 0.9 the staircase runs down to 0 (slope 0 there: very attracting).' },
+  { name: 'x² from 1.05', g: 'x^2', x: '1.05', N: 6, v: [-.1, 2.2], desc: 'Start just above 1 and the staircase climbs away: the slope at 1 is 2, so 1 repels.' },
+  { name: '2.8x(1 − x)', g: '2.8x(1-x)', x: '0.1', N: 40, v: [0, 1], desc: 'The logistic map with r = 2.8: a spiral into 1 − 1/2.8 ≈ 0.643, where the slope is −0.8.' },
+  { name: '3.2x(1 − x): period 2', g: '3.2x(1-x)', x: '0.1', N: 60, v: [0, 1], desc: 'Now the slope at the fixed point 0.6875 is −1.2: it repels, and the cobweb settles into a square, a cycle of period 2.' },
+  { name: '3.9x(1 − x): chaos', g: '3.9x(1-x)', x: '0.1', N: 80, v: [0, 1], desc: 'No settling at all: the cobweb wanders over the whole square without ever repeating.' }
+];
+const Cw = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CPR, i => setC(i));
+function setC(i){ const P = CPR[i]; Cw.i = i; markC(i); Cw.view = P.v; $('cG').value = P.g; $('cX').value = P.x; $('cN').value = P.N; $('cDesc').textContent = P.desc; if (readC()) aC.play(); }
+function readC(){ const r = parseExpr($('cG').value, ['x']), x = readV($('cX').value), N = parseNum($('cN').value); let e = '';
+  if (r.err) e = 'The rule g(x) ' + r.err; else if (isNaN(x) || Math.abs(x) > 100) e = 'Type the start x₀ as a number.'; else if (!isN(N, 1, 100)) e = 'Steps must be a whole number from 1 to 100.';
+  if (!e){ const xs = [x]; for (let n = 0; n < N; n++){ const v = r.f(xs[n]); if (!isFinite(v)) break; xs.push(v); if (Math.abs(v) > 1e6) break; } Cw.xs = xs; Cw.g = r.f; Cw.N = N; if (!isFinite(r.f(x))) e = `g(x₀) is not defined for x₀ = ${fe(x)}.`; }
+  $('cErr').textContent = e; if (e) return false; return true; }
+function fixedPts(g, lo, hi){ const out = [], M = 3000; let px = lo, pv = g(lo) - lo;
+  for (let i = 1; i <= M; i++){ const x = lo + (hi - lo) * i / M, v = g(x) - x; if (isFinite(v) && isFinite(pv) && (v === 0 || pv * v < 0) && Math.abs(v - pv) < (hi - lo)){ let a = px, b = x; for (let k = 0; k < 60; k++){ const m = (a + b) / 2, gm = g(m) - m; if ((g(a) - a) * gm <= 0) b = m; else a = m; } const L0 = (a + b) / 2, L = Math.abs(L0) < 1e-9 ? 0 : L0; if (!out.some(q => Math.abs(q - L) < (hi - lo) * 1e-4)) out.push(L); } px = x; pv = v; }
+  return out; }
+const slope = (g, x) => { const h = 1e-3 * Math.max(1, Math.abs(x)); return (-g(x + 2 * h) + 8 * g(x + h) - 8 * g(x - h) + g(x - 2 * h)) / (12 * h); };   // a five-point estimate of g′(x)
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; clipN = 0; const g = Cw.g, xs = Cw.xs, k = Cw.anim ? Math.max(1, Math.ceil(Cw.e * (xs.length - 1))) : xs.length - 1;
+  let [lo, hi] = markCi() ? Cw.view : (() => { const v = xs.filter(t => Math.abs(t) < 50); const a = Math.min(...v, 0), b = Math.max(...v, 1), p = (b - a) * .15; return [a - p, b + p]; })();
+  const F = pframe(svg, { x: 60, y: 20, w: 340, h: 330, x0: lo, x1: hi, y0: lo, y1: hi, yl: 'y = g(x)', xl: 'x' });
+  mk('line', { x1: F.X(lo), y1: F.Y(lo), x2: F.X(hi), y2: F.Y(hi), style: 'stroke:var(--ax);stroke-width:1.4;stroke-dasharray:6 4' }, F.g);
+  let d = '', up = false; for (let i = 0; i <= 800; i++){ const x = lo + (hi - lo) * i / 800, v = g(x); if (!isFinite(v)){ up = false; continue; } d += (up ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(Math.max(lo - (hi - lo), Math.min(hi + (hi - lo), v))).toFixed(1); up = true; } mk('path', { d, style: 'fill:none;stroke:var(--tm);stroke-width:2.4' }, F.g);
+  // the cobweb: up to the curve, across to the diagonal, ...
+  d = `M${F.X(xs[0]).toFixed(1)} ${F.Y(lo < 0 && hi > 0 ? 0 : lo).toFixed(1)}`; for (let n = 0; n < k; n++){ d += `L${F.X(xs[n]).toFixed(1)} ${F.Y(xs[n + 1]).toFixed(1)}L${F.X(xs[n + 1]).toFixed(1)} ${F.Y(xs[n + 1]).toFixed(1)}`; }
+  mk('path', { d, style: 'fill:none;stroke:var(--out);stroke-width:1.4;stroke-opacity:.85' }, F.g);
+  dot(F, xs[0], lo < 0 && hi > 0 ? 0 : lo, 'var(--out)', 4);
+  const fps = fixedPts(g, lo, hi), info = fps.map(L => { const s = slope(g, L); return { L, s, att: Math.abs(s) < 1 - 1e-6, rep: Math.abs(s) > 1 + 1e-6 }; });
+  info.forEach(p => mk('circle', { cx: F.X(p.L), cy: F.Y(p.L), r: 6, style: `fill:${p.att ? 'var(--in)' : p.rep ? 'var(--out)' : 'var(--lim)'};stroke:var(--bg);stroke-width:1.5` }, F.g));
+  const { F: G } = seqPlot(svg, { x: 470, y: 20, w: 410, h: 300 }, xs, k + 1, 'xₙ against n');
+  const R = [`x₀ = ${sd(xs[0])}, x₁ = ${sd(xs[1] ?? NaN)}, x₂ = ${sd(xs[2] ?? NaN)}, …, x_{${k}} = ${sd(xs[k])}.`];
+  if (info.length) R.push('Fixed points in view: ' + info.map(p => `${sd(p.L)} (slope g′ = ${sd(p.s)}: ${p.att ? 'attracting' : p.rep ? 'repelling' : 'the slope test can’t tell'})`).join('; ') + '.');
+  else R.push('No fixed point in view: the curve never meets the diagonal here.');
+  if (!(Cw.anim && Cw.e < 1)){ const tail = xs.slice(-8); let per = 0; for (let p = 1; p <= 4 && !per; p++){ if (xs.length > 2 * p + 8 && tail.slice(p).every((v, j) => Math.abs(v - tail[j]) < 1e-5)) per = p; }
+    if (xs.length < Cw.N + 1 || Math.abs(xs[xs.length - 1]) > 1e5 || Math.abs(xs[xs.length - 1]) > 4 * Math.max(1, Math.abs(hi))) R.push('The terms run away to infinity (or leave the rule’s domain).');
+    else if (per === 1) R.push(`The terms have settled at ${sd(xs[xs.length - 1])}.`); else if (per > 1) R.push(`The terms have settled into a cycle of period ${per}: ${tail.slice(-per).map(sd).join(', ')}.`); else { const last = xs[xs.length - 1], near = info.filter(q => q.att).sort((u, v) => Math.abs(u.L - last) - Math.abs(v.L - last))[0]; R.push(near && Math.abs(last - near.L) < .05 * (hi - lo) ? `The terms are closing in on the attracting fixed point ${sd(near.L)} (now ${fe(Math.abs(last - near.L))} away).` : 'The terms haven’t settled within these steps.'); } }
+  $('cOut').innerHTML = ro(R);
+}
+function markCi(){ return Cw.i >= 0 && CPR[Cw.i] && $('cG').value === CPR[Cw.i].g; }
+const aC = anim(Cw, 'cPlay', () => drawC(), () => 800 + Math.min(4500, (Cw.N || 10) * 120));
+$('cPlay').onclick = () => { if (Cw.anim){ aC.stop(); Cw.e = 1; drawC(); } else if (readC()) aC.play(); };
+hookInputs(['cG', 'cX', 'cN'], () => { aC.stop(); markC(-1); Cw.i = -1; if (readC()){ Cw.e = 1; $('cDesc').textContent = 'Your own rule and start.'; drawC(); } });
+
+/* =====================================================================
+   5. SECOND-ORDER LINEAR RECURRENCES
+   ===================================================================== */
+const LPR = [
+  { name: 'Fibonacci', p: '1', q: '1', x0: '0', x1: '1', N: 20, desc: 'r² = r + 1: roots φ ≈ 1.618 (outside the unit circle: growth) and ψ ≈ −0.618 (inside: fades). The terms grow like φⁿ.' },
+  { name: 'domino tilings', p: '1', q: '1', x0: '1', x1: '1', N: 15, desc: 'Ways to tile a 2-by-n strip: tₙ = tₙ₋₁ + tₙ₋₂ with t₀ = t₁ = 1. The Fibonacci numbers again, shifted by one.' },
+  { name: 'roots 2 and 3', p: '5', q: '-6', x0: '0', x1: '1', N: 14, desc: 'r² = 5r − 6 has roots 2 and 3, and matching x₀ = 0, x₁ = 1 gives xₙ = 3ⁿ − 2ⁿ. The bigger root wins.' },
+  { name: 'repeated root 2', p: '4', q: '-4', x0: '1', x1: '4', N: 14, desc: 'r² = 4r − 4 = 0 has the double root 2. The solution is (A + Bn)·2ⁿ = (1 + n)·2ⁿ: note the extra factor n.' },
+  { name: 'complex roots: damped', p: '1', q: '-0.5', x0: '1', x1: '1', N: 30, desc: 'Roots (1 ± i)/2, of size 0.707 inside the unit circle: the terms oscillate and fade, like a plucked string losing energy.' },
+  { name: 'complex roots on the circle', p: '1', q: '-1', x0: '1', x1: '2', N: 30, desc: 'Roots e^{±iπ/3}, exactly on the unit circle: the terms repeat every 6 steps, neither growing nor fading.' },
+  { name: 'roots 1 and −1/2: averaging', p: '0.5', q: '0.5', x0: '0', x1: '3', N: 20, desc: 'Each term is the average of the two before. Roots 1 and −1/2: the −1/2 part dies, leaving the constant (x₀ + 2x₁)/3 = 2.' }
+];
+const Li = { i: 0, e: 1, anim: null };
+const markL = buttons('lPresets', LPR, i => setL(i));
+function setL(i){ const P = LPR[i]; Li.i = i; markL(i); $('lP').value = P.p; $('lQ').value = P.q; $('lX0').value = P.x0; $('lX1').value = P.x1; $('lN').value = P.N; $('lDesc').innerHTML = sx(P.desc); if (readL()) aL.play(); }
+function readL(){ const p = readV($('lP').value), q = readV($('lQ').value), x0 = readV($('lX0').value), x1 = readV($('lX1').value), N = parseNum($('lN').value); let e = '';
+  if ([p, q, x0, x1].some(v => isNaN(v) || Math.abs(v) > 100)) e = 'Type numbers between −100 and 100 for p, q, x₀ and x₁.'; else if (!isN(N, 2, 60)) e = 'Terms must be a whole number from 2 to 60.';
+  $('lErr').textContent = e; if (e) return false; const xs = [x0, x1]; for (let n = 2; n < N; n++) xs.push(p * xs[n - 1] + q * xs[n - 2]); Object.assign(Li, { p, q, x0, x1, N, xs }); return true; }
+// the closed form: roots of r² − pr − q = 0 and the constants that match x₀, x₁
+function closedL(p, q, x0, x1){ const D = p * p + 4 * q;
+  if (Math.abs(D) < 1e-12){ const r = p / 2; if (Math.abs(r) < 1e-12) return { kind: 'zero', roots: [[0, 0], [0, 0]], txt: 'xₙ = 0 for n ≥ 2' }; const A = x0, B = x1 / r - x0; return { kind: 'rep', roots: [[r, 0], [r, 0]], txt: `xₙ = (${sd(A)} + ${sd(B)}n)·${sd(r)}^{n}`, size: Math.abs(r) }; }
+  if (D > 0){ const r1 = (p + Math.sqrt(D)) / 2, r2 = (p - Math.sqrt(D)) / 2, B = (x1 - r1 * x0) / (r2 - r1), A = x0 - B; return { kind: 'real', roots: [[r1, 0], [r2, 0]], txt: `xₙ = ${sd(A)}·(${sd(r1)})^{n} ${B < 0 ? '−' : '+'} ${sd(Math.abs(B))}·(${sd(r2)})^{n}`, size: Math.max(Math.abs(r1), Math.abs(r2)) }; }
+  const re = p / 2, im = Math.sqrt(-D) / 2, rho = Math.hypot(re, im), th = Math.atan2(im, re), C = x0, Dd = (x1 / rho - C * Math.cos(th)) / Math.sin(th);
+  return { kind: 'cx', roots: [[re, im], [re, -im]], txt: `xₙ = ${sd(rho)}^{n}·(${sd(C)} cos(${sd(th)}n) ${Dd < 0 ? '−' : '+'} ${sd(Math.abs(Dd))} sin(${sd(th)}n))`, size: rho, rho, th }; }
+function drawL(){
+  const svg = $('lSvg'); svg.innerHTML = ''; clipN = 0; const { p, q, x0, x1, xs, N } = Li, k = Li.anim ? Math.max(2, Math.ceil(Li.e * N)) : N, C = closedL(p, q, x0, x1);
+  const m = Math.max(1.3, ...C.roots.map(r => Math.hypot(r[0], r[1]) * 1.15)), P = pframe(svg, { x: 50, y: 20, w: 290, h: 290, x0: -m, x1: m, y0: -m, y1: m, yl: 'characteristic roots', xl: 'real part' });
+  mk('circle', { cx: P.X(0), cy: P.Y(0), r: P.X(1) - P.X(0), style: 'fill:none;stroke:var(--lim);stroke-width:1.6;stroke-dasharray:5 4' }, P.g);
+  mk('line', { x1: P.X(0), y1: P.y, x2: P.X(0), y2: P.y + P.h, style: 'stroke:var(--ax);stroke-width:1' }, P.g);
+  C.roots.forEach((r, j) => mk('circle', { cx: P.X(r[0]), cy: P.Y(r[1]), r: C.kind === 'rep' && j ? 9 : 6, style: `fill:${C.kind === 'rep' && j ? 'none' : 'var(--out)'};stroke:${C.kind === 'rep' && j ? 'var(--out)' : 'var(--bg)'};stroke-width:2` }, P.g));
+  seqPlot(svg, { x: 410, y: 20, w: 470, h: 290 }, xs, k, 'xₙ');
+  const rootTxt = C.kind === 'cx' ? `${sd(C.roots[0][0])} ± ${sd(C.roots[0][1])}i (size ${sd(C.rho)}, angle ${sd(C.th)} rad)` : C.kind === 'rep' || C.kind === 'zero' ? `${sd(C.roots[0][0])}, twice` : `${sd(C.roots[0][0])} and ${sd(C.roots[1][0])}`;
+  const tidy = t => t.replace(/([(= ])1·/g, '$1').replace(/([(+ ])1n\)/g, '$1n)').replace(/\(1 cos/g, '(cos').replace(/ 1 sin/g, ' sin');
+  const R = [`Characteristic equation r² = ${Math.abs(p) === 1 ? (p < 0 ? '−' : '') : sd(p)}r ${q < 0 ? '−' : '+'} ${sd(Math.abs(q))}: roots ${rootTxt}.`, `Closed form: ${tidy(C.txt)}. Check: x_{${k - 1}} = ${sd(xs[k - 1])}.`];
+  if (!(Li.anim && Li.e < 1) && C.size !== undefined) R.push(C.size > 1 + 1e-9 ? `The largest root has size ${sd(C.size)} > 1: the terms grow like ${sd(C.size)}ⁿ${C.kind === 'rep' ? ' (times n)' : ''}.` : C.size < 1 - 1e-9 ? `Every root has size below 1: the terms die away to 0.` : `The largest root has size exactly 1: the terms neither die nor explode${C.kind === 'cx' ? ' (they cycle round)' : C.kind === 'rep' ? ' (except for the n·rⁿ part)' : ''}.`);
+  $('lOut').innerHTML = ro(R);
+}
+const aL = anim(Li, 'lPlay', () => drawL(), () => 600 + Li.N * 70);
+$('lPlay').onclick = () => { if (Li.anim){ aL.stop(); Li.e = 1; drawL(); } else if (readL()) aL.play(); };
+hookInputs(['lP', 'lQ', 'lX0', 'lX1', 'lN'], () => { aL.stop(); markL(-1); if (readL()){ Li.e = 1; $('lDesc').textContent = 'Your own recurrence.'; drawL(); } });
+
+/* =====================================================================
+   6. FIBONACCI AND THE GOLDEN RATIO
+   ===================================================================== */
+const FPR = [
+  { name: 'Fibonacci’s rabbits', x0: '0', x1: '1', N: 20, desc: '0, 1, 1, 2, 3, 5, 8, …: the ratios 1, 2, 1.5, 1.667, 1.6, … land alternately above and below φ, and the error shrinks by a factor of about 2.6 each step.' },
+  { name: 'Lucas numbers', x0: '2', x1: '1', N: 20, desc: '2, 1, 3, 4, 7, 11, …: the same rule, different start. Lₙ = φⁿ + ψⁿ, and the ratios still head for φ.' },
+  { name: 'any start: 5, −3', x0: '5', x1: '-3', N: 25, desc: 'Even a start with a sign change ends up growing like φⁿ: the φ part of the start, however small, takes over.' },
+  { name: 'special start: 1, ψ', x0: '1', x1: String(PSI), N: 60, desc: 'x₁ = ψ = −0.618… exactly would give xₙ = ψⁿ, shrinking forever. But ψ is stored with about 16 digits; the error grows by φ each step and takes over after about 40 steps: the ratio jumps from ψ to φ.' }
+];
+const Fi = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i));
+function setF(i){ const P = FPR[i]; Fi.i = i; markF(i); $('fX0').value = P.x0; $('fX1').value = P.x1; $('fN').value = P.N; $('fDesc').textContent = P.desc; if (readF()) aF.play(); }
+function readF(){ const x0 = readV($('fX0').value), x1 = readV($('fX1').value), N = parseNum($('fN').value); let e = '';
+  if ([x0, x1].some(v => isNaN(v) || Math.abs(v) > 1000)) e = 'Type numbers for x₀ and x₁.'; else if (x0 === 0 && x1 === 0) e = 'Starting from 0, 0 gives 0 forever: choose another start.'; else if (!isN(N, 2, 70)) e = 'Terms must be a whole number from 2 to 70.';
+  $('fErr').textContent = e; if (e) return false; const xs = [x0, x1]; for (let n = 2; n < N; n++) xs.push(xs[n - 1] + xs[n - 2]); Object.assign(Fi, { x0, x1, N, xs }); return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; clipN = 0; const { xs, N } = Fi, k = Fi.anim ? Math.max(2, Math.ceil(Fi.e * N)) : N;
+  // the squares: only when the terms are 1, 1, 2, 3, 5, … (after any leading 0)
+  const fib = xs.filter((v, j) => !(j === 0 && v === 0)); const isFib = fib.length > 2 && fib[0] === 1 && fib[1] === 1;
+  if (isFib){ const sq = Math.min(10, k - (xs[0] === 0 ? 1 : 0)), rects = []; let bx = 0, by = 0, bw = 1, bh = 1; rects.push([0, 0, 1]);
+    for (let j = 1; j < sq; j++){ const s = fib[j], dir = j % 4; let r; if (dir === 1){ r = [bx + bw, by, s]; bw += s; } else if (dir === 2){ r = [bx, by + bh, s]; bh += s; } else if (dir === 3){ r = [bx - s, by, s]; bx -= s; bw += s; } else { r = [bx, by - s, s]; by -= s; bh += s; } rects.push(r); }
+    const sc = Math.min(330 / bw, 300 / bh), ox = 30 + (330 - sc * bw) / 2, oy = 20 + (300 - sc * bh) / 2, X = v => ox + (v - bx) * sc, Y = v => oy + (by + bh - v) * sc;
+    rects.forEach(([x, y, s], j) => { mk('rect', { x: X(x), y: Y(y + s), width: s * sc, height: s * sc, style: `fill:var(--tm);fill-opacity:${.08 + .04 * (j % 3)};stroke:var(--tm);stroke-width:1.2` }, svg); if (s * sc > 16) tx(svg, X(x) + s * sc / 2, Y(y) - s * sc / 2 + 5, String(s), { 'text-anchor': 'middle', style: 'font:600 13px var(--mono);fill:var(--ink)' }); });
+    // the golden spiral: a quarter circle in each square
+    let d = ''; rects.forEach(([x, y, s], j) => { const dir = j % 4, c = [[x + s, y + s], [x, y + s], [x, y], [x + s, y]][dir], a0 = [PI, -PI / 2, 0, PI / 2][dir]; for (let t = 0; t <= 12; t++){ const a = a0 + (PI / 2) * t / 12, px = c[0] + s * Math.cos(a), py = c[1] + s * Math.sin(a); d += (d ? 'L' : 'M') + X(px).toFixed(1) + ' ' + Y(py).toFixed(1); } });
+    mk('path', { d, style: 'fill:none;stroke:var(--lim);stroke-width:2' }, svg);
+  } else { tx(svg, 195, 160, 'Squares fit only for 1, 1, 2, 3, 5, …', { 'text-anchor': 'middle', style: 'font-size:13px;fill:var(--muted)' }); }
+  // the ratio plot
+  const rat = []; for (let n = 0; n + 1 < k; n++) rat.push(xs[n] !== 0 ? xs[n + 1] / xs[n] : NaN);
+  const F = pframe(svg, { x: 430, y: 20, w: 450, h: 290, x0: 0, x1: Math.max(N - 1, 5), y0: -1.2, y1: 2.6, yl: 'ratio xₙ₊₁/xₙ', xl: 'n' });
+  [[PHI, 'φ = 1.618…'], [PSI, 'ψ = −0.618…']].forEach(([v, s]) => { hline(F, v, 'stroke:var(--lim);stroke-width:1.6;stroke-dasharray:6 4'); tx(svg, F.x + F.w - 6, F.Y(v) - 6, s, { 'text-anchor': 'end', style: 'font:600 12px var(--mono);fill:var(--lim)' }); });
+  rat.forEach((v, n) => { if (isFinite(v)) dot(F, n, Math.max(-1.25, Math.min(2.65, v)), 'var(--tm)', N > 40 ? 2.6 : 3.4); });
+  const A = (Fi.x1 - Fi.x0 * PSI) / Math.sqrt(5), B = Fi.x0 - A, last = rat.filter(isFinite).slice(-1)[0], n = k - 1;
+  const R = [`x_{${n}} = ${Math.abs(xs[n]) < 1e15 && Number.isInteger(xs[n]) ? xs[n].toLocaleString('en-US') : sd(xs[n])}. Last ratio: ${sd(last)}${Math.abs(last - PHI) < .5 ? `, off from φ by ${fe(last - PHI)}` : ''}.`];
+  R.push(`In the closed form xₙ = A·φⁿ + B·ψⁿ this start has A = ${fe(A)}, B = ${fe(B)}.${Math.abs(A) < 1e-12 ? ' A is (almost) 0, so the terms follow ψⁿ until rounding errors, multiplied by φ each step, take over.' : ' A ≠ 0, so the φⁿ part wins and the ratio tends to φ.'}`);
+  $('fOut').innerHTML = ro(R);
+}
+const aF = anim(Fi, 'fPlay', () => drawF(), () => 600 + Fi.N * 80);
+$('fPlay').onclick = () => { if (Fi.anim){ aF.stop(); Fi.e = 1; drawF(); } else if (readF()) aF.play(); };
+hookInputs(['fX0', 'fX1', 'fN'], () => { aF.stop(); markF(-1); if (readF()){ Fi.e = 1; $('fDesc').textContent = 'Your own starting values.'; drawF(); } });
+
+/* =====================================================================
+   7. THE LOGISTIC MAP
+   ===================================================================== */
+// the bifurcation diagram, computed once: for each r, skip 300 years, then record 120
+const BIF = (() => { const pts = []; for (let i = 0; i <= 420; i++){ const r = 2.5 + 1.5 * i / 420; let x = .5; for (let n = 0; n < 300; n++) x = r * x * (1 - x); for (let n = 0; n < 120; n++){ x = r * x * (1 - x); pts.push([r, x]); } } return pts; })();
+const GPR = [
+  { name: 'r = 2.8: balance', r: '2.8', x: '0.2', desc: 'Settles at 1 − 1/2.8 ≈ 0.643 (made-up population model). The two starts end up identical.' },
+  { name: 'r = 3.2: period 2', r: '3.2', x: '0.2', desc: 'Boom and bust: the population alternates between about 0.513 and 0.799.' },
+  { name: 'r = 3.5: period 4', r: '3.5', x: '0.2', desc: 'Another doubling: a cycle of four values.' },
+  { name: 'r = 3.56: period 8', r: '3.56', x: '0.2', desc: 'Period 8. The doublings come faster and faster, piling up at r ≈ 3.5699.' },
+  { name: 'r = 3.83: period 3', r: '3.83', x: '0.2', desc: 'A window of order inside the chaos: a cycle of period 3.' },
+  { name: 'r = 3.9: chaos', r: '3.9', x: '0.2', desc: 'No cycle. The two starts, a millionth apart, agree for a while, then go their own ways.' },
+  { name: 'r = 4: full chaos', r: '4', x: '0.2', desc: 'The values fill the whole range from 0 to 1. Still completely deterministic.' }
+];
+const Lg = { i: 0, e: 1, anim: null };
+const markG = buttons('gPresets', GPR, i => setG(i));
+function setG(i){ const P = GPR[i]; Lg.i = i; markG(i); $('gR').value = P.r; $('gX').value = P.x; $('gDesc').textContent = P.desc; if (readG()) aG.play(); }
+function readG(){ const r = readV($('gR').value), x = readV($('gX').value); let e = ''; if (isNaN(r) || r < 0 || r > 4) e = 'r must be a number from 0 to 4.'; else if (isNaN(x) || x <= 0 || x >= 1) e = 'x₀ must be strictly between 0 and 1.';
+  $('gErr').textContent = e; if (e) return false; Lg.r = r; Lg.x0 = x; return true; }
+function cycleOf(r, x0){ let x = x0; for (let n = 0; n < 3000; n++) x = r * x * (1 - x); const s = [x]; for (let n = 0; n < 130; n++){ x = r * x * (1 - x); s.push(x); }
+  for (let p = 1; p <= 64; p++){ let ok = true; for (let j = 0; j + p < s.length; j++) if (Math.abs(s[j + p] - s[j]) > 1e-7){ ok = false; break; } if (ok) return s.slice(0, p).sort((a, b) => a - b); } return null; }
+function drawG(){
+  const svg = $('gSvg'); svg.innerHTML = ''; clipN = 0; const r = Lg.anim && Lg.e < 1 ? 2.5 + (Math.max(2.5, Lg.r) - 2.5) * Lg.e : Lg.r, x0 = Lg.x0;
+  const B = pframe(svg, { x: 50, y: 20, w: 420, h: 290, x0: 2.5, x1: 4, y0: 0, y1: 1, yl: 'values visited after settling', xl: 'r', xstep: .25 });
+  if (!Lg.bd){ const parts = []; BIF.forEach(([rr, x]) => parts.push(`M${B.X(rr).toFixed(1)} ${B.Y(x).toFixed(1)}h1v1h-1z`)); Lg.bd = parts.join(''); } mk('path', { d: Lg.bd, style: 'fill:var(--tm);fill-opacity:.55' }, B.g);
+  if (r >= 2.5) vline(B, r, 'stroke:var(--out);stroke-width:1.8');
+  const xs = [x0], ys = [x0 + 1e-6]; for (let n = 0; n < 60; n++){ xs.push(r * xs[n] * (1 - xs[n])); ys.push(r * ys[n] * (1 - ys[n])); }
+  const F = pframe(svg, { x: 520, y: 20, w: 360, h: 290, x0: 0, x1: 60, y0: 0, y1: 1, yl: `xₙ for r = ${sd(r)}`, xl: 'year n' });
+  for (const [arr, c] of [[ys, 'var(--s2)'], [xs, 'var(--tm)']]){ let p = ''; arr.forEach((v, n) => p += (n ? 'L' : 'M') + F.X(n).toFixed(1) + ' ' + F.Y(v).toFixed(1)); mk('path', { d: p, style: `fill:none;stroke:${c};stroke-width:1.8` }, F.g); }
+  const cyc = cycleOf(r, x0); let split = -1; for (let n = 0; n <= 60; n++) if (Math.abs(xs[n] - ys[n]) > .1){ split = n; break; }
+  const R = [r < 1 ? `r = ${sd(r)} < 1: every year shrinks the population, and it dies out.` : cyc ? (cyc.length === 1 ? `Settles at ${sd(cyc[0])}${r > 1 ? ` = 1 − 1/r` : ''}.` : `Settles into a cycle of period ${cyc.length}: ${cyc.map(v => sd(v)).join(', ')}.`) : 'No cycle found (checked up to period 64): chaotic.'];
+  R.push(split >= 0 ? `The two starts, 0.000001 apart, differ by more than 0.1 from year ${split}: sensitive dependence.` : 'The two starts stay together: tiny errors die out.');
+  $('gOut').innerHTML = ro(R);
+}
+const aG = anim(Lg, 'gPlay', () => drawG(), 4000);
+$('gPlay').onclick = () => { if (Lg.anim){ aG.stop(); Lg.e = 1; drawG(); } else if (readG()) aG.play(); };
+hookInputs(['gR', 'gX'], () => { aG.stop(); markG(-1); if (readG()){ Lg.e = 1; $('gDesc').textContent = 'Your own r and start.'; drawG(); } });
+
+/* =====================================================================
+   8. NEWTON'S METHOD
+   ===================================================================== */
+const NPR = [
+  { name: 'x² − 2 (√2)', f: 'x^2-2', x: '1', N: 5, desc: '1, 1.5, 1.41667, 1.4142157, …: exactly the averaging rule for √2 from 6.U.1. The number of correct digits goes 1, 2, 5, 11: it roughly doubles.' },
+  { name: 'x³ − x − 1', f: 'x^3-x-1', x: '1.5', N: 5, desc: 'The root 1.3247… that bisection needed 20 steps for in 6.U.2: Newton gets 12 digits in 4 steps.' },
+  { name: 'cos x − x', f: 'cos(x)-x', x: '1', N: 5, desc: 'The fixed point of cos x again (section 2), now found in a handful of steps.' },
+  { name: 'a 2-cycle: x³ − 2x + 2', f: 'x^3-2x+2', x: '0', N: 8, desc: 'From 0 the tangent lands at 1, and from 1 it lands back at 0: Newton’s method cycles forever and never finds the root near −1.77.' },
+  { name: 'runaway: ∛x', f: 'cbrt(x)', x: '1', N: 6, desc: 'For ∛x the step formula is xₙ₊₁ = −2xₙ: each guess is twice as far from the root 0, on the other side.' },
+  { name: 'arctan x from 1', f: 'atan(x)', x: '1', N: 6, desc: 'From x₀ = 1 the guesses zig-zag in to the root 0 quickly.' },
+  { name: 'arctan x from 1.5', f: 'atan(x)', x: '1.5', N: 6, desc: 'From x₀ = 1.5 the flat tangents throw each guess further out: starting values matter.' }
+];
+const Nw = { i: 0, e: 1, anim: null };
+const markN = buttons('nPresets', NPR, i => setN(i));
+function setN(i){ const P = NPR[i]; Nw.i = i; markN(i); $('nF').value = P.f; $('nX').value = P.x; $('nN').value = P.N; $('nDesc').textContent = P.desc; if (readN()) aN.play(); }
+function readN(){ const r = parseExpr($('nF').value, ['x']), x = readV($('nX').value), N = parseNum($('nN').value); let e = '';
+  if (r.err) e = 'The function f(x) ' + r.err; else if (isNaN(x) || Math.abs(x) > 100) e = 'Type the first guess as a number.'; else if (!isN(N, 1, 12)) e = 'Steps must be a whole number from 1 to 12.';
+  if (!e){ const f = r.f, xs = [x]; for (let n = 0; n < N; n++){ const xn = xs[n], d = slope(f, xn), nx = xn - f(xn) / d; if (!isFinite(nx) || Math.abs(d) < 1e-14){ break; } xs.push(nx); }
+    if (!isFinite(f(x))) e = `f is not defined at x₀ = ${fe(x)}.`; Object.assign(Nw, { f, xs, N });
+    let z = xs[xs.length - 1]; for (let n = 0; n < 60 && isFinite(z); n++){ const d = slope(f, z), nz = z - f(z) / d; if (!isFinite(nz)) break; z = nz; } Nw.root = isFinite(z) && Math.abs(f(z)) < 1e-10 && Math.abs(z) < 1e6 ? z : null; }
+  $('nErr').textContent = e; if (e) return false; return true; }
+function drawN(){
+  const svg = $('nSvg'); svg.innerHTML = ''; clipN = 0; const { f, xs } = Nw, k = Nw.anim ? Math.min(xs.length - 1, Math.floor(Nw.e * xs.length)) : xs.length - 1;
+  const shown = xs.slice(0, k + 1).filter(v => Math.abs(v) < 1e4), a = Math.min(...shown, Nw.root ?? shown[0]), b = Math.max(...shown, Nw.root ?? shown[0]), pd = Math.max(.5, (b - a) * .15), lo = a - pd, hi = b + pd;
+  const ys = []; for (let i = 0; i <= 300; i++){ const v = f(lo + (hi - lo) * i / 300); if (isFinite(v)) ys.push(v); }
+  const [y0, y1] = yr(ys, [0], .08);
+  const F = pframe(svg, { x: 60, y: 20, w: 820, h: 280, x0: lo, x1: hi, y0, y1, yl: 'y = f(x)', xl: 'x' });
+  let d = '', up = false; for (let i = 0; i <= 900; i++){ const x = lo + (hi - lo) * i / 900, v = f(x); if (!isFinite(v)){ up = false; continue; } d += (up ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(v).toFixed(1); up = true; } mk('path', { d, style: 'fill:none;stroke:var(--tm);stroke-width:2.4' }, F.g);
+  for (let n = 0; n < k; n++){ const x = xs[n], y = f(x), nx = xs[n + 1];
+    mk('line', { x1: F.X(x), y1: F.Y(y), x2: F.X(nx), y2: F.Y(0), style: 'stroke:var(--out);stroke-width:1.4;stroke-dasharray:5 3' }, F.g);
+    mk('line', { x1: F.X(x), y1: F.Y(0), x2: F.X(x), y2: F.Y(y), style: 'stroke:var(--ax);stroke-width:1;stroke-dasharray:2 3' }, F.g); dot(F, x, y, 'var(--tm)', 4); }
+  xs.slice(0, k + 1).forEach((x, n) => { dot(F, x, 0, 'var(--out)', 4.5); if (n < 4 && Math.abs(x) < 1e4) tx(svg, F.X(x), F.Y(0) + (n % 2 ? 30 : 18), `x${sb(n)}`, { 'text-anchor': 'middle', style: 'font:600 12px var(--mono);fill:var(--out)' }); });
+  if (Nw.root !== null) mk('circle', { cx: F.X(Nw.root), cy: F.Y(0), r: 7, style: 'fill:none;stroke:var(--in);stroke-width:2' }, F.g);
+  const dig = x => { if (Nw.root === null) return ''; const err = Math.abs(x - Nw.root); const dg = err === 0 ? 99 : Math.max(0, Math.floor(-Math.log10(err / Math.max(1, Math.abs(Nw.root))))); return dg >= 15 ? ' (all digits right)' : ` (${dg} digit${dg === 1 ? '' : 's'} right)`; };
+  const R = [xs.slice(0, k + 1).map((x, n) => `x${sb(n)} = ${String(+x.toPrecision(12)).replace(/-/g, '−')}${dig(x)}`).join(' · ')];
+  if (!(Nw.anim && Nw.e < 1)){ const t = xs.slice(-4); const cyc = xs.length > 4 && Math.abs(t[3] - t[1]) < 1e-9 && Math.abs(t[2] - t[0]) < 1e-9 && Math.abs(t[3] - t[2]) > 1e-6;
+    R.push(cyc ? 'The guesses repeat in a cycle: Newton’s method is stuck.' : Nw.root !== null && Math.abs(xs[xs.length - 1] - Nw.root) < 1e-8 * Math.max(1, Math.abs(Nw.root)) ? `Converged to the root ${sd(Nw.root)} (green circle). Near the root the correct digits roughly double each step.` : Math.abs(xs[xs.length - 1]) > 4 * Math.abs(xs[0]) + 1 ? 'The guesses are running away from the root.' : 'Not converged yet: try more steps.'); }
+  $('nOut').innerHTML = ro(R);
+}
+const aN = anim(Nw, 'nPlay', () => drawN(), () => 600 + Nw.N * 450);
+$('nPlay').onclick = () => { if (Nw.anim){ aN.stop(); Nw.e = 1; drawN(); } else if (readN()) aN.play(); };
+hookInputs(['nF', 'nX', 'nN'], () => { aN.stop(); markN(-1); if (readN()){ Nw.e = 1; $('nDesc').textContent = 'Your own function and first guess.'; drawN(); } });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { nt: 'Compute the next terms', fp: 'Find the fixed point', ar: 'Attracting or repelling?', ce: 'Characteristic equation', cf: 'Pick the closed form' };
+// --- compute terms ---
+function qNt(){ if (Math.random() < .55){ const a = pick([2, 3, -1, -2]), b = pick([1, 2, -1, 3]); let x0 = rint(0, 3); if (a * x0 + b === x0) x0++; const it = v => a * v + b, x1 = it(x0), x2 = it(x1), x3 = it(x2);
+    qMC(`x_{n+1} = ${a}x_{n} ${b < 0 ? '−' : '+'} ${Math.abs(b)}, with x_{0} = ${x0}. What is x_{3}?`, String(x3), [[String(x2), `That is x_{2}: ${x0} → ${x1} → ${x2}; one more step is needed.`], [String(it(x3)), 'That is x_{4}: the first step gives x_{1}, so three steps give x_{3}.'], [String(a * (x2 + b)), `Multiply first, then add: x_{3} = ${a}·${x2} ${b < 0 ? '−' : '+'} ${Math.abs(b)}, not ${a}·(${x2} ${b < 0 ? '−' : '+'} ${Math.abs(b)}).`]], `${x0} → ${x1} → ${x2} → ${x3}.`); }
+  else { let x0 = rint(1, 4), x1 = rint(1, 5); if (x1 === x0) x1 = x0 + 1; const p = pick([1, 2]), q = pick([1, -1, 2]), s = [x0, x1]; for (let n = 2; n <= 5; n++) s.push(p * s[n - 1] + q * s[n - 2]);
+    qMC(`x_{n+2} = ${p === 1 ? '' : p}x_{n+1} ${q < 0 ? '−' : '+'} ${Math.abs(q) === 1 ? '' : Math.abs(q)}x_{n}, with x_{0} = ${x0}, x_{1} = ${x1}. What is x_{4}?`, String(s[4]), [[String(s[3]), `That is x_{3}: the terms are ${s.slice(0, 5).join(', ')}.`], [String(s[5]), `That is x_{5}; x_{4} is one step earlier.`], [String(p * s[3] + q * s[3]), 'Each term uses the two before it: x_{4} = p·x_{3} + q·x_{2}, not x_{3} twice.'], [String(s[2]), `That is x_{2}: the terms are ${s.slice(0, 5).join(', ')}.`], [String(s[4] + 1), `Recount: the terms are ${s.slice(0, 5).join(', ')}.`]], `The terms are ${s.slice(0, 5).join(', ')}.`); } }
+// --- fixed point ---
+function qFp(){ const t = pick(['lin', 'lin', 'sqrt']);
+  if (t === 'lin'){ const a = pick([0.5, 0.25, 0.8, -0.5, 0.9, 2, 3]), L = pick([4, 10, 20, -6, 8]), b = Math.round(L * (1 - a) * 1000) / 1000;
+    qMC(`What is the fixed point of x_{n+1} = ${a}x_{n} ${b < 0 ? '−' : '+'} ${Math.abs(b)}?`, String(L), [[String(Math.round(b / (1 + a) * 1000) / 1000), 'Solve L = aL + b: that gives L(1 − a) = b, so divide by 1 − a, not 1 + a.'], [String(Math.round(b / a * 1000) / 1000), 'L = aL + b gives L = b/(1 − a), not b/a.'], [String(b), 'b is the amount added each step; the balance also depends on a.']], `L = b/(1 − a) = ${b}/${Math.round((1 - a) * 1000) / 1000} = ${L}.${Math.abs(a) > 1 ? ' (With |a| > 1 it repels, but it is still the fixed point.)' : ''}`); }
+  else { const L = pick([2, 3, 4, 5]), c = L * L - L;
+    qMC(`x_{n+1} = √(${c} + x_{n}), starting at x_{0} = 0. What is its limit (a fixed point)?`, String(L), [[`√${c}`, `√${c} is only x_{1}; the limit solves L = √(${c} + L).`], [String(L + 1), `Check: √(${c} + ${L + 1}) = √${c + L + 1} ≠ ${L + 1}.`], [String(-(L - 1)), `−${L - 1} solves L² = ${c} + L too, but a square root is never negative.`]], `L = √(${c} + L) ⟹ L² − L − ${c} = 0 ⟹ L = ${L} (or −${L - 1}, impossible for a square root).`); } }
+// --- attracting or repelling ---
+const AR = [['g(x) = √(2 + x), fixed point 2', 'a', 'g′(2) = 1/(2√4) = 1/4.'], ['g(x) = x², fixed point 0', 'a', 'g′(0) = 0.'], ['g(x) = x², fixed point 1', 'r', 'g′(1) = 2.'], ['g(x) = cos x, fixed point 0.739', 'a', 'g′ = −sin(0.739) ≈ −0.67.'], ['g(x) = 3.2x(1 − x), fixed point 0.6875', 'r', 'g′ = 3.2(1 − 2·0.6875) = −1.2.'], ['g(x) = 2.8x(1 − x), fixed point 0.643', 'a', 'g′ = 2.8(1 − 2·0.643) ≈ −0.8.'], ['g(x) = 3x − 4, fixed point 2', 'r', 'g′ = 3.'], ['g(x) = x/2 + 3, fixed point 6', 'a', 'g′ = 1/2.'], ['g(x) = 1 + 1/x, fixed point φ ≈ 1.618', 'a', 'g′(φ) = −1/φ² ≈ −0.38.'], ['g(x) = x³ + x, fixed point 0', 't', 'g′(0) = 1 exactly: the slope test can’t decide. (Here the terms slowly move away.)'], ['g(x) = x − x³, fixed point 0', 't', 'g′(0) = 1 exactly: the slope test can’t decide. (Here the terms slowly creep in.)']];
+function qAr(){ const [s, k, why] = pick(AR), opts = ['attracting', 'repelling', 'the slope test can’t tell'], ok = { a: opts[0], r: opts[1], t: opts[2] }[k];
+  const msg = { attracting: k === 't' ? 'With |g′| = 1 exactly, the slope test doesn’t decide.' : 'Compare |g′| with 1: here it is bigger.', repelling: k === 't' ? 'With |g′| = 1 exactly, the slope test doesn’t decide.' : 'Compare |g′| with 1: here it is smaller.', 'the slope test can’t tell': '|g′| is not exactly 1 here, so the test does decide.' };
+  qMC(`${s}. Is it attracting or repelling?`, ok, opts.filter(o => o !== ok).map(o => [o, msg[o]]), why, opts); }
+// --- characteristic equation ---
+function qCe(){ let r1, r2; do { r1 = rint(-3, 4); r2 = rint(-3, 4); } while (r1 === 0 || r2 === 0 || r1 === r2 || r1 === -r2);
+  const p = r1 + r2, q = -r1 * r2, co = (v, t) => v === 1 ? t : v === -1 ? '−' + t : sgS(v) + t, rec = `x_{n+2} = ${co(p, 'x_{n+1}')} ${q < 0 ? '−' : '+'} ${co(Math.abs(q), 'x_{n}')}`;
+  const pr = (a, b) => `${Math.min(a, b)} and ${Math.max(a, b)}`;
+  if (Math.random() < .5) qMC(`What are the characteristic roots of ${rec}?`, pr(r1, r2), [[pr(-r1, -r2), 'Signs flipped: the equation is r² = pr + q, i.e. r² − pr − q = 0, whose roots add up to p.'], [pr(p, q), 'p and q are the coefficients, not the roots: solve r² = pr + q.'], [pr(r1, -r2), 'Check: the roots must add to p = ' + sgS(p) + ' and multiply to −q = ' + sgS(-q) + '.']], `r² = ${sgS(p)}r ${q < 0 ? '−' : '+'} ${Math.abs(q)} ⟺ (r ${r1 < 0 ? '+' : '−'} ${Math.abs(r1)})(r ${r2 < 0 ? '+' : '−'} ${Math.abs(r2)}) = 0. The roots add to p = ${sgS(p)} and multiply to −q = ${sgS(-q)}.`);
+  else qMC(`Which is the characteristic equation of ${rec}?`, `r² = ${sgS(p)}r ${q < 0 ? '−' : '+'} ${Math.abs(q)}`, [[`r² ${p < 0 ? '−' : '+'} ${Math.abs(p)}r ${q < 0 ? '−' : '+'} ${Math.abs(q)} = 0`, 'Move everything carefully: r² = pr + q becomes r² − pr − q = 0.'], [`r² = ${sgS(q)}r ${p < 0 ? '−' : '+'} ${Math.abs(p)}`, 'p goes with r (from x_{n+1}) and q with the constant (from x_{n}).'], [`r = ${sgS(p)}r ${q < 0 ? '−' : '+'} ${Math.abs(q)}`, 'Substituting rⁿ and dividing by rⁿ leaves r², r and 1.']], 'Put x_{n} = rⁿ and divide by rⁿ: r² = pr + q.'); }
+// --- closed form ---
+const CF = [['x_{n+1} = 2x_{n} + 1, x_{0} = 0', '2ⁿ − 1', [['2ⁿ', 'Check n = 0: 2⁰ = 1, but x_{0} = 0.'], ['2n + 1', 'Doubling each step gives powers of 2, not a straight line.'], ['2ⁿ⁺¹ − 1', 'Check n = 0: that gives 1, but x_{0} = 0.']], 'The Tower of Hanoi: fixed point −1, gap x₀ − L = 1 doubles: xₙ = −1 + 2ⁿ.'], ['x_{n+1} = 3x_{n}, x_{0} = 2', '2·3ⁿ', [['3ⁿ', 'Check n = 0: 3⁰ = 1, but x_{0} = 2.'], ['6ⁿ', 'Only the 3 is raised to the power; the 2 is a fixed factor.'], ['2 + 3n', 'Multiplying by 3 each step is geometric (6.B.3), not arithmetic.']], 'A geometric sequence with ratio 3 and first term 2.'], ['x_{n+2} = 5x_{n+1} − 6x_{n}, x_{0} = 0, x_{1} = 1', '3ⁿ − 2ⁿ', [['3ⁿ + 2ⁿ', 'Check n = 0: 1 + 1 = 2, but x_{0} = 0.'], ['5ⁿ − 6ⁿ', 'The roots of r² = 5r − 6 are 2 and 3, not the coefficients.'], ['(3 − 2)ⁿ', 'Powers of the roots don’t combine like that: check n = 2: 9 − 4 = 5 = x_{2}.']], 'Roots 2 and 3; A + B = 0 and 3A + 2B = 1 give A = 1, B = −1.'], ['x_{n+2} = 4x_{n+1} − 4x_{n}, x_{0} = 1, x_{1} = 4', '(1 + n)·2ⁿ', [['2ⁿ', 'Check n = 1: 2, but x_{1} = 4.'], ['2ⁿ + 2ⁿ', 'With a double root, the second solution is n·2ⁿ, not a second copy of 2ⁿ.'], ['4ⁿ', 'Check n = 2: 16, but x_{2} = 4·4 − 4·1 = 12.']], 'Double root 2: (A + Bn)2ⁿ with A = 1, and 2(A + B) = 4 gives B = 1.'], ['x_{n+1} = x_{n} + 2n + 1, x_{0} = 0', 'n²', [['2n + 1', 'That is the amount added at step n, not the total.'], ['2ⁿ − 1', 'The increase grows by 2 each time (linearly), not by doubling.'], ['n² + 1', 'Check n = 0: x_{0} = 0.']], 'Adding the odd numbers 1 + 3 + 5 + … gives the squares.'], ['F_{n+2} = F_{n+1} + F_{n}, F_{0} = 0, F_{1} = 1', '(φⁿ − ψⁿ)/√5', [['φⁿ', 'Check n = 0: φ⁰ = 1, but F_{0} = 0.'], ['(φⁿ + ψⁿ)/√5', 'Check n = 0: 2/√5, but F_{0} = 0.'], ['φⁿ − ψⁿ', 'Check n = 1: φ − ψ = √5, but F_{1} = 1.']], 'Binet’s formula: A + B = 0 and Aφ + Bψ = 1 give A = 1/√5, B = −1/√5.']];
+function qCf(){ const [rec, ok, bad, why] = pick(CF); qMC(`Which closed form solves ${rec}?`, ok, bad, why); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['nt', 'fp', 'ar', 'ce', 'cf']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ nt: qNt, fp: qFp, ar: qAr, ce: qCe, cf: qCf })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setA(0); setC(0); setL(0); setF(0); setG(0); setN(0);
+qNew();
+</script>
+</body></html>
