@@ -198,7 +198,7 @@ window.MM_TOC = [
   ]},
   { ch: 12, title: 'Numerical Analysis', pages: [
     { id: '12.U.1', title: 'Root Finding', built: true, url: 'https://claude.ai/artifact/SgEaHR4eT4fEvCA7QCGKDB' },
-    { id: '12.U.2', title: 'Interpolation' },
+    { id: '12.U.2', title: 'Interpolation', built: true, url: 'https://claude.ai/artifact/JoT64UoZBenE5s1dbE8jDK' },
     { id: '12.U.3', title: 'Numerical Integration' },
     { id: '12.M.1', title: 'Stability and Error Analysis' },
     { id: '12.M.2', title: 'The Fast Fourier Transform' },
