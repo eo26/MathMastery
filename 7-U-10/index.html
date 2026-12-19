@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Singular Value Decomposition</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.U.10) ===================== */
+/* input directions v green/orange, output directions u blue/purple, the moved shape slate-blue, the shadow gold, wrong answers pink */
+:root{ --v1:#1D9E75; --v2:#D85A30; --u1:#2F6FDB; --u2:#7F77DD; --img:#4A78C8; --sh:#B8860B; --st:#7A8396; --bad:#C2417D; --pc:#1D9E75; --ls:#C2417D; }
+@media (prefers-color-scheme:dark){ :root{ --v1:#5DCAA5; --v2:#F0997B; --u1:#6EA2F5; --u2:#A9A3F0; --img:#7FA6E8; --sh:#E0B84A; --st:#8A93A6; --bad:#EB7DB0; --pc:#5DCAA5; --ls:#EB7DB0; } }
+.kv1{color:var(--v1);font-weight:700}.kv2{color:var(--v2);font-weight:700}.ku1{color:var(--u1);font-weight:700}.ku2{color:var(--u2);font-weight:700}.kimg{color:var(--img);font-weight:700}.ksh{color:var(--sh);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.mtx{display:inline-grid;vertical-align:middle;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:5px;padding:2px 7px;margin:2px 4px;font:14px var(--mono);line-height:1.5}
+.mtx .mr{display:flex;gap:12px;justify-content:flex-end}.mtx .mr span{min-width:40px;text-align:right}
+.mats{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;font:15px var(--sans)}
+.mats .lbl{font-weight:700;margin:0 2px}
+.cin input{width:62px}
+.cin input.data{width:420px}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Undergraduate</span>
+  <span class="pid">7.U.10</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>The Singular Value Decomposition</h1>
+  <p class="dek">Every matrix, of any shape, is a rotation, then a stretch along perpendicular axes, then another rotation. That is the singular value decomposition A = UΣVᵀ, and it underlies image compression, recommendation systems, principal components and the best possible “undo” of a matrix that can’t be inverted.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See <i>A</i> = <i>U</i>Σ<i>V</i><sup>T</sup> as rotate, stretch, rotate, with <b>singular values</b> σ ≥ 0 and <b>singular vectors</b> <b>v</b> (inputs) and <b>u</b> (outputs).</li>
+      <li>Find the singular vectors as the longest and shortest stretch, and from the symmetric matrix <i>A</i><sup>T</sup><i>A</i>.</li>
+      <li>Keep only the biggest pieces for the best <b>low-rank approximation</b>: compressed pictures and movie ratings.</li>
+      <li>Use the <b>pseudoinverse</b> and <b>principal component analysis</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Rotate, stretch, rotate</h2>
+  <p>In 7.U.9 a symmetric matrix was a stretch along perpendicular axes. Most matrices are not symmetric (a shear, for instance) and their eigenvectors are skewed or missing. The singular value decomposition repairs this by allowing <i>two</i> different sets of perpendicular directions: right <b>singular vectors</b> <b>v</b><sub>1</sub>, <b>v</b><sub>2</sub> for the inputs and left singular vectors <b>u</b><sub>1</sub>, <b>u</b><sub>2</sub> for the outputs, with</p>
+  <p style="text-align:center;font-size:18px"><i>A</i><b>v</b><sub>1</sub> = σ<sub>1</sub><b>u</b><sub>1</sub>,&nbsp;&nbsp; <i>A</i><b>v</b><sub>2</sub> = σ<sub>2</sub><b>u</b><sub>2</sub>,&nbsp;&nbsp; σ<sub>1</sub> ≥ σ<sub>2</sub> ≥ 0.</p>
+  <p>In matrices, <i>A</i> = <i>U</i>Σ<i>V</i><sup>T</sup>: <i>V</i><sup>T</sup> turns the <b>v</b>’s onto the axes, Σ stretches by the <b>singular values</b> σ, and <i>U</i> turns the axes onto the <b>u</b>’s (sometimes with a mirror). The unit circle becomes an ellipse with semi-axes σ<sub>1</sub><b>u</b><sub>1</sub> and σ<sub>2</sub><b>u</b><sub>2</sub>. Singular values are never negative; any flip is carried by <i>U</i> or <i>V</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rotate, stretch, rotate</h3>
+      <span class="sub">The letter F, the unit circle and the grid go through <i>V</i><sup>T</sup> (turn the <span class="kv1">v₁</span>, <span class="kv2">v₂</span> directions onto the axes), Σ (stretch by σ₁, σ₂) and <i>U</i> (turn onto <span class="ku1">u₁</span>, <span class="ku2">u₂</span>). The faint outline is <i>A</i> applied in one go. Play runs the three moves. Type any 2 × 2 matrix by rows.</span></div>
+    <div class="row" id="rPresets"></div>
+    <div class="desc" id="rDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span>row 1</span><input id="rM0" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="rM1" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="rM2" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="rM3" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="rPlay">Play</button>
+    </div>
+    <div class="err" id="rErr"></div>
+    <svg class="box" id="rSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="mats" id="rMat"></div>
+    <div class="readout" id="rOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Hunting for the singular vectors</h2>
+  <p>Where do <b>v</b><sub>1</sub> and <b>v</b><sub>2</sub> come from? Spin a unit vector <b>v</b> around the circle and watch the length of <i>A</i><b>v</b>. Its maximum is σ<sub>1</sub>, reached at <b>v</b><sub>1</sub>; its minimum is σ<sub>2</sub>, at <b>v</b><sub>2</sub>, exactly 90° away. And <i>A</i><b>v</b><sub>1</sub>, <i>A</i><b>v</b><sub>2</sub> come out perpendicular too.</p>
+  <p>The algebra: |<i>A</i><b>v</b>|² = <b>v</b><sup>T</sup>(<i>A</i><sup>T</sup><i>A</i>)<b>v</b>, a quadratic form (7.U.9) of the symmetric matrix <i>A</i><sup>T</sup><i>A</i>. So the <b>v</b>’s are the eigenvectors of <i>A</i><sup>T</sup><i>A</i>, the σ²’s are its eigenvalues, and <b>u</b> = <i>A</i><b>v</b>/σ. (Likewise the <b>u</b>’s are the eigenvectors of <i>AA</i><sup>T</sup>.)</p>
+</section>
+<section class="wide">
+  <div class="card" id="hv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Hunt for v₁ and v₂</h3>
+      <span class="sub">Left: the unit vector <b>v</b> on the input circle. Middle: <i>A</i><b>v</b> on the <span class="kimg">output ellipse</span>. Right: the length |<i>A</i><b>v</b>| as <b>v</b> goes round, with its peak σ₁ at <span class="kv1">v₁</span> and its low point σ₂ at <span class="kv2">v₂</span>. <b>Drag the tip of v</b>, or Play to sweep it round. Type any 2 × 2 matrix by rows.</span></div>
+    <div class="row" id="hPresets"></div>
+    <div class="desc" id="hDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span>row 1</span><input id="hM0" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="hM1" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="hM2" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="hM3" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="hPlay">Play</button>
+    </div>
+    <div class="err" id="hErr"></div>
+    <svg class="box" id="hSvg" viewBox="0 0 900 330" style="margin-top:8px;touch-action:none"></svg>
+    <div class="readout" id="hOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Matrices of any shape</h2>
+  <p>Eigenvalues only make sense for square matrices; the SVD works for every shape. A 3 × 2 matrix takes the plane into space: the unit circle becomes a flat ellipse tilted in 3D, lying in the column space. A 2 × 3 matrix flattens space onto a plane, like a shadow on a wall: the unit sphere becomes a filled ellipse, and the third input direction <b>v</b><sub>3</sub> (the direction of the light) is crushed to <b>0</b>. It spans the null space. The number of non-zero singular values is the <b>rank</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rectangular matrices</h3>
+      <span class="sub"><b>3 × 2:</b> the input circle (left) and its image, an ellipse in 3D (right). <b>2 × 3:</b> the input sphere in 3D (left) and its flat image (right), with the null direction <b>v</b>₃ in grey. The singular vectors are coloured as above. <b>Drag the 3D view to turn.</b> Play blends from nothing to <i>A</i>. Choose the shape and type <i>A</i> by rows.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="setrow">Shape: <span class="row" id="cShapes" style="margin:0"></span></div>
+    <div class="cin" id="cBoxes"></div>
+    <div class="err" id="cErr"></div>
+    <div class="row" style="margin:6px 0"><button class="primary" id="cPlay">Play</button></div>
+    <svg class="box drag" id="cSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The best low-rank approximation</h2>
+  <p>Multiplied out, the SVD is a sum of <b>rank-one</b> pieces, largest first:</p>
+  <p style="text-align:center;font-size:18px"><i>A</i> = σ<sub>1</sub><b>u</b><sub>1</sub><b>v</b><sub>1</sub><sup>T</sup> + σ<sub>2</sub><b>u</b><sub>2</sub><b>v</b><sub>2</sub><sup>T</sup> + σ<sub>3</sub><b>u</b><sub>3</sub><b>v</b><sub>3</sub><sup>T</sup> + ⋯</p>
+  <p>Keep the first <i>k</i> pieces and you have the <b>best rank-<i>k</i> approximation</b> of <i>A</i>: no other matrix of rank <i>k</i> is closer (the Eckart–Young theorem). The error is set by the singular values you threw away: its size (the square root of the sum of the squared entries) is √(σ<sub><i>k</i>+1</sub>² + σ<sub><i>k</i>+2</sub>² + ⋯). A 32 × 32 picture is 1024 numbers, but each piece costs only 32 + 32 + 1 = 65, so a picture whose singular values drop fast can be stored in a fraction of the space. A table of movie ratings with a few underlying tastes (action fans, romance fans) is nearly low-rank too, which is the idea behind recommendation systems: the missing ratings are guessed from the few big pieces.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ic">
+    <div class="card-h"><span class="tag">Explore</span><h3>Image compression</h3>
+      <span class="sub">Left: the original. Middle: the best approximation using the first <i>k</i> pieces. Right: the singular values, with the kept ones in <span class="ku1">blue</span>. The readout gives the storage and the error. Play builds the picture one piece at a time. Type <i>k</i>.</span></div>
+    <div class="row" id="iPresets"></div>
+    <div class="desc" id="iDesc"></div>
+    <div class="cin">
+      <label class="field"><span>pieces kept <i>k</i></span><input id="iK" type="text" autocomplete="off"></label>
+      <button class="primary" id="iPlay">Play</button>
+    </div>
+    <div class="err" id="iErr"></div>
+    <svg class="box" id="iSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="iOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The pseudoinverse: the best possible undo</h2>
+  <p>A singular matrix can’t be inverted: it crushes some direction to <b>0</b> and its outputs fill only the column space. The SVD gives the next best thing. Invert each non-zero σ, leave the zeros alone, and swap the roles of <i>U</i> and <i>V</i>:</p>
+  <p style="text-align:center;font-size:18px"><i>A</i><sup>+</sup> = <i>V</i>Σ<sup>+</sup><i>U</i><sup>T</sup> = Σ<sub>σ<sub><i>i</i></sub> &gt; 0</sub> (1/σ<sub><i>i</i></sub>) <b>v</b><sub><i>i</i></sub><b>u</b><sub><i>i</i></sub><sup>T</sup>.</p>
+  <p>For any <b>b</b>, <b>x</b><sup>+</sup> = <i>A</i><sup>+</sup><b>b</b> is the least-squares solution (it makes <i>A</i><b>x</b> the projection of <b>b</b> onto the column space) and, among all such solutions, the shortest one. If <i>A</i> is invertible, <i>A</i><sup>+</sup> = <i>A</i><sup>−1</sup>. Otherwise <i>AA</i><sup>+</sup> is not <i>I</i> but the projection onto the column space.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pi">
+    <div class="card-h"><span class="tag">Explore</span><h3>The pseudoinverse</h3>
+      <span class="sub">Right (outputs): <b>b</b>, the column space (blue line or whole plane) and the closest reachable point <span class="ksh">p</span>. Left (inputs): every <b>x</b> with <i>A</i><b>x</b> = <b>p</b> (a dashed line parallel to the null space), and the shortest one, <span class="kv1">x⁺ = A⁺b</span>. Play traces <b>b</b> → <b>p</b> → <b>x</b>⁺. Type <i>A</i> by rows and <b>b</b>.</span></div>
+    <div class="row" id="pPresets"></div>
+    <div class="desc" id="pDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span>row 1</span><input id="pM0" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="pM1" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="pM2" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="pM3" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span><b>b</b></span><input id="pB0" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="pB1" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="pPlay">Play</button>
+    </div>
+    <div class="err" id="pErr"></div>
+    <svg class="box" id="pSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="mats" id="pMat"></div>
+    <div class="readout" id="pOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Principal components</h2>
+  <p>Measure the arm span and height of a group of people (made-up numbers below), subtract the averages, and put the data in a matrix with one row per person. Its first right singular vector <b>v</b><sub>1</sub> is the direction along which the data spreads most: the first <b>principal component</b>. The line through the average point along <b>v</b><sub>1</sub> is the line that minimises the <i>perpendicular</i> distances to the points. This is trap 1 of 7.U.7 resolved: least squares minimises <i>vertical</i> distances because it predicts <i>y</i> from <i>x</i>; principal component analysis treats both measurements alike. The squared singular values, divided by <i>n</i> − 1, are the variances along each component.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Principal components of data</h3>
+      <span class="sub">The data, the <span class="kv1">principal-component line</span> (perpendicular distances, drawn as sticks), the <span class="kbad">least-squares line</span> (vertical distances) and, dashed, least squares the other way round (horizontal distances). The small graph shows the sum of squared perpendicular distances for every angle of a line through the mean. Play swings a trial line round. Type the data as <code>x, y; x, y; …</code>.</span></div>
+    <div class="row" id="kPresets"></div>
+    <div class="desc" id="kDesc"></div>
+    <div class="cin">
+      <label class="field"><span>data (x, y; x, y; …)</span><input id="kData" class="data" type="text" autocomplete="off"></label>
+      <button class="primary" id="kPlay">Play</button>
+    </div>
+    <div class="err" id="kErr"></div>
+    <svg class="box" id="kSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="kOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. σ is not |λ|</h4><p>The shear [[1, 1], [0, 1]] has eigenvalues 1 and 1 but singular values 1.618 and 0.618. Only for symmetric matrices are the singular values the absolute values of the eigenvalues (and only for positive semidefinite ones the eigenvalues themselves).</p></div>
+    <div class="t"><h4>2. Singular values are never negative</h4><p>A flip, like the −2 in diag(3, −2), goes into <i>U</i> or <i>V</i>: the singular values are 3 and 2. They are lengths of the ellipse’s semi-axes.</p></div>
+    <div class="t"><h4>3. U and V are different</h4><p><b>v</b>’s live among the inputs and <b>u</b>’s among the outputs. Only for a symmetric positive semidefinite matrix are they equal. For a 3 × 2 matrix they even live in different spaces (ℝ² and ℝ³).</p></div>
+    <div class="t"><h4>4. Signs are a choice</h4><p>Replacing <b>v</b><sub><i>i</i></sub> by −<b>v</b><sub><i>i</i></sub> and <b>u</b><sub><i>i</i></sub> by −<b>u</b><sub><i>i</i></sub> gives an equally valid SVD. Two programs can return different signs, and both are right.</p></div>
+    <div class="t"><h4>5. A⁺ is not A⁻¹</h4><p>For a singular <i>A</i>, <i>AA</i><sup>+</sup> ≠ <i>I</i>: it projects onto the column space, and <i>A</i><sup>+</sup><i>A</i> projects onto the row space. Information crushed to <b>0</b> can’t be recovered; the pseudoinverse just picks the shortest answer.</p></div>
+    <div class="t"><h4>6. Tiny singular values</h4><p>A nearly singular matrix has a tiny σ, and 1/σ is huge: a small change in <b>b</b> makes a wild change in <b>x</b>. In practice tiny σ’s below a cut-off are treated as 0. The ratio σ<sub>1</sub>/σ<sub>min</sub> is the condition number of 7.U.8.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ A = U\Sigma V^T = \sum_{i=1}^{r} \sigma_i\,\mathbf u_i\mathbf v_i^T,\qquad A\mathbf v_i = \sigma_i\mathbf u_i,\quad U^TU = I,\ V^TV = I,\quad \sigma_1 \ge \dots \ge \sigma_r > 0 \]</div>
+  <div class="math">\[ A^TA = V\Sigma^T\Sigma V^T,\quad AA^T = U\Sigma\Sigma^T U^T,\qquad \sigma_1 = \max_{\|\mathbf v\| = 1} \|A\mathbf v\| \]</div>
+  <div class="math">\[ A_k = \sum_{i=1}^{k}\sigma_i\mathbf u_i\mathbf v_i^T,\quad \|A - A_k\|_F = \sqrt{\sigma_{k+1}^2 + \dots + \sigma_r^2},\qquad A^+ = V\Sigma^+U^T = \sum_{i=1}^{r}\frac{1}{\sigma_i}\mathbf v_i\mathbf u_i^T \]</div>
+  <p>Python computes the SVD of the shear, compresses a small table of made-up movie ratings, and applies the pseudoinverse to a singular matrix.</p>
+<pre class="py">import numpy as np                                       # numpy for matrices
+
+A = np.array([[1., 1], [0, 1]])                          # a shear
+U, s, Vt = np.linalg.svd(A)                              # A = U Σ V^T (numpy returns V^T, not V)
+print(s.round(3))                                        # [1.618 0.618]: the singular values
+print(np.linalg.eigvals(A))                              # [1. 1.]: the eigenvalues are something else
+print(np.allclose(U @ np.diag(s) @ Vt, A))               # True
+
+R = np.array([[5, 4, 1, 1], [4, 5, 2, 1], [1, 1, 5, 4], # made-up ratings: rows are people, columns are films
+              [2, 1, 4, 5], [5, 5, 1, 2.]])              # (two action films, then two romances)
+U, s, Vt = np.linalg.svd(R)                              # SVD of the ratings table
+print(s.round(2))                                        # [13.38  7.12  1.65  0.76]: two big pieces, two "tastes"
+R2 = U[:, :2] @ np.diag(s[:2]) @ Vt[:2]                  # best rank-2 approximation
+print(round(np.linalg.norm(R - R2), 3), round(np.sqrt((s[2:]**2).sum()), 3))   # 1.817 1.817: the error is √(σ3² + σ4²)
+
+B = np.array([[1., 2], [2, 4]])                          # singular: the second row is twice the first
+b = np.array([1., 0])                                    # not in the column space
+print(np.linalg.pinv(B) @ b)                             # [0.04 0.08]: the shortest least-squares solution</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 7.U.11 takes linear maps beyond arrows, to spaces of functions and polynomials.</li>
+    <li><b>Later in this book:</b> principal component analysis and regression in statistics; matrix norms and numerical stability; the SVD of operators in functional analysis; low-rank methods in machine learning.</li>
+    <li><b>In the world:</b> image and video compression, recommendation systems, search engines finding related documents, face recognition, noise removal, and robotics (how far a robot arm can move in each direction).</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Singular value decomposition (SVD)</b><i>A</i> = <i>U</i>Σ<i>V</i><sup>T</sup>: rotate, stretch, rotate.</div>
+    <div class="term"><b>Singular values</b>The stretches σ<sub>1</sub> ≥ σ<sub>2</sub> ≥ ⋯ ≥ 0 on the diagonal of Σ.</div>
+    <div class="term"><b>Singular vectors</b>Right <b>v</b>’s (inputs, columns of <i>V</i>) and left <b>u</b>’s (outputs, columns of <i>U</i>), with <i>A</i><b>v</b> = σ<b>u</b>.</div>
+    <div class="term"><b>Rank</b>The number of non-zero singular values.</div>
+    <div class="term"><b>Rank-one piece</b>σ<b>u</b><b>v</b><sup>T</sup>: a matrix whose columns all lie on one line.</div>
+    <div class="term"><b>Low-rank approximation</b>Keeping the <i>k</i> largest pieces: the closest rank-<i>k</i> matrix.</div>
+    <div class="term"><b>Eckart–Young theorem</b>The truncated SVD is the best rank-<i>k</i> approximation.</div>
+    <div class="term"><b>Pseudoinverse</b><i>A</i><sup>+</sup> = <i>V</i>Σ<sup>+</sup><i>U</i><sup>T</sup>: gives the shortest least-squares solution.</div>
+    <div class="term"><b>Null space</b>The inputs that <i>A</i> sends to <b>0</b>.</div>
+    <div class="term"><b>Column space</b>All the outputs <i>A</i> can reach.</div>
+    <div class="term"><b>Principal component</b>A direction of greatest spread in centred data: a right singular vector of the data matrix.</div>
+    <div class="term"><b>Variance</b>The average squared distance from the mean; along a component it is σ²/(<i>n</i> − 1).</div>
+    <div class="term"><b>Compression</b>Storing data in less space; here by keeping only the big singular values.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: singular values from <i>A</i><sup>T</sup><i>A</i>, rank from the singular values, the error of the best rank-<i>k</i> approximation, the SVD of simple matrices, and the axes of the ellipse.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.U.10 · Prerequisites: 7.U.9 (spectral theorem), 7.U.7 (least squares), 7.U.8 (orthogonal matrices) · Leads to: 7.U.11 (linear maps), principal component analysis, numerical linear algebra</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3 and 7.U.1–7.U.9)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+// ---- small vector arithmetic ----
+const add = (a, b) => a.map((v, i) => v + b[i]), scl = (c, a) => a.map(v => c * v), dot3 = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const len = a => Math.sqrt(dot3(a, a)), unit = a => scl(1 / len(a), a);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// Gram–Schmidt: an orthonormal basis for the span of a list (dependent vectors are skipped)
+function gs(list){ const out = []; list.forEach(v => { let w = v.slice(); out.forEach(e => w = add(w, scl(-dot3(w, e), e))); if (len(w) > 1e-9 * Math.max(1, len(v))) out.push(unit(w)); }); return out; }
+// a number as a fraction when it is one (3/2), else a rounded decimal
+const fr = v => { if (Math.abs(v) < 1e-10) return '0'; const f = toFrac(v); return f ? (f[1] === 1 ? String(f[0]) : `${f[0]}/${f[1]}`).replace('-', '−') : num(v); };
+const vec = a => '(' + a.map(fr).join(', ') + ')';
+// a combination like "2v₁ − v₂" (zero terms dropped)
+function comb(cs, names){ let s = ''; cs.forEach((c, i) => { if (Math.abs(c) < 1e-10) return; const a = Math.abs(c), t = (Math.abs(a - 1) < 1e-10 ? '' : fr(a) + '·') + names[i]; s += s ? (c < 0 ? ' − ' : ' + ') + t : (c < 0 ? '−' : '') + t; }); return s || '0'; }
+// Gauss–Jordan elimination on a matrix (array of rows): reduced rows, pivot columns, rank
+function rref(M){ const A = M.map(r => r.slice()), m = A.length, n = m ? A[0].length : 0, piv = []; let r = 0;
+  const big = Math.max(1, ...A.flat().map(Math.abs)), tol = 1e-9 * big;
+  for (let c = 0; c < n && r < m; c++){ let p = r; for (let i = r + 1; i < m; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+    if (Math.abs(A[p][c]) < tol) continue; [A[r], A[p]] = [A[p], A[r]]; const d = A[r][c]; A[r] = A[r].map(v => v / d);
+    for (let i = 0; i < m; i++) if (i !== r){ const f = A[i][c]; if (f) A[i] = A[i].map((v, j) => v - f * A[r][j]); }
+    piv.push(c); r++; }
+  A.forEach(row => row.forEach((v, j) => { if (Math.abs(v) < 1e-10) row[j] = 0; }));
+  return { R: A, piv, rank: piv.length }; }
+// columns → rows of a matrix
+const colsToM = cols => cols[0].map((_, i) => cols.map(c => c[i]));
+// for vectors (columns), which are pivots, and how each redundant one is made from earlier pivots
+function depInfo(cols){ const { R, piv } = rref(colsToM(cols)), dep = {};
+  cols.forEach((_, j) => { if (!piv.includes(j)){ const cs = cols.map(() => 0); piv.forEach((pc, i) => { if (pc < j) cs[pc] = R[i][j]; }); dep[j] = cs; } });
+  return { piv, dep, rank: piv.length }; }
+const SPANW = ['just the origin (the trivial subspace)', 'a line through the origin', 'a plane through the origin', 'all of 3D space'];
+const NM = k => 'v' + sub(k + 1);
+
+// ---- a turnable 3D view: drag to change yaw and pitch ----
+function V3(svgId, redraw, yaw){ const st = { yaw: yaw ?? -0.62, pitch: 0.38 }, svg = $(svgId); let d = null;
+  svg.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('[data-v]')) return; d = { x: ev.clientX, y: ev.clientY, yaw: st.yaw, pitch: st.pitch }; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointermove', ev => { if (!d) return; const k = 900 / svg.getBoundingClientRect().width; st.yaw = d.yaw + (ev.clientX - d.x) * k * .008; st.pitch = Math.max(-1.3, Math.min(1.45, d.pitch + (ev.clientY - d.y) * k * .008)); redraw(); });
+  const end = () => { d = null; svg.style.cursor = ''; }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  return st; }
+// the camera: 3D point → [screen x, screen y, depth]; z is up
+function cam(st, cx, cy, s){ const a = Math.cos(st.yaw), b = Math.sin(st.yaw), c = Math.cos(st.pitch), d = Math.sin(st.pitch);
+  return p => { const x1 = p[0] * a - p[1] * b, y1 = p[0] * b + p[1] * a; return [cx + s * x1, cy - s * (p[2] * c + y1 * d), y1 * c - p[2] * d]; }; }
+const seg3 = (g, C, p, q, style) => { const A = C(p), B = C(q); return mk('line', { x1: A[0].toFixed(1), y1: A[1].toFixed(1), x2: B[0].toFixed(1), y2: B[1].toFixed(1), style }, g); };
+const poly3 = (g, C, pts, style) => mk('path', { d: pts.map((p, i) => { const q = C(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'Z', style }, g);
+function arrow3(g, C, p, q, col, w){ const A = C(p), B = C(q); if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 2){ mk('circle', { cx: B[0], cy: B[1], r: 3, style: `fill:${col}` }, g); return; } arrowHead(g, A[0], A[1], B[0], B[1], col, w || 2.6); }
+function axes3(g, C, L){ [['x', [1, 0, 0], 'var(--ci)'], ['y', [0, 1, 0], 'var(--cj)'], ['z', [0, 0, 1], 'var(--ck)']].forEach(([n, e, col]) => {
+    seg3(g, C, scl(-L, e), scl(L, e), `stroke:${col};stroke-width:1.2;stroke-opacity:.75`); const t = C(scl(L * 1.08, e)); tx(g, t[0], t[1] + 4, n, { 'text-anchor': 'middle', style: `font:600 13px var(--sans);fill:${col}` }); }); }
+// a square patch of a plane: centre p0, orthonormal directions e1, e2, half-size h, with grid lines
+function plane3(g, C, p0, e1, e2, h, col, op){ const P = (s, t) => add(p0, add(scl(s * h, e1), scl(t * h, e2)));
+  poly3(g, C, [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:${Math.min(1, op * 3)};stroke-width:1`);
+  for (let k = -2; k <= 2; k++){ seg3(g, C, P(k / 3, -1), P(k / 3, 1), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); seg3(g, C, P(-1, k / 3), P(1, k / 3), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); } }
+function cube3(g, C, L, col, op){ const v = [-L, L], P = []; v.forEach(x => v.forEach(y => v.forEach(z => P.push([x, y, z]))));
+  [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].forEach(f => poly3(g, C, f.map(i => P[i]), `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:.5;stroke-width:1`)); }
+const lab3 = (g, C, p, s, col, dx, dy) => { const q = C(p); tx(g, q[0] + (dx || 6), q[1] + (dy || -6), s, { style: `font:600 13px var(--sans);fill:${col}` }); };
+const T = A => A[0].map((_, j) => A.map(r => r[j]));                      // the transpose
+const mul = (A, x) => A.map(r => dot3(r, x));                              // A times a vector
+const lcm = (a, b) => a / gcd(a, b) * b;
+// a vector scaled to whole numbers with no common factor: (1/2, 1, 1/2) → (1, 2, 1)
+function intz(x){ const d = x.reduce((m, t) => { const q = toFrac(t); return q ? lcm(m, q[1]) : m; }, 1); let y = x.map(t => Math.round(t * d * 1e6) / 1e6); if (y.every(isInt)){ const g = y.reduce((a, t) => gcd(a, Math.round(t)), 0) || 1; y = y.map(t => t / g); if (y.find(t => t !== 0) < 0) y = y.map(t => -t); } return y.map(t => t === 0 ? 0 : t); }
+// special solutions of A x = 0: one per free column (free variable 1, others 0)
+function special(A){ const n = A[0].length, { R, piv } = rref(A); return [...Array(n).keys()].filter(j => !piv.includes(j)).map(f => { const x = Array(n).fill(0); x[f] = 1; piv.forEach((pc, i) => x[pc] = -R[i][f]); return x.map(t => Math.abs(t) < 1e-12 ? 0 : t); }); }
+// all four subspaces at once
+function four(A){ const m = A.length, n = A[0].length, { R, piv } = rref(A), r = piv.length;
+  return { m, n, r, R, piv, col: piv.map(j => A.map(row => row[j])), row: R.slice(0, r), nul: special(A), lnul: special(T(A)) }; }
+// a matrix typed as "1, 2; 3, 4"
+function readM(id, errId, maxR, maxC, lim){ const s = $(id).value.trim(); let e = '', A = null;
+  const rows = s.split(/;|\n/).map(t => t.trim()).filter(t => t);
+  if (!rows.length) e = 'Type the matrix: entries separated by commas, rows by semicolons, like 1, 2; 3, 4.';
+  else { A = rows.map(t => t.split(/[,\s]+/).filter(u => u !== '').map(u => readV(u)));
+    if (A.some(r => r.some(v => isNaN(v)))) e = 'Every entry must be a number (fractions like 1/3 are fine). Separate entries with commas and rows with semicolons.';
+    else if (A.some(r => r.length !== A[0].length)) e = 'Every row must have the same number of entries.';
+    else if (A.length > maxR || A[0].length > maxC) e = `Keep the matrix at most ${maxR} × ${maxC}.`;
+    else if (A.flat().some(v => Math.abs(v) > lim)) e = `Keep the entries between −${lim} and ${lim}.`; }
+  $(errId).textContent = e; return e ? null : A; }
+const mtxStr = A => A.map(r => r.map(fr).join(', ')).join('; ');
+const mH = M => '<span class="mtx">' + M.map(r => '<span class="mr">' + r.map(v => `<span>${fr(v)}</span>`).join('') + '</span>').join('') + '</span>';
+const vlist = L => L.length ? L.map(vec).join(', ') : 'none: the space is just {0}';
+const RN = k => 'ℝ' + sup(k);
+// ---- 2 × 2 matrices ----
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j]));          // A times B
+const det2 = M => M[0][0] * M[1][1] - M[0][1] * M[1][0];
+const inv2 = M => { const d = det2(M); return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]]; };
+const cols2 = (b1, b2) => [[b1[0], b2[0]], [b1[1], b2[1]]];                                       // P = [b1 b2]
+const clean = M => M.map(r => r.map(v => Math.abs(v) < 1e-10 ? 0 : v));
+// read a list of boxes as numbers within ±lim
+function readBoxes(ids, errId, lim){ const v = ids.map(id => readV($(id).value)); const e = v.some(t => isNaN(t) || Math.abs(t) > lim) ? `Type numbers from −${lim} to ${lim} in every box.` : ''; $(errId).textContent = e; return e ? null : v; }
+// an equal-scale 2D panel with axes through 0
+function panel(svg, x, y, w, h, half){ const k = w / (2 * half), hy = h / k / 2, F = pframe(svg, { x, y, w, h, x0: -half, x1: half, y0: -hy, y1: hy, xstep: 1, ystep: 1 }); mk('line', { x1: F.X(0), y1: F.y, x2: F.X(0), y2: F.y + F.h, style: 'stroke:var(--ax);stroke-width:1.1' }, F.g); F.half = half; F.hy = hy; return F; }
+function arr2(F, a, b, col, w, dash){ if (Math.hypot(F.X(b[0]) - F.X(a[0]), F.Y(b[1]) - F.Y(a[1])) < 3) return; arrowHead(F.g, F.X(a[0]), F.Y(a[1]), F.X(b[0]), F.Y(b[1]), col, w || 2.6); if (dash) F.g.lastChild.previousSibling.setAttribute('stroke-dasharray', '6 4'); }
+function bgrid(F, b1, b2, col, op){ const G = 14; for (let k = -G; k <= G; k++) [[b1, b2], [b2, b1]].forEach(([p, q]) => { const a = add(scl(k, p), scl(-G, q)), b = add(scl(k, p), scl(G, q)); mk('line', { x1: F.X(a[0]), y1: F.Y(a[1]), x2: F.X(b[0]), y2: F.Y(b[1]), style: `stroke:${col};stroke-opacity:${k ? op : op * 2.2};stroke-width:${k ? 1 : 1.6}` }, F.g); }); }
+const lab2 = (svg, F, p, s, col, dx, dy) => tx(svg, F.X(p[0]) + (dx ?? 8), F.Y(p[1]) + (dy ?? -8), s, { style: `font:700 13.5px var(--sans);fill:${col}` });
+// a small matrix drawn in SVG with brackets
+function sMat(g, x, y, M, col, cw){ cw = cw || 54; const m = M.length, n = M[0].length, ch = 26; mk('path', { d: `M${x + 6} ${y}h-7v${m * ch + 6}h7M${x + n * cw - 6} ${y}h7v${m * ch + 6}h-7`, style: `fill:none;stroke:${col || 'var(--ink)'};stroke-width:1.5` }, g);
+  M.forEach((r, i) => r.forEach((v, j) => tx(g, x + j * cw + cw / 2, y + i * ch + 20, fr(v), { 'text-anchor': 'middle', style: `font:600 14px var(--mono);fill:${col || 'var(--ink)'}` }))); return n * cw; }
+// drag a point in a panel: onMove gets the snapped point
+function dragIn(svgId, tag, getF, onMove){ const svg = $(svgId); let F = null;
+  svg.addEventListener('pointerdown', ev => { const t = ev.target.getAttribute && ev.target.getAttribute('data-v'); if (!t || !t.startsWith(tag)) return; F = getF(t); svg.setPointerCapture(ev.pointerId); });
+  svg.addEventListener('pointermove', ev => { if (!F) return; const r = svg.getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+    onMove([Math.round((-F.half + (px - F.x) / F.w * 2 * F.half) * 2) / 2, Math.round((-F.hy + (F.y + F.h - py) / F.h * 2 * F.hy) * 2) / 2]); });
+  const end = () => F = null; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); }
+function eig2(A){ const [[a, b], [c, d]] = A, tr = a + d, dt = a * d - b * c, D = tr * tr / 4 - dt;
+  if (D < -1e-12) return { kind: 'none' };
+  const ls = D < 1e-12 ? [tr / 2] : [tr / 2 + Math.sqrt(D), tr / 2 - Math.sqrt(D)];
+  if (D < 1e-12 && Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12) return { kind: 'all', ls };
+  const vecFor = l => { const v = Math.abs(b) > 1e-12 || Math.abs(l - a) > 1e-12 ? [b, l - a] : [l - d, c]; const r = toFrac(v[0]) && toFrac(v[1]) ? intz(v) : unit(v); return r; };
+  return { kind: D < 1e-12 ? 'one' : 'two', ls, vs: ls.map(vecFor) }; }
+const g3 = v => Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);           // round to 3 decimals, no −0
+const fv = v => '(' + v.map(g3).join(', ') + ')';                                          // a vector as text
+const mmG = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0)));   // any matrix product
+const mulG = (A, x) => A.map(r => r.reduce((s, v, k) => s + v * x[k], 0));                // any matrix times a vector
+const mtxH = M => `<span class="mtx">${M.map(r => `<span class="mr">${r.map(v => `<span>${g3(v)}</span>`).join('')}</span>`).join('')}</span>`;   // a matrix in HTML
+const pf = (svg, o) => ({ ...pframe(svg, o), x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1 });   // a plot frame that remembers its ranges
+const lerpM = (A, B, t) => A.map((r, i) => r.map((v, j) => v + t * (B[i][j] - v)));       // blend two matrices
+const I2 = [[1, 0], [0, 1]], rot = f => [[Math.cos(f), -Math.sin(f)], [Math.sin(f), Math.cos(f)]];
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// SVD of any m × n matrix by one-sided Jacobi: rotate pairs of columns until they are perpendicular
+function svdJ(A0){ const m = A0.length, n = A0[0].length, W = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sweep = 0; sweep < 60; sweep++){ let rotated = false;
+    for (let p = 0; p < n - 1; p++) for (let q = p + 1; q < n; q++){ let al = 0, be = 0, ga = 0; for (let i = 0; i < m; i++){ al += W[i][p] ** 2; be += W[i][q] ** 2; ga += W[i][p] * W[i][q]; }
+      if (Math.abs(ga) <= 1e-15 * Math.sqrt(al * be) || Math.abs(ga) < 1e-300) continue; rotated = true;
+      const ze = (be - al) / (2 * ga), t = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze)), c = 1 / Math.sqrt(1 + t * t), s = c * t;
+      for (let i = 0; i < m; i++){ const a = W[i][p], b = W[i][q]; W[i][p] = c * a - s * b; W[i][q] = s * a + c * b; }
+      for (let i = 0; i < n; i++){ const a = V[i][p], b = V[i][q]; V[i][p] = c * a - s * b; V[i][q] = s * a + c * b; } }
+    if (!rotated) break; }
+  const sig = [...Array(n)].map((_, j) => Math.sqrt(W.reduce((s, r) => s + r[j] ** 2, 0))), idx = [...Array(n)].keys(), ord = [...idx].sort((i, j) => sig[j] - sig[i]), tol = 1e-12 * Math.max(1e-300, ...sig);
+  return { s: ord.map(j => sig[j] < tol ? 0 : sig[j]), u: ord.map(j => sig[j] < tol ? null : W.map(r => r[j] / sig[j])), v: ord.map(j => V.map(r => r[j])) }; }
+// SVD of a 2 × 2 with V a rotation and u₂ filled in when σ₂ = 0; also U = R(φ)·diag(1, sU)
+function svd2(A){ const S = svdJ(A); let [v1, v2] = S.v, [u1, u2] = S.u; if (v1[0] * v2[1] - v1[1] * v2[0] < 0){ v2 = scl(-1, v2); if (u2) u2 = scl(-1, u2); }
+  if (!u1){ u1 = [1, 0]; } if (!u2) u2 = [-u1[1], u1[0]]; const sU = Math.sign(u1[0] * u2[1] - u1[1] * u2[0]) || 1;
+  return { s: S.s, v1, v2, u1, u2, th: Math.atan2(v1[1], v1[0]), ph: Math.atan2(u1[1], u1[0]), sU }; }
+const circPath = (F, M) => { let d = ''; for (let k = 0; k <= 120; k++){ const t = k * 2 * PI / 120, p = mul(M, [Math.cos(t), Math.sin(t)]); d += (k ? 'L' : 'M') + F.X(p[0]).toFixed(1) + ' ' + F.Y(p[1]).toFixed(1); } return d; };
+const dashedCircle = F => mk('path', { d: circPath(F, I2), style: 'fill:none;stroke:var(--st);stroke-width:1.3;stroke-dasharray:5 4' }, F.g);
+const FSH = [[0, 0], [0, 1.5], [1, 1.5], [1, 1.2], [0.3, 1.2], [0.3, 0.85], [0.8, 0.85], [0.8, 0.55], [0.3, 0.55], [0.3, 0]].map(p => [p[0] * .55 + 0.12, p[1] * .55 - 0.1]);   // a small F, so flips show
+const fPath = (F, M) => FSH.map((p, k) => { const q = mul(M, p); return (k ? 'L' : 'M') + F.X(q[0]).toFixed(1) + ' ' + F.Y(q[1]).toFixed(1); }).join('') + 'Z';
+const read4 = (ids, errId) => { const v = readBoxes(ids, errId, 10); return v ? [[v[0], v[1]], [v[2], v[3]]] : null; };
+const set4 = (ids, M) => M.flat().forEach((v, j) => $(ids[j]).value = v);
+// the shared 2 × 2 presets
+const M2 = {
+  shear: { name: 'shear', M: [[1, 1], [0, 1]], desc: 'The shear of earlier pages: eigenvalues 1 and 1, but singular values 1.618 and 0.618 (the golden ratio and its inverse). U and V are different rotations.' },
+  sym: { name: 'symmetric', M: [[3, 1], [1, 2]], desc: 'Symmetric with positive eigenvalues: U = V, and the singular values are the eigenvalues 3.618 and 1.382.' },
+  neg: { name: 'symmetric, negative λ', M: [[1, 2], [2, 1]], desc: 'Eigenvalues 3 and −1, singular values 3 and 1: the minus sign moves into U, so u₂ = −v₂.' },
+  turn: { name: 'turn and stretch', M: [[0, -2], [1, 0]], desc: 'A quarter turn combined with stretches of 2 and 1: no real eigenvectors at all, yet the SVD is simple, σ = 2 and 1.' },
+  mirror: { name: 'with a mirror', M: [[1, 2], [3, -1]], desc: 'A negative determinant: the F comes out mirrored, so U contains a reflection.' },
+  flat: { name: 'singular', M: [[2, 1], [4, 2]], desc: 'Rank one: σ₂ = 0, and the circle is flattened onto the line through (1, 2).' }
+};
+
+/* =====================================================================
+   3. ROTATE, STRETCH, ROTATE
+   ===================================================================== */
+const RPR = ['shear', 'sym', 'neg', 'turn', 'mirror', 'flat'].map(k => M2[k]), RIDS = ['rM0', 'rM1', 'rM2', 'rM3'];
+const Rs = { i: 0, e: 1, anim: null };
+const markRs = buttons('rPresets', RPR, i => setRs(i));
+function setRs(i){ const P = RPR[i]; Rs.i = i; markRs(i); set4(RIDS, P.M); $('rDesc').innerHTML = sx(P.desc); if (readRs()) aRs.play(); }
+function readRs(){ const A = read4(RIDS, 'rErr'); if (!A) return false; if (A.flat().every(v => v === 0)){ $('rErr').textContent = 'The zero matrix has no directions to show; type at least one non-zero entry.'; return false; } Rs.A = A; Rs.S = svd2(A); return true; }
+function drawRs(){
+  const svg = $('rSvg'); svg.innerHTML = ''; clipN = 0; const { A, S } = Rs, [s1, s2] = S.s, s = Rs.anim ? Rs.e * 3 : 3, st = Math.min(2, Math.floor(s)), t = ease(Math.min(1, s - st));
+  const Sg = [[s1, 0], [0, S.sU * s2]], Sgt = f => [[1 + f * (s1 - 1), 0], [0, 1 + f * (S.sU * s2 - 1)]];
+  const M = st === 0 ? rot(-S.th * t) : st === 1 ? mmG(Sgt(t), rot(-S.th)) : mmG(rot(S.ph * t), mmG(Sg, rot(-S.th)));
+  const half = Math.max(2.4, s1) * 1.3, F = panel(svg, 20, 15, 560, 350, half);
+  mk('path', { d: circPath(F, A), style: 'fill:none;stroke:var(--ink);stroke-opacity:.35;stroke-width:1.4;stroke-dasharray:2 3' }, F.g); mk('path', { d: fPath(F, A), style: 'fill:none;stroke:var(--ink);stroke-opacity:.35;stroke-dasharray:2 3' }, F.g);
+  if (Math.abs(det2(M)) > 1e-6) bgrid(F, M.map(r => r[0]), M.map(r => r[1]), 'var(--img)', .08); dashedCircle(F);
+  mk('path', { d: circPath(F, M), style: 'fill:var(--img);fill-opacity:.1;stroke:var(--img);stroke-width:2.2' }, F.g);
+  mk('path', { d: fPath(F, M), style: 'fill:var(--img);fill-opacity:.35;stroke:var(--img);stroke-width:1.6' }, F.g);
+  // where v₁, v₂ are carried, and (at the end) the output directions
+  [[S.v1, 'var(--v1)', 'v₁'], [S.v2, 'var(--v2)', 'v₂']].forEach(([v, col, n], k) => { const w = mul(M, v); arr2(F, [0, 0], w, col, 3); lab2(svg, F, w, Rs.anim && Rs.e < 1 ? n : `σ${sub(k + 1)}u${sub(k + 1)}`, col); });
+  if (!Rs.anim || Rs.e >= 1){ arr2(F, [0, 0], S.u1, 'var(--u1)', 1.6); arr2(F, [0, 0], S.u2, 'var(--u2)', 1.6); }
+  const names = ['1. Vᵀ: turn v₁, v₂ onto the axes', '2. Σ: stretch by σ₁ and σ₂', '3. U: turn onto u₁, u₂'];
+  const g = mk('g', {}, svg); names.forEach((n, k) => tx(g, 605, 60 + k * 34, n, { style: `font:${k === st ? 700 : 400} 13.5px var(--sans);fill:${k === st ? 'var(--ink)' : 'var(--muted)'}` }));
+  [[`σ₁ = ${g3(s1)},  σ₂ = ${g3(s2)}`, 'var(--ink)'], [`v₁ = ${fv(S.v1)}`, 'var(--v1)'], [`u₁ = ${fv(S.u1)}`, 'var(--u1)']].forEach(([s3, c], k) => tx(g, 605, 190 + k * 26, s3, { style: `font:600 13px var(--mono);fill:${c}` }));
+  const U = [[S.u1[0], S.u2[0]], [S.u1[1], S.u2[1]]], V = [[S.v1[0], S.v2[0]], [S.v1[1], S.v2[1]]];
+  $('rMat').innerHTML = `<span class="lbl">A</span>${mtxH(A)}<span class="lbl">=</span><span class="lbl">U</span>${mtxH(U)}<span class="lbl">Σ</span>${mtxH([[s1, 0], [0, s2]])}<span class="lbl">Vᵀ</span>${mtxH(T(V))}`;
+  const E = eig2(A), lam = E.kind === 'none' ? 'complex (no real eigenvalues)' : E.kind === 'two' ? `${g3(E.ls[0])} and ${g3(E.ls[1])}` : `${g3(E.ls[0])} (repeated)`;
+  const R = [`Singular values ${g3(s1)} and ${g3(s2)}; eigenvalues ${lam}. The ellipse’s semi-axes are σ₁u₁ and σ₂u₂.`];
+  if (s2 < 1e-12) R.push('<span class="kf">σ₂ = 0:</span> the v₂ direction is crushed, so A has rank 1 and the F is flattened onto a line.');
+  else if (S.sU < 0) R.push('<span class="kf">det A < 0:</span> U includes a mirror, so in step 2 the second axis is squeezed through zero and the F comes out reversed. σ₂ itself stays positive.');
+  else R.push(Math.abs(V[0][0] - U[0][0]) < 1e-9 && Math.abs(V[1][0] - U[1][0]) < 1e-9 && Math.abs(V[0][1] - U[0][1]) < 1e-9 ? 'Here U = V: the matrix is symmetric with positive eigenvalues.' : 'U ≠ V: the input directions and the output directions are different perpendicular pairs.');
+  $('rOut').innerHTML = ro(R);
+}
+const aRs = anim(Rs, 'rPlay', () => drawRs(), 4800);
+$('rPlay').onclick = () => { if (Rs.anim){ aRs.stop(); drawRs(); } else if (readRs()) aRs.play(); };
+hookInputs(RIDS, () => { aRs.stop(); markRs(-1); if (readRs()){ $('rDesc').textContent = 'Your own matrix.'; drawRs(); } });
+
+/* =====================================================================
+   4. HUNT FOR v₁ AND v₂
+   ===================================================================== */
+const HPR = ['shear', 'turn', 'mirror', 'flat'].map(k => M2[k]), HIDS = ['hM0', 'hM1', 'hM2', 'hM3'];
+const Hv = { i: 0, e: 1, anim: null, ang: 0.3 };
+const markHv = buttons('hPresets', HPR, i => setHv(i));
+function setHv(i){ const P = HPR[i]; Hv.i = i; markHv(i); set4(HIDS, P.M); $('hDesc').innerHTML = sx(P.desc); if (readHv()){ Hv.ang = 0.3; Hv.e = 1; drawHv(); } }
+function readHv(){ const A = read4(HIDS, 'hErr'); if (!A) return false; if (A.flat().every(v => v === 0)){ $('hErr').textContent = 'Type at least one non-zero entry.'; return false; } Hv.A = A; Hv.S = svd2(A); return true; }
+function drawHv(){
+  const svg = $('hSvg'); svg.innerHTML = ''; clipN = 0; const { A, S } = Hv, ang = Hv.anim ? Hv.a0 + Hv.e * PI : Hv.ang, v = [Math.cos(ang), Math.sin(ang)], Av = mul(A, v);
+  const Fi = panel(svg, 15, 15, 220, 220, 1.4); Hv.Fi = Fi; dashedCircle(Fi);
+  [[S.v1, 'var(--v1)', 'v₁'], [S.v2, 'var(--v2)', 'v₂']].forEach(([w, col, n]) => { arr2(Fi, [0, 0], w, col, 1.6, true); lab2(svg, Fi, w, n, col); });
+  arr2(Fi, [0, 0], v, 'var(--ink)', 2.8); mk('circle', { cx: Fi.X(v[0]), cy: Fi.Y(v[1]), r: 10, 'data-v': 'hv', style: 'fill:var(--ink);fill-opacity:.12;stroke:var(--ink);cursor:move' }, svg); lab2(svg, Fi, v, 'v', 'var(--ink)', 10, -10);
+  tx(svg, 125, 262, 'inputs: the unit circle', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+  const ho = Math.max(1.4, S.s[0]) * 1.2, Fo = panel(svg, 260, 15, 300, 300, ho);
+  mk('path', { d: circPath(Fo, A), style: 'fill:var(--img);fill-opacity:.1;stroke:var(--img);stroke-width:2.2' }, Fo.g);
+  [[S.u1, S.s[0], 'var(--u1)', 'σ₁u₁'], [S.u2, S.s[1], 'var(--u2)', 'σ₂u₂']].forEach(([u, s, col, n]) => { if (s > 1e-9){ arr2(Fo, [0, 0], scl(s, u), col, 1.6, true); lab2(svg, Fo, scl(s, u), n, col); } });
+  arr2(Fo, [0, 0], Av, 'var(--ink)', 2.8); lab2(svg, Fo, Av, 'Av', 'var(--ink)');
+  // |Av| against the angle of v, over half a turn (the other half repeats it)
+  const G = pf(svg, { x: 610, y: 25, w: 270, h: 220, x0: 0, x1: 180, y0: 0, y1: S.s[0] * 1.15 + 1e-9, xl: 'angle of v (°)', yl: '|Av|' });
+  let d = ''; for (let k = 0; k <= 180; k++){ const a = k * PI / 180, L = len(mul(A, [Math.cos(a), Math.sin(a)])); d += (k ? 'L' : 'M') + G.X(k).toFixed(1) + ' ' + G.Y(L).toFixed(1); } mk('path', { d, style: 'fill:none;stroke:var(--img);stroke-width:2.2' }, G.g);
+  const deg = a => ((a * 180 / PI) % 180 + 180) % 180; [[S.v1, S.s[0], 'var(--v1)', 'σ₁'], [S.v2, S.s[1], 'var(--v2)', 'σ₂']].forEach(([w, s, col, n]) => { const x = deg(Math.atan2(w[1], w[0])); mk('circle', { cx: G.X(x), cy: G.Y(s), r: 5, style: `fill:${col}` }, G.g); tx(G.g, G.X(x) + (x > 150 ? -8 : 8), G.Y(s) - 8, n, { 'text-anchor': x > 150 ? 'end' : 'start', style: `font:700 13px var(--sans);fill:${col}` }); });
+  const xa = deg(ang); mk('line', { x1: G.X(xa), y1: G.Y(0), x2: G.X(xa), y2: G.Y(len(Av)), style: 'stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3' }, G.g); mk('circle', { cx: G.X(xa), cy: G.Y(len(Av)), r: 4.5, style: 'fill:var(--ink)' }, G.g);
+  const Av1 = mul(A, S.v1), Av2 = mul(A, S.v2);
+  $('hOut').innerHTML = ro([`v at ${deg(ang).toFixed(0)}°: |Av| = ${g3(len(Av))}. The largest possible is σ₁ = ${g3(S.s[0])} (at v₁ = ${fv(S.v1)}), the smallest σ₂ = ${g3(S.s[1])} (at v₂ = ${fv(S.v2)}, 90° away).`,
+    `Av₁ = ${fv(Av1)} and Av₂ = ${fv(Av2)} are perpendicular too: their dot product is ${g3(dot3(Av1, Av2))}. They are σ₁u₁ and σ₂u₂.`]);
+}
+const aHv = anim(Hv, 'hPlay', () => drawHv(), 5000);
+$('hPlay').onclick = () => { if (Hv.anim){ aHv.stop(); drawHv(); } else if (readHv()){ Hv.a0 = Hv.ang; aHv.play(); } };
+hookInputs(HIDS, () => { aHv.stop(); markHv(-1); if (readHv()){ $('hDesc').textContent = 'Your own matrix.'; drawHv(); } });
+// after an animation, remember where v stopped
+(function(){ const svg = $('hSvg'); let on = false;
+  const toAng = ev => { const r = svg.getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k, F = Hv.Fi; return Math.atan2(F.Y(0) - py, px - F.X(0)); };
+  svg.addEventListener('pointerdown', ev => { if (ev.target.getAttribute && ev.target.getAttribute('data-v') === 'hv'){ on = true; aHv.stop(); svg.setPointerCapture(ev.pointerId); } });
+  svg.addEventListener('pointermove', ev => { if (!on) return; Hv.ang = toAng(ev); drawHv(); });
+  const end = () => on = false; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); })();
+
+/* =====================================================================
+   5. RECTANGULAR MATRICES
+   ===================================================================== */
+const CPR = [
+  { name: 'a tilted sheet (3 × 2)', sh: 0, M: [[1, 0], [0, 1], [1, 1]], desc: 'The plane is lifted into space as a tilted sheet: the circle becomes an ellipse with σ = √3 ≈ 1.732 and 1, lying in the column space.' },
+  { name: 'onto a line (3 × 2)', sh: 0, M: [[1, 2], [1, 2], [1, 2]], desc: 'Every column points along (1, 1, 1): rank 1. The circle is flattened onto a segment in space, and σ₂ = 0.' },
+  { name: 'shadow on a wall (2 × 3)', sh: 1, M: [[1, 0, 0.6], [0, 1, 0.4]], desc: 'Light shining along the slanted direction v₃ casts a shadow of the sphere onto a wall: v₃ is crushed to 0, and the shadow is an ellipse.' },
+  { name: 'general 2 × 3', sh: 1, M: [[2, 1, 0], [0, 1, 1]], desc: 'Three inputs, two outputs: there is always at least one direction (v₃) that goes to 0.' }
+];
+const Rc = { i: 0, e: 1, anim: null, sh: 0 };
+Rc.st = V3('cSvg', () => drawRc(), -0.6);
+const markRc = buttons('cPresets', CPR, i => setRc(i)), markSh = buttons('cShapes', [{ name: '3 × 2' }, { name: '2 × 3' }], i => { if (Rc.sh === i) return; Rc.sh = i; markSh(i); markRc(-1); boxesRc(i ? [[1, 0, 0.6], [0, 1, 0.4]] : [[1, 0], [0, 1], [1, 1]]); if (readRc()){ Rc.e = 1; $('cDesc').textContent = 'Your own matrix.'; drawRc(); } });
+let CIDS = [];
+function boxesRc(M){ const m = M.length, n = M[0].length; CIDS = []; $('cBoxes').innerHTML = M.map((r, i) => `<span class="grp">${r.map((v, j) => { CIDS.push(`cM${i}${j}`); return `<label class="field"><span>${j === 0 ? 'row ' + (i + 1) : '&nbsp;'}</span><input id="cM${i}${j}" type="text" autocomplete="off" value="${v}"></label>`; }).join('')}</span>`).join('');
+  hookInputs(CIDS, () => { aRc.stop(); markRc(-1); if (readRc()){ $('cDesc').textContent = 'Your own matrix.'; drawRc(); } }); }
+function setRc(i){ const P = CPR[i]; Rc.i = i; markRc(i); Rc.sh = P.sh; markSh(P.sh); boxesRc(P.M); $('cDesc').innerHTML = sx(P.desc); if (readRc()) aRc.play(); }
+function readRc(){ const m = Rc.sh ? 2 : 3, n = Rc.sh ? 3 : 2, v = readBoxes(CIDS, 'cErr', 6); if (!v) return false; const A = [...Array(m)].map((_, i) => v.slice(i * n, i * n + n)); if (A.flat().every(x => x === 0)){ $('cErr').textContent = 'Type at least one non-zero entry.'; return false; } Rc.A = A; Rc.S = svdJ(A); return true; }
+function drawRc(){
+  const svg = $('cSvg'); svg.innerHTML = ''; clipN = 0; const { A, S } = Rc, e = Rc.anim ? ease(Rc.e) : 1, Ae = A.map(r => r.map(x => x * e)), UC = ['var(--u1)', 'var(--u2)'], VC = ['var(--v1)', 'var(--v2)', 'var(--st)'];
+  const L = Math.max(1.4, S.s[0]) * 1.15;
+  if (!Rc.sh){ // 3 × 2: circle in the plane → ellipse in space
+    const Fi = panel(svg, 15, 30, 280, 280, 1.4); dashedCircle(Fi); S.v.forEach((v, k) => { arr2(Fi, [0, 0], v, VC[k], 2.6); lab2(svg, Fi, v, 'v' + sub(k + 1), VC[k]); });
+    tx(svg, 155, 335, 'inputs: the plane ℝ²', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+    const C = cam(Rc.st, 600, 185, 130 / L), g = mk('g', {}, svg); axes3(g, C, L);
+    const cs = S.u.filter(u => u); if (cs.length === 2) plane3(g, C, [0, 0, 0], cs[0], cs[1], L, 'var(--img)', .07);
+    let d = ''; for (let k = 0; k <= 80; k++){ const t = k * 2 * PI / 80, p = C(mulG(Ae, [Math.cos(t), Math.sin(t)])); d += (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } mk('path', { d, style: 'fill:var(--img);fill-opacity:.15;stroke:var(--img);stroke-width:2.2' }, g);
+    S.u.forEach((u, k) => { if (!u) return; const w = scl(S.s[k] * e, u); arrow3(g, C, [0, 0, 0], w, UC[k], 3); lab3(g, C, w, `σ${sub(k + 1)}u${sub(k + 1)}`, UC[k], 6, 14); });
+    tx(svg, 600, 340, 'outputs: space ℝ³ (drag to turn)', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+  } else { // 2 × 3: sphere in space → flat ellipse in the plane
+    const C = cam(Rc.st, 170, 175, 105), g = mk('g', {}, svg); axes3(g, C, 1.35);
+    const ring = (fn, style) => { let d = ''; for (let k = 0; k <= 60; k++){ const p = C(fn(k * 2 * PI / 60)); d += (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } mk('path', { d, style }, g); };
+    for (let k = 1; k < 6; k++){ const ph = -PI / 2 + k * PI / 6; ring(t => [Math.cos(ph) * Math.cos(t), Math.cos(ph) * Math.sin(t), Math.sin(ph)], 'fill:none;stroke:var(--st);stroke-opacity:.3'); }
+    for (let k = 0; k < 6; k++){ const lo = k * PI / 6; ring(t => [Math.cos(lo) * Math.cos(t), Math.sin(lo) * Math.cos(t), Math.sin(t)], 'fill:none;stroke:var(--st);stroke-opacity:.3'); }
+    S.v.forEach((v, k) => { arrow3(g, C, [0, 0, 0], v, VC[k], k === 2 ? 2 : 2.8); lab3(g, C, v, 'v' + sub(k + 1), VC[k], 6, 14); }); seg3(g, C, scl(-1.6, S.v[2]), scl(1.6, S.v[2]), 'stroke:var(--st);stroke-dasharray:3 4');
+    tx(svg, 170, 340, 'inputs: space ℝ³ (drag to turn)', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+    const Fo = panel(svg, 440, 25, 290, 290, L * 1.05); let d = ''; for (let k = 0; k <= 120; k++){ const t = k * 2 * PI / 120, p = scl(S.s[0] * e, S.u[0]).map((x, i) => x * Math.cos(t) + (S.u[1] ? S.s[1] * e * S.u[1][i] * Math.sin(t) : 0)); d += (k ? 'L' : 'M') + Fo.X(p[0]).toFixed(1) + ' ' + Fo.Y(p[1]).toFixed(1); }
+    mk('path', { d, style: 'fill:var(--sh);fill-opacity:.28;stroke:var(--sh);stroke-width:2.2' }, Fo.g);
+    S.u.slice(0, 2).forEach((u, k) => { if (!u) return; const w = scl(S.s[k] * e, u); arr2(Fo, [0, 0], w, UC[k], 3); lab2(svg, Fo, w, `σ${sub(k + 1)}u${sub(k + 1)}`, UC[k]); });
+    mk('circle', { cx: Fo.X(0), cy: Fo.Y(0), r: 4, style: 'fill:var(--st)' }, Fo.g); tx(svg, 585, 340, 'outputs: the plane ℝ² (v₃ lands at 0)', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+  }
+  const r = S.s.filter(s => s > 1e-9).length, h = mk('g', {}, svg); S.s.forEach((s, k) => tx(h, 770, 50 + k * 26, `σ${sub(k + 1)} = ${g3(s)}`, { style: `font:600 13.5px var(--mono);fill:${k < 2 ? UC[k] : 'var(--st)'}` })); tx(h, 770, 50 + S.s.length * 26 + 10, `rank ${r}`, { style: 'font:700 14px var(--sans);fill:var(--ink)' });
+  const R = [`${A.length} × ${A[0].length}: singular values ${S.s.map(g3).join(', ')}, so the rank is ${r}.`];
+  if (Rc.sh) R.push(`v₃ = ${fv(S.v[2])} is sent to 0: it spans the null space (here, the direction of the light making the shadow).`);
+  else R.push(r === 2 ? 'The ellipse lies in the column space, the plane spanned by u₁ and u₂ inside ℝ³; the third output direction is never reached.' : 'Rank 1: everything lands on the line through u₁.');
+  $('cOut').innerHTML = ro(R);
+}
+const aRc = anim(Rc, 'cPlay', () => drawRc(), 2200);
+$('cPlay').onclick = () => { if (Rc.anim){ aRc.stop(); drawRc(); } else if (readRc()) aRc.play(); };
+
+/* =====================================================================
+   6. IMAGE COMPRESSION
+   ===================================================================== */
+const NI = 32, grid = f => [...Array(NI)].map((_, i) => [...Array(NI)].map((_, j) => f(i, j)));
+const IMGS = [
+  { name: 'smiley', desc: 'A drawn smiley. It has rank 12, so 12 pieces rebuild it exactly; about 6 already look right.', M: () => grid((i, j) => { const x = (j - 15.5) / 14, y = (i - 15.5) / 14, r = Math.hypot(x, y); let v = Math.abs(r - 0.92) < 0.07 ? 1 : 0; if (Math.hypot(x + .35, y + .3) < .12 || Math.hypot(x - .35, y + .3) < .12) v = 1; if (Math.abs(Math.hypot(x, y + .05) - .55) < .07 && y > .1) v = 1; return v; }) },
+  { name: 'plaid', desc: 'Woven stripes are a sum of a few rows-times-columns patterns: rank 3. Three pieces reproduce it exactly, and the other singular values are 0.', M: () => grid((i, j) => 0.4 * (i % 8 < 3) + 0.4 * (j % 8 < 3) + 0.2 * ((i + 4) % 16 < 2) * ((j + 4) % 16 < 2 ? 1 : 0.5)) },
+  { name: 'diagonal waves', desc: 'Waves 0.5 + 0.5 sin((i + j)/3) look diagonal, yet the picture has rank 3: a constant, plus sin a cos b + cos a sin b.', M: () => grid((i, j) => 0.5 + 0.5 * Math.sin((i + j) / 3)) },
+  { name: 'random noise', desc: 'Noise has no pattern: the singular values fall off slowly, and every piece matters. Noise doesn’t compress.', M: () => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return grid(() => r()); } },
+  { name: 'movie ratings (made up)', desc: '10 people (rows) rate 8 films (columns) from 1 to 5: action films first, then romances. Two pieces capture the two tastes; the rest is noise.', M: () => { const act = [5, 4, 5, 1, 2, 4, 5, 1, 2, 4], rom = [1, 2, 1, 5, 4, 3, 2, 5, 5, 2], noise = [[0, 1, 0, 0, -1, 0, 0, 1], [1, 0, 0, -1, 0, 0, 1, 0], [0, 0, 1, 0, 0, 1, 0, -1], [0, -1, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, -1, 0, 0], [0, 0, -1, 1, 0, 0, 0, 1], [0, 1, 0, 0, 0, 0, -1, 0], [-1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 1, 0, 0, 1, 0], [0, 0, 1, 0, -1, 0, 0, 0]];
+      return act.map((a, i) => [...Array(8)].map((_, j) => Math.max(1, Math.min(5, (j < 4 ? a : rom[i]) + 0.5 * noise[i][j])))); }, ratings: true }
+];
+const Ic = { i: 0, e: 1, anim: null };
+const markIc = buttons('iPresets', IMGS, i => setIc(i));
+function setIc(i){ const P = IMGS[i]; Ic.i = i; markIc(i); Ic.M = P.M(); Ic.rt = !!P.ratings; Ic.S = svdJ(Ic.M); $('iK').value = P.ratings ? 2 : i === 1 || i === 2 ? 3 : 8; $('iDesc').innerHTML = sx(P.desc); if (readIc()) aIc.play(); }
+function readIc(){ const n = Ic.M[0].length, k = parseNum($('iK').value); if (!isN(k, 1, n)){ $('iErr').textContent = `Type a whole number of pieces from 1 to ${n}.`; return false; } $('iErr').textContent = ''; Ic.k = k; return true; }
+function approx(S, k, m, n){ const R = [...Array(m)].map(() => Array(n).fill(0)); for (let p = 0; p < k; p++){ if (!S.u[p]) break; for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) R[i][j] += S.s[p] * S.u[p][i] * S.v[p][j]; } return R; }
+function drawImg(svg, M, x0, y0, W, ratings, label){ const m = M.length, n = M[0].length, cs = Math.min(W / n, W / m), g = mk('g', {}, svg);
+  M.forEach((r, i) => r.forEach((v, j) => { let fill; if (ratings){ const t = Math.max(0, Math.min(1, (v - 1) / 4)); fill = `rgb(${Math.round(255 - 40 * t)},${Math.round(245 - 125 * t)},${Math.round(225 - 205 * t)})`; } else { const c = Math.round(255 * (1 - Math.max(0, Math.min(1, v)))); fill = `rgb(${c},${c},${c})`; }
+    mk('rect', { x: x0 + j * cs, y: y0 + i * cs, width: cs + .3, height: cs + .3, style: `fill:${fill}` }, g); if (ratings) tx(g, x0 + (j + .5) * cs, y0 + (i + .5) * cs + 4, g3(Math.round(v * 10) / 10), { 'text-anchor': 'middle', style: 'font:10px var(--mono);fill:#333' }); }));
+  mk('rect', { x: x0, y: y0, width: n * cs, height: m * cs, style: 'fill:none;stroke:var(--line2)' }, g); tx(g, x0 + n * cs / 2, y0 + m * cs + 18, label, { 'text-anchor': 'middle', style: 'font:600 13px var(--sans);fill:var(--ink)' }); }
+function drawIc(){
+  const svg = $('iSvg'); svg.innerHTML = ''; clipN = 0; const { M, S } = Ic, m = M.length, n = M[0].length, kk = Ic.anim ? Math.max(1, Math.min(Ic.k, Math.ceil(Ic.e * Ic.k))) : Ic.k, Ak = approx(S, kk, m, n);
+  drawImg(svg, M, 20, 20, 260, Ic.rt, 'original'); drawImg(svg, Ak, 310, 20, 260, Ic.rt, `first ${kk} piece${kk > 1 ? 's' : ''}`);
+  const G = pf(svg, { x: 620, y: 25, w: 260, h: 240, x0: 0.5, x1: n + 0.5, y0: 0, y1: S.s[0] * 1.08, xl: 'piece', yl: 'σ' }), bw = G.w / n * 0.8;
+  S.s.forEach((s, p) => mk('rect', { x: G.X(p + 1) - bw / 2, y: G.Y(s), width: bw, height: G.Y(0) - G.Y(s), style: `fill:${p < kk ? 'var(--u1)' : 'var(--st)'};fill-opacity:${p < kk ? .85 : .35}` }, G.g));
+  const tot = S.s.reduce((a, s) => a + s * s, 0), rest = S.s.slice(kk).reduce((a, s) => a + s * s, 0), err = Math.sqrt(rest / tot), store = kk * (m + n + 1), rank = S.s.filter(s => s > 1e-9 * S.s[0]).length;
+  $('iOut').innerHTML = ro([`Storage: ${kk} × (${m} + ${n} + 1) = ${store} numbers instead of ${m * n} (${Math.round(100 * store / (m * n))}%). Relative error √(σ${sub(kk + 1)}² + ⋯)/√(σ₁² + ⋯) = ${(100 * err).toFixed(err < .001 ? 3 : 1)}%.`,
+    rank < Math.min(m, n) ? `Only ${rank} singular values are non-zero: the matrix has rank ${rank}${kk >= rank ? ', so this approximation is exact' : ''}.` : Ic.rt ? 'Each person’s row is roughly a mix of an “action” taste and a “romance” taste: the two big pieces. A recommender guesses missing ratings from those pieces.' : 'No singular value is exactly 0, but the small ones add little: compare the pictures as k grows.']);
+}
+const aIc = anim(Ic, 'iPlay', () => drawIc(), () => Math.min(6000, 450 * (Ic.k || 8) + 300));
+$('iPlay').onclick = () => { if (Ic.anim){ aIc.stop(); drawIc(); } else if (readIc()) aIc.play(); };
+hookInputs(['iK'], () => { aIc.stop(); if (readIc()){ Ic.e = 1; drawIc(); } });
+
+/* =====================================================================
+   7. THE PSEUDOINVERSE
+   ===================================================================== */
+const PPR = [
+  { name: 'invertible', M: [[2, 1], [1, 3]], b: [3, 2], desc: 'An invertible matrix: the column space is the whole plane, p = b, and A⁺ = A⁻¹.' },
+  { name: 'singular, b off the line', M: [[1, 2], [2, 4]], b: [1, 0], desc: 'Rank one: outputs lie on the line through (1, 2). b can’t be reached, so A⁺ aims at the closest point p, and picks the shortest x that gets there: x⁺ = (0.04, 0.08).' },
+  { name: 'singular, b on the line', M: [[1, 2], [2, 4]], b: [2, 4], desc: 'b is reachable, by a whole line of solutions (any x with x₁ + 2x₂ = 2). A⁺ picks the shortest, (0.4, 0.8), perpendicular to the null space.' },
+  { name: 'nearly singular', M: [[1, 2], [1, 2.2]], b: [1, 1.5], desc: 'The rows are almost parallel, so σ₂ is tiny (about 0.06) and 1/σ₂ is huge: x⁺ = (−4, 2.5) is far out, and a small change in b moves it a lot (trap 6).' }
+];
+const Pi = { i: 0, e: 1, anim: null }, PIDS = ['pM0', 'pM1', 'pM2', 'pM3', 'pB0', 'pB1'];
+const markPi = buttons('pPresets', PPR, i => setPi(i));
+function setPi(i){ const P = PPR[i]; Pi.i = i; markPi(i); [...P.M.flat(), ...P.b].forEach((v, j) => $(PIDS[j]).value = v); $('pDesc').innerHTML = sx(P.desc); if (readPi()) aPi.play(); }
+function readPi(){ const v = readBoxes(PIDS, 'pErr', 10); if (!v) return false; const A = [[v[0], v[1]], [v[2], v[3]]]; if (A.flat().every(x => x === 0)){ $('pErr').textContent = 'For the zero matrix A⁺ = 0; type at least one non-zero entry.'; return false; }
+  const S = svdJ(A), tol = 1e-9 * S.s[0], Ap = [[0, 0], [0, 0]]; S.s.forEach((s, k) => { if (s > tol) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) Ap[i][j] += S.v[k][i] * S.u[k][j] / s; });
+  Object.assign(Pi, { A, b: v.slice(4), S, Ap, r: S.s.filter(s => s > tol).length }); return true; }
+function drawPi(){
+  const svg = $('pSvg'); svg.innerHTML = ''; clipN = 0; const { A, b, S, Ap, r } = Pi, x = mul(Ap, b), p = mul(A, x), e = Pi.anim ? Pi.e : 1, e1 = ease(Math.min(1, e * 2)), e2 = ease(Math.max(0, e * 2 - 1));
+  const hx = Math.max(2.5, ...x.map(Math.abs)) * 1.3, hb = Math.max(2.5, ...b.map(Math.abs), ...p.map(Math.abs)) * 1.3;
+  const Fx = panel(svg, 20, 15, 400, 330, Math.min(hx, 8)), Fb = panel(svg, 470, 15, 400, 330, hb);
+  tx(svg, 220, 355, 'inputs x', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' }); tx(svg, 670, 355, 'outputs Ax', { 'text-anchor': 'middle', style: 'font:12px var(--sans);fill:var(--muted)' });
+  if (r === 1){ const u = S.u[0], vn = S.v[1], L = 400; mk('line', { x1: Fb.X(-L * u[0]), y1: Fb.Y(-L * u[1]), x2: Fb.X(L * u[0]), y2: Fb.Y(L * u[1]), style: 'stroke:var(--img);stroke-width:3;stroke-opacity:.5' }, Fb.g); lab2(svg, Fb, scl(hb * .8, u), 'column space', 'var(--img)', 6, -6);
+    mk('line', { x1: Fx.X(-L * vn[0]), y1: Fx.Y(-L * vn[1]), x2: Fx.X(L * vn[0]), y2: Fx.Y(L * vn[1]), style: 'stroke:var(--st);stroke-width:2;stroke-opacity:.6' }, Fx.g); lab2(svg, Fx, scl(Math.min(hx, 8) * .75, vn), 'null space', 'var(--st)', 6, -6);
+    mk('line', { x1: Fx.X(x[0] - L * vn[0]), y1: Fx.Y(x[1] - L * vn[1]), x2: Fx.X(x[0] + L * vn[0]), y2: Fx.Y(x[1] + L * vn[1]), style: 'stroke:var(--v1);stroke-width:1.6;stroke-dasharray:6 4' }, Fx.g); }
+  else mk('rect', { x: Fb.x, y: Fb.y, width: Fb.w, height: Fb.h, style: 'fill:var(--img);fill-opacity:.05' }, Fb.g);
+  arr2(Fb, [0, 0], b, 'var(--ink)', 2.6); lab2(svg, Fb, b, 'b', 'var(--ink)');
+  if (e1 > 0){ const q = add(b, scl(e1, add(p, scl(-1, b)))); mk('line', { x1: Fb.X(b[0]), y1: Fb.Y(b[1]), x2: Fb.X(q[0]), y2: Fb.Y(q[1]), style: 'stroke:var(--sh);stroke-width:1.6;stroke-dasharray:4 3' }, Fb.g); if (e1 >= 1){ mk('circle', { cx: Fb.X(p[0]), cy: Fb.Y(p[1]), r: 5.5, style: 'fill:var(--sh)' }, Fb.g); lab2(svg, Fb, p, 'p = Ax⁺', 'var(--sh)', -78, -8); } }
+  if (e2 > 0){ arr2(Fx, [0, 0], scl(e2, x), 'var(--v1)', 3); if (e2 >= 1) lab2(svg, Fx, x, 'x⁺', 'var(--v1)'); }
+  const AAp = mmG(A, Ap), ApA = mmG(Ap, A);
+  $('pMat').innerHTML = `<span class="lbl">A⁺</span>${mtxH(Ap)}<span style="width:18px"></span><span class="lbl">AA⁺</span>${mtxH(AAp)}<span style="width:18px"></span><span class="lbl">A⁺A</span>${mtxH(ApA)}`;
+  const R = [`Singular values ${S.s.map(g3).join(' and ')}. x⁺ = A⁺b = ${fv(x)}, giving Ax⁺ = ${fv(p)}${r === 2 ? ' = b exactly.' : len(add(b, scl(-1, p))) < 1e-9 ? ' = b: b is reachable.' : `, the closest reachable point to b (miss ${g3(len(add(b, scl(-1, p))))}).`}`];
+  if (r === 1) R.push(`<span class="kf">AA⁺ ≠ I:</span> it projects onto the column space. Every x on the dashed line gives the same Ax; x⁺ is the shortest, perpendicular to the null space (x⁺·v₂ = ${g3(dot3(x, S.v[1]))}).`);
+  else if (S.s[1] < 0.05 * S.s[0]) R.push(`<span class="kf">σ₂ = ${g3(S.s[1])} is tiny:</span> A⁺ multiplies by 1/σ₂ ≈ ${g3(1 / S.s[1])} in the v₂ direction, so x⁺ is large and very sensitive to b.`);
+  else R.push('A is invertible, so A⁺ = A⁻¹ and AA⁺ = A⁺A = I.');
+  $('pOut').innerHTML = ro(R);
+}
+const aPi = anim(Pi, 'pPlay', () => drawPi(), 2800);
+$('pPlay').onclick = () => { if (Pi.anim){ aPi.stop(); drawPi(); } else if (readPi()) aPi.play(); };
+hookInputs(PIDS, () => { aPi.stop(); markPi(-1); if (readPi()){ $('pDesc').textContent = 'Your own matrix and b.'; drawPi(); } });
+
+/* =====================================================================
+   8. PRINCIPAL COMPONENTS
+   ===================================================================== */
+const KPR = [
+  { name: 'arm span vs height (made up)', d: [[152, 150], [158, 160], [160, 157], [165, 166], [167, 163], [170, 172], [172, 170], [175, 178], [178, 176], [183, 181]], desc: 'Arm span (x) and height (y) in cm for ten made-up people: they spread mostly along one diagonal. The principal-component line sits between the two least-squares lines.' },
+  { name: 'steep and noisy', d: [[0, 0], [1, 3], [2, 2], [3, 6], [4, 5], [1.5, 0.5], [2.5, 5], [3.5, 3]], desc: 'With a lot of scatter, the three lines disagree sharply: vertical, horizontal and perpendicular distances are different questions.' },
+  { name: 'round cloud', d: [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7], [-0.7, -0.7], [0.7, -0.7]], desc: 'Points spread evenly in every direction: σ₁ = σ₂, every line through the middle is equally good, and there is no principal direction.' },
+  { name: 'almost a line', d: [[0, 1], [1, 2.1], [2, 2.9], [3, 4.1], [4, 5], [5, 5.9]], desc: 'Nearly on a line: σ₂ is tiny compared with σ₁, the data is almost one-dimensional, and all three lines agree.' }
+];
+const Pc = { i: 0, e: 1, anim: null };
+const markPc = buttons('kPresets', KPR, i => setPc(i));
+function setPc(i){ const P = KPR[i]; Pc.i = i; markPc(i); $('kData').value = P.d.map(p => p.join(', ')).join('; '); $('kDesc').innerHTML = sx(P.desc); if (readPc()) aPc.play(); }
+function readPc(){ const s = $('kData').value.trim(), pts = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (pts.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the data as pairs x, y separated by semicolons.'; else if (pts.length < 3) e = 'Type at least 3 points.'; else if (pts.length > 40) e = 'Use at most 40 points.'; $('kErr').textContent = e; if (e) return false;
+  const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n, C = pts.map(p => [p[0] - mx, p[1] - my]);
+  if (C.every(p => Math.hypot(...p) < 1e-12)){ $('kErr').textContent = 'All the points are the same: there is no spread.'; return false; }
+  Object.assign(Pc, { pts, mx, my, C, S: svdJ(C) }); return true; }
+function drawPc(){
+  const svg = $('kSvg'); svg.innerHTML = ''; clipN = 0; const { pts, mx, my, C, S } = Pc, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys), half = Math.max(spanX * 290 / 520, spanY, 1e-6) * 0.62;
+  // equal scales so that “perpendicular” looks perpendicular: a frame centred on the mean
+  const Fq = pf(svg, { x: 55, y: 15, w: 520, h: 290, x0: mx - half * 520 / 290, x1: mx + half * 520 / 290, y0: my - half, y1: my + half, xl: 'x', yl: 'y' });
+  const v1 = S.v[0], ssd = a => C.reduce((s, p) => s + (-Math.sin(a) * p[0] + Math.cos(a) * p[1]) ** 2, 0);
+  const sxx = C.reduce((s, p) => s + p[0] * p[0], 0), syy = C.reduce((s, p) => s + p[1] * p[1], 0), sxy = C.reduce((s, p) => s + p[0] * p[1], 0);
+  const lineThrough = (dir, style) => { const L = 1e4; mk('line', { x1: Fq.X(mx - L * dir[0]), y1: Fq.Y(my - L * dir[1]), x2: Fq.X(mx + L * dir[0]), y2: Fq.Y(my + L * dir[1]), style }, Fq.g); };
+  const aBest = Math.atan2(v1[1], v1[0]), a = Pc.anim && Pc.e < 1 ? Pc.e * PI : aBest,   // the last frame shows the best line
+    dir = [Math.cos(a), Math.sin(a)];
+  if (sxx > 1e-12) lineThrough(unit([1, sxy / sxx]), 'stroke:var(--ls);stroke-width:2.2');
+  if (syy > 1e-12) lineThrough(unit([sxy / syy, 1]), 'stroke:var(--ls);stroke-width:1.6;stroke-dasharray:7 5');
+  C.forEach((p, k) => { const t = dot3(p, dir), f = [mx + t * dir[0], my + t * dir[1]]; mk('line', { x1: Fq.X(pts[k][0]), y1: Fq.Y(pts[k][1]), x2: Fq.X(f[0]), y2: Fq.Y(f[1]), style: 'stroke:var(--sh);stroke-width:1.6' }, Fq.g); });
+  lineThrough(dir, `stroke:var(--pc);stroke-width:${Pc.anim ? 2.2 : 3}`);
+  pts.forEach(p => mk('circle', { cx: Fq.X(p[0]), cy: Fq.Y(p[1]), r: 4.5, style: 'fill:var(--ink);stroke:var(--bg);stroke-width:1.2' }, Fq.g)); mk('circle', { cx: Fq.X(mx), cy: Fq.Y(my), r: 5, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, Fq.g);
+  const G = pf(svg, { x: 640, y: 25, w: 240, h: 160, x0: 0, x1: 180, y0: 0, y1: ssd(aBest + PI / 2) * 1.1 + 1e-9, xl: 'angle (°)', yl: 'Σ dist²' }); let d = '';
+  for (let k = 0; k <= 180; k++) d += (k ? 'L' : 'M') + G.X(k).toFixed(1) + ' ' + G.Y(ssd(k * PI / 180)).toFixed(1); mk('path', { d, style: 'fill:none;stroke:var(--sh);stroke-width:2' }, G.g);
+  const deg = x => ((x * 180 / PI) % 180 + 180) % 180; mk('circle', { cx: G.X(deg(aBest)), cy: G.Y(ssd(aBest)), r: 5, style: 'fill:var(--pc)' }, G.g); mk('circle', { cx: G.X(deg(a)), cy: G.Y(ssd(a)), r: 4, style: 'fill:var(--ink)' }, G.g);
+  const n = pts.length, var1 = S.s[0] ** 2 / (n - 1), var2 = S.s[1] ** 2 / (n - 1), share = var1 / (var1 + var2);
+  const h = mk('g', {}, svg); [[`σ₁ = ${g3(S.s[0])},  σ₂ = ${g3(S.s[1])}`, 'var(--ink)'], [`v₁ = ${fv(v1)}`, 'var(--pc)'], [`${(100 * share).toFixed(1)}% of the spread along v₁`, 'var(--pc)']].forEach(([s, c], k) => tx(h, 640, 235 + k * 24, s, { style: `font:600 12.5px var(--mono);fill:${c}` }));
+  const R = [`The first principal component points along v₁ = ${fv(v1)} (slope ${Math.abs(v1[0]) > 1e-9 ? g3(v1[1] / v1[0]) : '∞'}); least squares gives slope ${sxx > 1e-12 ? g3(sxy / sxx) : '∞'} (vertical distances) and ${Math.abs(sxy) > 1e-12 ? g3(syy / sxy) : '∞'} (horizontal distances).`];
+  R.push(Math.abs(S.s[0] - S.s[1]) < 1e-6 * S.s[0] ? '<span class="kf">σ₁ = σ₂:</span> the spread is the same in every direction, so no line is better than another; the graph is flat.' : `Variances along the components: ${g3(var1)} and ${g3(var2)} (σ²/(n − 1)).`);
+  $('kOut').innerHTML = ro(R);
+}
+const aPc = anim(Pc, 'kPlay', () => drawPc(), 4000);
+$('kPlay').onclick = () => { if (Pc.anim){ aPc.stop(); drawPc(); } else if (readPc()) aPc.play(); };
+hookInputs(['kData'], () => { aPc.stop(); markPc(-1); if (readPc()){ $('kDesc').textContent = 'Your own data.'; drawPc(); } });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { sa: 'Singular values from AᵀA', rk: 'Rank from the singular values', ke: 'The best rank-k error', ss: 'SVD of simple matrices', ea: 'The axes of the ellipse' };
+const Ms = M => `[[${M[0].map(g3).join(', ')}], [${M[1].map(g3).join(', ')}]]`;
+function qSa(){ const [p, q] = pick([[3, 4], [4, 3], [1, 0], [0, 2], [5, 12]]), k = pick([1, 2, 3]) * pick([1, -1]), A = [[p, -q * k], [q, p * k]], n2 = p * p + q * q, s1 = Math.sqrt(n2) * Math.max(1, Math.abs(k)), s2 = Math.sqrt(n2) * Math.min(1, Math.abs(k));
+  if (s1 === s2) return qSa(); const AtA = mmG(T(A), A), L = (a, b) => `${g3(a)} and ${g3(b)}`, ok = L(s1, s2);
+  qMC(`A = ${Ms(A)}, so AᵀA = ${Ms(AtA)}. What are the singular values of A?`, ok, uniqBad(ok, [[L(s1 * s1, s2 * s2), 'Those are the eigenvalues of AᵀA, which are σ²: take square roots.'], [L(Math.max(Math.abs(A[0][0]), Math.abs(A[1][1])), Math.min(Math.abs(A[0][0]), Math.abs(A[1][1]))), 'The singular values are not the diagonal entries of A.'], [L(s1, -s2), 'Singular values are never negative.']]), `AᵀA = diag(${AtA[0][0]}, ${AtA[1][1]}), so σ² = ${AtA[0][0]} and ${AtA[1][1]}, and σ = ${ok}.`); }
+const RKQ = [['9, 4, 0', 2], ['7, 3, 2, 0', 3], ['5, 0, 0', 1], ['6, 2, 1', 3], ['8, 5, 3 × 10⁻¹⁵, 0', 2], ['4, 4, 4, 4', 4]];
+function qRk(){ const [s, r] = pick(RKQ), opts = ['1', '2', '3', '4']; qMC(`A matrix has singular values ${s}. What is its rank?`, String(r), opts.filter(o => +o !== r).map(o => [o, 'Count the singular values that are not 0. A value like 3 × 10⁻¹⁵ is rounding noise: treat it as 0.']), `Rank = the number of non-zero singular values = ${r}.`, opts); }
+const KEQ = [[[10, 4, 3], 1, 5], [[9, 6, 2, 2, 1], 2, 3], [[12, 5, 2], 2, 2], [[8, 6, 0], 1, 6], [[20, 8, 4, 4, 2], 1, 10]];
+function qKe(){ const [s, k, ans] = pick(KEQ), rest = s.slice(k), opts = [String(ans), String(rest.reduce((a, b) => a + b, 0)), String(rest.reduce((a, b) => a + b * b, 0)), String(s[k - 1])];
+  const ok = String(ans); qMC(`A has singular values ${s.join(', ')}. Keep the first ${k}. How big is the error A − A${sub(k)} (square root of the sum of its squared entries)?`, ok, uniqBad(ok, [[opts[1], 'Don’t add the discarded σ’s: square them, add, then take the square root.'], [opts[2], 'That is the sum of the squares; take its square root.'], [opts[3], 'That is the last singular value you kept; the error comes from the ones thrown away.']]), `The error is √(${rest.map(x => x + '²').join(' + ')}) = ${ans}.`); }
+const SSQ = [['the rotation [[0.6, −0.8], [0.8, 0.6]]', '1 and 1', [['0.6 and 0.6', 'The singular values are not the diagonal entries.'], ['0.8 and 0.6', 'A rotation keeps every length: it stretches by 1 in every direction.']], 'A rotation keeps lengths, so σ₁ = σ₂ = 1; U is the rotation and Σ = V = I.'],
+  ['diag(3, −2)', '3 and 2', [['3 and −2', 'Singular values are never negative: the −1 goes into U.'], ['9 and 4', 'Those are the eigenvalues of AᵀA; take square roots.']], 'The flip goes into U = diag(1, −1); Σ = diag(3, 2).'],
+  ['[[0, 3], [2, 0]]', '3 and 2', [['0 and 0', 'The diagonal is 0, but the matrix stretches e₂ to (3, 0): σ₁ = 3.'], ['√6 and √6', '√6 is √|det|; the individual stretches are 3 and 2.']], 'Ae₂ = (3, 0) and Ae₁ = (0, 2): the stretches are 3 and 2, with U and V swapping the axes.'],
+  ['2 × the rotation by 30°', '2 and 2', [['2 and 0', 'A rotation doesn’t crush anything: both directions are stretched by 2.'], ['4 and 4', 'The stretch is 2, not 2².']], 'Every vector is turned and doubled: σ₁ = σ₂ = 2.'],
+  ['[[0, −4], [0, 0]]', '4 and 0', [['0 and 0', 'Its eigenvalues are 0, but it stretches e₂ to (−4, 0): σ₁ = 4.'], ['4 and 4', 'e₁ goes to 0, so σ₂ = 0: the rank is 1.']], 'Eigenvalues 0 and 0, yet σ₁ = 4 and σ₂ = 0: trap 1 at its most extreme.']];
+function qSs(){ const [m, ok, bad, why] = pick(SSQ); qMC(`What are the singular values of ${m}?`, ok, bad, why); }
+function qEa(){ const s1 = pick([2, 3, 4]), s2 = pick([0.5, 1]), u1 = pick([[0.6, 0.8], [0.8, 0.6], [0.8, -0.6]]), u2 = [-u1[1], u1[0]], v1 = [1, 0], v2 = [0, 1], V = w => `(${w.map(g3).join(', ')})`, S = (a, d1, b, d2) => `${a} along ${V(d1)} and ${b} along ${V(d2)}`, ok = S(s1, u1, s2, u2);
+  qMC(`A = UΣVᵀ with σ₁ = ${s1}, σ₂ = ${s2}, u₁ = ${V(u1)}, u₂ = ${V(u2)}, v₁ = (1, 0), v₂ = (0, 1). The unit circle becomes an ellipse with semi-axes…`, ok, uniqBad(ok, [[S(s1, v1, s2, v2), 'The v’s are input directions; the ellipse lives among the outputs, along the u’s.'], [S(s1, u2, s2, u1), 'σ₁ goes with u₁: Av₁ = σ₁u₁.'], [S(s1 * s1, u1, s2 * s2, u2), 'The semi-axes are σ, not σ².']]), `Av₁ = σ₁u₁ and Av₂ = σ₂u₂: the semi-axes are ${ok}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['sa', 'rk', 'ke', 'ss', 'ea']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ sa: qSa, rk: qRk, ke: qKe, ss: qSs, ea: qEa })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setRs(0); setHv(0); setRc(0); setIc(0); setPi(1); setPc(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
