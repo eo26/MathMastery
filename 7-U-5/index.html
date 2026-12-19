@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagonalization</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.U.5) ===================== */
+/* eigen-direction 1 green, eigen-direction 2 orange, the shape purple, results blue */
+:root{ --ev1:#1D9E75; --ev2:#D26A12; --ev3:#C2417D; --ax2:#7F77DD; --res:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ev1:#5DCAA5; --ev2:#F0A050; --ev3:#EB7DB0; --ax2:#A9A3F0; --res:#6EA2F5; --st:#8A93A6; } }
+.ke1{color:var(--ev1);font-weight:700}.ke2{color:var(--ev2);font-weight:700}.kax{color:var(--ax2);font-weight:700}.kres{color:var(--res);font-weight:700}
+.mtx{display:inline-grid;vertical-align:middle;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:5px;padding:2px 7px;margin:2px 4px;font:14px var(--mono);line-height:1.5}
+.mtx .mr{display:flex;gap:10px;justify-content:flex-end}.mtx .mr span{min-width:24px;text-align:right}
+.cin input{width:66px}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Undergraduate</span>
+  <span class="pid">7.U.5</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Diagonalization</h1>
+  <p class="dek">If a matrix has enough eigenvectors to make a basis, then in that basis it does nothing but stretch each direction on its own. Writing A = PDP⁻¹ turns powers, long-run behaviour, closed formulas and even square roots and exponentials of a matrix into arithmetic on single numbers.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Read <i>A</i> = <i>PDP</i><sup>−1</sup> as three moves: into eigen-coordinates, stretch, back.</li>
+      <li>Compute <i>A</i><sup><i>k</i></sup> = <i>PD</i><sup><i>k</i></sup><i>P</i><sup>−1</sup>, and see when a matrix is <b>diagonalizable</b>.</li>
+      <li><b>Decouple</b> a system into independent parts, and derive a closed formula like Binet’s for Fibonacci.</li>
+      <li>Define functions of a matrix, such as √<i>A</i> and e<sup><i>tA</i></sup>, through its eigenvalues.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Three moves</h2>
+  <p>Suppose the <i>n</i> × <i>n</i> matrix <i>A</i> has <i>n</i> independent eigenvectors <b>v</b><sub>1</sub>, …, <b>v</b><sub><i>n</i></sub> with eigenvalues λ<sub>1</sub>, …, λ<sub><i>n</i></sub>. Put the eigenvectors in the columns of <i>P</i> (the <b>eigenvector matrix</b>) and the eigenvalues, in the same order, on the diagonal of <i>D</i> (the <b>eigenvalue matrix</b>). Then <i>AP</i> = <i>PD</i>, because column <i>k</i> of each side is <i>A</i><b>v</b><sub><i>k</i></sub> = λ<sub><i>k</i></sub><b>v</b><sub><i>k</i></sub>. Multiplying by <i>P</i><sup>−1</sup>:</p>
+  <p style="text-align:center;font-size:18px"><i>A</i> = <i>P D P</i><sup>−1</sup>.</p>
+  <p>Read it right to left, as in 7.U.3: <i>P</i><sup>−1</sup> translates <b>x</b> into <b>eigen-coordinates</b> (how much of each eigenvector it contains); <i>D</i> stretches each coordinate by its own eigenvalue; <i>P</i> translates back. A matrix that can be written this way is <b>diagonalizable</b>, and <i>A</i> and <i>D</i> are similar: the same move, described in the eigenvector basis.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pd">
+    <div class="card-h"><span class="tag">Explore</span><h3>A = PDP⁻¹ in three moves</h3>
+      <span class="sub">Four pictures, left to right: the shape <b>x</b>; <i>P</i><sup>−1</sup><b>x</b>, the same shape in eigen-coordinates, where the <span class="ke1">eigen-directions</span> <span class="ke2">become</span> the axes; <i>DP</i><sup>−1</sup><b>x</b>, stretched along the axes only; and <i>PDP</i><sup>−1</sup><b>x</b>, back in standard coordinates, which equals <i>A</i><b>x</b>. Play runs the three moves in turn. Type a 2 × 2 matrix <i>A</i>.</span></div>
+    <div class="row" id="dPresets"></div>
+    <div class="desc" id="dDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span><i>A</i> row 1</span><input id="dA" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="dB" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="dC" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="dD" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="dPlay">Play</button>
+    </div>
+    <div class="err" id="dErr"></div>
+    <svg class="box" id="dSvg" viewBox="0 0 900 270" style="margin-top:8px"></svg>
+    <div class="readout" id="dOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Powers made easy</h2>
+  <p>In the middle of <i>A</i><sup>2</sup> = <i>PDP</i><sup>−1</sup><i>PDP</i><sup>−1</sup> the <i>P</i><sup>−1</sup><i>P</i> cancels, leaving <i>PD</i><sup>2</sup><i>P</i><sup>−1</sup>. In general</p>
+  <p style="text-align:center;font-size:18px"><i>A<sup>k</sup></i> = <i>P D<sup>k</sup> P</i><sup>−1</sup>, &nbsp;&nbsp; <i>D<sup>k</sup></i> = diag(λ<sub>1</sub><sup><i>k</i></sup>, …, λ<sub><i>n</i></sub><sup><i>k</i></sup>).</p>
+  <p>Raising a diagonal matrix to a power only raises each diagonal entry. So the hundredth power costs no more than the second, and the long run is visible at a glance: eigenvalues of size above 1 blow up, below 1 fade, and exactly 1 stay. The eigenvalues of <i>A<sup>k</sup></i> are λ<sup><i>k</i></sup>; of <i>A</i><sup>−1</sup>, 1/λ; of <i>A</i> + <i>cI</i>, λ + <i>c</i>; all with the same eigenvectors.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pk">
+    <div class="card-h"><span class="tag">Explore</span><h3>Powers made easy</h3>
+      <span class="sub">Left: the sizes |λ<sub>1</sub>|<sup><i>k</i></sup> and |λ<sub>2</sub>|<sup><i>k</i></sup> of the entries of <i>D<sup>k</sup></i> on a log scale, as <i>k</i> grows. Right: <i>D<sup>k</sup></i> and <i>A<sup>k</sup></i> = <i>PD<sup>k</sup>P</i><sup>−1</sup>, checked against multiplying <i>A</i> by itself <i>k</i> times. Play counts <i>k</i> up. Type <i>A</i> and the power <i>k</i> (0 to 40).</span></div>
+    <div class="row" id="kPresets"></div>
+    <div class="desc" id="kDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span><i>A</i> row 1</span><input id="kA" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="kB" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="kC" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="kD" type="text" autocomplete="off"></label></span>
+      <label class="field"><span>power <i>k</i></span><input id="kK" type="text" autocomplete="off"></label>
+      <button class="primary" id="kPlay">Play</button>
+    </div>
+    <div class="err" id="kErr"></div>
+    <svg class="box" id="kSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="kOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>When does it work?</h2>
+  <p><i>A</i> is diagonalizable exactly when it has <i>n</i> independent eigenvectors: for every eigenvalue, the geometric multiplicity (eigenspace dimension) equals the algebraic multiplicity (root count) (7.U.4). Two sufficient conditions:</p>
+  <ul>
+    <li><i>n</i> <b>different eigenvalues</b> always give <i>n</i> independent eigenvectors.</li>
+    <li>A <b>symmetric</b> matrix is always diagonalizable, even with an orthonormal <i>P</i> (7.U.9).</li>
+  </ul>
+  <p>A repeated eigenvalue is a warning, not a verdict: 2<i>I</i> is diagonal already, but the shear <span class="mtx"><span class="mr"><span>1</span><span>1</span></span><span class="mr"><span>0</span><span>1</span></span></span> is <b>defective</b> and can’t be diagonalized. A rotation can be diagonalized only with complex numbers in <i>P</i> and <i>D</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dn">
+    <div class="card-h"><span class="tag">Explore</span><h3>Diagonalizable or not?</h3>
+      <span class="sub">One row per eigenvalue. Each slot is one count of the root (algebraic multiplicity); slots fill <span class="kp">green</span> for each independent eigenvector found and stay <span class="kf">red</span> when one is missing. All green means diagonalizable. Play fills the slots one by one. Type a 2 × 2 or 3 × 3 matrix with rows separated by semicolons.</span></div>
+    <div class="row" id="nPresets"></div>
+    <div class="desc" id="nDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix <i>A</i> (rows separated by ;)</span><input id="nM" type="text" autocomplete="off" style="width:340px"></label>
+      <button class="primary" id="nPlay">Play</button>
+    </div>
+    <div class="err" id="nErr"></div>
+    <svg class="box" id="nSvg" viewBox="0 0 900 260" style="margin-top:8px"></svg>
+    <div class="readout" id="nOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Decoupling a system</h2>
+  <p>In a system <b>x</b><sub><i>k</i>+1</sub> = <i>A</i><b>x</b><sub><i>k</i></sub>, each quantity depends on the others: they are <b>coupled</b>. In eigen-coordinates <b>c</b> = <i>P</i><sup>−1</sup><b>x</b>, the system becomes <b>c</b><sub><i>k</i>+1</sub> = <i>D</i><b>c</b><sub><i>k</i></sub>: each coordinate just multiplies by its own eigenvalue, ignoring the others. The system is <b>decoupled</b>, and the solution is <b>x</b><sub><i>k</i></sub> = <i>c</i><sub>1</sub>λ<sub>1</sub><sup><i>k</i></sup><b>v</b><sub>1</sub> + <i>c</i><sub>2</sub>λ<sub>2</sub><sup><i>k</i></sup><b>v</b><sub>2</sub>.</p>
+  <p>For <b>two connected rooms</b> (made up), losing heat to the outside and exchanging heat with each other, the eigen-coordinates are the <i>average</i> temperature (fading slowly) and the <i>difference</i> between the rooms (fading fast). The same idea gives the normal modes of <b>coupled springs</b> (7.U.4): the swing-together and swing-apart motions run independently.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Decoupling a system</h3>
+      <span class="sub">Left: the two coupled quantities <span class="kax">x₁</span> and <span class="kres">x₂</span> step by step. Right: the same run in eigen-coordinates, <span class="ke1">c₁λ₁<sup>k</sup></span> and <span class="ke2">c₂λ₂<sup>k</sup></span>: two plain geometric sequences, each on its own. Play steps forward. Type <i>A</i> and the start <b>x</b>₀.</span></div>
+    <div class="row" id="cPresets"></div>
+    <div class="desc" id="cDesc"></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span><i>A</i> row 1</span><input id="cA" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="cB" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="cC" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="cD" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span><b>x</b>₀ first</span><input id="cX" type="text" autocomplete="off"></label><label class="field"><span>second</span><input id="cY" type="text" autocomplete="off"></label></span>
+      <button class="primary" id="cPlay">Play</button>
+    </div>
+    <div class="err" id="cErr"></div>
+    <svg class="box" id="cSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="cOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>A closed formula for Fibonacci</h2>
+  <p>A recurrence <i>x</i><sub><i>n</i>+2</sub> = <i>p x</i><sub><i>n</i>+1</sub> + <i>q x<sub>n</sub></i> is the system (<i>x</i><sub><i>n</i>+1</sub>, <i>x<sub>n</sub></i>) = <span class="mtx"><span class="mr"><span><i>p</i></span><span><i>q</i></span></span><span class="mr"><span>1</span><span>0</span></span></span>(<i>x<sub>n</sub></i>, <i>x</i><sub><i>n</i>−1</sub>). Its eigenvalues are the roots of λ² = <i>p</i>λ + <i>q</i> (the characteristic equation of 6.U.3), and diagonalizing gives <i>x<sub>n</sub></i> = <i>a</i>λ<sub>1</sub><sup><i>n</i></sup> + <i>b</i>λ<sub>2</sub><sup><i>n</i></sup>, with <i>a</i>, <i>b</i> fixed by the first two terms. For Fibonacci this is <b>Binet’s formula</b>:</p>
+  <p style="text-align:center;font-size:18px"><i>F<sub>n</sub></i> = (φ<sup><i>n</i></sup> − ψ<sup><i>n</i></sup>) / √5, &nbsp;&nbsp; φ = (1 + √5)/2, ψ = (1 − √5)/2,</p>
+  <p>a whole number for every <i>n</i>, built from irrational pieces. Since |ψ| &lt; 1, the ψ part fades, and <i>F<sub>n</sub></i> is simply φ<sup><i>n</i></sup>/√5 rounded to the nearest whole number.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Closed formulas from diagonalization</h3>
+      <span class="sub">The terms of the recurrence (dots) and the two pieces <span class="ke1"><i>a</i>λ<sub>1</sub><sup><i>n</i></sup></span> and <span class="ke2"><i>b</i>λ<sub>2</sub><sup><i>n</i></sup></span> they are made of, on a log scale of size; the readout gives the formula and checks it against the recurrence. Play adds terms one by one. Type <i>p</i>, <i>q</i> and the first two terms.</span></div>
+    <div class="row" id="fPresets"></div>
+    <div class="desc" id="fDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>p</i></span><input id="fP" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>q</i></span><input id="fQ" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₀</span><input id="fX0" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₁</span><input id="fX1" type="text" autocomplete="off"></label>
+      <button class="primary" id="fPlay">Play</button>
+    </div>
+    <div class="err" id="fErr"></div>
+    <svg class="box" id="fSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="fOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Functions of a matrix</h2>
+  <p>Diagonalization lets you apply almost any function to a matrix: apply it to each eigenvalue and keep the eigenvectors,</p>
+  <p style="text-align:center;font-size:18px"><i>f</i>(<i>A</i>) = <i>P</i> diag(<i>f</i>(λ<sub>1</sub>), …, <i>f</i>(λ<sub><i>n</i></sub>)) <i>P</i><sup>−1</sup>.</p>
+  <p>The <b>matrix square root</b> √<i>A</i> uses √λ (it needs λ ≥ 0 for a real answer) and satisfies (√<i>A</i>)² = <i>A</i>. The inverse uses 1/λ. The <b>matrix exponential</b> e<sup><i>tA</i></sup> uses e<sup><i>t</i>λ</sup>, and solves the continuous system <i>d</i><b>x</b>/<i>dt</i> = <i>A</i><b>x</b>: <b>x</b>(<i>t</i>) = e<sup><i>tA</i></sup><b>x</b>(0) (Chapter 8). Negative eigenvalues fade, positive ones grow.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Functions of a matrix</h3>
+      <span class="sub">Choose a function. For √<i>A</i> and <i>A</i><sup>−1</sup>: the unit square moved by <span class="kax">A</span> and by <span class="kres">f(A)</span>, with the check that they fit together. For e<sup><i>tA</i></sup>: the path <b>x</b>(<i>t</i>) = e<sup><i>tA</i></sup><b>x</b>(0) of the continuous system, with the eigen-directions. Play runs <i>t</i> from 0 to 3. Type <i>A</i>, the start and the time <i>t</i>.</span></div>
+    <div class="row" id="mPresets"></div>
+    <div class="desc" id="mDesc"></div>
+    <div class="setrow">Function: <span class="row" id="mFns" style="margin:0"></span></div>
+    <div class="cin">
+      <span class="grp"><label class="field"><span><i>A</i> row 1</span><input id="mA" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="mB" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span>row 2</span><input id="mC" type="text" autocomplete="off"></label><label class="field"><span>&nbsp;</span><input id="mD" type="text" autocomplete="off"></label></span>
+      <span class="grp"><label class="field"><span><b>x</b>(0) first</span><input id="mX" type="text" autocomplete="off"></label><label class="field"><span>second</span><input id="mY" type="text" autocomplete="off"></label></span>
+      <label class="field"><span>time <i>t</i></span><input id="mT" type="text" autocomplete="off"></label>
+      <button class="primary" id="mPlay">Play</button>
+    </div>
+    <div class="err" id="mErr"></div>
+    <svg class="box" id="mSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="mOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. P and D must be in the same order</h4><p>Column <i>k</i> of <i>P</i> goes with the <i>k</i>-th diagonal entry of <i>D</i>. For <span class="mtx"><span class="mr"><span>2</span><span>1</span></span><span class="mr"><span>1</span><span>2</span></span></span>, <i>P</i> = [(1, 1) (1, −1)] needs <i>D</i> = diag(3, 1); with <i>D</i> = diag(1, 3) the product <i>PDP</i><sup>−1</sup> is [[2, −1], [−1, 2]], a different matrix.</p></div>
+    <div class="t"><h4>2. Diagonalizable ≠ invertible</h4><p>The projection [[1, 0], [0, 0]] is already diagonal, yet not invertible (eigenvalue 0). The shear [[1, 1], [0, 1]] is invertible, yet not diagonalizable. One question is about eigenvalue 0, the other about missing eigenvectors.</p></div>
+    <div class="t"><h4>3. Repeated eigenvalues don’t automatically fail</h4><p>A reflection across a plane in 3D has eigenvalue 1 twice and a whole plane of eigenvectors: diagonalizable. Only when the eigenspace is smaller than the root count does it fail.</p></div>
+    <div class="t"><h4>4. PDP⁻¹, not P⁻¹DP</h4><p>With eigenvectors as the columns of <i>P</i>, <i>A</i> = <i>PDP</i><sup>−1</sup> and <i>D</i> = <i>P</i><sup>−1</sup><i>AP</i>. Writing <i>A</i> = <i>P</i><sup>−1</sup><i>DP</i> would need the eigenvectors in the rows of <i>P</i><sup>−1</sup> instead. Check with one column: <i>A</i><b>v</b><sub>1</sub> must come out as λ<sub>1</sub><b>v</b><sub>1</sub>.</p></div>
+    <div class="t"><h4>5. A real matrix may need a complex P</h4><p>The rotation [[0, −1], [1, 0]] has eigenvalues ±<i>i</i> and eigenvectors (1, ∓<i>i</i>). It is diagonalizable, but only over the complex numbers; over the real numbers the best you can do is a rotation-and-scaling block.</p></div>
+    <div class="t"><h4>6. Rounding can hide a defect</h4><p>On a computer, [[1, 1], [0, 1.0000001]] has two eigenvalues, 1 and 1.0000001, so it is technically diagonalizable, but its two eigenvectors point almost the same way and <i>P</i> is nearly singular. Diagonalization is then numerically unreliable; Chapter 7’s later tools (Schur, SVD) avoid this.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Now, in symbols</h2>
+  <div class="math">\[ AP = PD \iff A = PDP^{-1},\qquad P = \begin{bmatrix} \mathbf v_1 & \cdots & \mathbf v_n \end{bmatrix},\quad D = \operatorname{diag}(\lambda_1, \dots, \lambda_n) \]</div>
+  <div class="math">\[ A^k = PD^kP^{-1},\qquad A^k\mathbf x = c_1\lambda_1^k\mathbf v_1 + \dots + c_n\lambda_n^k\mathbf v_n,\quad \mathbf c = P^{-1}\mathbf x \]</div>
+  <div class="math">\[ f(A) = P\, f(D)\, P^{-1},\qquad e^{tA} = P\operatorname{diag}(e^{t\lambda_1}, \dots, e^{t\lambda_n})P^{-1},\qquad F_n = \frac{\varphi^n - \psi^n}{\sqrt 5} \]</div>
+  <div class="math">\[ A \text{ diagonalizable} \iff \text{for every } \lambda:\ \dim N(A - \lambda I) = \text{algebraic multiplicity of } \lambda \]</div>
+  <p>Python computes the 50th Fibonacci number three ways: by diagonalizing, by Binet’s formula, and by repeated matrix multiplication.</p>
+<pre class="py">import numpy as np                                    # numpy for matrices
+
+A = np.array([[1, 1], [1, 0]])                        # the Fibonacci matrix
+vals, P = np.linalg.eigh(A)                           # A is symmetric: eigh gives real eigenvalues and eigenvectors
+D50 = np.diag(vals ** 50)                             # D^50: just raise each eigenvalue to the 50th power
+A50 = P @ D50 @ np.linalg.inv(P)                      # A^50 = P D^50 P^-1
+print(round(A50[0, 1]))                               # 12586269025 = F_50 (top-right entry of A^50)
+
+phi, psi = (1 + 5 ** 0.5) / 2, (1 - 5 ** 0.5) / 2     # the two eigenvalues, written out
+print(round((phi ** 50 - psi ** 50) / 5 ** 0.5))      # Binet's formula: 12586269025 again
+
+M = np.linalg.matrix_power(A.astype(object), 50)      # exact whole-number powers (object type avoids overflow)
+print(M[0, 1])                                        # 12586269025: the same, the slow way</pre>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 7.U.6 projects vectors onto subspaces, and the projection matrix is a diagonalizable matrix with eigenvalues 0 and 1.</li>
+    <li><b>Later in this book:</b> the spectral theorem (7.U.9) diagonalizes every symmetric matrix with an orthonormal <i>P</i>; the SVD (7.U.10) works for every matrix; the Jordan form (7.M) handles defective ones; systems of differential equations use e<sup><i>tA</i></sup> (Chapter 8); Markov chains (Chapter 9).</li>
+    <li><b>In the world:</b> long-run behaviour of populations and markets, vibration analysis, quantum mechanics (diagonalizing the energy), and fast algorithms that switch to a basis where a problem decouples.</li>
+  </ul>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Diagonalizable</b>Can be written <i>A</i> = <i>PDP</i><sup>−1</sup> with <i>D</i> diagonal.</div>
+    <div class="term"><b>Diagonalization</b>Finding such <i>P</i> and <i>D</i>.</div>
+    <div class="term"><b>Eigenvector matrix P</b>The eigenvectors as columns.</div>
+    <div class="term"><b>Eigenvalue matrix D</b>The eigenvalues on the diagonal, in the same order.</div>
+    <div class="term"><b>Eigen-coordinates</b><i>P</i><sup>−1</sup><b>x</b>: how much of each eigenvector <b>x</b> contains.</div>
+    <div class="term"><b>Similar matrices</b><i>A</i> and <i>D</i> = <i>P</i><sup>−1</sup><i>AP</i>: the same move in different bases.</div>
+    <div class="term"><b>Defective matrix</b>Too few independent eigenvectors; not diagonalizable.</div>
+    <div class="term"><b>Coupled / decoupled</b>Quantities that depend on each other / that evolve independently.</div>
+    <div class="term"><b>Binet’s formula</b><i>F<sub>n</sub></i> = (φ<sup><i>n</i></sup> − ψ<sup><i>n</i></sup>)/√5.</div>
+    <div class="term"><b>Closed formula</b>A formula for the <i>n</i>-th term without computing the ones before.</div>
+    <div class="term"><b>Matrix square root</b>A matrix <i>B</i> with <i>B</i>² = <i>A</i>.</div>
+    <div class="term"><b>Matrix exponential e<sup>tA</sup></b>Solves <i>d</i><b>x</b>/<i>dt</i> = <i>A</i><b>x</b>.</div>
+    <div class="term"><b>Steady state</b>The limit that a Markov chain settles into: its eigenvector for λ = 1.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">11</span>Check yourself</h2>
+  <p>Five kinds of questions: diagonalizable or not, building <i>P</i> and <i>D</i>, computing <i>A<sup>k</sup></i><b>x</b>, the long-run state of a Markov chain, and eigenvalues of <i>A<sup>k</sup></i>, <i>A</i><sup>−1</sup> and <i>A</i> + <i>cI</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.U.5 · Prerequisites: 7.U.4 (eigenvalues and eigenvectors), 7.U.3 (change of basis), 6.U.3 (recurrences) · Leads to: 7.U.6 (projections), 7.U.9 (spectral theorem), Chapter 8 (differential equations)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3 and 7.U.1–7.U.4)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+// ---- small vector arithmetic ----
+const add = (a, b) => a.map((v, i) => v + b[i]), scl = (c, a) => a.map(v => c * v), dot3 = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const len = a => Math.sqrt(dot3(a, a)), unit = a => scl(1 / len(a), a);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// Gram–Schmidt: an orthonormal basis for the span of a list (dependent vectors are skipped)
+function gs(list){ const out = []; list.forEach(v => { let w = v.slice(); out.forEach(e => w = add(w, scl(-dot3(w, e), e))); if (len(w) > 1e-9 * Math.max(1, len(v))) out.push(unit(w)); }); return out; }
+// a number as a fraction when it is one (3/2), else a rounded decimal
+const fr = v => { if (Math.abs(v) < 1e-10) return '0'; const f = toFrac(v); return f ? (f[1] === 1 ? String(f[0]) : `${f[0]}/${f[1]}`).replace('-', '−') : num(v); };
+const vec = a => '(' + a.map(fr).join(', ') + ')';
+// a combination like "2v₁ − v₂" (zero terms dropped)
+function comb(cs, names){ let s = ''; cs.forEach((c, i) => { if (Math.abs(c) < 1e-10) return; const a = Math.abs(c), t = (Math.abs(a - 1) < 1e-10 ? '' : fr(a) + '·') + names[i]; s += s ? (c < 0 ? ' − ' : ' + ') + t : (c < 0 ? '−' : '') + t; }); return s || '0'; }
+// Gauss–Jordan elimination on a matrix (array of rows): reduced rows, pivot columns, rank
+function rref(M){ const A = M.map(r => r.slice()), m = A.length, n = m ? A[0].length : 0, piv = []; let r = 0;
+  const big = Math.max(1, ...A.flat().map(Math.abs)), tol = 1e-9 * big;
+  for (let c = 0; c < n && r < m; c++){ let p = r; for (let i = r + 1; i < m; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i;
+    if (Math.abs(A[p][c]) < tol) continue; [A[r], A[p]] = [A[p], A[r]]; const d = A[r][c]; A[r] = A[r].map(v => v / d);
+    for (let i = 0; i < m; i++) if (i !== r){ const f = A[i][c]; if (f) A[i] = A[i].map((v, j) => v - f * A[r][j]); }
+    piv.push(c); r++; }
+  A.forEach(row => row.forEach((v, j) => { if (Math.abs(v) < 1e-10) row[j] = 0; }));
+  return { R: A, piv, rank: piv.length }; }
+// columns → rows of a matrix
+const colsToM = cols => cols[0].map((_, i) => cols.map(c => c[i]));
+// for vectors (columns), which are pivots, and how each redundant one is made from earlier pivots
+function depInfo(cols){ const { R, piv } = rref(colsToM(cols)), dep = {};
+  cols.forEach((_, j) => { if (!piv.includes(j)){ const cs = cols.map(() => 0); piv.forEach((pc, i) => { if (pc < j) cs[pc] = R[i][j]; }); dep[j] = cs; } });
+  return { piv, dep, rank: piv.length }; }
+const SPANW = ['just the origin (the trivial subspace)', 'a line through the origin', 'a plane through the origin', 'all of 3D space'];
+const NM = k => 'v' + sub(k + 1);
+
+// ---- a turnable 3D view: drag to change yaw and pitch ----
+function V3(svgId, redraw, yaw){ const st = { yaw: yaw ?? -0.62, pitch: 0.38 }, svg = $(svgId); let d = null;
+  svg.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('[data-v]')) return; d = { x: ev.clientX, y: ev.clientY, yaw: st.yaw, pitch: st.pitch }; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointermove', ev => { if (!d) return; const k = 900 / svg.getBoundingClientRect().width; st.yaw = d.yaw + (ev.clientX - d.x) * k * .008; st.pitch = Math.max(-1.3, Math.min(1.45, d.pitch + (ev.clientY - d.y) * k * .008)); redraw(); });
+  const end = () => { d = null; svg.style.cursor = ''; }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  return st; }
+// the camera: 3D point → [screen x, screen y, depth]; z is up
+function cam(st, cx, cy, s){ const a = Math.cos(st.yaw), b = Math.sin(st.yaw), c = Math.cos(st.pitch), d = Math.sin(st.pitch);
+  return p => { const x1 = p[0] * a - p[1] * b, y1 = p[0] * b + p[1] * a; return [cx + s * x1, cy - s * (p[2] * c + y1 * d), y1 * c - p[2] * d]; }; }
+const seg3 = (g, C, p, q, style) => { const A = C(p), B = C(q); return mk('line', { x1: A[0].toFixed(1), y1: A[1].toFixed(1), x2: B[0].toFixed(1), y2: B[1].toFixed(1), style }, g); };
+const poly3 = (g, C, pts, style) => mk('path', { d: pts.map((p, i) => { const q = C(p); return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'Z', style }, g);
+function arrow3(g, C, p, q, col, w){ const A = C(p), B = C(q); if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 2){ mk('circle', { cx: B[0], cy: B[1], r: 3, style: `fill:${col}` }, g); return; } arrowHead(g, A[0], A[1], B[0], B[1], col, w || 2.6); }
+function axes3(g, C, L){ [['x', [1, 0, 0], 'var(--ci)'], ['y', [0, 1, 0], 'var(--cj)'], ['z', [0, 0, 1], 'var(--ck)']].forEach(([n, e, col]) => {
+    seg3(g, C, scl(-L, e), scl(L, e), `stroke:${col};stroke-width:1.2;stroke-opacity:.75`); const t = C(scl(L * 1.08, e)); tx(g, t[0], t[1] + 4, n, { 'text-anchor': 'middle', style: `font:600 13px var(--sans);fill:${col}` }); }); }
+// a square patch of a plane: centre p0, orthonormal directions e1, e2, half-size h, with grid lines
+function plane3(g, C, p0, e1, e2, h, col, op){ const P = (s, t) => add(p0, add(scl(s * h, e1), scl(t * h, e2)));
+  poly3(g, C, [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:${Math.min(1, op * 3)};stroke-width:1`);
+  for (let k = -2; k <= 2; k++){ seg3(g, C, P(k / 3, -1), P(k / 3, 1), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); seg3(g, C, P(-1, k / 3), P(1, k / 3), `stroke:${col};stroke-opacity:${op * 1.6};stroke-width:.8`); } }
+function cube3(g, C, L, col, op){ const v = [-L, L], P = []; v.forEach(x => v.forEach(y => v.forEach(z => P.push([x, y, z]))));
+  [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].forEach(f => poly3(g, C, f.map(i => P[i]), `fill:${col};fill-opacity:${op};stroke:${col};stroke-opacity:.5;stroke-width:1`)); }
+const lab3 = (g, C, p, s, col, dx, dy) => { const q = C(p); tx(g, q[0] + (dx || 6), q[1] + (dy || -6), s, { style: `font:600 13px var(--sans);fill:${col}` }); };
+const T = A => A[0].map((_, j) => A.map(r => r[j]));                      // the transpose
+const mul = (A, x) => A.map(r => dot3(r, x));                              // A times a vector
+const lcm = (a, b) => a / gcd(a, b) * b;
+// a vector scaled to whole numbers with no common factor: (1/2, 1, 1/2) → (1, 2, 1)
+function intz(x){ const d = x.reduce((m, t) => { const q = toFrac(t); return q ? lcm(m, q[1]) : m; }, 1); let y = x.map(t => Math.round(t * d * 1e6) / 1e6); if (y.every(isInt)){ const g = y.reduce((a, t) => gcd(a, Math.round(t)), 0) || 1; y = y.map(t => t / g); if (y.find(t => t !== 0) < 0) y = y.map(t => -t); } return y.map(t => t === 0 ? 0 : t); }
+// special solutions of A x = 0: one per free column (free variable 1, others 0)
+function special(A){ const n = A[0].length, { R, piv } = rref(A); return [...Array(n).keys()].filter(j => !piv.includes(j)).map(f => { const x = Array(n).fill(0); x[f] = 1; piv.forEach((pc, i) => x[pc] = -R[i][f]); return x.map(t => Math.abs(t) < 1e-12 ? 0 : t); }); }
+// all four subspaces at once
+function four(A){ const m = A.length, n = A[0].length, { R, piv } = rref(A), r = piv.length;
+  return { m, n, r, R, piv, col: piv.map(j => A.map(row => row[j])), row: R.slice(0, r), nul: special(A), lnul: special(T(A)) }; }
+// a matrix typed as "1, 2; 3, 4"
+function readM(id, errId, maxR, maxC, lim){ const s = $(id).value.trim(); let e = '', A = null;
+  const rows = s.split(/;|\n/).map(t => t.trim()).filter(t => t);
+  if (!rows.length) e = 'Type the matrix: entries separated by commas, rows by semicolons, like 1, 2; 3, 4.';
+  else { A = rows.map(t => t.split(/[,\s]+/).filter(u => u !== '').map(u => readV(u)));
+    if (A.some(r => r.some(v => isNaN(v)))) e = 'Every entry must be a number (fractions like 1/3 are fine). Separate entries with commas and rows with semicolons.';
+    else if (A.some(r => r.length !== A[0].length)) e = 'Every row must have the same number of entries.';
+    else if (A.length > maxR || A[0].length > maxC) e = `Keep the matrix at most ${maxR} × ${maxC}.`;
+    else if (A.flat().some(v => Math.abs(v) > lim)) e = `Keep the entries between −${lim} and ${lim}.`; }
+  $(errId).textContent = e; return e ? null : A; }
+const mtxStr = A => A.map(r => r.map(fr).join(', ')).join('; ');
+const mH = M => '<span class="mtx">' + M.map(r => '<span class="mr">' + r.map(v => `<span>${fr(v)}</span>`).join('') + '</span>').join('') + '</span>';
+const vlist = L => L.length ? L.map(vec).join(', ') : 'none: the space is just {0}';
+const RN = k => 'ℝ' + sup(k);
+// ---- 2 × 2 matrices ----
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j]));          // A times B
+const det2 = M => M[0][0] * M[1][1] - M[0][1] * M[1][0];
+const inv2 = M => { const d = det2(M); return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]]; };
+const cols2 = (b1, b2) => [[b1[0], b2[0]], [b1[1], b2[1]]];                                       // P = [b1 b2]
+const clean = M => M.map(r => r.map(v => Math.abs(v) < 1e-10 ? 0 : v));
+// read a list of boxes as numbers within ±lim
+function readBoxes(ids, errId, lim){ const v = ids.map(id => readV($(id).value)); const e = v.some(t => isNaN(t) || Math.abs(t) > lim) ? `Type numbers from −${lim} to ${lim} in every box.` : ''; $(errId).textContent = e; return e ? null : v; }
+// an equal-scale 2D panel with axes through 0
+function panel(svg, x, y, w, h, half){ const k = w / (2 * half), hy = h / k / 2, F = pframe(svg, { x, y, w, h, x0: -half, x1: half, y0: -hy, y1: hy, xstep: 1, ystep: 1 }); mk('line', { x1: F.X(0), y1: F.y, x2: F.X(0), y2: F.y + F.h, style: 'stroke:var(--ax);stroke-width:1.1' }, F.g); F.half = half; F.hy = hy; return F; }
+function arr2(F, a, b, col, w, dash){ if (Math.hypot(F.X(b[0]) - F.X(a[0]), F.Y(b[1]) - F.Y(a[1])) < 3) return; arrowHead(F.g, F.X(a[0]), F.Y(a[1]), F.X(b[0]), F.Y(b[1]), col, w || 2.6); if (dash) F.g.lastChild.previousSibling.setAttribute('stroke-dasharray', '6 4'); }
+function bgrid(F, b1, b2, col, op){ const G = 14; for (let k = -G; k <= G; k++) [[b1, b2], [b2, b1]].forEach(([p, q]) => { const a = add(scl(k, p), scl(-G, q)), b = add(scl(k, p), scl(G, q)); mk('line', { x1: F.X(a[0]), y1: F.Y(a[1]), x2: F.X(b[0]), y2: F.Y(b[1]), style: `stroke:${col};stroke-opacity:${k ? op : op * 2.2};stroke-width:${k ? 1 : 1.6}` }, F.g); }); }
+const lab2 = (svg, F, p, s, col, dx, dy) => tx(svg, F.X(p[0]) + (dx ?? 8), F.Y(p[1]) + (dy ?? -8), s, { style: `font:700 13.5px var(--sans);fill:${col}` });
+// a small matrix drawn in SVG with brackets
+function sMat(g, x, y, M, col, cw){ cw = cw || 54; const m = M.length, n = M[0].length, ch = 26; mk('path', { d: `M${x + 6} ${y}h-7v${m * ch + 6}h7M${x + n * cw - 6} ${y}h7v${m * ch + 6}h-7`, style: `fill:none;stroke:${col || 'var(--ink)'};stroke-width:1.5` }, g);
+  M.forEach((r, i) => r.forEach((v, j) => tx(g, x + j * cw + cw / 2, y + i * ch + 20, fr(v), { 'text-anchor': 'middle', style: `font:600 14px var(--mono);fill:${col || 'var(--ink)'}` }))); return n * cw; }
+// drag a point in a panel: onMove gets the snapped point
+function dragIn(svgId, tag, getF, onMove){ const svg = $(svgId); let F = null;
+  svg.addEventListener('pointerdown', ev => { const t = ev.target.getAttribute && ev.target.getAttribute('data-v'); if (!t || !t.startsWith(tag)) return; F = getF(t); svg.setPointerCapture(ev.pointerId); });
+  svg.addEventListener('pointermove', ev => { if (!F) return; const r = svg.getBoundingClientRect(), k = 900 / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+    onMove([Math.round((-F.half + (px - F.x) / F.w * 2 * F.half) * 2) / 2, Math.round((-F.hy + (F.y + F.h - py) / F.h * 2 * F.hy) * 2) / 2]); });
+  const end = () => F = null; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); }
+function eig2(A){ const [[a, b], [c, d]] = A, tr = a + d, dt = a * d - b * c, D = tr * tr / 4 - dt;
+  if (D < -1e-12) return { kind: 'none' };
+  const ls = D < 1e-12 ? [tr / 2] : [tr / 2 + Math.sqrt(D), tr / 2 - Math.sqrt(D)];
+  if (D < 1e-12 && Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12) return { kind: 'all', ls };
+  const vecFor = l => { const v = Math.abs(b) > 1e-12 || Math.abs(l - a) > 1e-12 ? [b, l - a] : [l - d, c]; const r = toFrac(v[0]) && toFrac(v[1]) ? intz(v) : unit(v); return r; };
+  return { kind: D < 1e-12 ? 'one' : 'two', ls, vs: ls.map(vecFor) }; }
+// ---- eigenvalues of a 2 × 2 or 3 × 3 matrix, as complex numbers {re, im} ----
+const snap = v => { for (let q = 1; q <= 12; q++){ const p = Math.round(v * q); if (Math.abs(v - p / q) < 1e-6) return p / q; } return v; };
+const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+const detN = M => M.length === 2 ? det2(M) : det3(M);
+const shiftI = (A, l) => A.map((r, i) => r.map((v, j) => i === j ? v - l : v));             // A − λI
+function charCoef(A){ const n = A.length, T = A.reduce((s, r, i) => s + r[i], 0);           // monic coefficients of det(λI − A)
+  if (n === 2) return [1, -T, det2(A)];
+  const M = det2([[A[0][0], A[0][1]], [A[1][0], A[1][1]]]) + det2([[A[0][0], A[0][2]], [A[2][0], A[2][2]]]) + det2([[A[1][1], A[1][2]], [A[2][1], A[2][2]]]);
+  return [1, -T, M, -det3(A)]; }
+function eigvals(A){ const c = charCoef(A), n = A.length;
+  if (n === 2){ const T = -c[1], D = c[2], q = T * T / 4 - D; if (q >= -1e-12){ const s = Math.sqrt(Math.max(0, q)); return [T / 2 + s, T / 2 - s].map(v => ({ re: snap(v), im: 0 })); } const s = Math.sqrt(-q); return [{ re: snap(T / 2), im: s }, { re: snap(T / 2), im: -s }]; }
+  // Durand–Kerner for the cubic λ³ + c1 λ² + c2 λ + c3
+  const P = z => { let r = [1, 0]; for (let k = 1; k <= 3; k++) r = [r[0] * z[0] - r[1] * z[1] + c[k], r[0] * z[1] + r[1] * z[0]]; return r; };
+  const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [[0.4, 0.9], [-0.65, 0.72], [0.1, -1.3]].map(w => scl(1 + Math.abs(c[1]), w));
+  for (let it = 0; it < 800; it++){ z = z.map((zi, i) => { let den = [1, 0]; z.forEach((zj, j) => { if (j !== i) den = cm(den, [zi[0] - zj[0], zi[1] - zj[1]]); }); const q = cd(P(zi), den); return [zi[0] - q[0], zi[1] - q[1]]; }); }
+  const out = z.map(w => { const sc = 1 + Math.abs(w[0]); if (Math.abs(w[1]) < 1e-5 * sc){ let x = w[0]; for (let k = 0; k < 4; k++){ const f = ((x + c[1]) * x + c[2]) * x + c[3], d = (3 * x + 2 * c[1]) * x + c[2]; if (Math.abs(d) > 1e-12) x -= f / d; } return { re: snap(x), im: 0 }; } return { re: w[0], im: w[1] }; });
+  // pair up complex conjugates exactly
+  const cx = out.filter(e => e.im); if (cx.length === 2){ const re = (cx[0].re + cx[1].re) / 2, im = Math.abs(cx[0].im - cx[1].im) / 2; cx[0].re = cx[1].re = snap(re); cx[0].im = im; cx[1].im = -im; }
+  return out.sort((a, b) => (a.im ? 1 : 0) - (b.im ? 1 : 0) || b.re - a.re); }
+// a real number: a fraction like 1/3 when it is one, but tenths and halves as decimals (0.7, not 7/10)
+const rnum = v => { const q = toFrac(v); if (q && q[1] !== 1 && ![2, 4, 5, 10, 20].includes(q[1])) return fr(v); return num(Math.round(v * 1e4) / 1e4); };
+const lamStr = e => { if (!e.im) return rnum(e.re); const b = Math.round(Math.abs(e.im) * 1000) / 1000, bi = (b === 1 ? '' : num(b)) + 'i'; return Math.abs(e.re) < 1e-12 ? (e.im < 0 ? '−' : '') + bi : `${rnum(e.re)} ${e.im < 0 ? '−' : '+'} ${bi}`; };
+const cabs = e => Math.hypot(e.re, e.im);
+const realDistinct = L => { const r = []; L.forEach(e => { if (!e.im && !r.some(v => Math.abs(v - e.re) < 1e-7)) r.push(e.re); }); return r; };
+const mult = (L, l) => L.filter(e => !e.im && Math.abs(e.re - l) < 1e-7).length;
+const espace = (A, l) => special(shiftI(A, l)).map(v => (v.every(t => toFrac(t)) ? intz(v) : unit(v)));     // basis of the eigenspace
+// diagonalize a 2 × 2 matrix with real eigenvalues: P (eigenvectors as columns), the eigenvalues, or a reason it fails
+function diag2(A){ const E = eig2(A); if (E.kind === 'all') return { P: [[1, 0], [0, 1]], ls: [E.ls[0], E.ls[0]] }; if (E.kind !== 'two') return { why: E.kind === 'one' ? 'only one eigen-direction (defective)' : 'complex eigenvalues (no real eigenvectors)' }; return { P: cols2(E.vs[0], E.vs[1]), ls: E.ls }; }
+const fmt = v => Math.abs(v) < 5e-10 ? '0' : rnum(Math.round(v * 1e6) / 1e6);
+// a signed term: ' + 2·v' or ' − 2·v' (or the first term without a leading +)
+const sterm2 = (c, body, first) => (c < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ')) + fmt(Math.abs(c)) + '·' + body;
+const fmtM = M => `[[${M[0].map(fmt).join(', ')}], [${M[1].map(fmt).join(', ')}]]`;
+function matPow(A, k){ let R = [[1, 0], [0, 1]]; for (let i = 0; i < k; i++) R = mm(R, A); return R; }
+// draw a small 2 × 2 matrix with decimal entries
+function dMat(g, x, y, M, col, cw){ cw = cw || 72; const ch = 26; mk('path', { d: `M${x + 6} ${y}h-7v${2 * ch + 6}h7M${x + 2 * cw - 6} ${y}h7v${2 * ch + 6}h-7`, style: `fill:none;stroke:${col || 'var(--ink)'};stroke-width:1.5` }, g);
+  M.forEach((r, i) => r.forEach((v, j) => tx(g, x + j * cw + cw / 2, y + i * ch + 20, fmt(v), { 'text-anchor': 'middle', style: `font:600 14px var(--mono);fill:${col || 'var(--ink)'}` }))); }
+
+/* =====================================================================
+   3. A = PDP⁻¹ IN THREE MOVES
+   ===================================================================== */
+const DPR = [
+  { name: 'symmetric', A: [2, 1, 1, 2], desc: 'Eigenvectors (1, 1) (λ = 3) and (1, −1) (λ = 1). In eigen-coordinates the shape is stretched 3 times along the first axis only.' },
+  { name: 'not symmetric', A: [3, 1, 0, 2], desc: 'Eigenvectors (1, 0) (λ = 3) and (1, −1) (λ = 2), not at right angles; P⁻¹ slants the shape, D stretches, P slants it back.' },
+  { name: 'towns (Markov, made up)', A: [0.9, 0.2, 0.1, 0.8], desc: 'Eigenvectors (2, 1) (λ = 1, the steady state) and (1, −1) (λ = 0.7). The first eigen-coordinate is kept, the second shrinks.' },
+  { name: 'Fibonacci', A: [1, 1, 1, 0], desc: 'Eigenvalues φ ≈ 1.618 and ψ ≈ −0.618: in eigen-coordinates, one axis stretches by φ, the other shrinks and flips.' },
+  { name: 'reflection', A: [0, 1, 1, 0], desc: 'Eigenvalues 1 and −1: D keeps the first eigen-coordinate and flips the second. The F comes out mirrored.' },
+  { name: 'projection', A: [0.5, 0.5, 0.5, 0.5], desc: 'Eigenvalues 1 and 0: D flattens the second eigen-coordinate to 0, so the shape collapses onto the line y = x.' },
+  { name: 'shear (fails)', A: [1, 1, 0, 1], desc: 'Only one eigen-direction: there is no eigenvector basis, so no P and no diagonal D. The shear is defective.' }
+];
+const Dp = { i: 0, e: 1, anim: null };
+const markD = buttons('dPresets', DPR, i => setD(i)), DIDS = ['dA', 'dB', 'dC', 'dD'];
+function setD(i){ Dp.i = i; markD(i); DPR[i].A.forEach((v, j) => $(DIDS[j]).value = v); $('dDesc').innerHTML = sx(DPR[i].desc); if (readD()) aD.play(); }
+function readD(){ const v = readBoxes(DIDS, 'dErr', 5); if (!v) return false; Dp.A = [[v[0], v[1]], [v[2], v[3]]]; Dp.G = diag2(Dp.A); return true; }
+const FSH = [[0, 0], [0, 1.5], [1, 1.5], [1, 1.2], [0.3, 1.2], [0.3, 0.85], [0.8, 0.85], [0.8, 0.55], [0.3, 0.55], [0.3, 0]].map(p => [p[0] + 0.3, p[1] - 0.2]);   // an F, so flips show
+function drawD(){
+  const svg = $('dSvg'); svg.innerHTML = ''; clipN = 0; const { A, G } = Dp, e = Dp.anim ? Dp.e * 3 : 3;
+  const titles = ['x', 'P⁻¹x (eigen-coordinates)', 'D P⁻¹x (stretch)', 'P D P⁻¹x = Ax'];
+  if (!G.P){ const F = panel(svg, 260, 20, 380, 230, 2.6); const poly = (pts, col) => mk('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + F.X(p[0]).toFixed(1) + ' ' + F.Y(p[1]).toFixed(1)).join('') + 'Z', style: `fill:${col};fill-opacity:.25;stroke:${col};stroke-width:1.6` }, F.g); poly(FSH, 'var(--st)'); poly(FSH.map(p => mul(A, p)), 'var(--ax2)');
+    $('dOut').innerHTML = ro([`<span class="kf">Not diagonalizable over the real numbers:</span> ${G.why}. The grey F is x, the purple one Ax: no eigen-coordinates turn this move into plain stretches.`]); return; }
+  const P = G.P, Pi = inv2(P), D = [[G.ls[0], 0], [0, G.ls[1]]], stages = [FSH, FSH.map(p => mul(Pi, p)), FSH.map(p => mul(D, mul(Pi, p))), FSH.map(p => mul(A, p))];
+  const v1 = [P[0][0], P[1][0]], v2 = [P[0][1], P[1][1]];
+  const half = Math.max(1.6, ...stages.flat(2).map(Math.abs)) * 1.2, stp = half > 10 ? 5 : half > 4 ? 2 : 1;
+  stages.forEach((S, k) => { const t = k === 0 ? 1 : clamp01(e - (k - 1)); if (k > 0 && t <= 0) return; const prev = stages[k - 1] || S, cur = S.map((p, i) => add(scl(1 - ease(t), prev[i]), scl(ease(t), p)));
+    const F = pframe(svg, { x: 22 + k * 225, y: 30, w: 190, h: 200, x0: -half, x1: half, y0: -half * 200 / 190, y1: half * 200 / 190, xstep: stp, ystep: stp }); mk('line', { x1: F.X(0), y1: F.y, x2: F.X(0), y2: F.y + F.h, style: 'stroke:var(--ax);stroke-width:1.1' }, F.g);
+    tx(svg, 117 + k * 225, 22, titles[k], { 'text-anchor': 'middle', style: 'font:600 12px var(--sans);fill:var(--muted)' });
+    const dir = (d, col) => { const u = unit(d); mk('line', { x1: F.X(-9 * u[0]), y1: F.Y(-9 * u[1]), x2: F.X(9 * u[0]), y2: F.Y(9 * u[1]), style: `stroke:${col};stroke-width:2.6;stroke-opacity:.5` }, F.g); };
+    if (k === 0 || k === 3){ dir(v1, 'var(--ev1)'); dir(v2, 'var(--ev2)'); } else { dir([1, 0], 'var(--ev1)'); dir([0, 1], 'var(--ev2)'); }
+    mk('path', { d: cur.map((p, i) => (i ? 'L' : 'M') + F.X(p[0]).toFixed(1) + ' ' + F.Y(p[1]).toFixed(1)).join('') + 'Z', style: `fill:${k === 3 ? 'var(--res)' : 'var(--ax2)'};fill-opacity:.3;stroke:${k === 3 ? 'var(--res)' : 'var(--ax2)'};stroke-width:1.6` }, F.g);
+    if (k < 3) tx(svg, 229 + k * 225, 120, ['P⁻¹', 'D', 'P'][k], { 'text-anchor': 'middle', style: 'font:700 14px var(--sans);fill:var(--ink)' }); });
+  const R = [`P = ${fmtM(P)} (eigenvectors <span class="ke1">${vec(v1)}</span>, <span class="ke2">${vec(v2)}</span> as columns), D = diag(${G.ls.map(l => lamStr({ re: l, im: 0 })).join(', ')}), P⁻¹ = ${fmtM(Pi)}.`,
+    `Check: P D P⁻¹ = ${fmtM(mm(P, mm(D, Pi)))} = A. In eigen-coordinates A is just “multiply the first coordinate by ${lamStr({ re: G.ls[0], im: 0 })} and the second by ${lamStr({ re: G.ls[1], im: 0 })}”.`];
+  $('dOut').innerHTML = ro(R);
+}
+const aD = anim(Dp, 'dPlay', () => drawD(), 4200);
+$('dPlay').onclick = () => { if (Dp.anim){ aD.stop(); Dp.e = 1; drawD(); } else if (readD()) aD.play(); };
+hookInputs(DIDS, () => { aD.stop(); markD(-1); if (readD()){ Dp.e = 1; $('dDesc').textContent = 'Your own matrix.'; drawD(); } });
+
+/* =====================================================================
+   4. POWERS MADE EASY
+   ===================================================================== */
+const KPR = [
+  { name: 'towns (Markov, made up)', A: [0.9, 0.2, 0.1, 0.8], k: 20, desc: '1ᵏ = 1 stays, 0.7ᵏ fades: Aᵏ approaches a matrix whose columns are both the steady state (2/3, 1/3). After 20 years almost any start looks the same.' },
+  { name: 'Fibonacci', A: [1, 1, 1, 0], k: 10, desc: 'Aᵏ = [[Fₖ₊₁, Fₖ], [Fₖ, Fₖ₋₁]]: A¹⁰ holds 89, 55, 34. φᵏ grows, ψᵏ fades.' },
+  { name: 'symmetric', A: [2, 1, 1, 2], k: 5, desc: 'Dᵏ = diag(3ᵏ, 1): A⁵ = [[122, 121], [121, 122]], one half (3⁵ + 1) and (3⁵ − 1) each.' },
+  { name: 'fading', A: [0.5, 0.25, 0.25, 0.5], k: 10, desc: 'Eigenvalues 0.75 and 0.25, both below 1: Aᵏ shrinks to the zero matrix.' },
+  { name: 'reflection', A: [0, 1, 1, 0], k: 7, desc: 'Eigenvalues 1 and −1: (−1)ᵏ alternates, so A, I, A, I, …. A⁷ = A.' }
+];
+const Pk = { i: 0, e: 1, anim: null };
+const markK = buttons('kPresets', KPR, i => setK(i)), KIDS = ['kA', 'kB', 'kC', 'kD'];
+function setK(i){ Pk.i = i; markK(i); KPR[i].A.forEach((v, j) => $(KIDS[j]).value = v); $('kK').value = KPR[i].k; $('kDesc').innerHTML = sx(KPR[i].desc); if (readK()) aK.play(); }
+function readK(){ const v = readBoxes(KIDS, 'kErr', 5); if (!v) return false; const k = parseNum($('kK').value); if (!isN(k, 0, 40)){ $('kErr').textContent = 'Type a whole number k from 0 to 40.'; return false; } Pk.A = [[v[0], v[1]], [v[2], v[3]]]; Pk.k = k; Pk.G = diag2(Pk.A); return true; }
+function drawK(){
+  const svg = $('kSvg'); svg.innerHTML = ''; clipN = 0; const { A, G } = Pk, k = Pk.anim ? Math.round(Pk.e * Pk.k) : Pk.k, g = mk('g', {}, svg);
+  if (!G.P){ $('kOut').innerHTML = ro([`<span class="kf">Not diagonalizable over the real numbers:</span> ${G.why}. Aᵏ = ${fmtM(matPow(A, k))} by direct multiplication.`]); return; }
+  const ls = G.ls, K = Math.max(Pk.k, 1), logs = ls.map(l => Math.abs(l) < 1e-12 ? -12 : Math.log10(Math.abs(l)));
+  const lo = Math.min(-0.5, ...logs.map(t => t * K)), hi = Math.max(0.5, ...logs.map(t => t * K)), F = pframe(svg, { x: 60, y: 20, w: 400, h: 270, x0: 0, x1: K, y0: Math.max(lo, -12), y1: hi, xl: 'power k', yl: 'size (log₁₀)' });
+  hline(F, 0, 'stroke:var(--ink);stroke-width:1');
+  ls.forEach((l, j) => { let d = ''; for (let t = 0; t <= K; t++) d += (t ? 'L' : 'M') + F.X(t).toFixed(1) + ' ' + F.Y(Math.max(-12, logs[j] * t)).toFixed(1); mk('path', { d, style: `fill:none;stroke:${j ? 'var(--ev2)' : 'var(--ev1)'};stroke-width:2.4` }, F.g); mk('circle', { cx: F.X(k), cy: F.Y(Math.max(-12, logs[j] * k)), r: 5, style: `fill:${j ? 'var(--ev2)' : 'var(--ev1)'}` }, F.g); tx(svg, F.X(K) - 4, F.Y(Math.max(-12, logs[j] * K)) - 8, `|${lamStr({ re: l, im: 0 })}|ᵏ`, { 'text-anchor': 'end', style: `font:600 12px var(--sans);fill:${j ? 'var(--ev2)' : 'var(--ev1)'}` }); });
+  vline(F, k, 'stroke:var(--lim);stroke-width:1.4;stroke-dasharray:5 4');
+  const P = G.P, Pi = inv2(P), Dk = [[ls[0] ** k, 0], [0, ls[1] ** k]], Ak = mm(P, mm(Dk, Pi)), Ad = matPow(A, k), err = Math.max(...Ak.flat().map((v, i) => Math.abs(v - Ad.flat()[i])));
+  tx(g, 510, 40, `Dᵏ = diag(λ₁ᵏ, λ₂ᵏ), k = ${k}`, { style: 'font:600 12.5px var(--sans);fill:var(--muted)' }); dMat(g, 510, 50, Dk, null, 110);
+  tx(g, 510, 150, 'Aᵏ = P Dᵏ P⁻¹', { style: 'font:600 12.5px var(--sans);fill:var(--res)' }); dMat(g, 510, 160, Ak, 'var(--res)', 110);
+  tx(g, 510, 262, `direct: ${Math.max(0, k - 1)} multiplications; difference ${err < 1e-6 * Math.max(1, ...Ad.flat().map(Math.abs)) ? '≈ 0' : num(err)}`, { style: 'font:12.5px var(--sans);fill:var(--muted)' });
+  const R = [`λ₁ = ${lamStr({ re: ls[0], im: 0 })}, λ₂ = ${lamStr({ re: ls[1], im: 0 })}. A${sup(k)} = ${fmtM(Ak)}, the same as multiplying A by itself ${k} times.`,
+    Math.abs(ls[0]) > 1 + 1e-9 ? `|λ₁| > 1, so Aᵏ grows like ${lamStr({ re: Math.abs(ls[0]), im: 0 })}ᵏ.` : Math.abs(Math.abs(ls[0]) - 1) < 1e-9 ? (Math.abs(ls[1]) < 1 - 1e-9 ? 'λ₁ has size 1 and λ₂ fades: Aᵏ settles down to a fixed matrix.' : 'Both eigenvalues have size 1: Aᵏ neither grows nor fades.') : 'Both eigenvalues have size below 1: Aᵏ fades to the zero matrix.'];
+  $('kOut').innerHTML = ro(R);
+}
+const aK = anim(Pk, 'kPlay', () => drawK(), () => 600 + Pk.k * 160);
+$('kPlay').onclick = () => { if (Pk.anim){ aK.stop(); Pk.e = 1; drawK(); } else if (readK()) aK.play(); };
+hookInputs([...KIDS, 'kK'], () => { aK.stop(); markK(-1); if (readK()){ Pk.e = 1; $('kDesc').textContent = 'Your own matrix and power.'; drawK(); } });
+
+/* =====================================================================
+   5. DIAGONALIZABLE OR NOT?
+   ===================================================================== */
+const NPR = [
+  { name: 'different eigenvalues', A: '3, 1; 0, 2', desc: 'Two different eigenvalues, so two independent eigenvectors: always diagonalizable.' },
+  { name: '2I', A: '2, 0; 0, 2', desc: 'λ = 2 twice, but every vector is an eigenvector: two slots, two eigenvectors. Already diagonal.' },
+  { name: 'shear (defective)', A: '1, 1; 0, 1', desc: 'λ = 1 twice but only one eigenvector: one slot stays empty.' },
+  { name: 'projection (singular)', A: '1, 0; 0, 0', desc: 'Not invertible (λ = 0), but perfectly diagonalizable: diagonalizable and invertible are different questions.' },
+  { name: 'rotation (complex)', A: '0, -1; 1, 0', desc: 'Eigenvalues ±i: no real eigenvectors, so not diagonalizable with real numbers (it is with complex ones).' },
+  { name: '3D reflection', A: '1, 0, 0; 0, 1, 0; 0, 0, -1', desc: 'λ = 1 twice with a whole plane of eigenvectors, and λ = −1 once: three slots, three eigenvectors.' },
+  { name: '3D defective', A: '2, 1, 0; 0, 2, 0; 0, 0, 1', desc: 'λ = 2 twice but only one eigenvector: one slot empty, so not diagonalizable.' }
+];
+const Dn = { i: 0, e: 1, anim: null };
+const markN = buttons('nPresets', NPR, i => setN(i));
+function setN(i){ Dn.i = i; markN(i); $('nM').value = NPR[i].A; $('nDesc').innerHTML = sx(NPR[i].desc); if (readN()) aN.play(); }
+function readN(){ const A = readM('nM', 'nErr', 3, 3, 20); if (!A) return false; if (A.length !== A[0].length || A.length < 2){ $('nErr').textContent = 'Type a square matrix: 2 × 2 or 3 × 3.'; return false; } Dn.A = A; Dn.L = eigvals(A); return true; }
+function drawN(){
+  const svg = $('nSvg'); svg.innerHTML = ''; const { A, L } = Dn, g = mk('g', {}, svg), rows = realDistinct(L).map(l => ({ l, m: mult(L, l), V: espace(A, l) })), cx = L.filter(e => e.im);
+  const total = rows.reduce((s, r) => s + r.m, 0) + cx.length; let shown = Dn.anim ? Math.floor(Dn.e * (total + 1)) : total + 1, cnt = 0;
+  rows.forEach((r, j) => { const y = 30 + j * 62; tx(g, 30, y + 26, `λ = ${lamStr({ re: r.l, im: 0 })}`, { style: 'font:700 15px var(--mono);fill:var(--ink)' }); tx(g, 30, y + 44, `root count ${r.m}, eigenvectors ${r.V.length}`, { style: 'font:12px var(--sans);fill:var(--muted)' });
+    for (let s = 0; s < r.m; s++){ cnt++; const x = 220 + s * 70, on = cnt <= shown, ok = s < r.V.length; mk('rect', { x, y: y + 8, width: 56, height: 40, rx: 6, style: `fill:${on ? (ok ? 'var(--pass)' : 'var(--fail)') : 'var(--bg)'};fill-opacity:${on ? .25 : 1};stroke:${on ? (ok ? 'var(--pass)' : 'var(--fail)') : 'var(--line2)'};stroke-width:2` }, g);
+      if (on) tx(g, x + 28, y + 34, ok ? '✓' : '✕', { 'text-anchor': 'middle', style: `font:700 18px var(--sans);fill:${ok ? 'var(--pass)' : 'var(--fail)'}` }); }
+    if (cnt <= shown && r.V.length) tx(g, 230 + r.m * 70, y + 34, r.V.map(vec).join(', '), { style: 'font:13px var(--mono);fill:var(--ink)' }); });
+  if (cx.length){ const y = 30 + rows.length * 62; tx(g, 30, y + 26, `complex pair ${lamStr(cx[0])}, ${lamStr(cx[1])}`, { style: 'font:700 15px var(--mono);fill:var(--cxp,var(--res))' }); tx(g, 30, y + 44, 'no real eigenvectors', { style: 'font:12px var(--sans);fill:var(--muted)' }); }
+  const full = !cx.length && rows.every(r => r.V.length === r.m), done = shown > total;
+  if (done) tx(g, 870, 40, full ? 'diagonalizable' : cx.length ? 'not over the reals' : 'not diagonalizable', { 'text-anchor': 'end', style: `font:700 18px var(--sans);fill:${full ? 'var(--pass)' : 'var(--fail)'}` });
+  const R = [`Eigenvalues: ${L.map(lamStr).join(', ')}.`];
+  if (full){ const P = colsToM(rows.flatMap(r => r.V)); R.push(`<span class="kp">Diagonalizable:</span> P has the eigenvectors ${rows.flatMap(r => r.V).map(vec).join(', ')} as columns, D = diag(${rows.flatMap(r => r.V.map(() => lamStr({ re: r.l, im: 0 }))).join(', ')}).` + (Math.abs(detN(A)) < 1e-9 ? ' Note that A is not invertible (an eigenvalue is 0), yet still diagonalizable.' : '')); }
+  else if (cx.length) R.push('<span class="kf">Not diagonalizable over the real numbers:</span> the complex eigenvalues need complex eigenvectors. With complex numbers allowed, it is diagonalizable.');
+  else R.push(`<span class="kf">Not diagonalizable:</span> ${rows.filter(r => r.V.length < r.m).map(r => `λ = ${lamStr({ re: r.l, im: 0 })} is a ${r.m === 2 ? 'double' : 'triple'} root with only ${r.V.length} eigenvector${r.V.length > 1 ? 's' : ''}`).join('; ')}. There aren’t ${A.length} independent eigenvectors to fill P.`);
+  $('nOut').innerHTML = ro(R);
+}
+const aN = anim(Dn, 'nPlay', () => drawN(), 2400);
+$('nPlay').onclick = () => { if (Dn.anim){ aN.stop(); Dn.e = 1; drawN(); } else if (readN()) aN.play(); };
+hookInputs(['nM'], () => { aN.stop(); markN(-1); if (readN()){ Dn.e = 1; $('nDesc').textContent = 'Your own matrix.'; drawN(); } });
+
+/* =====================================================================
+   6. DECOUPLING A SYSTEM
+   ===================================================================== */
+const CPR = [
+  { name: 'two rooms (made up)', A: [0.85, 0.1, 0.1, 0.85], x: [20, 0], desc: 'Temperatures above outside of two connected rooms (made up): each step a room keeps 85% of its excess heat and gets 10% of the other’s. Eigen-coordinates: the average (λ = 0.95, slow) and the difference (λ = 0.75, fast). Room 2 first warms up, then both cool together.' },
+  { name: 'towns (Markov, made up)', A: [0.9, 0.2, 0.1, 0.8], x: [300, 0], desc: 'Eigen-coordinates: the steady-state amount (λ = 1, constant) and the imbalance (λ = 0.7, fading).' },
+  { name: 'predator and prey (made up)', A: [1, -0.2, 0.1, 0.7], x: [10, 0], desc: 'A made-up linear model of prey (first) and predators (second) near balance. Eigenvalues 0.9 and 0.8: both fade, at different rates.' },
+  { name: 'Fibonacci', A: [1, 1, 1, 0], x: [1, 0], desc: 'Pairs (Fₙ₊₁, Fₙ): one eigen-coordinate grows by φ, the other shrinks and flips by ψ.' },
+  { name: 'growth and decay', A: [1.1, 0.1, 0, 0.8], x: [1, 5], desc: 'Eigenvalues 1.1 and 0.8: one part grows, the other dies away, independently.' }
+];
+const Dc = { i: 0, e: 1, anim: null };
+const markC = buttons('cPresets', CPR, i => setC(i)), CIDS = ['cA', 'cB', 'cC', 'cD', 'cX', 'cY'];
+function setC(i){ Dc.i = i; markC(i); [...CPR[i].A, ...CPR[i].x].forEach((v, j) => $(CIDS[j]).value = v); $('cDesc').innerHTML = sx(CPR[i].desc); if (readC()) aC.play(); }
+function readC(){ const v = CIDS.map(id => readV($(id).value)); if (v.some(t => isNaN(t)) || v.slice(0, 4).some(t => Math.abs(t) > 3) || v.slice(4).some(t => Math.abs(t) > 1000)){ $('cErr').textContent = 'Type A’s entries from −3 to 3 and the start from −1000 to 1000.'; return false; } $('cErr').textContent = ''; Dc.A = [[v[0], v[1]], [v[2], v[3]]]; Dc.x = [v[4], v[5]]; Dc.G = diag2(Dc.A); return true; }
+function drawC(){
+  const svg = $('cSvg'); svg.innerHTML = ''; clipN = 0; const { A, x, G } = Dc, K = 20, kk = Dc.anim ? Math.min(K, Math.floor(Dc.e * (K + 1))) : K, xs = [x]; for (let k = 1; k <= K; k++) xs.push(mul(A, xs[k - 1]));
+  const series = (F, vals, col) => { let d = ''; for (let k = 0; k <= kk; k++) d += (k ? 'L' : 'M') + F.X(k).toFixed(1) + ' ' + F.Y(vals[k]).toFixed(1); mk('path', { d, style: `fill:none;stroke:${col};stroke-width:2.2` }, F.g); for (let k = 0; k <= kk; k++) mk('circle', { cx: F.X(k), cy: F.Y(vals[k]), r: 3, style: `fill:${col}` }, F.g); };
+  const lim = vs => { const all = vs.flat().filter(isFinite); let [a, b] = yr(all.length ? all : [0, 1], [0], .1); return [a, b]; };
+  const [a1, b1] = lim([xs.map(p => p[0]), xs.map(p => p[1])]), L = pframe(svg, { x: 60, y: 20, w: 360, h: 270, x0: 0, x1: K, y0: a1, y1: b1, xstep: 5, xl: 'step k', yl: 'x₁ and x₂ (coupled)' });
+  hline(L, 0, 'stroke:var(--ink);stroke-width:1'); series(L, xs.map(p => p[0]), 'var(--ax2)'); series(L, xs.map(p => p[1]), 'var(--res)');
+  if (!G.P){ $('cOut').innerHTML = ro([`<span class="kf">Can’t decouple with real eigen-coordinates:</span> ${G.why}.`]); return; }
+  const Pi = inv2(G.P), c0 = mul(Pi, x), cs = [0, 1].map(j => xs.map((_, k) => c0[j] * G.ls[j] ** k));
+  const [a2, b2] = lim(cs), R2 = pframe(svg, { x: 510, y: 20, w: 360, h: 270, x0: 0, x1: K, y0: a2, y1: b2, xstep: 5, xl: 'step k', yl: 'eigen-coordinates (decoupled)' });
+  hline(R2, 0, 'stroke:var(--ink);stroke-width:1'); series(R2, cs[0], 'var(--ev1)'); series(R2, cs[1], 'var(--ev2)');
+  const v1 = [G.P[0][0], G.P[1][0]], v2 = [G.P[0][1], G.P[1][1]], l1 = lamStr({ re: G.ls[0], im: 0 }), l2 = lamStr({ re: G.ls[1], im: 0 });
+  const R = [`Eigenvectors <span class="ke1">v₁ = ${vec(v1)}</span> (λ₁ = ${l1}) and <span class="ke2">v₂ = ${vec(v2)}</span> (λ₂ = ${l2}). The start splits as x₀ = ${sterm2(c0[0], 'v₁', true)}${sterm2(c0[1], 'v₂')}.`,
+    `So xₖ = ${sterm2(c0[0], `(${l1})ᵏ·v₁`, true)}${sterm2(c0[1], `(${l2})ᵏ·v₂`)}: each eigen-coordinate multiplies by its own λ, ignoring the other. After ${kk} steps: x = (${xs[kk].map(fmt).join(', ')}).`];
+  $('cOut').innerHTML = ro(R);
+}
+const aC = anim(Dc, 'cPlay', () => drawC(), 4000);
+$('cPlay').onclick = () => { if (Dc.anim){ aC.stop(); Dc.e = 1; drawC(); } else if (readC()) aC.play(); };
+hookInputs(CIDS, () => { aC.stop(); markC(-1); if (readC()){ Dc.e = 1; $('cDesc').textContent = 'Your own system.'; drawC(); } });
+
+/* =====================================================================
+   7. CLOSED FORMULAS FROM DIAGONALIZATION
+   ===================================================================== */
+const FPR = [
+  { name: 'Fibonacci (Binet)', p: 1, q: 1, x0: 0, x1: 1, desc: 'a = 1/√5 ≈ 0.447 and b = −1/√5: Fₙ = (φⁿ − ψⁿ)/√5. The ψ piece shrinks and flips sign, so Fₙ is φⁿ/√5 rounded.' },
+  { name: 'Lucas', p: 1, q: 1, x0: 2, x1: 1, desc: 'The same eigenvalues with a = b = 1: Lₙ = φⁿ + ψⁿ, no √5 needed.' },
+  { name: 'Pell', p: 2, q: 1, x0: 0, x1: 1, desc: 'xₙ₊₂ = 2xₙ₊₁ + xₙ: eigenvalues 1 ± √2. The ratios of Pell numbers approach 1 + √2 ≈ 2.414.' },
+  { name: '2ⁿ and (−1)ⁿ', p: 1, q: 2, x0: 0, x1: 3, desc: 'λ² = λ + 2 has roots 2 and −1: xₙ = 2ⁿ − (−1)ⁿ, so 0, 3, 3, 9, 15, 33, ….' },
+  { name: 'repeated root (fails)', p: 2, q: -1, x0: 1, x1: 3, desc: 'λ² = 2λ − 1 has the double root 1 and the matrix [[2, −1], [1, 0]] is defective: no formula aλ₁ⁿ + bλ₂ⁿ. The answer is (1 + 2n)·1ⁿ instead (6.U.3).' }
+];
+const Bf = { i: 0, e: 1, anim: null };
+const markF = buttons('fPresets', FPR, i => setF(i)), FIDS = ['fP', 'fQ', 'fX0', 'fX1'];
+function setF(i){ const P = FPR[i]; Bf.i = i; markF(i); [P.p, P.q, P.x0, P.x1].forEach((v, j) => $(FIDS[j]).value = v); $('fDesc').innerHTML = sx(P.desc); if (readF()) aF.play(); }
+function readF(){ const v = readBoxes(FIDS, 'fErr', 10); if (!v) return false; [Bf.p, Bf.q, Bf.x0, Bf.x1] = v; return true; }
+function drawF(){
+  const svg = $('fSvg'); svg.innerHTML = ''; clipN = 0; const { p, q, x0, x1 } = Bf, N = 16, kk = Bf.anim ? Math.min(N, Math.floor(Bf.e * (N + 1))) : N, xs = [x0, x1]; for (let n = 2; n <= N; n++) xs.push(p * xs[n - 1] + q * xs[n - 2]);
+  const disc = p * p / 4 + q, real = disc > 1e-12, l1 = p / 2 + Math.sqrt(Math.max(0, disc)), l2 = p / 2 - Math.sqrt(Math.max(0, disc));
+  const sl = v => Math.abs(v) < 1e-12 ? -6 : Math.max(-6, Math.log10(Math.abs(v))), all = xs.map(sl);
+  let a = null, b = null; if (real){ b = (x1 - l1 * x0) / (l2 - l1); a = x0 - b; }
+  const pieces = real ? [xs.map((_, n) => a * l1 ** n), xs.map((_, n) => b * l2 ** n)] : [];
+  const lo = Math.min(-1, ...all, ...pieces.flat().map(sl)), hi = Math.max(1, ...all, ...pieces.flat().map(sl)) + .3;
+  const F = pframe(svg, { x: 60, y: 20, w: 520, h: 270, x0: 0, x1: N, y0: lo, y1: hi, xstep: 2, xl: 'n', yl: 'size, log₁₀ |value|' });
+  pieces.forEach((pc, j) => { let d = ''; for (let n = 0; n <= kk; n++) d += (n ? 'L' : 'M') + F.X(n).toFixed(1) + ' ' + F.Y(sl(pc[n])).toFixed(1); mk('path', { d, style: `fill:none;stroke:${j ? 'var(--ev2)' : 'var(--ev1)'};stroke-width:2;stroke-dasharray:6 4` }, F.g); });
+  for (let n = 0; n <= kk; n++) mk('circle', { cx: F.X(n), cy: F.Y(all[n]), r: 4.5, style: `fill:${xs[n] < 0 ? 'var(--fail)' : 'var(--ax2)'}` }, F.g);
+  const g = mk('g', {}, svg); tx(g, 620, 36, 'n   recurrence   formula', { style: 'font:600 12px var(--mono);fill:var(--muted)' });
+  for (let n = 0; n <= Math.min(kk, 10); n++){ const f = real ? a * l1 ** n + b * l2 ** n : NaN; tx(g, 620, 58 + n * 21, `${String(n).padStart(2)}   ${String(fmt(xs[n])).padStart(10)}   ${real ? String(fmt(Math.round(f * 1e6) / 1e6)).padStart(9) : '     —'}`, { style: 'font:12.5px var(--mono);fill:var(--ink);white-space:pre' }); }
+  const R = [`Matrix [[${fmt(p)}, ${fmt(q)}], [1, 0]], characteristic equation λ² = ${p === 1 ? '' : p === -1 ? '−' : fmt(p)}λ ${q < 0 ? '−' : '+'} ${fmt(Math.abs(q))}.`];
+  if (real) R.push(`Eigenvalues <span class="ke1">λ₁ = ${fmt(l1)}</span>, <span class="ke2">λ₂ = ${fmt(l2)}</span>; from x₀ and x₁: a = ${fmt(a)}, b = ${fmt(b)}. <b>xₙ = ${fmt(a)}·(${fmt(l1)})ⁿ ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}·(${fmt(l2)})ⁿ</b>, which matches the recurrence above.`);
+  else if (Math.abs(disc) <= 1e-12) R.push(`<span class="kf">Repeated eigenvalue ${fmt(p / 2)}:</span> the matrix is defective, so this method gives no formula of the form aλ₁ⁿ + bλ₂ⁿ. The terms are (c + dn)·${fmt(p / 2)}ⁿ instead.`);
+  else R.push(`Complex eigenvalues ${fmt(p / 2)} ± ${fmt(Math.sqrt(-disc))}i: the formula still works with complex a, b, and becomes a size-times-cosine pattern (5.U.1).`);
+  $('fOut').innerHTML = ro(R);
+}
+const aF = anim(Bf, 'fPlay', () => drawF(), 3800);
+$('fPlay').onclick = () => { if (Bf.anim){ aF.stop(); Bf.e = 1; drawF(); } else if (readF()) aF.play(); };
+hookInputs(FIDS, () => { aF.stop(); markF(-1); if (readF()){ Bf.e = 1; $('fDesc').textContent = 'Your own recurrence.'; drawF(); } });
+
+/* =====================================================================
+   8. FUNCTIONS OF A MATRIX
+   ===================================================================== */
+const MFNS = [{ name: 'square root √A', f: Math.sqrt, k: 'sqrt' }, { name: 'inverse A⁻¹', f: l => 1 / l, k: 'inv' }, { name: 'exponential e^(tA)', f: null, k: 'exp' }];
+const MPR = [
+  { name: '√ of [[5, 4], [4, 5]]', A: [5, 4, 4, 5], fn: 0, x: [2, 0], t: 1, desc: 'Eigenvalues 9 and 1, square roots 3 and 1: √A = [[2, 1], [1, 2]]. Applying it twice gives A.' },
+  { name: '√ of the towns matrix', A: [0.9, 0.2, 0.1, 0.8], fn: 0, x: [1, 0], t: 1, desc: 'A “half-year” of moving: the square root of the yearly Markov matrix (eigenvalues 1 and √0.7).' },
+  { name: 'inverse', A: [2, 1, 1, 2], fn: 1, x: [1, 0], t: 1, desc: '1/3 and 1 on the diagonal: A⁻¹ = [[2/3, −1/3], [−1/3, 2/3]], with the same eigenvectors.' },
+  { name: 'two rooms, continuous (made up)', A: [-1.5, 0.5, 0.5, -1.5], fn: 2, x: [2, 0.5], t: 1, desc: 'Rooms cooling continuously: eigenvalues −1 (average) and −2 (difference). The path first bends towards the line y = x, then slides into the origin.' },
+  { name: 'saddle', A: [1, 0, 0, -1], fn: 2, x: [0.1, 2], t: 1, desc: 'e^(t) grows along x, e^(−t) shrinks along y: the path is pulled in, then thrown out.' },
+  { name: 'needs λ ≥ 0', A: [0, 1, 1, 0], fn: 0, x: [1, 0], t: 1, desc: 'Eigenvalues 1 and −1: √(−1) is not real, so this matrix has no real square root of this kind.' }
+];
+const Mf = { i: 0, e: 1, anim: null, fn: 0 };
+const markM = buttons('mPresets', MPR, i => setM(i)), markMF = buttons('mFns', MFNS, i => { Mf.fn = i; markMF(i); if (readM2()){ Mf.e = 1; drawM(); } }), MIDS = ['mA', 'mB', 'mC', 'mD', 'mX', 'mY', 'mT'];
+function setM(i){ const P = MPR[i]; Mf.i = i; markM(i); [...P.A, ...P.x, P.t].forEach((v, j) => $(MIDS[j]).value = v); Mf.fn = P.fn; markMF(P.fn); $('mDesc').innerHTML = sx(P.desc); if (readM2()) aM.play(); }
+function readM2(){ const v = MIDS.map(id => readV($(id).value)); if (v.some(t => isNaN(t)) || v.slice(0, 4).some(t => Math.abs(t) > 6) || v.slice(4, 6).some(t => Math.abs(t) > 3) || v[6] < 0 || v[6] > 3){ $('mErr').textContent = 'Type A’s entries from −6 to 6, the start from −3 to 3, and t from 0 to 3.'; return false; } $('mErr').textContent = ''; Mf.A = [[v[0], v[1]], [v[2], v[3]]]; Mf.x = [v[4], v[5]]; Mf.t = v[6]; Mf.G = diag2(Mf.A); return true; }
+const fOfA = (G, f) => { const P = G.P; return mm(P, mm([[f(G.ls[0]), 0], [0, f(G.ls[1])]], inv2(P))); };
+function drawM(){
+  const svg = $('mSvg'); svg.innerHTML = ''; clipN = 0; const { A, G, x } = Mf, fn = MFNS[Mf.fn], g = mk('g', {}, svg);
+  if (!G.P){ $('mOut').innerHTML = ro([`<span class="kf">Not diagonalizable over the real numbers:</span> ${G.why}, so f(A) can’t be built this way here.`]); return; }
+  const v1 = [G.P[0][0], G.P[1][0]], v2 = [G.P[0][1], G.P[1][1]], dirs = F => [[v1, 'var(--ev1)'], [v2, 'var(--ev2)']].forEach(([d, col]) => { const u = unit(d); mk('line', { x1: F.X(-9 * u[0]), y1: F.Y(-9 * u[1]), x2: F.X(9 * u[0]), y2: F.Y(9 * u[1]), style: `stroke:${col};stroke-width:2.6;stroke-opacity:.45` }, F.g); });
+  const R = [`Eigenvalues ${G.ls.map(l => lamStr({ re: l, im: 0 })).join(' and ')}, eigenvectors ${vec(v1)} and ${vec(v2)}.`];
+  if (fn.k === 'exp'){ const t = Mf.anim ? 3 * Mf.e : Mf.t, E = s => fOfA(G, l => Math.exp(s * l)), pts = []; for (let i = 0; i <= 150; i++) pts.push(mul(E(3 * i / 150), x));
+    const half = Math.min(8, Math.max(2.5, ...pts.slice(0, 120).map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]) * 520 / 300))) * 1.1), F = panel(svg, 30, 15, 520, 300, half); dirs(F);
+    let d = ''; pts.forEach((p, i) => d += (i ? 'L' : 'M') + F.X(p[0]).toFixed(1) + ' ' + F.Y(p[1]).toFixed(1)); mk('path', { d, style: 'fill:none;stroke:var(--ax2);stroke-width:2;stroke-opacity:.5' }, F.g);
+    const xt = mul(E(t), x); mk('circle', { cx: F.X(x[0]), cy: F.Y(x[1]), r: 5, style: 'fill:var(--ink)' }, F.g); arr2(F, [0, 0], xt, 'var(--res)', 2.8); lab2(svg, F, xt, `x(${fmt(Math.round(t * 100) / 100)})`, 'var(--res)');
+    tx(g, 590, 40, `e^(tA) at t = ${fmt(Math.round(t * 100) / 100)}`, { style: 'font:600 12.5px var(--sans);fill:var(--res)' }); dMat(g, 590, 50, E(t), 'var(--res)', 120);
+    R.push(`e^(tA) = P·diag(${G.ls.map(l => 'e^(' + (l === 1 ? '' : l === -1 ? '−' : fmt(l)) + 't)').join(', ')})·P⁻¹. At t = ${fmt(Math.round(t * 100) / 100)}: x(t) = (${xt.map(fmt).join(', ')}). ` + (G.ls.every(l => l < 0) ? 'Both eigenvalues are negative, so x(t) → 0.' : G.ls.some(l => l > 0) ? 'A positive eigenvalue makes that part grow.' : '')); }
+  else { if (fn.k === 'sqrt' && G.ls.some(l => l < -1e-12)){ R.push('<span class="kf">An eigenvalue is negative:</span> √λ is not real, so this method gives no real square root.'); $('mOut').innerHTML = ro(R); return; }
+    if (fn.k === 'inv' && G.ls.some(l => Math.abs(l) < 1e-12)){ R.push('<span class="kf">An eigenvalue is 0:</span> 1/0 doesn’t exist, so A has no inverse.'); $('mOut').innerHTML = ro(R); return; }
+    const B = fOfA(G, fn.f), e = Mf.anim ? ease(Mf.e) : 1, sqx = M => [[1, 0], [1, 1], [0, 1]].map(p => mul(M, p)), ext = [...sqx(A), ...sqx(B)], F = panel(svg, 30, 15, 520, 300, Math.min(12, Math.max(2, ...ext.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]) * 520 / 300))) * 1.15)); dirs(F);
+    const sq = M => [[0, 0], [1, 0], [1, 1], [0, 1]].map(p => mul(M, p)), poly = (pts, col, op) => mk('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + F.X(p[0]).toFixed(1) + ' ' + F.Y(p[1]).toFixed(1)).join('') + 'Z', style: `fill:${col};fill-opacity:${op};stroke:${col};stroke-width:1.6` }, F.g);
+    const I = [[1, 0], [0, 1]], Be = [[1 + e * (B[0][0] - 1), e * B[0][1]], [e * B[1][0], 1 + e * (B[1][1] - 1)]];
+    poly(sq(I), 'var(--st)', .08); poly(sq(A), 'var(--ax2)', .12); poly(sq(Be), 'var(--res)', .25);
+    tx(g, 590, 40, fn.k === 'sqrt' ? '√A' : 'A⁻¹', { style: 'font:600 12.5px var(--sans);fill:var(--res)' }); dMat(g, 590, 50, B, 'var(--res)', 120);
+    const chk = fn.k === 'sqrt' ? mm(B, B) : mm(A, B); tx(g, 590, 150, fn.k === 'sqrt' ? '√A · √A' : 'A · A⁻¹', { style: 'font:600 12.5px var(--sans);fill:var(--muted)' }); dMat(g, 590, 160, chk, null, 120);
+    R.push(`${fn.k === 'sqrt' ? '√A' : 'A⁻¹'} = P·diag(${G.ls.map(l => fmt(fn.f(l))).join(', ')})·P⁻¹ = ${fmtM(B)}. Check: ${fn.k === 'sqrt' ? '(√A)²' : 'A·A⁻¹'} = ${fmtM(chk)}${fn.k === 'sqrt' ? ' = A' : ' = I'}.`); }
+  $('mOut').innerHTML = ro(R);
+}
+const aM = anim(Mf, 'mPlay', () => drawM(), 3000);
+$('mPlay').onclick = () => { if (Mf.anim){ aM.stop(); Mf.e = 1; drawM(); } else if (readM2()) aM.play(); };
+hookInputs(MIDS, () => { aM.stop(); markM(-1); if (readM2()){ Mf.e = 1; $('mDesc').textContent = 'Your own matrix.'; drawM(); } });
+
+/* =====================================================================
+   9. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { dq: 'Diagonalizable or not?', bpd: 'Build P and D', ak: 'Compute Aᵏx', lr: 'Long-run state', ev: 'Eigenvalues of related matrices' };
+function qDq(){ const t = pick(['dist', 'shear', 'scalar', 'rot', 'proj', 'dist']); let A, ok, why;
+  if (t === 'dist'){ let a, b; do { a = rint(-3, 4); b = rint(-3, 4); } while (a === b); A = [[a, rint(-3, 3)], [0, b]]; ok = 0; why = `Triangular with different diagonal entries ${a} and ${b}: two different eigenvalues, so two independent eigenvectors.`; }
+  else if (t === 'shear'){ const a = rint(-2, 3), b = pick([1, 2, -1, 3]); A = [[a, b], [0, a]]; ok = 1; why = `λ = ${a} twice, but A − ${a}I = [[0, ${b}], [0, 0]] has only a line of null vectors: one eigenvector.`; }
+  else if (t === 'scalar'){ const a = pick([2, 3, -1]); A = [[a, 0], [0, a]]; ok = 0; why = 'A multiple of I is already diagonal: every vector is an eigenvector.'; }
+  else if (t === 'rot'){ A = pick([[[0, -1], [1, 0]], [[0, 1], [-1, 0]], [[1, -1], [1, 1]]]); ok = 2; why = 'det(A − λI) has no real roots: the eigenvalues are complex, so a real P is impossible.'; }
+  else { A = pick([[[1, 0], [0, 0]], [[0.5, 0.5], [0.5, 0.5]], [[0, 0], [0, 1]]]); ok = 0; why = 'A projection: eigenvalues 1 and 0 with two independent eigenvectors. Not invertible, but diagonalizable.'; }
+  const opts = ['Yes, diagonalizable', 'No: too few eigenvectors', 'Not with real numbers (complex eigenvalues)'];
+  qMC(`Is A = ${mH(A)} diagonalizable (with real P and D)?`, opts[ok], opts.filter((_, j) => j !== ok).map(o => [o, ok === 0 ? 'It has a full set of eigenvectors.' : ok === 1 ? 'Count the eigenvectors of the repeated eigenvalue.' : 'Look at the eigenvalues first: are they real?']), why, opts); }
+function qBpd(){ const sets = [[[1, 1], 3, [1, -1], 1], [[1, 0], 3, [1, -1], 2], [[2, 1], 1, [1, -1], 0.7], [[1, 2], 5, [2, -1], 0]], [v1, l1, v2, l2] = pick(sets), L = x => rnum(x);
+  const ok = `P = [${vec(v1)} ${vec(v2)}], D = diag(${L(l1)}, ${L(l2)})`;
+  qMC(`A has eigenvector ${vec(v1)} with λ = ${L(l1)} and eigenvector ${vec(v2)} with λ = ${L(l2)}. Which P (eigenvectors as columns) and D give A = PDP⁻¹?`, ok, [[`P = [${vec(v1)} ${vec(v2)}], D = diag(${L(l2)}, ${L(l1)})`, 'The order must match: column 1 of P goes with the first diagonal entry of D.'], [`P = [${vec(v2)} ${vec(v1)}], D = diag(${L(l1)}, ${L(l2)})`, 'Swapping the columns of P means swapping the entries of D too.'], [`P = [${vec(v1)} ${vec(v2)}], D = diag(${L(l1 + l2)}, ${L(l1 * l2)})`, 'D holds the eigenvalues themselves, not their sum and product.']], 'Column k of P and diagonal entry k of D belong to the same eigenpair, because AP = PD column by column.'); }
+function qAk(){ let v1, v2; do { v1 = [rint(-2, 2), rint(-2, 2)]; v2 = [rint(-2, 2), rint(-2, 2)]; } while (Math.abs(v1[0] * v2[1] - v1[1] * v2[0]) < 1); const l1 = pick([2, 3, -2]), l2 = pick([1, -1, 0]), k = pick([2, 3]), x = add(v1, v2), ok = add(scl(l1 ** k, v1), scl(l2 ** k, v2));
+  qMC(`A has eigenvectors v₁ = ${vec(v1)} (λ₁ = ${l1}) and v₂ = ${vec(v2)} (λ₂ = ${l2}). For x = v₁ + v₂ = ${vec(x)}, what is A${sup(k)}x?`, vec(ok), [[vec(scl((l1 + l2) ** k, x)), 'Each eigen-part gets its own λᵏ; you can’t raise the sum of the eigenvalues.'], [vec(add(scl(k * l1, v1), scl(k * l2, v2))), `A${sup(k)} multiplies by λ${sup(k)}, not by ${k}λ.`], [vec(add(scl(l1 ** k, v1), v2)), `v₂ also changes: it is multiplied by λ₂${sup(k)} = ${l2 ** k}.`], [vec(scl(l1 ** k, x)), 'Only v₁ is multiplied by λ₁ᵏ.']], `A${sup(k)}x = ${l1}${sup(k)}·v₁ + (${l2})${sup(k)}·v₂ = ${l1 ** k}·${vec(v1)} + ${l2 ** k}·${vec(v2)} = ${vec(ok)}.`); }
+function qLr(){ const [p, q] = pick([[0.1, 0.2], [0.2, 0.2], [0.3, 0.1], [0.1, 0.4], [0.25, 0.5], [0.2, 0.3]]), sA = q / (p + q), pc = v => Math.round(v * 1000) / 10 + '%';
+  qMC(`Each year ${pc(p)} of town A moves to town B and ${pc(q)} of town B moves to town A (made up). In the long run, what share lives in town A?`, pc(sA), [[pc(p / (p + q)), 'That is town B’s share: the steady state balances p·(share A) = q·(share B).'], [pc(0.5), 'Equal shares only if the two moving rates are equal.'], [pc(1 - p), 'That is the share of A that stays each year, not the long-run share.'], [pc(Math.min(1, p + q)), 'Adding the two rates doesn’t give a share; balance the flows instead.']], `At the steady state the flows balance: ${pc(p)}·a = ${pc(q)}·(1 − a), so a = q/(p + q) = ${pc(sA)}. It is the eigenvector for λ = 1, scaled to add to 1.`); }
+function qEv(){ let a, b; do { a = pick([2, -1, 3, 1, -2, 4]); b = pick([2, -1, 3, 1, -2, 4, 5]); } while (a === b || a === 0 || b === 0); const kind = pick(['pow', 'inv', 'shift']), c = rint(1, 3), pr = (x, y) => `${rnum(x)} and ${rnum(y)}`;
+  const Q = { pow: [`A²`, pr(a * a, b * b), [[pr(2 * a, 2 * b), 'A² squares each eigenvalue; it doesn’t double it.'], [pr(a, b), 'The eigenvectors stay, but the eigenvalues change.']]], inv: [`A⁻¹`, pr(1 / a, 1 / b), [[pr(-a, -b), 'The inverse undoes the stretch: 1/λ, not −λ.'], [pr(a, b), 'The eigenvectors stay, but the eigenvalues change.']]], shift: [`A + ${c}I`, pr(a + c, b + c), [[pr(a * c, b * c), `Adding ${c}I adds ${c} to each eigenvalue; it doesn’t multiply.`], [pr(a, b), 'The eigenvectors stay, but the eigenvalues change.']]] }[kind];
+  qMC(`A has eigenvalues ${a} and ${b}. What are the eigenvalues of ${Q[0]}?`, Q[1], [...Q[2], [pr(a + b, a * b), 'Those are the trace and determinant of A.']], `Same eigenvectors v: ${kind === 'pow' ? 'A²v = λ²v' : kind === 'inv' ? 'A⁻¹v = (1/λ)v' : `(A + ${c}I)v = (λ + ${c})v`}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['dq', 'bpd', 'ak', 'lr', 'ev']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ dq: qDq, bpd: qBpd, ak: qAk, lr: qLr, ev: qEv })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   10. START
+   ===================================================================== */
+setD(0); setK(0); setN(0); setC(0); setF(0); setM(0);
+qNew();
+</script>
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
