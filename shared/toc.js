@@ -204,7 +204,7 @@ window.MM_TOC = [
     { id: '12.M.2', title: 'The Fast Fourier Transform' },
   ]},
   { ch: 13, title: 'Complex Analysis', pages: [
-    { id: '13.U.1', title: 'Complex Functions as Maps' },
+    { id: '13.U.1', title: 'Complex Functions as Maps', built: true, url: 'https://claude.ai/artifact/PYETKejPmmvgf91sLo3YvF' },
     { id: '13.U.2', title: 'Contour Integrals' },
     { id: '13.M.1', title: 'Residues and Transforms' },
   ]},
