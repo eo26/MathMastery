@@ -214,7 +214,7 @@ window.MM_TOC = [
     { id: '14.M.1', title: 'Channel Capacity and Coding' },
   ]},
   { ch: 15, title: 'Mathematics of Machine Learning', pages: [
-    { id: '15.U.1', title: 'Models as Functions: Linear and Logistic' },
+    { id: '15.U.1', title: 'Models as Functions: Linear and Logistic', built: true, url: 'https://claude.ai/artifact/KUv85nWcHWgg5jih4aWZPf' },
     { id: '15.U.2', title: 'Neural Networks and Backpropagation' },
     { id: '15.M.1', title: 'Generalization: Bias, Variance and Regularization' },
     { id: '15.M.2', title: 'Kernels and Embeddings' },
