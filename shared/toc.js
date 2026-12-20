@@ -209,7 +209,7 @@ window.MM_TOC = [
     { id: '13.M.1', title: 'Residues and Transforms' },
   ]},
   { ch: 14, title: 'Information Theory', pages: [
-    { id: '14.U.1', title: 'Entropy and Information' },
+    { id: '14.U.1', title: 'Entropy and Information', built: true, url: 'https://claude.ai/artifact/SQ1WYctmrqCmEGVdR4wDnp' },
     { id: '14.U.2', title: 'Compression' },
     { id: '14.M.1', title: 'Channel Capacity and Coding' },
   ]},
