@@ -1,0 +1,1135 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (15.U.2) ===================== */
+/* network output purple; inputs and forward values blue; gradients (blame) pink; class 1 green, class 0 orange; individual neurons in the palette colours */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; --enL:rgba(127,119,221,.22); --ptL:rgba(194,65,125,.16); }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; --enL:rgba(169,163,240,.25); --ptL:rgba(235,125,176,.2); } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kqb{color:var(--qb);font-weight:700}.kst{color:var(--st);font-weight:700}
+.cin input{width:88px}
+.cin input.wl{width:330px}
+table.itab{border-collapse:collapse;font:13px var(--mono);margin-top:6px}
+table.itab th,table.itab td{border:1px solid var(--line);padding:3px 9px;text-align:right}
+table.itab th{font:600 12px var(--sans);color:var(--muted)}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 15 · Mathematics of Machine Learning › Undergraduate</span>
+  <span class="pid">15.U.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 15 · Mathematics of Machine Learning</div>
+  <h1>Neural Networks and Backpropagation</h1>
+  <p class="dek">Join many simple bent functions together and you can draw almost any shape. Backpropagation is the chain rule, run backwards, telling every one of the millions of knobs which way to turn.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier on">Undergraduate <small>you are here</small></span>
+    <span class="tier">Masters</span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Build curves out of <b>neurons</b>, and see why each one needs a bent <b>activation function</b>.</li>
+      <li>Follow numbers through the <b>layers</b> of a network in a <b>forward pass</b>.</li>
+      <li>Work out gradients on a <b>computational graph</b> with the chain rule, and run <b>backpropagation</b> on a small network.</li>
+      <li>Train networks on XOR, a ring and two spirals, and see <b>vanishing gradients</b> in deep networks.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>From one neuron to many</h2>
+  <p>A <b>neuron</b> (or unit) is the logistic model of 15.U.1 with the name changed: it takes a weighted sum of its inputs plus a bias, <i>z</i> = <i>w</i><i>x</i> + <i>b</i>, and passes it through a bent function, its <b>activation</b>: <i>h</i> = σ(<i>z</i>). One sigmoid neuron draws one smooth step, placed at <i>x</i> = −<i>b</i>/<i>w</i> and as steep as <i>w</i> is large.</p>
+  <p>Now put several neurons side by side, all reading the same <i>x</i>, and add their outputs with weights of their own. A step up followed by a step down makes a bump; bumps side by side make any wiggle you like. This row of neurons is a <b>hidden layer</b> (hidden because we only see the input and the final output), and the result is a <b>neural network</b>. The <b>universal approximation theorem</b> says that with enough neurons, one hidden layer can get as close as you like to any continuous curve.</p>
+</section>
+<section class="wide">
+  <div class="card" id="nn">
+    <div class="card-h"><span class="tag">Explore</span><h3>Add neurons, build a shape</h3>
+      <span class="sub">Each neuron <i>k</i> computes <i>v<sub>k</sub></i> · act(<i>a<sub>k</sub></i><i>x</i> + <i>c<sub>k</sub></i>) and is drawn as a thin coloured curve. Their sum is the network’s output, the thick <span class="ken">purple</span> curve. The dashed grey curve, when there is one, is the target shape. Play adds the neurons one at a time.</span></div>
+    <div class="row" id="nnPresets"></div>
+    <div class="desc" id="nnDesc"></div>
+    <div class="cin">
+      <span class="mode" id="nnAct"></span>
+      <label class="field"><span>neurons: <i>a</i> <i>c</i> <i>v</i> for each, separated by ; (1 to 6)</span><input id="nnN" class="wl" style="width:460px" type="text" autocomplete="off"></label>
+      <button class="primary" id="nnPlay">Play</button>
+    </div>
+    <div class="err" id="nnErr"></div>
+    <svg class="box" id="nnSvg" viewBox="0 0 900 330" style="margin-top:8px"></svg>
+    <div class="readout" id="nnOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Activation functions</h2>
+  <p>The sigmoid is not the only choice. <b>tanh</b> is a sigmoid stretched to run from −1 to 1. The <b>ReLU</b> (rectified linear unit), max(0, <i>z</i>), simply cuts off everything below 0; it is the default in modern networks because it is cheap and its slope is a full 1 wherever it is switched on. What matters for training is the slope of the activation, its derivative, because backpropagation multiplies by it at every layer. The sigmoid’s slope is never more than ¼, and it is almost 0 far from the middle, where the curve has gone flat: the neuron is <b>saturated</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="af">
+    <div class="card-h"><span class="tag">Explore</span><h3>Activations and their slopes</h3>
+      <span class="sub">Left: the activation <span class="ken">f(<i>z</i>)</span>, with the <span class="kpt">tangent line</span> at your <i>z</i>. Right: its slope <span class="kob">f′(<i>z</i>)</span>, the number backpropagation multiplies by. Play sweeps <i>z</i> from −6 to 6.</span></div>
+    <div class="row" id="afPresets"></div>
+    <div class="desc" id="afDesc"></div>
+    <div class="cin">
+      <label class="field"><span>input <i>z</i> (−6 to 6)</span><input id="afZ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="afPlay">Play</button>
+    </div>
+    <div class="err" id="afErr"></div>
+    <svg class="box" id="afSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="afOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Why the bend matters</h2>
+  <p>Why not leave the activation out? Then each layer is a linear function, and a linear function of a linear function is still linear: <i>v</i>(<i>w</i><i>x</i> + <i>b</i>) + <i>d</i> = (<i>vw</i>)<i>x</i> + (<i>vb</i> + <i>d</i>). A hundred layers without bends collapse into a single straight line (or flat plane) with nothing gained. The <b>nonlinearity</b> of the activation is what lets layers build shapes that a single layer can’t.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Linear layers collapse</h3>
+      <span class="sub">A network with one input, two hidden neurons and one output. Left: the two hidden neurons’ outputs, <span class="kqb"><i>h</i>₁</span> and <span class="kob"><i>h</i>₂</span>. Right: the output <i>y</i> = <i>v</i>₁<i>h</i>₁ + <i>v</i>₂<i>h</i>₂ + <i>d</i> in <span class="ken">purple</span>, and, dashed, the single straight line the network collapses to without an activation. Switch the activation and press Play to morph between them.</span></div>
+    <div class="row" id="wlPresets"></div>
+    <div class="desc" id="wlDesc"></div>
+    <div class="cin">
+      <span class="mode" id="wlAct"></span>
+      <label class="field"><span><i>w</i>₁</span><input id="wlW1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i>₁</span><input id="wlB1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>w</i>₂</span><input id="wlW2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i>₂</span><input id="wlB2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>v</i>₁</span><input id="wlV1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>v</i>₂</span><input id="wlV2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>d</i></span><input id="wlD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wlPlay">Play</button>
+    </div>
+    <div class="err" id="wlErr"></div>
+    <svg class="box" id="wlSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="wlOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Layers and the forward pass</h2>
+  <p>A network is arranged in <b>layers</b>: the input layer holds the features, each hidden layer computes neurons from the layer before, and the <b>output layer</b> gives the answer. In a fully connected layer every neuron reads every neuron of the previous layer, so a layer of <i>n</i> neurons reading <i>m</i> inputs has <i>m</i> × <i>n</i> weights and <i>n</i> biases; in matrix form it is <i><b>h</b></i> = act(<i>W</i><i><b>x</b></i> + <i><b>b</b></i>) (7.B.4, a matrix times a vector). Running an input through all the layers, left to right, is the <b>forward pass</b>.</p>
+  <p>XOR, the pattern no single logistic model can learn (15.U.1 §6), takes just two hidden neurons. One neuron acts as OR (“at least one input is on”), the other as NAND (“not both”), and the output neuron says yes only when both of them do: exactly one input on.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fp">
+    <div class="card-h"><span class="tag">Explore</span><h3>The forward pass, number by number</h3>
+      <span class="sub">A 2–2–1 network with sigmoid neurons and hand-chosen weights. Each wire shows its weight (<span class="kqb">blue</span> positive, <span class="kob">orange</span> negative); each neuron shows its sum <i>z</i> and its output σ(<i>z</i>), shaded by how “on” it is. Play pushes the inputs through one layer at a time.</span></div>
+    <div class="row" id="fpPresets"></div>
+    <div class="desc" id="fpDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>x</i>₁</span><input id="fpX1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₂</span><input id="fpX2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="fpPlay">Play</button>
+    </div>
+    <div class="err" id="fpErr"></div>
+    <svg class="box" id="fpSvg" viewBox="0 0 900 340" style="margin-top:8px"></svg>
+    <div class="readout" id="fpOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>The chain rule on a graph</h2>
+  <p>To train a network by gradient descent we need the slope of the loss with respect to every weight. Write the calculation as a <b>computational graph</b>: each node does one small operation (multiply, add, square, sigmoid) on the values flowing into it. Each node knows its own <b>local derivative</b>, how much its output moves when one input moves; for <i>u</i> = <i>a</i> · <i>b</i>, nudging <i>a</i> moves <i>u</i> by <i>b</i> times as much.</p>
+  <p>The chain rule (8.B.4) says that slopes along a path multiply. So start at the loss, where ∂<i>L</i>/∂<i>L</i> = 1, and walk backwards: the gradient arriving at a node, times its local derivative, is the gradient passed to each input. Where a value feeds into two places, the gradients coming back from both are added.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Gradients flow backwards</h3>
+      <span class="sub">Forward values in <span class="kqb">blue</span> above each node; gradients ∂<i>L</i>/∂(node) in <span class="kpt">pink</span> below, and each wire’s local derivative beside it. Play runs the forward pass, then sends the gradient back from the loss. The readout checks one gradient by actually nudging the input.</span></div>
+    <div class="row" id="crPresets"></div>
+    <div class="desc" id="crDesc"></div>
+    <div class="cin"><span id="crIn" style="display:contents"></span><button class="primary" id="crPlay">Play</button></div>
+    <div class="err" id="crErr"></div>
+    <svg class="box" id="crSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="crOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Backpropagation</h2>
+  <p><b>Backpropagation</b> is the chain rule on the whole network’s graph. One forward pass computes and remembers every neuron’s value. Then one backward pass, layer by layer from the output, gives every neuron its share of the blame, its <b>error signal</b> δ = ∂<i>L</i>/∂<i>z</i>. A weight’s gradient is then simply (the value flowing into the wire) × (the δ of the neuron at its far end). That is why the cost of all the gradients is only about twice the cost of the forward pass, even for a billion weights. Then gradient descent nudges every weight a little against its gradient, and the loss drops.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bp">
+    <div class="card-h"><span class="tag">Explore</span><h3>One backpropagation step</h3>
+      <span class="sub">A 2–2–1 sigmoid network, one training example and the squared loss (<i>y</i> − <i>t</i>)². Play runs the forward pass, then the backward pass: each neuron gets its <span class="kpt">δ</span>, and each wire its gradient (pink; thicker for bigger blame). “Take the step” moves every weight by −η × gradient and runs the forward pass again; press it repeatedly to train.</span></div>
+    <div class="row" id="bpPresets"></div>
+    <div class="desc" id="bpDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>x</i>₁</span><input id="bpX1" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>x</i>₂</span><input id="bpX2" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>target <i>t</i> (0 to 1)</span><input id="bpT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>learning rate η</span><input id="bpE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bpPlay">Play</button>
+      <button id="bpStep">Take the step</button>
+    </div>
+    <div class="err" id="bpErr"></div>
+    <svg class="box" id="bpSvg" viewBox="0 0 900 360" style="margin-top:8px"></svg>
+    <div class="readout" id="bpOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Training a network</h2>
+  <p>Training repeats forward pass, backward pass, step, over the whole <b>training set</b>; one sweep through the data is an <b>epoch</b>. The weights must start at small <b>random</b> values: if every hidden neuron started the same, they would get identical gradients and stay identical forever, so ten neurons would act as one. Real training also uses refinements of plain gradient descent; the trainer below uses <b>Adam</b>, which gives each weight its own step size from its recent gradients.</p>
+  <p>Unlike the bowl of linear regression, a network’s loss landscape is bumpy: it has flat <b>plateaus</b> where progress stalls, and can have <b>local minima</b>, dips that are not the lowest point. In practice large networks rarely get stuck badly, but small ones sometimes do, and a different random start can help.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Watch the boundary bend</h3>
+      <span class="sub">Left: the data, <span class="kga">class 1</span> and <span class="kob">class 0</span>, on the network’s probability map, greener where it says class 1; the <span class="ken">purple</span> contour is its decision boundary. Right: the training loss (log loss) by epoch. A network with one hidden layer of tanh neurons. Play starts from random weights and trains.</span></div>
+    <div class="row" id="trPresets"></div>
+    <div class="desc" id="trDesc"></div>
+    <div class="cin">
+      <label class="field"><span>hidden neurons (1 to 32)</span><input id="trH" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>epochs (10 to 4000)</span><input id="trE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>random seed</span><input id="trS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="trZ"> start every weight at 0.5 (no randomness)</label>
+      <button class="primary" id="trPlay">Play</button>
+    </div>
+    <div class="err" id="trErr"></div>
+    <svg class="box" id="trSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="trOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Deep networks and vanishing gradients</h2>
+  <p>A network with many hidden layers is <b>deep</b>, hence “deep learning”. Depth lets later layers build on features found by earlier ones, but it makes training harder. In the backward pass the gradient is multiplied, layer after layer, by a weight and an activation slope. With sigmoids each slope is at most ¼, so after 10 layers the gradient can shrink a million-fold: the early layers barely learn. This is the <b>vanishing gradient</b> problem. If the factors are bigger than 1, the gradient blows up instead (<b>exploding gradients</b>). ReLU, whose slope is exactly 1 when it is on, and careful choices of starting weights, are what made deep networks trainable after about 2010.</p>
+</section>
+<section class="wide">
+  <div class="card" id="vg">
+    <div class="card-h"><span class="tag">Explore</span><h3>How much gradient reaches each layer?</h3>
+      <span class="sub">A chain of single neurons, layer 1 at the input to layer <i>L</i> at the output, each with weight <i>w</i>. The bars show the size of the gradient arriving at each layer when the output’s gradient is 1, on a log scale: each step down multiplies by <i>w</i> × slope. Play deepens the chain from 1 layer to <i>L</i>.</span></div>
+    <div class="row" id="vgPresets"></div>
+    <div class="desc" id="vgDesc"></div>
+    <div class="cin">
+      <span class="mode" id="vgAct"></span>
+      <label class="field"><span>layers <i>L</i> (1 to 30)</span><input id="vgL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>weight <i>w</i></span><input id="vgW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="vgPlay">Play</button>
+    </div>
+    <div class="err" id="vgErr"></div>
+    <svg class="box" id="vgSvg" viewBox="0 0 900 300" style="margin-top:8px"></svg>
+    <div class="readout" id="vgOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Stacked linear layers stay linear</h4><p>Without an activation, any number of layers multiply out to one matrix: <i>W</i>₂(<i>W</i>₁<i><b>x</b></i>) = (<i>W</i>₂<i>W</i>₁)<i><b>x</b></i>. Depth only helps if every layer bends.</p></div>
+    <div class="t"><h4>2. All-zero starting weights</h4><p>Start every weight at the same value and every hidden neuron computes the same thing, gets the same gradient, and moves the same way. The symmetry never breaks: a hundred neurons do the work of one (try the checkbox in §7). Start from small random numbers.</p></div>
+    <div class="t"><h4>3. Not a brain</h4><p>The name comes from a loose 1940s analogy with brain cells. A real neuron is a living cell with spikes, chemistry and timing; an artificial one is a weighted sum and a bend. Networks are best understood as flexible functions fitted by calculus.</p></div>
+    <div class="t"><h4>4. Local minima and plateaus</h4><p>A network’s loss surface is not a bowl. Training can stall on a flat stretch or settle in a dip that isn’t the lowest. A loss that stops falling doesn’t prove the network can’t do better: try another random start, a different learning rate, or more neurons.</p></div>
+    <div class="t"><h4>5. Dead ReLUs</h4><p>A ReLU whose sum <i>z</i> is negative for every training example outputs 0 and has slope 0 everywhere it is used, so it gets no gradient and never recovers. A too-large learning rate can kill many at once; “leaky” ReLUs keep a small slope below 0 to avoid it.</p></div>
+    <div class="t"><h4>6. More neurons can overfit</h4><p>A network with more weights than training examples can memorise every point, noise and all (15.U.1 §8). Judge it on a held-out test set, and use more data or a smaller network if the test error climbs.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Now, in symbols</h2>
+  <p>A network with layers ℓ = 1, …, <i>L</i>, weight matrices <i>W</i><sup>(ℓ)</sup>, bias vectors <i><b>b</b></i><sup>(ℓ)</sup> and activation φ. The forward pass, starting from <i><b>a</b></i><sup>(0)</sup> = <i><b>x</b></i>:</p>
+  <div class="math">\[ \mathbf z^{(\ell)} = W^{(\ell)}\mathbf a^{(\ell-1)} + \mathbf b^{(\ell)},\qquad \mathbf a^{(\ell)} = \varphi\big(\mathbf z^{(\ell)}\big),\qquad \hat y = \mathbf a^{(L)} \]</div>
+  <p>The common activations and their slopes:</p>
+  <div class="math">\[ \sigma(z) = \frac{1}{1+e^{-z}},\ \sigma' = \sigma(1-\sigma) \le \tfrac14;\qquad \tanh' = 1 - \tanh^2;\qquad \text{ReLU}(z) = \max(0,z),\ \text{ReLU}'(z) = \begin{cases}1 & z>0\\ 0 & z<0\end{cases} \]</div>
+  <p>Backpropagation: the error signals δ<sup>(ℓ)</sup> = ∂<i>L</i>/∂<i><b>z</b></i><sup>(ℓ)</sup>, computed from the output backwards (⊙ multiplies entry by entry), and the gradients they give:</p>
+  <div class="math">\[ \boldsymbol\delta^{(L)} = \nabla_{\mathbf a^{(L)}} L \odot \varphi'\big(\mathbf z^{(L)}\big),\qquad \boldsymbol\delta^{(\ell)} = \Big(W^{(\ell+1)\top}\boldsymbol\delta^{(\ell+1)}\Big)\odot\varphi'\big(\mathbf z^{(\ell)}\big) \]</div>
+  <div class="math">\[ \frac{\partial L}{\partial W^{(\ell)}_{jk}} = \delta^{(\ell)}_j\,a^{(\ell-1)}_k,\qquad \frac{\partial L}{\partial b^{(\ell)}_j} = \delta^{(\ell)}_j,\qquad W \leftarrow W - \eta\,\frac{\partial L}{\partial W} \]</div>
+  <p>For a chain of single neurons the gradient reaching layer 1 is a product, which is why it vanishes or explodes:</p>
+  <div class="math">\[ \frac{\partial L}{\partial z^{(1)}} = \frac{\partial L}{\partial a^{(L)}}\ \prod_{\ell=1}^{L} \varphi'\big(z^{(\ell)}\big)\ \prod_{\ell=2}^{L} w^{(\ell)} \]</div>
+  <p>Python trains a 2–3–1 sigmoid network on XOR with exactly these formulas, in plain numpy.</p>
+<pre class="py">import numpy as np                                        # arrays and matrix arithmetic
+
+X = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])            # the four XOR inputs, one per row
+t = np.array([[0], [1], [1], [0]])                        # their answers: 1 when exactly one input is on
+
+rng = np.random.default_rng(0)                            # a seeded random generator, for the same run every time
+W1 = rng.normal(0, 1, (2, 3))                             # input -&gt; hidden weights: small random numbers
+b1 = np.zeros(3)                                          # hidden biases
+W2 = rng.normal(0, 1, (3, 1))                             # hidden -&gt; output weights
+b2 = np.zeros(1)                                          # output bias
+sig = lambda z: 1 / (1 + np.exp(-z))                      # the sigmoid activation
+
+for epoch in range(5000):                                 # repeat: forward, backward, step
+    h = sig(X @ W1 + b1)                                  # forward: the hidden layer, all four examples at once
+    y = sig(h @ W2 + b2)                                  # forward: the output layer
+    d2 = (y - t) / len(X)                                 # output error signal (log loss + sigmoid: just y - t)
+    d1 = (d2 @ W2.T) * h * (1 - h)                        # backward: pass the blame to the hidden layer
+    W2 -= 1.0 * h.T @ d2                                  # each weight: (value flowing in) x (delta at the far end)
+    b2 -= 1.0 * d2.sum(axis=0)                            # biases: just the deltas
+    W1 -= 1.0 * X.T @ d1                                  # the same rule one layer down
+    b1 -= 1.0 * d1.sum(axis=0)
+
+loss = -np.mean(t * np.log(y) + (1 - t) * np.log(1 - y))  # the final average log loss
+print(round(loss, 4))                                     # 0.0019: almost no loss left
+print(y.round(3).ravel())                                 # [0.    0.998 0.998 0.003]: XOR, learned</pre>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 15.M.1, generalization: why huge networks that could memorise their data still predict well, and how regularization, more data and early stopping control overfitting.</li>
+    <li><b>Later in this book:</b> automatic differentiation, which builds the computational graph for any program; convolutional networks for images; and embeddings (15.M.2), the learned coordinates that language models use for words.</li>
+    <li><b>In the world:</b> photo recognition, speech-to-text, translation, chatbots, protein-structure prediction, self-driving perception and recommendation feeds are all neural networks trained by backpropagation.</li>
+  </ul>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Neuron (unit)</b>A weighted sum plus a bias, passed through an activation.</div>
+    <div class="term"><b>Activation function</b>The bent function a neuron applies to its sum.</div>
+    <div class="term"><b>Sigmoid</b>σ(<i>z</i>) = 1/(1 + <i>e</i><sup>−<i>z</i></sup>), from 0 to 1.</div>
+    <div class="term"><b>tanh</b>A sigmoid shape running from −1 to 1.</div>
+    <div class="term"><b>ReLU</b>max(0, <i>z</i>): zero below 0, the input itself above.</div>
+    <div class="term"><b>Saturated</b>Sitting on a flat part of the activation, where its slope is near 0.</div>
+    <div class="term"><b>Nonlinearity</b>The bend that stops layers collapsing into one linear map.</div>
+    <div class="term"><b>Neural network</b>Layers of neurons, each layer feeding the next.</div>
+    <div class="term"><b>Layer</b>A row of neurons that all read the same inputs.</div>
+    <div class="term"><b>Hidden layer</b>A layer between the input and the output.</div>
+    <div class="term"><b>Output layer</b>The last layer, which gives the network’s answer.</div>
+    <div class="term"><b>Universal approximation theorem</b>One wide enough hidden layer can approximate any continuous function.</div>
+    <div class="term"><b>Forward pass</b>Running an input through the layers to the output.</div>
+    <div class="term"><b>Computational graph</b>A calculation drawn as small operations joined by wires.</div>
+    <div class="term"><b>Local derivative</b>How much one node’s output moves per unit move of one input.</div>
+    <div class="term"><b>Backpropagation</b>The chain rule applied backwards through the network to get every gradient.</div>
+    <div class="term"><b>Error signal δ</b>∂<i>L</i>/∂<i>z</i> for a neuron: its share of the blame.</div>
+    <div class="term"><b>Epoch</b>One pass through all the training data.</div>
+    <div class="term"><b>Random initialization</b>Starting the weights at small random values to break symmetry.</div>
+    <div class="term"><b>Adam</b>A gradient-descent variant that adapts each weight’s step size.</div>
+    <div class="term"><b>Plateau</b>A flat stretch of the loss landscape where training stalls.</div>
+    <div class="term"><b>Local minimum</b>A dip in the loss that is lower than its surroundings but not the lowest.</div>
+    <div class="term"><b>Deep network</b>A network with many hidden layers.</div>
+    <div class="term"><b>Vanishing gradient</b>The gradient shrinking towards 0 as it passes back through many layers.</div>
+    <div class="term"><b>Exploding gradient</b>The gradient growing without limit through many layers.</div>
+    <div class="term"><b>Dead ReLU</b>A ReLU that is off for every input, so it never learns again.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">13</span>Check yourself</h2>
+  <p>Six kinds of questions: a forward pass, ReLU outputs, the chain rule, counting parameters, collapsing linear layers, and which way to nudge a weight.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">15.U.2 · Prerequisites: 15.U.1 (linear and logistic models), the chain rule (8.B.4), matrices (7.B.4) · Leads to: 15.M.1 (generalization)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+
+/* =====================================================================
+   3. NETWORK HELPERS
+   ===================================================================== */
+const txp = (parent, x, y, s, attrs) => { const t = mk('text', Object.assign({ x, y }, attrs || {}), parent); t.textContent = s; return t; };   // plain text, no halo (for text on coloured shapes)
+const sgm = z => 1 / (1 + Math.exp(-z));                                    // the sigmoid
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const pmS = v => (v < 0 ? ' − ' : ' + ') + g3(Math.abs(v));               // " + 3" or " − 3" for writing sums
+const pr = v => v < 0 ? `(${g3(v)})` : g3(v);                              // a number in brackets if negative
+const readN = (id, lo, hi) => { const v = parseNum($(id).value); return isFinite(v) && v >= lo && v <= hi ? v : NaN; };
+const gauss2 = r => () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * PI * r());   // Gaussian random numbers (Box–Muller)
+const relu = z => Math.max(0, z);
+// activations: [function, slope, name]
+const ACT = {
+  sigmoid: [sgm, z => { const s = sgm(z); return s * (1 - s); }, 'sigmoid'],
+  tanh: [Math.tanh, z => 1 - Math.tanh(z) ** 2, 'tanh'],
+  relu: [relu, z => z > 0 ? 1 : 0, 'ReLU'],
+  leaky: [z => z > 0 ? z : .1 * z, z => z > 0 ? 1 : .1, 'leaky ReLU'],
+  none: [z => z, () => 1, 'none (identity)'],
+};
+const NCOL = ['var(--qb)', 'var(--ob)', 'var(--ga)', 'var(--pt)', '#B8860B', '#3A9FB0'];   // one colour per neuron
+const wCol = w => w > 0 ? 'var(--qb)' : w < 0 ? 'var(--ob)' : 'var(--st)';
+const sciS = v => v === 0 ? '0' : Math.abs(v) >= 1e-3 && Math.abs(v) < 1e5 ? g3(v) : fe(v);   // small or huge numbers in ×10ⁿ form
+// the p = ½ contour of p(x, y) over a frame (marching squares), drawn as the decision boundary
+function contour05(F, p){ const nx = 70, ny = 54, V = []; for (let j = 0; j <= ny; j++){ const r = []; for (let i = 0; i <= nx; i++) r.push(p(F.x0 + (F.x1 - F.x0) * i / nx, F.y0 + (F.y1 - F.y0) * j / ny) - .5); V.push(r); }
+  const px = i => (F.x + F.w * i / nx).toFixed(1), py = j => (F.y + F.h - F.h * j / ny).toFixed(1); let d = '';
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[b][a]), pts = [];
+    for (let e = 0; e < 4; e++){ const a = v[e], b = v[(e + 1) % 4]; if (a * b < 0){ const t = a / (a - b), [i1, j1] = c[e], [i2, j2] = c[(e + 1) % 4]; pts.push(px(i1 + t * (i2 - i1)) + ' ' + py(j1 + t * (j2 - j1))); } }
+    if (pts.length >= 2) d += `M${pts[0]}L${pts[1]}`; if (pts.length === 4) d += `M${pts[2]}L${pts[3]}`; }
+  mk('path', { d, style: 'fill:none;stroke:var(--en);stroke-width:2.6' }, F.g); }
+// a probability map: shade a frame by p(x, y), green above ½ and orange below
+function probMap(F, p, nx, ny){ for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++){ const x = F.x0 + (i + .5) / nx * (F.x1 - F.x0), y = F.y0 + (j + .5) / ny * (F.y1 - F.y0), q = p(x, y);
+    mk('rect', { x: F.x + i * F.w / nx, y: F.y + F.h - (j + 1) * F.h / ny, width: F.w / nx + .5, height: F.h / ny + .5, 'shape-rendering': 'crispEdges', style: `fill:${q >= .5 ? 'var(--ga)' : 'var(--ob)'};opacity:${(Math.abs(q - .5) * .55).toFixed(3)}` }, F.g); } }
+
+/* =====================================================================
+   4. ADD NEURONS, BUILD A SHAPE
+   ===================================================================== */
+const bumpT = x => Math.abs(x) < 1 ? 1 : 0, waveT = x => Math.sin(x);
+// least-squares output weights for fixed hidden neurons (so the "wave" preset is a real fit)
+function fitV(list, actK, target){ const f = ACT[actK][0], X = [...Array(161)].map((_, i) => -4 + i * .05), Phi = X.map(x => list.map(([a, c]) => f(a * x + c)));
+  const n = list.length, A = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => Phi.reduce((s, r) => s + r[i] * r[j], 0) + (i === j ? 1e-6 : 0))), b = [...Array(n)].map((_, i) => Phi.reduce((s, r, k) => s + r[i] * target(X[k]), 0));
+  return gauss(A, b).map(v => Math.round(v * 100) / 100); }
+const WAVE = [[1, 3.5], [1, 2.1], [1, 0.7], [1, -0.7], [1, -2.1], [1, -3.5]]; { const v = fitV(WAVE, 'tanh', waveT); WAVE.forEach((n, k) => n.push(v[k])); }
+const NNP = [
+  { name: 'One neuron: a step', act: 'sigmoid', n: '3 0 1', t: null, desc: 'A single sigmoid neuron with a = 3, c = 0 and v = 1: a smooth step from 0 up to 1, centred at x = −c/a = 0. A bigger a makes it steeper; c slides it; v sets its height (negative v flips it).' },
+  { name: 'Two neurons: a bump', act: 'sigmoid', n: '5 5 1; 5 -5 -1', t: bumpT, desc: 'A step up at x = −1 plus a step down (v = −1) at x = 1 make a bump. Bumps are the building blocks: any curve can be built from enough of them.' },
+  { name: 'ReLUs: a tent', act: 'relu', n: '1 1 1; 1 0 -2; 1 -1 1', t: null, desc: 'Three ReLUs, each a ramp starting at a different place: up at −1, down twice as steeply at 0, then levelling off at 1. The sum is a tent. ReLU networks draw shapes out of straight pieces.' },
+  { name: 'Six neurons: a wave', act: 'tanh', n: WAVE.map(r => r.join(' ')).join('; '), t: waveT, desc: 'Six gentle tanh steps, centred 1.4 apart. Their heights v were chosen by least squares to follow the dashed wave sin x, and the sum never strays more than about 0.04 from it. More neurons would get closer still.' },
+  { name: 'Steep: a staircase', act: 'sigmoid', n: '20 40 1; 20 0 1; 20 -40 1', t: null, desc: 'Very steep steps (a = 20) at x = −2, 0 and 2: the output is a staircase. Steep sigmoids act like on/off switches.' },
+  { name: 'Too few neurons', act: 'sigmoid', n: '1.2 0 2', t: bumpT, desc: 'One neuron can only make one step, so it can’t follow the dashed bump however its three numbers are set. Flexibility comes from the number of neurons.' },
+];
+const Nn = { e: 1, anim: null, act: 'sigmoid' };
+const markNn = buttons('nnPresets', NNP, i => setNn(i));
+const NNA = ['sigmoid', 'tanh', 'relu'], markNnA = buttons('nnAct', NNA.map(k => ({ name: ACT[k][2] })), i => { Nn.act = NNA[i]; markNnA(i); markNn(-1); Nn.t = null; aNn.stop(); if (readNn()) drawNn(); });
+function setNn(i){ const P = NNP[i]; markNn(i); aNn.stop(); Nn.act = P.act; markNnA(NNA.indexOf(P.act)); Nn.t = P.t; $('nnN').value = P.n; $('nnDesc').innerHTML = P.desc; if (readNn()) aNn.play(); }
+function readNn(){ const parts = $('nnN').value.split(';').map(s => s.trim()).filter(s => s), L = parts.map(s => s.split(/[\s,]+/).map(parseNum));
+  if (L.length < 1 || L.length > 6 || L.some(r => r.length !== 3 || r.some(v => !isFinite(v) || Math.abs(v) > 100))){ $('nnErr').textContent = 'Type 1 to 6 neurons as three numbers a c v each (between −100 and 100), separated by semicolons, like 5 5 1; 5 -5 -1.'; return false; }
+  $('nnErr').textContent = ''; Nn.L = L; return true; }
+function drawNn(){ const svg = $('nnSvg'); svg.innerHTML = ''; const f = ACT[Nn.act][0], L = Nn.L, n = L.length, show = eAnim(Nn) ? Math.min(n, Math.floor(Nn.e * (n + .999))) : n;
+  const unit = k => x => L[k][2] * f(L[k][0] * x + L[k][1]), out = x => L.slice(0, Math.max(show, 0)).reduce((s, _, k) => s + unit(k)(x), 0);
+  let lo = 0, hi = 1; for (let i = 0; i <= 200; i++){ const x = -4 + i * .04; [out(x), ...L.map((_, k) => unit(k)(x)), Nn.t ? Nn.t(x) : 0].forEach(v => { if (isFinite(v)){ lo = Math.min(lo, v); hi = Math.max(hi, v); } }); }
+  const pad = (hi - lo) * .1 || 1, F = fr2(svg, { x: 55, y: 20, w: 820, h: 270, x0: -4, x1: 4, y0: Math.max(-50, lo - pad), y1: Math.min(50, hi + pad), xstep: 1, xl: 'input x', yl: 'output' });
+  if (Nn.t) curve(F, Nn.t, 'stroke:var(--st);stroke-width:2;stroke-dasharray:6 4');
+  L.forEach((_, k) => { if (k < show) curve(F, unit(k), `stroke:${NCOL[k]};stroke-width:1.6;opacity:.85`); });
+  if (show > 0) curve(F, out, 'stroke:var(--en);stroke-width:3.4');
+  let err = ''; if (Nn.t && show === n){ let m = 0; for (let i = 0; i <= 400; i++){ const x = -4 + i * .02; m = Math.max(m, Math.abs(out(x) - Nn.t(x))); } err = ` Largest gap from the dashed target: <b>${g3(m)}</b>.`; }
+  $('nnOut').innerHTML = `${show} of ${n} neuron${n === 1 ? '' : 's'} added (activation: ${ACT[Nn.act][2]}). Output at x = 0: <b>${g3(out(0))}</b>; at x = 2: <b>${g3(out(2))}</b>.${err}` + tab(['neuron', 'a', 'c', 'v', 'centre −c/a'], L.map((r, k) => [`<span style="color:${NCOL[k]}">●</span> ${k + 1}`, g3(r[0]), g3(r[1]), g3(r[2]), r[0] ? g3(-r[1] / r[0]) : '—'])); }
+const aNn = anim(Nn, 'nnPlay', drawNn, () => 900 * (Nn.L ? Nn.L.length + 1 : 3));
+$('nnPlay').onclick = () => { if (Nn.anim){ aNn.stop(); drawNn(); } else if (readNn()) aNn.play(); };
+hookInputs(['nnN'], () => { markNn(-1); aNn.stop(); if (readNn()) drawNn(); });
+
+/* =====================================================================
+   5. ACTIVATIONS AND THEIR SLOPES
+   ===================================================================== */
+const AFP = [
+  { name: 'Sigmoid', k: 'sigmoid', z: 1, desc: 'Squashes everything into 0 to 1. Its slope peaks at only ¼, at z = 0, and dies away on both sides: at z = 6 it is 0.0025. Far from the middle the neuron is saturated and learns almost nothing.' },
+  { name: 'tanh', k: 'tanh', z: 1, desc: 'The same S shape, stretched to run from −1 to 1 and centred on 0. Its slope reaches 1 at z = 0, four times the sigmoid’s, but it still saturates.' },
+  { name: 'ReLU', k: 'relu', z: 1, desc: 'max(0, z): off below 0, a straight line above. Its slope is exactly 1 whenever it is on, so gradients pass through undiminished. The kink at 0 is harmless in practice.' },
+  { name: 'Leaky ReLU', k: 'leaky', z: -2, desc: 'Like ReLU, but with slope 0.1 below 0 instead of 0, so a neuron that is switched off still gets a little gradient and can recover (trap 5).' },
+  { name: 'No activation (non-example)', k: 'none', z: 1, desc: 'The identity, f(z) = z. Its slope is 1 everywhere, which sounds ideal, but with no bend, stacked layers collapse into a single linear map (§3).' },
+];
+const Af = { e: 1, anim: null };
+const markAf = buttons('afPresets', AFP, i => setAf(i));
+function setAf(i){ const P = AFP[i]; markAf(i); aAf.stop(); Af.k = P.k; $('afZ').value = P.z; $('afDesc').innerHTML = P.desc; if (readAf()) drawAf(); }
+function readAf(){ const z = readN('afZ', -6, 6); if (isNaN(z)){ $('afErr').textContent = 'z must be a number from −6 to 6.'; return false; } $('afErr').textContent = ''; Af.z = z; return true; }
+function drawAf(){ const svg = $('afSvg'); svg.innerHTML = ''; const [f, df, nm] = ACT[Af.k], z = eAnim(Af) ? -6 + 12 * Af.e : Af.z, v = f(z), s = df(z);
+  const yr = Af.k === 'sigmoid' ? [-.2, 1.2] : Af.k === 'tanh' ? [-1.3, 1.3] : [-2, 6.5];
+  const A = fr2(svg, { x: 50, y: 20, w: 370, h: 240, x0: -6, x1: 6, y0: yr[0], y1: yr[1], xstep: 2, xl: 'z', yl: 'f(z): ' + nm });
+  curve(A, f, 'stroke:var(--en);stroke-width:3'); curve(A, t => v + s * (t - z), 'stroke:var(--pt);stroke-width:1.6;stroke-dasharray:6 4');
+  mk('circle', { cx: A.X(z), cy: A.Y(v), r: 6, style: 'fill:var(--en);stroke:var(--bg);stroke-width:1.5' }, A.g);
+  const B = fr2(svg, { x: 510, y: 20, w: 360, h: 240, x0: -6, x1: 6, y0: -.1, y1: 1.15, xstep: 2, ystep: .25, xl: 'z', yl: 'slope f′(z)' });
+  if (Af.k === 'relu' || Af.k === 'leaky'){ const lo = Af.k === 'relu' ? 0 : .1; mk('line', { x1: B.X(-6), y1: B.Y(lo), x2: B.X(0), y2: B.Y(lo), style: 'stroke:var(--ob);stroke-width:3' }, B.g); mk('line', { x1: B.X(0), y1: B.Y(1), x2: B.X(6), y2: B.Y(1), style: 'stroke:var(--ob);stroke-width:3' }, B.g); }
+  else curve(B, df, 'stroke:var(--ob);stroke-width:3');
+  if (Af.k === 'sigmoid') { mk('line', { x1: B.X(-6), y1: B.Y(.25), x2: B.X(6), y2: B.Y(.25), style: 'stroke:var(--st);stroke-dasharray:4 3' }, B.g); tx(svg, B.X(5.8), B.Y(.25) - 5, 'max ¼', { 'text-anchor': 'end', style: 'font:11.5px var(--sans);fill:var(--muted)' }); }
+  mk('circle', { cx: B.X(z), cy: B.Y(s), r: 6, style: 'fill:var(--ob);stroke:var(--bg);stroke-width:1.5' }, B.g);
+  $('afOut').innerHTML = `At <i>z</i> = ${g3(z)}: f(<i>z</i>) = <b>${g3(v)}</b>, slope f′(<i>z</i>) = <b>${sciS(s)}</b>. ` + (s < .01 ? 'Almost flat: the neuron is saturated, and a gradient passing back through it is multiplied by nearly 0.' : s === 0 ? 'Flat: no gradient passes back.' : s >= .999 ? 'A gradient passing back through here is passed on unchanged.' : `A gradient passing back through here is multiplied by ${g3(s)}.`); }
+const aAf = anim(Af, 'afPlay', drawAf, 4000);
+$('afPlay').onclick = () => { if (Af.anim){ aAf.stop(); drawAf(); } else if (readAf()) aAf.play(); };
+hookInputs(['afZ'], () => { markAf(-1); aAf.stop(); if (readAf()) drawAf(); });
+
+/* =====================================================================
+   6. LINEAR LAYERS COLLAPSE
+   ===================================================================== */
+const WLA = ['none', 'relu', 'tanh'];
+const WLP = [
+  { name: 'No activation: a line', act: 'none', v: [1, 1, -1, 1, 1, 0.5, 0], desc: 'h₁ = x + 1 and h₂ = −x + 1 are lines, and y = h₁ + 0.5h₂ is just another line, 0.5x + 1.5: the purple curve lies exactly on the dashed collapsed line. Two layers did no more than one.' },
+  { name: 'Same weights, ReLU: a bend', act: 'relu', v: [1, 1, -1, 1, 1, 0.5, 0], desc: 'The same seven numbers, but each hidden neuron now cuts off below 0. The output bends at x = −1 and at x = 1, something no single line can do.' },
+  { name: 'ReLU makes |x|', act: 'relu', v: [1, 0, -1, 0, 1, 1, 0], desc: 'ReLU(x) + ReLU(−x) = |x|, a V shape. Without the activation the same weights give x + (−x) = 0: a flat line.' },
+  { name: 'tanh: a smooth S', act: 'tanh', v: [2, 0, 0.5, 0, 1, -1, 0], desc: 'Two tanh neurons of different steepness, subtracted: a smooth wiggle through 0. The dashed collapsed line is 1.5x, a pale shadow of it.' },
+];
+const Wl = { e: 1, anim: null, act: 'none' };
+const markWl = buttons('wlPresets', WLP, i => setWl(i));
+const markWlA = buttons('wlAct', WLA.map(k => ({ name: k === 'none' ? 'no activation' : ACT[k][2] })), i => { Wl.act = WLA[i]; markWlA(i); markWl(-1); aWl.stop(); if (readWl()) aWl.play(); });
+const WLI = ['wlW1', 'wlB1', 'wlW2', 'wlB2', 'wlV1', 'wlV2', 'wlD'];
+function setWl(i){ const P = WLP[i]; markWl(i); aWl.stop(); Wl.act = P.act; markWlA(WLA.indexOf(P.act)); WLI.forEach((id, k) => $(id).value = P.v[k]); $('wlDesc').innerHTML = P.desc; if (readWl()) aWl.play(); }
+function readWl(){ const v = WLI.map(id => readN(id, -20, 20)); if (v.some(isNaN)){ $('wlErr').textContent = 'Fill in all seven boxes with numbers between −20 and 20.'; return false; } $('wlErr').textContent = ''; Wl.v = v; return true; }
+function drawWl(){ const svg = $('wlSvg'); svg.innerHTML = ''; const [w1, b1, w2, b2, v1, v2, d] = Wl.v, t = eAnim(Wl) ? ease(Wl.e) : 1, f = ACT[Wl.act][0], g = z => (1 - t) * z + t * f(z);
+  const h1 = x => g(w1 * x + b1), h2 = x => g(w2 * x + b2), y = x => v1 * h1(x) + v2 * h2(x) + d, M = v1 * w1 + v2 * w2, C = v1 * b1 + v2 * b2 + d, lin = x => M * x + C;
+  const rng2 = fs => { let lo = -1, hi = 1; fs.forEach(fn => { for (let i = 0; i <= 120; i++){ const v = fn(-3 + i * .05); lo = Math.min(lo, v); hi = Math.max(hi, v); } }); const p = (hi - lo) * .1; return [lo - p, hi + p]; };
+  const [a0, a1] = rng2([h1, h2]), A = fr2(svg, { x: 50, y: 20, w: 360, h: 240, x0: -3, x1: 3, y0: a0, y1: a1, xstep: 1, xl: 'x', yl: 'hidden neurons' });
+  curve(A, h1, 'stroke:var(--qb);stroke-width:2.6'); curve(A, h2, 'stroke:var(--ob);stroke-width:2.6');
+  tx(svg, A.X(2.6), A.Y(h1(2.6)) - 8, 'h₁', { 'text-anchor': 'middle', style: 'font:italic 700 13px var(--serif);fill:var(--qb)' }); tx(svg, A.X(-2.6), A.Y(h2(-2.6)) - 8, 'h₂', { 'text-anchor': 'middle', style: 'font:italic 700 13px var(--serif);fill:var(--ob)' });
+  const [c0, c1] = rng2([y, lin]), B = fr2(svg, { x: 510, y: 20, w: 360, h: 240, x0: -3, x1: 3, y0: c0, y1: c1, xstep: 1, xl: 'x', yl: 'output y' });
+  curve(B, lin, 'stroke:var(--st);stroke-width:2;stroke-dasharray:6 4'); curve(B, y, 'stroke:var(--en);stroke-width:3.2');
+  let gap = 0; for (let i = 0; i <= 120; i++){ const x = -3 + i * .05; gap = Math.max(gap, Math.abs(y(x) - lin(x))); }
+  $('wlOut').innerHTML = `Without an activation: <i>y</i> = ${g3(v1)}(${g3(w1)}<i>x</i>${pmS(b1)})${pmS(v2)}(${g3(w2)}<i>x</i>${pmS(b2)})${pmS(d)} = <b>${g3(M)}<i>x</i>${pmS(C)}</b>, a single line (dashed). `
+    + (Wl.act === 'none' ? 'With no activation the network <b>is</b> that line.' : `With ${ACT[Wl.act][2]}${t < 1 ? ' (morphing in)' : ''}, the output strays up to <b>${g3(gap)}</b> from it: the bend added something a line can’t do.`); }
+const aWl = anim(Wl, 'wlPlay', drawWl, 2200);
+$('wlPlay').onclick = () => { if (Wl.anim){ aWl.stop(); drawWl(); } else if (readWl()) aWl.play(); };
+hookInputs(WLI, () => { markWl(-1); aWl.stop(); if (readWl()) drawWl(); });
+
+/* =====================================================================
+   7. A 2–2–1 NETWORK: DRAWING, FORWARD PASS
+   ===================================================================== */
+const NX = { in: [[110, 95], [110, 245]], hid: [[450, 95], [450, 245]], out: [780, 170] };
+function fwd221(N, x){ const z1 = N.W1.map((r, k) => r[0] * x[0] + r[1] * x[1] + N.b1[k]), h = z1.map(sgm), z2 = N.W2[0] * h[0] + N.W2[1] * h[1] + N.b2, y = sgm(z2); return { z1, h, z2, y }; }
+// draw the network; S = { x, f (forward result), show: 0..3 layers revealed, back: gradients to show or null }
+function draw221(svg, N, S){ svg.innerHTML = ''; const { x, f } = S, show = S.show, G = S.back;
+  const edge = (p, q, w, lab, gw) => { const cross = Math.abs(p[1] - q[1]) > 100, at = t => [p[0] + 34 + (q[0] - p[0] - 68) * t, p[1] + (q[1] - p[1]) * t];   // crossing wires get their labels at other places, so labels don't collide
+    mk('line', { x1: p[0] + 34, y1: p[1], x2: q[0] - 34, y2: q[1], style: `stroke:${wCol(w)};stroke-width:${(1.2 + Math.min(5, Math.abs(w) / 4)).toFixed(1)};opacity:.75` }, svg);
+    const [lx, ly] = at(cross ? .74 : .2); tx(svg, lx, ly - 8, lab + ' = ' + g3(w), { 'text-anchor': 'middle', style: `font:600 12px var(--mono);fill:${wCol(w)}` });
+    if (gw !== undefined){ const [ax, ay] = at(cross ? .2 : .5), [bx, by] = at(cross ? .4 : .7), [gx, gy] = at(cross ? .3 : .6);
+      mk('line', { x1: ax, y1: ay, x2: bx, y2: by, style: `stroke:var(--pt);stroke-width:${(1.5 + Math.min(7, 40 * Math.abs(gw))).toFixed(1)};opacity:.55;stroke-linecap:round` }, svg);
+      tx(svg, gx, cross ? gy + 18 : gy - 8, '∂L/∂w = ' + sciS(gw), { 'text-anchor': 'middle', style: 'font:600 11.5px var(--mono);fill:var(--pt)' }); } };
+  N.W1.forEach((r, k) => r.forEach((w, j) => edge(NX.in[j], NX.hid[k], w, `w${sub(k + 1)}${sub(j + 1)}`, G ? G.gW1[k][j] : undefined)));
+  N.W2.forEach((w, k) => edge(NX.hid[k], NX.out, w, `v${sub(k + 1)}`, G ? G.gW2[k] : undefined));
+  const node = (p, val, on, top, bot, r, delta, lab) => { mk('circle', { cx: p[0], cy: p[1], r: r || 34, style: `fill:${on ? `rgba(127,119,221,${(.12 + .6 * Math.max(0, Math.min(1, val))).toFixed(2)})` : 'var(--bg)'};stroke:var(--ink);stroke-width:1.8` }, svg);
+    if (on) tx(svg, p[0], p[1] + 5, g3(val), { 'text-anchor': 'middle', style: 'font:700 14px var(--mono);fill:var(--ink)' });
+    if (top) tx(svg, p[0], p[1] - (r || 34) - 8, top, { 'text-anchor': 'middle', style: 'font:12px var(--mono);fill:var(--qb)' });
+    if (bot) tx(svg, p[0], p[1] + (r || 34) + 17, bot, { 'text-anchor': 'middle', style: 'font:11.5px var(--sans);fill:var(--muted)' });
+    if (delta !== undefined) tx(svg, p[0], p[1] + (r || 34) + (bot ? 33 : 17), 'δ = ' + sciS(delta), { 'text-anchor': 'middle', style: 'font:600 12px var(--mono);fill:var(--pt)' }); };
+  NX.in.forEach((p, j) => node(p, x[j], show >= 0, null, `input x${sub(j + 1)}`, 30));
+  NX.hid.forEach((p, k) => node(p, f.h[k], show >= 2, show >= 1 ? `z = ${g3(f.z1[k])}` : null, `h${sub(k + 1)}, b = ${g3(N.b1[k])}${S.names ? ' · ' + S.names[k] : ''}`, 34, G ? G.d1[k] : undefined));
+  node(NX.out, f.y, show >= 3, show >= 3 ? `z = ${g3(f.z2)}` : null, `output y, b = ${g3(N.b2)}${S.names ? ' · ' + S.names[2] : ''}`, 38, G ? G.d2 : undefined); }
+const XORN = { W1: [[20, 20], [-20, -20]], b1: [-10, 30], W2: [20, 20], b2: -30 };
+const FPP = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => ({ name: `x = (${a}, ${b})`, x: [a, b], desc: `Inputs ${a} and ${b}: ${a + b === 0 ? 'neither is on. OR is off, NAND is on, so AND of the two is off: XOR says 0.' : a + b === 1 ? 'exactly one is on. OR and NAND are both on, so the output (AND) is on: XOR says 1.' : 'both are on. OR is on but NAND is off, so the output is off: XOR says 0.'}` }));
+FPP.push({ name: 'Halfway (0.5, 0.5) (edge)', x: [.5, .5], desc: 'Inputs halfway between off and on. h₁ gets z = 10 and h₂ gets z = 10, both on, so the output is on: the network calls this XOR = 1. It was only designed for 0s and 1s, so its answer in between is a guess.' });
+const Fp = { e: 1, anim: null };
+const markFp = buttons('fpPresets', FPP, i => setFp(i));
+function setFp(i){ const P = FPP[i]; markFp(i); aFp.stop(); $('fpX1').value = P.x[0]; $('fpX2').value = P.x[1]; $('fpDesc').innerHTML = P.desc; if (readFp()) aFp.play(); }
+function readFp(){ const a = readN('fpX1', -5, 5), b = readN('fpX2', -5, 5); if (isNaN(a) || isNaN(b)){ $('fpErr').textContent = 'Type two inputs between −5 and 5.'; return false; } $('fpErr').textContent = ''; Fp.x = [a, b]; return true; }
+function drawFp(){ const show = eAnim(Fp) ? Math.min(3, Math.floor(Fp.e * 4)) : 3, f = fwd221(XORN, Fp.x), [a, b] = Fp.x;
+  draw221($('fpSvg'), XORN, { x: Fp.x, f, show, names: ['OR', 'NAND', 'AND'] });
+  $('fpOut').innerHTML = show < 3 ? `Layer ${show} of 3 computed…` : `h₁ = σ(20×${pr(a)} + 20×${pr(b)} − 10) = σ(${g3(f.z1[0])}) = <b>${g3(f.h[0])}</b>; h₂ = σ(−20×${pr(a)} − 20×${pr(b)} + 30) = σ(${g3(f.z1[1])}) = <b>${g3(f.h[1])}</b>; `
+    + `y = σ(20×${g3(f.h[0])} + 20×${g3(f.h[1])} − 30) = σ(${g3(f.z2)}) = <b>${g3(f.y)}</b>, so the network says <b>${f.y >= .5 ? 1 : 0}</b>. (6 weights and biases in the hidden layer, 3 in the output: 9 parameters.)`; }
+const aFp = anim(Fp, 'fpPlay', drawFp, 3200);
+$('fpPlay').onclick = () => { if (Fp.anim){ aFp.stop(); drawFp(); } else if (readFp()) aFp.play(); };
+hookInputs(['fpX1', 'fpX2'], () => { markFp(-1); aFp.stop(); if (readFp()) drawFp(); });
+
+/* =====================================================================
+   8. GRADIENTS FLOW BACKWARDS (COMPUTATIONAL GRAPH)
+   ===================================================================== */
+// node ops: in (an input), mul, add, sub, sq, sig. Nodes are listed in forward order.
+const OPS = { mul: ['×', (a, b) => a * b, (a, b) => [b, a]], add: ['+', (a, b) => a + b, () => [1, 1]], sub: ['−', (a, b) => a - b, () => [1, -1]], sq: ['( )²', a => a * a, a => [2 * a]], sig: ['σ', a => sgm(a), a => [sgm(a) * (1 - sgm(a))]] };
+const CRP = [
+  { name: 'Multiply, add, square', vals: { a: 2, b: -3, c: 10 }, nodes: [['a', 'in', [], 110, 70], ['b', 'in', [], 110, 165], ['c', 'in', [], 110, 255], ['u', 'mul', ['a', 'b'], 330, 120], ['v', 'add', ['u', 'c'], 560, 175], ['L', 'sq', ['v'], 790, 175]], desc: 'u = a·b = −6, v = u + c = 4, L = v² = 16. Backwards: ∂L/∂v = 2v = 8; the + passes it on unchanged to u and c; the × sends 8 × b = −24 to a and 8 × a = 16 to b.' },
+  { name: 'One neuron', vals: { x: 1.5, w: 0.8, b: -0.2, t: 1 }, nodes: [['x', 'in', [], 110, 45], ['w', 'in', [], 110, 120], ['b', 'in', [], 110, 195], ['t', 'in', [], 110, 268], ['p', 'mul', ['w', 'x'], 250, 100], ['z', 'add', ['p', 'b'], 410, 150], ['y', 'sig', ['z'], 560, 150], ['e', 'sub', ['y', 't'], 700, 200], ['L', 'sq', ['e'], 830, 200]], desc: 'A sigmoid neuron with squared loss: z = wx + b = 1, y = σ(1) = 0.731, error e = y − t = −0.269, L = e² = 0.072. The gradient for the weight w is 2e × σ′(z) × x = −0.159: negative, so increasing w lowers the loss.' },
+  { name: 'A value used twice', vals: { x: 3 }, nodes: [['x', 'in', [], 110, 150], ['u', 'mul', ['x', 'x'], 400, 90], ['L', 'add', ['u', 'x'], 720, 150]], desc: 'L = x·x + x = 12. x reaches L by two routes: through the square (gradient 2x = 6) and directly (gradient 1). The gradients from both routes add: ∂L/∂x = 7, which is just the derivative of x² + x.' },
+  { name: 'Saturated neuron (trap)', vals: { x: 1, w: 8, b: 0, t: 0 }, nodes: [['x', 'in', [], 110, 45], ['w', 'in', [], 110, 120], ['b', 'in', [], 110, 195], ['t', 'in', [], 110, 268], ['p', 'mul', ['w', 'x'], 250, 100], ['z', 'add', ['p', 'b'], 410, 150], ['y', 'sig', ['z'], 560, 150], ['e', 'sub', ['y', 't'], 700, 200], ['L', 'sq', ['e'], 830, 200]], desc: 'The neuron says 0.9997 but the answer is 0: badly wrong. Yet σ′(8) is only 0.0003, so only about 0.0007 of gradient gets back to w. A saturated sigmoid can’t fix its own mistake; that is why classifiers pair the sigmoid with log loss, whose gradient cancels σ′.' },
+];
+const Cr = { e: 1, anim: null };
+const markCr = buttons('crPresets', CRP, i => setCr(i));
+function setCr(i){ const P = CRP[i]; markCr(i); aCr.stop(); Cr.P = P; $('crIn').innerHTML = Object.keys(P.vals).map(k => `<label class="field"><span>${k}</span><input id="crV_${k}" type="text" inputmode="decimal" autocomplete="off" value="${P.vals[k]}"></label>`).join('');
+  hookInputs(Object.keys(P.vals).map(k => 'crV_' + k), () => { markCr(-1); aCr.stop(); if (readCr()) drawCr(); });
+  $('crDesc').innerHTML = P.desc; if (readCr()) aCr.play(); }
+function evalG(nodes, vals){ const V = {}, Gr = {}, loc = {}; nodes.forEach(([id, op, ins]) => { V[id] = op === 'in' ? vals[id] : OPS[op][1](...ins.map(k => V[k])); });
+  nodes.forEach(([id]) => Gr[id] = 0); const last = nodes[nodes.length - 1][0]; Gr[last] = 1;
+  for (let i = nodes.length - 1; i >= 0; i--){ const [id, op, ins] = nodes[i]; if (op === 'in') continue; const d = OPS[op][2](...ins.map(k => V[k])); loc[id] = d; ins.forEach((k, j) => Gr[k] += Gr[id] * d[j]); }
+  return { V, Gr, loc, L: V[last] }; }
+function readCr(){ const vals = {}; for (const k of Object.keys(Cr.P.vals)){ const v = readN('crV_' + k, -100, 100); if (isNaN(v)){ $('crErr').textContent = 'Type a number between −100 and 100 in every box.'; return false; } vals[k] = v; } $('crErr').textContent = ''; Cr.vals = vals; return true; }
+function drawCr(){ const svg = $('crSvg'); svg.innerHTML = ''; const nodes = Cr.P.nodes, R = evalG(nodes, Cr.vals), n = nodes.length, e = eAnim(Cr) ? Cr.e : 1;
+  const fwdShown = Math.floor(clamp01(e / .45) * n + 1e-9), backShown = Math.floor(clamp01((e - .5) / .45) * n + 1e-9), pos = {}; nodes.forEach(([id, , , x, y]) => pos[id] = [x, y]);
+  nodes.forEach(([id, op, ins], i) => { if (op === 'in') return; const uniq = [...new Set(ins)]; uniq.forEach((k, jj) => { const [x1, y1] = pos[k], [x2, y2] = pos[id], j = ins.indexOf(k), dsum = ins.reduce((s, kk, j2) => kk === k ? s + R.loc[id][j2] : s, 0);
+      arrowHead(svg, x1 + 30, y1, x2 - 36, y2, 'var(--st)', 1.6);
+      if (backShown >= n - i) tx(svg, (x1 + x2) / 2, (y1 + y2) / 2 + (y2 >= y1 ? -8 : 16), `×${sciS(dsum)}`, { 'text-anchor': 'middle', style: 'font:600 11.5px var(--mono);fill:var(--muted)' }); }); });
+  nodes.forEach(([id, op], i) => { const [x, y] = pos[id];
+    if (op === 'in'){ mk('circle', { cx: x, cy: y, r: 26, style: 'fill:var(--bg);stroke:var(--qb);stroke-width:2' }, svg); tx(svg, x, y + 5, id, { 'text-anchor': 'middle', style: 'font:italic 700 15px var(--serif);fill:var(--ink)' }); }
+    else { mk('rect', { x: x - 34, y: y - 22, width: 68, height: 44, rx: 9, style: 'fill:var(--bg);stroke:var(--ink);stroke-width:1.8' }, svg); tx(svg, x, y + 5, `${id} = ${OPS[op][0]}`, { 'text-anchor': 'middle', style: 'font:600 13px var(--mono);fill:var(--ink)' }); }
+    const r = op === 'in' ? 26 : 22;
+    const inp = op === 'in', vx = inp ? x - 34 : x, anc = inp ? 'end' : 'middle';   // inputs: numbers to the left of the circle (they are stacked close together)
+    if (i < fwdShown) tx(svg, vx, inp ? y - 3 : y - r - 7, g3(R.V[id]), { 'text-anchor': anc, style: 'font:600 12.5px var(--mono);fill:var(--qb)' });
+    if (backShown >= n - i) tx(svg, vx, inp ? y + 14 : y + r + 16, sciS(R.Gr[id]), { 'text-anchor': anc, style: 'font:600 12.5px var(--mono);fill:var(--pt)' }); });
+  // numerical check: nudge the first input that isn't the target
+  const ks = Object.keys(Cr.vals).filter(k => k !== 't'), k = ks.includes('w') ? 'w' : ks[0], h = 1e-5, up = Object.assign({}, Cr.vals, { [k]: Cr.vals[k] + h }), dn = Object.assign({}, Cr.vals, { [k]: Cr.vals[k] - h }), num = (evalG(nodes, up).L - evalG(nodes, dn).L) / (2 * h);
+  $('crOut').innerHTML = `Loss <i>L</i> = <b>${g3(R.L)}</b>. Gradients: ${ks.map(q => `∂<i>L</i>/∂${q} = <b>${sciS(R.Gr[q])}</b>`).join(', ')}. Check by nudging: changing ${k} by ±0.00001 changes <i>L</i> at a rate of ${sciS(num)}, matching ∂<i>L</i>/∂${k}.`; }
+const aCr = anim(Cr, 'crPlay', drawCr, 4500);
+$('crPlay').onclick = () => { if (Cr.anim){ aCr.stop(); drawCr(); } else if (readCr()) aCr.play(); };
+
+/* =====================================================================
+   9. ONE BACKPROPAGATION STEP
+   ===================================================================== */
+const START = { W1: [[0.5, -0.4], [0.3, 0.8]], b1: [0.1, -0.2], W2: [0.7, -0.5], b2: 0.1 };
+const cloneN = N => ({ W1: N.W1.map(r => r.slice()), b1: N.b1.slice(), W2: N.W2.slice(), b2: N.b2 });
+const BPP = [
+  { name: 'Small start: (1, 0) → 1', N: START, x: [1, 0], t: 1, eta: 2, desc: 'Small, made-up starting weights, and one XOR example whose answer is 1. The output is 0.57, too low, so the output’s δ is negative. Press “Take the step” a few times and watch the output climb towards 1.' },
+  { name: 'Small start: (1, 1) → 0', N: START, x: [1, 1], t: 0, eta: 2, desc: 'The same weights on (1, 1), whose answer is 0. Now the output is too high, δ is positive, and every gradient’s sign flips compared with the last preset.' },
+  { name: 'Input 0 gets no blame', N: START, x: [0, 1], t: 1, eta: 2, desc: 'With x₁ = 0, the gradients of both weights leaving x₁ are 0: a weight’s gradient is (input value) × δ, and its input contributed nothing to the error.' },
+  { name: 'Already right', N: XORN, x: [0, 1], t: 1, eta: 2, desc: 'The hand-built XOR weights of §4 on (0, 1). The output is 0.99995, the loss is tiny, and so are all the gradients: a step barely changes anything.' },
+  { name: 'Saturated and wrong (trap)', N: XORN, x: [0, 1], t: 0, eta: 2, desc: 'Same weights, but tell the network the answer is 0. It is badly wrong, yet the gradients are tiny, because the output sigmoid is saturated (slope 0.00005). Squared loss plus sigmoid learns very slowly from confident mistakes.' },
+];
+const Bp = { e: 1, anim: null };
+const markBp = buttons('bpPresets', BPP, i => setBp(i));
+function setBp(i){ const P = BPP[i]; markBp(i); aBp.stop(); Bp.N = cloneN(P.N); Bp.hist = []; $('bpX1').value = P.x[0]; $('bpX2').value = P.x[1]; $('bpT').value = P.t; $('bpE').value = P.eta; $('bpDesc').innerHTML = P.desc; if (readBp()) aBp.play(); }
+function readBp(){ const a = readN('bpX1', -5, 5), b = readN('bpX2', -5, 5), t = readN('bpT', 0, 1), eta = readN('bpE', 0, 50);
+  if (isNaN(a) || isNaN(b)){ $('bpErr').textContent = 'Type two inputs between −5 and 5.'; return false; } if (isNaN(t)){ $('bpErr').textContent = 'The target t must be between 0 and 1.'; return false; }
+  if (!(eta > 0)){ $('bpErr').textContent = 'The learning rate must be above 0 (up to 50).'; return false; } $('bpErr').textContent = ''; Bp.x = [a, b]; Bp.t = t; Bp.eta = eta; return true; }
+function grads221(N, x, t){ const f = fwd221(N, x), dy = 2 * (f.y - t), d2 = dy * f.y * (1 - f.y), d1 = f.h.map((h, k) => d2 * N.W2[k] * h * (1 - h));
+  return { f, L: (f.y - t) ** 2, d2, d1, gW2: f.h.map(h => d2 * h), gb2: d2, gW1: d1.map(d => x.map(v => d * v)), gb1: d1 }; }
+function drawBp(){ const G = grads221(Bp.N, Bp.x, Bp.t), e = eAnim(Bp) ? Bp.e : 1, show = Math.min(3, Math.floor(clamp01(e / .45) * 4)), back = e >= .55;
+  draw221($('bpSvg'), Bp.N, { x: Bp.x, f: G.f, show, back: back ? G : null });
+  const h = Bp.hist.length ? ` Loss after each step so far: ${Bp.hist.map(v => g3(v)).join(' → ')} → <b>${g3(G.L)}</b>.` : '';
+  $('bpOut').innerHTML = `Output <i>y</i> = <b>${sciS(G.f.y)}</b>, target ${g3(Bp.t)}, loss (<i>y</i> − <i>t</i>)² = <b>${sciS(G.L)}</b>. ` + (back ? `Backward: δ<sub>out</sub> = 2(<i>y</i> − <i>t</i>) × <i>y</i>(1 − <i>y</i>) = <b>${sciS(G.d2)}</b>; δ<sub>h1</sub> = δ<sub>out</sub> × <i>v</i>₁ × <i>h</i>₁(1 − <i>h</i>₁) = ${sciS(G.d1[0])}, δ<sub>h2</sub> = ${sciS(G.d1[1])}. Each weight’s gradient = (value flowing in) × (δ at the far end).` : 'Forward pass…') + h; }
+const aBp = anim(Bp, 'bpPlay', drawBp, 3600);
+$('bpPlay').onclick = () => { if (Bp.anim){ aBp.stop(); drawBp(); } else if (readBp()) aBp.play(); };
+$('bpStep').onclick = () => { if (!readBp()) return; aBp.stop(); const G = grads221(Bp.N, Bp.x, Bp.t), N = Bp.N, eta = Bp.eta; Bp.hist.push(G.L);
+  N.W1 = N.W1.map((r, k) => r.map((w, j) => w - eta * G.gW1[k][j])); N.b1 = N.b1.map((b, k) => b - eta * G.gb1[k]); N.W2 = N.W2.map((w, k) => w - eta * G.gW2[k]); N.b2 -= eta * G.gb2; markBp(-1); drawBp(); };
+hookInputs(['bpX1', 'bpX2', 'bpT', 'bpE'], () => { aBp.stop(); Bp.hist = []; if (readBp()) drawBp(); });
+
+/* =====================================================================
+   10. TRAINING: XOR, A RING, TWO SPIRALS
+   ===================================================================== */
+function makeData(kind){ const r = rng(kind === 'xor' ? 3 : kind === 'circle' ? 9 : 17), g = gauss2(r), P = [];
+  if (kind === 'xor') [[1, 1, 0], [-1, -1, 0], [-1, 1, 1], [1, -1, 1]].forEach(([cx, cy, c]) => { for (let k = 0; k < 15; k++) P.push([cx + .35 * g(), cy + .35 * g(), c]); });
+  if (kind === 'circle'){ for (let k = 0; k < 60; k++){ const a = 2 * PI * r(), rr = .75 * Math.sqrt(r()); P.push([rr * Math.cos(a), rr * Math.sin(a), 1]); } for (let k = 0; k < 60; k++){ const a = 2 * PI * r(), rr = 1.3 + .5 * r(); P.push([rr * Math.cos(a), rr * Math.sin(a), 0]); } }
+  if (kind === 'spiral'){ const n = 60; for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++){ const t = i / n, rr = .15 + 1.75 * t, th = 3 * PI * t + c * PI; P.push([rr * Math.cos(th) + .05 * g(), rr * Math.sin(th) + .05 * g(), c]); } }
+  return P; }
+const TD = { xor: makeData('xor'), circle: makeData('circle'), spiral: makeData('spiral') };
+function initNet(H, seed, same){ const r = rng(seed), g = gauss2(r), N = { H, W1: [], b1: [], W2: [], b2: 0 };
+  for (let k = 0; k < H; k++){ N.W1.push(same ? [.5, .5] : [1.5 * g(), 1.5 * g()]); N.b1.push(same ? .5 : g()); N.W2.push(same ? .5 : g() / Math.sqrt(H)); }
+  N.m = new Float64Array(4 * H + 1); N.v = new Float64Array(4 * H + 1); N.t = 0; return N; }
+function netP(N, x, y){ let z = N.b2; for (let k = 0; k < N.H; k++) z += N.W2[k] * Math.tanh(N.W1[k][0] * x + N.W1[k][1] * y + N.b1[k]); return sgm(z); }
+// one epoch of full-batch backpropagation with the Adam update; returns the average log loss before the step
+function epoch(N, P, lr){ const H = N.H, G = new Float64Array(4 * H + 1), h = new Array(H); let L = 0;
+  for (const [x, y, c] of P){ let z = N.b2; for (let k = 0; k < H; k++){ h[k] = Math.tanh(N.W1[k][0] * x + N.W1[k][1] * y + N.b1[k]); z += N.W2[k] * h[k]; } const p = sgm(z);
+    L -= c ? Math.log(Math.max(p, 1e-12)) : Math.log(Math.max(1 - p, 1e-12)); const d = (p - c) / P.length;   // log loss: the output's δ is simply p − c
+    for (let k = 0; k < H; k++){ G[k] += d * h[k]; const dk = d * N.W2[k] * (1 - h[k] * h[k]); G[H + k] += dk * x; G[2 * H + k] += dk * y; G[3 * H + k] += dk; } G[4 * H] += d; }
+  N.t++; const B1 = .9, B2 = .999, step = i => { N.m[i] = B1 * N.m[i] + (1 - B1) * G[i]; N.v[i] = B2 * N.v[i] + (1 - B2) * G[i] * G[i]; return lr * (N.m[i] / (1 - B1 ** N.t)) / (Math.sqrt(N.v[i] / (1 - B2 ** N.t)) + 1e-8); };
+  for (let k = 0; k < H; k++){ N.W2[k] -= step(k); N.W1[k][0] -= step(H + k); N.W1[k][1] -= step(2 * H + k); N.b1[k] -= step(3 * H + k); } N.b2 -= step(4 * H);
+  return L / P.length; }
+const TRP = [
+  { name: 'XOR, 4 neurons', d: 'xor', H: 4, E: 600, s: 1, z: false, desc: 'Made-up points in the XOR pattern. Four hidden neurons quickly learn to carve the plane into the four corners; the loss falls to almost 0 and every point ends on the right side.' },
+  { name: 'XOR, 1 neuron (too few)', d: 'xor', H: 1, E: 600, s: 1, z: false, desc: 'One hidden neuron gives only one bend, so the boundary can split off just one corner region. It settles at 45 of 60 right, and more training doesn’t help.' },
+  { name: 'Ring, 6 neurons', d: 'circle', H: 6, E: 800, s: 1, z: false, desc: 'A disc of class 1 inside a ring of class 0. No straight line works, but six neurons, each contributing one straight edge, build a closed boundary around the disc.' },
+  { name: 'Two spirals, 24 neurons', d: 'spiral', H: 24, E: 2000, s: 1, z: false, desc: 'Two interleaved spirals, the classic hard test: the boundary has to wind round and round between the arms. With 24 neurons it takes about 1000 epochs to get every point right, and 2000 to drive the loss down.' },
+  { name: 'Same start for all (trap)', d: 'xor', H: 4, E: 600, s: 1, z: true, desc: 'Every weight starts at 0.5. All four hidden neurons compute the same thing, get the same gradient and stay identical, so the network acts as if it had one neuron: the same 45-ish of 60 as the one-neuron preset.' },
+];
+const Tr = { e: 1, anim: null };
+const markTr = buttons('trPresets', TRP, i => setTr(i));
+function setTr(i){ const P = TRP[i]; markTr(i); aTr.stop(); Tr.d = P.d; $('trH').value = P.H; $('trE').value = P.E; $('trS').value = P.s; $('trZ').checked = P.z; $('trDesc').innerHTML = P.desc; if (readTr()){ startTr(); aTr.play(); } }
+function readTr(){ const H = parseNum($('trH').value), E = parseNum($('trE').value), s = parseNum($('trS').value);
+  if (!(isInt(H) && H >= 1 && H <= 32)){ $('trErr').textContent = 'Hidden neurons: a whole number from 1 to 32.'; return false; }
+  if (!(isInt(E) && E >= 10 && E <= 4000)){ $('trErr').textContent = 'Epochs: a whole number from 10 to 4000.'; return false; }
+  if (!(isInt(s) && s >= 0 && s <= 9999)){ $('trErr').textContent = 'The random seed must be a whole number from 0 to 9999.'; return false; } $('trErr').textContent = ''; Tr.H = H; Tr.E = E; Tr.s = s; Tr.same = $('trZ').checked; return true; }
+function startTr(){ Tr.N = initNet(Tr.H, Tr.s, Tr.same); Tr.loss = []; Tr.done = 0; }
+function drawTr(){ const P = TD[Tr.d], target = eAnim(Tr) ? Math.round(Tr.e * Tr.E) : Tr.E; while (Tr.done < target){ Tr.loss.push(epoch(Tr.N, P, .03)); Tr.done++; }
+  const svg = $('trSvg'); svg.innerHTML = ''; const N = Tr.N, rg = Tr.d === 'xor' ? 2.2 : 2.2;
+  const F = fr2(svg, { x: 50, y: 20, w: 420, h: 320, x0: -rg, x1: rg, y0: -rg * 320 / 420, y1: rg * 320 / 420, xstep: 1, ystep: 1, xl: 'x₁', yl: 'x₂' });
+  probMap(F, (x, y) => netP(N, x, y), 60, 46);
+  contour05(F, (x, y) => netP(N, x, y));
+  P.forEach(([x, y, c]) => { const ok = (netP(N, x, y) >= .5) === (c === 1); mk('circle', { cx: F.X(x), cy: F.Y(y), r: 4.8, style: `fill:${c ? 'var(--ga)' : 'var(--ob)'};stroke:${ok ? 'var(--bg)' : 'var(--ink)'};stroke-width:${ok ? 1.2 : 2.4}` }, F.g); });
+  const Ls = Tr.loss.length ? Tr.loss : [Math.log(2)], lg = Ls.map(v => Math.log10(Math.max(v, 1e-4))), C = fr2(svg, { x: 560, y: 20, w: 310, h: 320, x0: 0, x1: Tr.E, y0: -4, y1: 1, ystep: 1, yf: v => v === 0 ? '1' : '10' + sup(v), xl: 'epoch', yl: 'training loss' });
+  let d = ''; lg.forEach((v, j) => { d += (j ? 'L' : 'M') + C.X(j).toFixed(1) + ' ' + C.Y(v).toFixed(1); }); mk('path', { d, style: 'fill:none;stroke:var(--en);stroke-width:2.2' }, C.g);
+  const acc = P.filter(([x, y, c]) => (netP(N, x, y) >= .5) === (c === 1)).length, W = 4 * Tr.H + 1, same = Tr.H > 1 && N.W1.every(r => Math.abs(r[0] - N.W1[0][0]) < 1e-9 && Math.abs(r[1] - N.W1[0][1]) < 1e-9);
+  $('trOut').innerHTML = `Epoch <b>${Tr.done}</b> of ${Tr.E}. Training loss <b>${sciS(Ls[Ls.length - 1])}</b>; <b>${acc} of ${P.length}</b> points on the right side (ringed points are wrong). The network has ${Tr.H} hidden neuron${Tr.H === 1 ? '' : 's'} and ${W} parameters.` + (same ? ' <b>All hidden neurons are still identical</b>: the symmetry never broke.' : ''); }
+const aTr = anim(Tr, 'trPlay', drawTr, () => 2200 + 1.6 * Tr.E);
+$('trPlay').onclick = () => { if (Tr.anim){ aTr.stop(); drawTr(); } else if (readTr()){ startTr(); aTr.play(); } };
+hookInputs(['trH', 'trE', 'trS'], () => { markTr(-1); aTr.stop(); if (readTr()){ startTr(); drawTr(); } });
+$('trZ').addEventListener('change', () => { markTr(-1); aTr.stop(); if (readTr()){ startTr(); drawTr(); } });
+
+/* =====================================================================
+   11. VANISHING GRADIENTS
+   ===================================================================== */
+const VGA = ['sigmoid', 'tanh', 'relu'];
+const VGP = [
+  { name: 'Sigmoid, 10 layers', act: 'sigmoid', L: 10, w: 1, desc: 'Each layer back multiplies the gradient by w × σ′(z), here about 0.2. After 10 layers the first layer gets less than a millionth of the output’s gradient: it would learn millions of times more slowly.' },
+  { name: 'Sigmoid, 30 layers', act: 'sigmoid', L: 30, w: 1, desc: 'Thirty layers: the gradient at layer 1 is around 10⁻²⁰. For practical purposes the early layers never train. This is why deep sigmoid networks were thought untrainable for decades.' },
+  { name: 'Sigmoid, bigger weights', act: 'sigmoid', L: 10, w: 4, desc: 'Bigger weights don’t rescue it: w = 4 pushes every neuron into its flat zone (z near 4), where σ′ is about 0.02, so each layer multiplies by about 4 × 0.02 = 0.08, worse than before.' },
+  { name: 'tanh, 10 layers', act: 'tanh', L: 10, w: 1, desc: 'tanh near 0 has slope close to 1, so the decay is far gentler: the values shrink towards 0, where tanh is nearly straight. Better, but it still saturates for large inputs.' },
+  { name: 'ReLU, 30 layers', act: 'relu', L: 30, w: 1, desc: 'Every active ReLU has slope exactly 1, so with w = 1 the gradient arrives at layer 1 at full strength, 30 layers down.' },
+  { name: 'ReLU, w = 1.5: exploding', act: 'relu', L: 30, w: 1.5, desc: 'Factors bigger than 1 compound the other way: 1.5 per layer, 29 times, is about 130,000. Exploding gradients make training lurch wildly; starting weights are chosen to keep the factors near 1.' },
+  { name: 'ReLU, w = −1: dead', act: 'relu', L: 10, w: -1, desc: 'The negative weight makes layer 2’s sum negative, so its ReLU outputs 0; every later layer then receives 0 and is off too. Every slope is 0, so no gradient flows anywhere (the hollow bars mean exactly 0): the whole chain is dead.' },
+];
+const Vg = { e: 1, anim: null, act: 'sigmoid' };
+const markVg = buttons('vgPresets', VGP, i => setVg(i));
+const markVgA = buttons('vgAct', VGA.map(k => ({ name: ACT[k][2] })), i => { Vg.act = VGA[i]; markVgA(i); markVg(-1); aVg.stop(); if (readVg()) drawVg(); });
+function setVg(i){ const P = VGP[i]; markVg(i); aVg.stop(); Vg.act = P.act; markVgA(VGA.indexOf(P.act)); $('vgL').value = P.L; $('vgW').value = P.w; $('vgDesc').innerHTML = P.desc; if (readVg()) aVg.play(); }
+function readVg(){ const L = parseNum($('vgL').value), w = readN('vgW', -10, 10); if (!(isInt(L) && L >= 1 && L <= 30)){ $('vgErr').textContent = 'The number of layers must be a whole number from 1 to 30.'; return false; }
+  if (isNaN(w)){ $('vgErr').textContent = 'The weight w must be a number from −10 to 10.'; return false; } $('vgErr').textContent = ''; Vg.L = L; Vg.w = w; return true; }
+// forward through the chain from x = 0.5 (layer 1 reads x with weight 1), then multiply slopes backwards
+function chainG(act, L, w){ const [f, df] = ACT[act], z = [], a = []; let prev = .5; for (let l = 0; l < L; l++){ const zz = (l === 0 ? 1 : w) * prev; z.push(zz); prev = f(zz); a.push(prev); }
+  const g = new Array(L); g[L - 1] = df(z[L - 1]); for (let l = L - 2; l >= 0; l--) g[l] = g[l + 1] * w * df(z[l]); return { g, z }; }
+function drawVg(){ const svg = $('vgSvg'); svg.innerHTML = ''; const L = eAnim(Vg) ? Math.max(1, Math.round(Vg.e * Vg.L)) : Vg.L, { g, z } = chainG(Vg.act, L, Vg.w);
+  const lg = g.map(v => v > 0 ? Math.log10(v) : null), fin = lg.filter(v => v !== null), hi = Math.max(1, Math.ceil(Math.max(0, ...fin))), lo = Math.min(-2, Math.floor(Math.min(0, ...fin)));
+  const st = Math.max(1, Math.ceil((hi - lo) / 7)), F = fr2(svg, { x: 70, y: 20, w: 800, h: 230, x0: .3, x1: 30.7, y0: lo, y1: hi, xstep: 1, ystep: st, yf: v => v === 0 ? '1' : '10' + sup(v), xl: 'layer (1 = nearest the input)', yl: 'gradient size (log scale)', noAxis: true, xf: v => v % 5 === 0 || v === 1 ? String(v) : '' });
+  mk('line', { x1: F.X(.3), y1: F.Y(0), x2: F.X(30.7), y2: F.Y(0), style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3' }, F.g);
+  g.forEach((v, l) => { const x = l + 1, bw = F.w / 31 * .7;
+    if (lg[l] === null) mk('rect', { x: F.X(x) - bw / 2, y: F.Y(lo) - 8, width: bw, height: 8, style: 'fill:none;stroke:var(--pt);stroke-width:1.2' }, F.g);
+    else { const y0 = F.Y(Math.max(lo, Math.min(hi, 0))), y1 = F.Y(Math.max(lo, Math.min(hi, lg[l]))); mk('rect', { x: F.X(x) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(1, Math.abs(y1 - y0)), style: `fill:${lg[l] < 0 ? 'var(--pt)' : 'var(--qb)'};opacity:.8` }, F.g); } });
+  const g1 = g[0], ratio = L > 1 && g[1] && g1 ? Math.pow(g1 / g[L - 1], 1 / (L - 1)) : null;
+  $('vgOut').innerHTML = `${L} layer${L === 1 ? '' : 's'} of ${ACT[Vg.act][2]} with <i>w</i> = ${g3(Vg.w)}. Gradient reaching layer ${L}: ${sciS(g[L - 1])}; reaching layer 1: <b>${sciS(g1)}</b>` + (g1 === 0 ? ' (a ReLU on the way is switched off, so nothing gets through)' : ratio !== null ? `, an average factor of ${sciS(ratio)} per layer` : '') + '. ' + (g1 > 0 && g1 < 1e-4 ? '<b>Vanishing:</b> layer 1 would barely learn.' : g1 > 100 ? '<b>Exploding:</b> layer 1 would take huge, unstable steps.' : ''); }
+const aVg = anim(Vg, 'vgPlay', drawVg, 3500);
+$('vgPlay').onclick = () => { if (Vg.anim){ aVg.stop(); drawVg(); } else if (readVg()) aVg.play(); };
+hookInputs(['vgL', 'vgW'], () => { markVg(-1); aVg.stop(); if (readVg()) drawVg(); });
+
+/* =====================================================================
+   12. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { fw: 'A forward pass', ru: 'ReLU outputs', cr: 'The chain rule', pc: 'Counting parameters', cl: 'Collapsing linear layers', nd: 'Which way to nudge a weight' };
+function qFw(){ let a1, c1, a2, c2, v1, v2, d, x, ok, bad;
+  do { a1 = pick([1, 2, -1]); c1 = pick([-2, -1, 1]); a2 = pick([-1, -2, 1]); c2 = pick([0, 1, 3]); v1 = pick([1, 2, 3]); v2 = pick([-1, 1, 2]); d = pick([0, 1, -2]); x = pick([-2, -1, 1, 2, 3]);
+    const z1 = a1 * x + c1, z2 = a2 * x + c2, y = v1 * relu(z1) + v2 * relu(z2) + d; ok = g3(y);
+    bad = [[g3(v1 * z1 + v2 * z2 + d), 'Apply ReLU to each hidden sum first: a negative sum becomes 0.'], [g3(v1 * relu(z1) + v2 * relu(z2)), 'Don’t forget the output bias d.'], [g3(v1 * relu(a1 * x) + v2 * relu(a2 * x) + d), 'Each hidden neuron adds its own bias c before the ReLU.'], [g3(v1 * Math.abs(z1) + v2 * Math.abs(z2) + d), 'ReLU turns negatives into 0, not into positives.']]; } while ((a1 * x + c1 >= 0 && a2 * x + c2 >= 0) || uniqBad(ok, bad).length < 3);
+  qMC(`A network has one input x, two ReLU hidden neurons h_{1} = ReLU(${g3(a1)}x${pmS(c1)}) and h_{2} = ReLU(${g3(a2)}x${pmS(c2)}), and output y = ${g3(v1)}h_{1}${pmS(v2)}h_{2}${pmS(d)}. What is y when x = ${x}?`, ok, uniqBad(ok, bad), `h₁ = ReLU(${g3(a1 * x + c1)}) = ${g3(relu(a1 * x + c1))}, h₂ = ReLU(${g3(a2 * x + c2)}) = ${g3(relu(a2 * x + c2))}, so y = ${ok}.`); }
+function qRu(){ let w1, w2, b, x1, x2, z, ok, bad; do { w1 = pick([-3, -2, -1, 1, 2, 3]); w2 = pick([-2, -1, 1, 2]); b = pick([-4, -2, -1, 1, 3]); x1 = rint(-2, 3); x2 = rint(-2, 3); z = w1 * x1 + w2 * x2 + b; ok = g3(relu(z));
+    bad = [[g3(z), z < 0 ? 'ReLU cuts off negatives: max(0, z) is 0 here.' : 'x'], [g3(Math.abs(z)), 'ReLU makes negatives 0; it doesn’t flip their sign.'], [g3(relu(z - b)), 'Add the bias b before applying ReLU.'], [g3(relu(w1 + x1 + w2 + x2 + b)), 'Multiply each input by its weight.'], ['0', 'The sum is positive, so ReLU passes it through unchanged.']].filter(r => r[1] !== 'x'); } while (z === 0 || uniqBad(ok, bad).length < 3);
+  qMC(`A ReLU neuron has weights w_{1} = ${w1}, w_{2} = ${w2} and bias b = ${b}. What does it output for (x_{1}, x_{2}) = (${x1}, ${x2})?`, ok, uniqBad(ok, bad), `z = ${w1}×${pr(x1)} + ${pr(w2)}×${pr(x2)} + ${pr(b)} = ${g3(z)}, and ReLU(${g3(z)}) = ${ok}.`); }
+function qCr(){ const a = pick([2, -2, 3, 0.5, -4]), s = pick([0.25, 0.2, 0.1, 0.5]), x = pick([2, 3, -1, 4]), ok = g3(a * s * x);
+  const bad = [[g3(a + s + x), 'Slopes along a chain multiply; they don’t add.'], [g3(a * s), 'You stopped one link short: multiply by ∂z/∂w = x as well.'], [g3(a * x), 'Include the activation’s slope σ′(z).'], [g3(-a * s * x), 'No minus sign comes in here; check the signs of the three factors.']];
+  qMC(`In a network, ∂L/∂y = ${g3(a)}, y = σ(z) with σ′(z) = ${g3(s)} at this point, and z = wx + b with x = ${g3(x)}. What is ∂L/∂w?`, ok, uniqBad(ok, bad), `Chain rule: ∂L/∂w = ∂L/∂y × ∂y/∂z × ∂z/∂w = ${g3(a)} × ${g3(s)} × ${g3(x)} = ${ok}.`); }
+function qPc(){ let n, ok, bad; do { n = Array.from({ length: pick([3, 3, 4]) }, (_, i) => i === 0 ? rint(2, 5) : rint(1, 6)); let W = 0, B = 0; for (let i = 1; i < n.length; i++){ W += n[i - 1] * n[i]; B += n[i]; } ok = String(W + B);
+    bad = [[String(W), 'Each neuron outside the input layer also has a bias: add one per neuron.'], [String(W + B + n[0]), 'The input layer has no biases: its values are just the features.'], [String(n.reduce((a, b) => a * b, 1)), 'Count layer by layer: (inputs × neurons) weights for each pair of neighbouring layers.'], [String(n.reduce((a, b) => a + b, 0)), 'That counts neurons, not weights and biases.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`A fully connected network has layers of sizes ${n.join(' → ')} (input first). How many weights and biases does it have in total?`, ok, uniqBad(ok, bad), n.slice(1).map((m, i) => `${n[i]}×${m} + ${m}`).join(' + ') + ` = ${ok}.`); }
+function qCl(){ let w, b, v, d, ok, bad; do { w = pick([2, 3, -1, -2]); b = pick([1, -1, 2, 3]); v = pick([2, -1, 3, 0.5]); d = pick([0, 1, -3, 4]); const M = v * w, C = v * b + d, L = (m, c) => `y = ${g3(m)}x${pmS(c)}`; ok = L(M, C);
+    bad = [[L(M, b + d), 'The output weight v multiplies the hidden bias b too: v(wx + b) = vwx + vb.'], [L(v + w, b + d), 'Weights in a chain multiply: the slope is v × w.'], [L(M, v * b), 'Add the output bias d.'], [L(w, v * b + d), 'The slope is v × w, not w alone.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`Without activations, a hidden neuron h = ${g3(w)}x${pmS(b)} feeds an output y = ${g3(v)}h${pmS(d)}. Which single line is this network?`, ok, uniqBad(ok, bad), `y = ${g3(v)}(${g3(w)}x${pmS(b)})${pmS(d)} = ${ok}: two layers, one line.`); }
+function qNd(){ let w, g, eta, ok, bad; do { w = pick([0.5, 1, -0.5, 2, 0]); g = pick([-3, -2, -1, 1, 2, 4]); eta = pick([0.1, 0.05, 0.5]); const nw = w - eta * g, lab = v => `${g3(v)} (${v > w ? 'increase' : 'decrease'} w)`; ok = lab(nw);
+    bad = [[lab(w + eta * g), 'Step against the gradient: a positive gradient means the loss rises as w rises, so w should go down.'], [lab(w - g), 'Multiply the gradient by the learning rate η first.'], [lab(w - eta / g), 'The step is η × gradient, not η ÷ gradient.'], [lab(-eta * g), 'The step is added to the current w, not used in its place.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`A weight w = ${g3(w)} has gradient ∂L/∂w = ${g3(g)}. With learning rate η = ${g3(eta)}, what does one gradient-descent step give?`, ok, uniqBad(ok, bad), `New w = w − η × ∂L/∂w = ${g3(w)} − ${g3(eta)} × ${pr(g)} = ${g3(w - eta * g)}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['fw', 'ru', 'cr', 'pc', 'cl', 'nd']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ fw: qFw, ru: qRu, cr: qCr, pc: qPc, cl: qCl, nd: qNd })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   13. START
+   ===================================================================== */
+setNn(0); setAf(0); setWl(0); setFp(1); setCr(0); setBp(0); setTr(0); setVg(0);
+qNew();
+</script>
+
+</body></html>
