@@ -38,7 +38,7 @@ window.MM_TOC = [
     { id: '2.U.5', title: 'Combinatorics: Permutations, Combinations, Pigeonholes', built: true, url: 'https://claude.ai/artifact/KaqabVfyx2JEFuP4HVKpdp' },
     { id: '2.U.6', title: 'Graphs and Networks', built: true, url: 'https://claude.ai/artifact/A96f1g85H2ZvCvpgzeFSAn' },
     { id: '2.M.1', title: 'Boolean Logic and Circuits', built: true, url: 'https://claude.ai/artifact/JeZHzRKjK6as144meuB1x1' },
-    { id: '2.M.2', title: 'Algorithms and Complexity' },
+    { id: '2.M.2', title: 'Algorithms and Complexity', built: true, url: 'https://claude.ai/artifact/E6kzLeWVkjR7t4LixfvPgy' },
   ]},
   { ch: 3, title: 'Algebra', pages: [
     { id: '3.B.1', title: 'Variables and Expressions', url: 'https://claude.ai/artifact/6fExFPeNF327tdXHEaVSTy', built: true },
