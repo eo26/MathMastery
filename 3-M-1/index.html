@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finite Fields and Error-Correcting Codes</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (3.M.1) ===================== */
+/* sent data blue, damage red, repairs green, the current step orange; table values in a fixed colour each */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.cin input.wl{width:300px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 3 · Algebra › Masters</span>
+  <span class="pid">3.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 3 · Algebra</div>
+  <h1>Finite Fields and Error-Correcting Codes</h1>
+  <p class="dek">Arithmetic with only finitely many numbers sounds like a toy. It is how a scratched CD still plays, a smudged QR code still scans, and photos from the edge of the solar system arrive intact.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See why arithmetic <b>mod <i>p</i></b> is a <b>finite field</b> but mod 6 is not, and build the field <b>GF(8)</b> from polynomials.</li>
+      <li>Find a <b>generator</b> whose powers reach every element.</li>
+      <li>Detect errors with <b>parity bits</b> and <b>check digits</b>, and correct them with <b>repetition</b> and <b>Hamming codes</b>.</li>
+      <li>Use <b>Hamming distance</b> to say what a code can do, and recover lost data with <b>Reed–Solomon codes</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Clock arithmetic and finite fields</h2>
+  <p>On a clock, 9 + 5 is 2: we keep only the remainder after dividing by 12. Arithmetic that wraps around like this is arithmetic <b>modulo</b> <i>m</i>, written 9 + 5 ≡ 2 (mod 12). Adding, subtracting and multiplying all work. Dividing is the question: dividing by <i>a</i> means multiplying by an <b>inverse</b> <i>b</i> with <i>a</i> × <i>b</i> ≡ 1.</p>
+  <p>A <b>field</b> (3.U.2) is a number system where +, −, × and ÷ (except by 0) all work and obey the usual rules. Mod a <b>prime</b> <i>p</i>, every nonzero number has an inverse, so the numbers 0 to <i>p</i> − 1 form a <b>finite field</b>, written GF(<i>p</i>) or 𝔽<sub><i>p</i></sub> (GF for Galois field). Mod 6 they don’t: 2 × 3 ≡ 0, two nonzero numbers whose product is 0 (<b>zero divisors</b>), and then 2 can’t be divided by.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ck">
+    <div class="card-h"><span class="tag">Explore</span><h3>Clock arithmetic and its tables</h3>
+      <span class="sub">Left: the clock, with the hand stepping <i>b</i> times (by 1 when adding, by <i>a</i> when multiplying). Right: the whole table, each value in its own colour; in a times table the 1s are <span class="kga">green</span> and 0s grey. A row with no 1 means that number has no inverse. Play moves the hand.</span></div>
+    <div class="row" id="ckPresets"></div>
+    <div class="desc" id="ckDesc"></div>
+    <div class="cin">
+      <span class="mode" id="ckOp"></span>
+      <label class="field"><span>modulus <i>m</i> (2 to 13)</span><input id="ckM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>a</i></span><input id="ckA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>b</i></span><input id="ckB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ckPlay">Play</button>
+    </div>
+    <div class="err" id="ckErr"></div>
+    <svg class="box" id="ckSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="ckOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Building GF(8)</h2>
+  <p>Computers want fields whose size is a power of 2, to match bytes. Mod 8 fails (2 × 4 ≡ 0), so we build GF(8) differently. Its elements are polynomials of degree below 3 with coefficients 0 or 1, such as <i>x</i>² + 1, stored as 3 bits (101). Coefficients are added mod 2, so 1 + 1 = 0: adding two elements is just <b>XOR</b> of their bits. To multiply, multiply the polynomials, then use a rule like <i>x</i>³ = <i>x</i> + 1 to bring the degree back below 3. That rule comes from setting a polynomial to 0, here <i>x</i>³ + <i>x</i> + 1, which must be <b>irreducible</b>: it can’t be factored, the polynomial version of being prime (3.U.3).</p>
+  <p>The same recipe gives a field with <i>p</i><sup><i>n</i></sup> elements for any prime <i>p</i>, and there are no other finite fields. GF(256), with bytes as elements, runs inside every QR code reader.</p>
+</section>
+<section class="wide">
+  <div class="card" id="gf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Multiply polynomials, then reduce</h3>
+      <span class="sub">Left: the working in bits, highest power on the left: the <span class="kqb">shifted copies</span> of <i>a</i> are XORed, then <span class="kob">copies of the modulus</span> cancel the top terms. Right: the 8 × 8 table; red cells are nonzero elements multiplying to 0. Play reveals the working line by line.</span></div>
+    <div class="row" id="gfPresets"></div>
+    <div class="desc" id="gfDesc"></div>
+    <div class="cin"><span class="mode" id="gfOp"></span><span class="mode" id="gfMod"></span></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i> (3 bits)</span><input id="gfA" type="text" autocomplete="off"></label>
+      <label class="field"><span><i>b</i> (3 bits)</span><input id="gfB" type="text" autocomplete="off"></label>
+      <button class="primary" id="gfPlay">Play</button>
+    </div>
+    <div class="err" id="gfErr"></div>
+    <svg class="box" id="gfSvg" viewBox="0 0 900 400" style="margin-top:8px"></svg>
+    <div class="readout" id="gfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Generators</h2>
+  <p>Take any nonzero element <i>g</i> and keep multiplying by it: <i>g</i>, <i>g</i>², <i>g</i>³, … Since there are finitely many elements, the powers must come back to 1. The number of steps is the <b>order</b> of <i>g</i>, and it always divides <i>q</i> − 1, the number of nonzero elements (Lagrange’s theorem, 3.U.1). Every finite field has a <b>generator</b> (a primitive element) whose powers reach every nonzero element. Writing each element as a power of it turns multiplication into adding exponents, a finite version of logarithms; chips multiply in GF(256) with exactly such log tables.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Follow the powers round</h3>
+      <span class="sub">The nonzero elements sit on a circle. Arrows go from each power of <i>g</i> to the next; visited elements turn <span class="kqb">blue</span> and are labelled with their exponent. For GF(8) and GF(16), <i>g</i> is typed as its bits read as a number (2 means <i>x</i>). Play draws the arrows.</span></div>
+    <div class="row" id="pgPresets"></div>
+    <div class="desc" id="pgDesc"></div>
+    <div class="cin">
+      <span class="mode" id="pgField"></span>
+      <label class="field"><span>prime <i>p</i> (for mod <i>p</i>)</span><input id="pgP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>g</i></span><input id="pgG" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="pgPlay">Play</button>
+    </div>
+    <div class="err" id="pgErr"></div>
+    <svg class="box" id="pgSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="pgOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Detecting errors: parity and check digits</h2>
+  <p>Messages get damaged: a scratch, a smudge, static on the line. The simplest defence adds a <b>parity bit</b> that makes the number of 1s even; if one bit flips, the count turns odd and the error is <b>detected</b>. Book numbers (ISBN-10) and barcodes (UPC) add a <b>check digit</b> chosen so that a weighted sum of all the digits is a multiple of 11 or 10. The receiver recomputes the sum; a wrong remainder means something was mistyped or misread. Because 11 is prime, the ISBN check catches every single wrong digit and every swap of two neighbouring digits. UPC works mod 10, which isn’t a field, and some swaps slip through.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Does the check catch it?</h3>
+      <span class="sub">Top: the code as sent, with its check digit in <span class="kqb">blue</span>. Middle: as received, with changed characters in <span class="kbad">red</span>; edit it to make your own errors. Below: each digit times its weight, and the total’s remainder. Play adds up the terms.</span></div>
+    <div class="row" id="cdPresets"></div>
+    <div class="desc" id="cdDesc"></div>
+    <div class="cin">
+      <span class="mode" id="cdKind"></span>
+      <label class="field"><span>data (without check)</span><input id="cdD" type="text" autocomplete="off" style="width:180px"></label>
+      <label class="field"><span>received</span><input id="cdR" type="text" autocomplete="off" style="width:180px"></label>
+      <button class="primary" id="cdPlay">Play</button>
+    </div>
+    <div class="err" id="cdErr"></div>
+    <svg class="box" id="cdSvg" viewBox="0 0 900 290" style="margin-top:8px"></svg>
+    <div class="readout" id="cdOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Correcting errors: repetition</h2>
+  <p>Detecting isn’t always enough: a spacecraft can’t be asked to resend a photo taken an hour ago. An <b>error-correcting code</b> adds enough extra information to repair damage. The crudest is the <b>repetition code</b>: send each bit three times and let the receiver take a <b>majority vote</b>. One flip in a block of three is outvoted. The price is the <b>rate</b>, useful bits per bit sent: only 1/3. The <b>channel</b> here flips each bit independently with probability <i>p</i>, the standard model of a noisy line.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Send every bit several times</h3>
+      <span class="sub">Top: the message (the letters “Hi” in computer code). Middle: each bit sent <i>r</i> times, with flipped copies outlined in <span class="kbad">red</span>. Bottom: the majority vote, outlined <span class="kga">green</span> if right and red if wrong. The random flips are simulated; the seed picks which. Play sends the bits one block at a time.</span></div>
+    <div class="row" id="rpPresets"></div>
+    <div class="desc" id="rpDesc"></div>
+    <div class="cin">
+      <label class="field"><span>message bits</span><input id="rpM" type="text" autocomplete="off" style="width:180px"></label>
+      <label class="field"><span>repeats <i>r</i> (odd)</span><input id="rpR" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>flip probability <i>p</i></span><input id="rpP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>seed</span><input id="rpS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rpPlay">Play</button>
+    </div>
+    <div class="err" id="rpErr"></div>
+    <svg class="box" id="rpSvg" viewBox="0 0 900 270" style="margin-top:8px"></svg>
+    <div class="readout" id="rpOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>The Hamming code</h2>
+  <p>Richard Hamming, tired of his weekend computer jobs crashing on single bad bits, found something far better in 1950. Put 4 data bits in the overlaps of three circles and give each circle a <b>parity bit</b> that makes its count even. If one bit flips, the circles whose count turns odd point to exactly one region: the culprit. Number the positions 1 to 7 cleverly and the failed checks even spell the wrong position in binary (the <b>syndrome</b>). This <b>Hamming(7,4) code</b> corrects any single error at a rate of 4/7, against 1/3 for repetition. Each code is <b>linear</b>: the XOR of two codewords is again a codeword, the property that makes the arithmetic of GF(2) the right tool.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Three circles find the flipped bit</h3>
+      <span class="sub">Left: the seven bits in the circles, labelled with their position. Flipped bits turn <span class="kbad">red</span>; each circle is checked in turn, outlined green if its count is even and red if odd; the repaired bit turns <span class="kga">green</span>. Right: the bits in a row. Play sends, damages, checks and repairs.</span></div>
+    <div class="row" id="hmPresets"></div>
+    <div class="desc" id="hmDesc"></div>
+    <div class="cin">
+      <label class="field"><span>data bits <i>d</i>₁<i>d</i>₂<i>d</i>₃<i>d</i>₄</span><input id="hmD" type="text" autocomplete="off"></label>
+      <label class="field"><span>positions to flip (1 to 7)</span><input id="hmF" type="text" autocomplete="off" style="width:160px"></label>
+      <button class="primary" id="hmPlay">Play</button>
+    </div>
+    <div class="err" id="hmErr"></div>
+    <svg class="box" id="hmSvg" viewBox="0 0 900 380" style="margin-top:8px"></svg>
+    <div class="readout" id="hmOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Hamming distance</h2>
+  <p>The <b>Hamming distance</b> between two words of bits is the number of positions where they differ: 0110 and 0011 are distance 2 apart. The <b>minimum distance</b> <i>d</i> of a code is the smallest distance between two of its codewords, and it decides everything. A code detects up to <i>d</i> − 1 errors (they can’t turn one codeword into another), and corrects up to <i>t</i> = ⌊(<i>d</i> − 1)/2⌋, because balls of radius <i>t</i> around the codewords don’t overlap, so a damaged word lies in just one ball. Repetition-3 and Hamming(7,4) both have <i>d</i> = 3: they detect 2 errors or correct 1, but not both at once.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Codewords on a cube</h3>
+      <span class="sub">The 8 words of 3 bits are the corners of a cube; neighbours differ in one bit. Codewords are coloured; the words they will correct to are shaded in the same colour. The black ring marks the received word; numbers show how many steps each corner is from it. Play spreads out from the received word.</span></div>
+    <div class="row" id="hdPresets"></div>
+    <div class="desc" id="hdDesc"></div>
+    <div class="cin">
+      <label class="field"><span>codewords</span><input id="hdC" class="wl" type="text" autocomplete="off"></label>
+      <label class="field"><span>received</span><input id="hdR" type="text" autocomplete="off"></label>
+      <button class="primary" id="hdPlay">Play</button>
+    </div>
+    <div class="err" id="hdErr"></div>
+    <svg class="box" id="hdSvg" viewBox="0 0 900 370" style="margin-top:8px"></svg>
+    <div class="readout" id="hdOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Reed–Solomon codes</h2>
+  <p>Two points fix a line; three fix a parabola; <i>k</i> points fix a polynomial of degree below <i>k</i>. <b>Reed–Solomon codes</b> (1960) turn this into a code: treat <i>k</i> data numbers as values of a polynomial at <i>x</i> = 0, 1, …, <i>k</i> − 1, and send its values at <i>n</i> points. Any <i>k</i> correct values rebuild the polynomial (by <b>interpolation</b>), and with it everything. Lost values whose positions are known (<b>erasures</b>) can be refilled as long as <i>k</i> survive; wrong values in unknown places (<b>errors</b>) cost twice as much: <i>n</i> − <i>k</i> check numbers fix <i>s</i> erasures and <i>e</i> errors whenever 2<i>e</i> + <i>s</i> ≤ <i>n</i> − <i>k</i>. Over the real numbers this would suffer rounding; over a finite field the arithmetic is exact. CDs, DVDs, QR codes, deep-space links and RAID disk arrays all use them.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rebuild the polynomial through the damage</h3>
+      <span class="sub">Each column is a position <i>x</i>, each row a value mod 13. <span class="kqb">Blue</span>: the values sent. <span class="kob">Orange</span>: received correctly; <span class="kbad">red</span>: received wrong; grey column: lost. <span class="kga">Green rings</span>: the decoded polynomial’s values. Damage is typed as <i>x</i>:value (a wrong value) or <i>x</i>:? (lost). Play sends, damages, then decodes.</span></div>
+    <div class="row" id="rsPresets"></div>
+    <div class="desc" id="rsDesc"></div>
+    <div class="cin">
+      <label class="field"><span>data (0 to 12)</span><input id="rsD" type="text" autocomplete="off" style="width:160px"></label>
+      <label class="field"><span>length <i>n</i></span><input id="rsN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>damage</span><input id="rsX" type="text" autocomplete="off" style="width:200px"></label>
+      <button class="primary" id="rsPlay">Play</button>
+    </div>
+    <div class="err" id="rsErr"></div>
+    <svg class="box" id="rsSvg" viewBox="0 0 900 350" style="margin-top:8px"></svg>
+    <div class="readout" id="rsOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>A picture through a noisy channel</h2>
+  <p>Put it together. A small black-and-white picture is sent pixel by pixel over a channel that flips bits at random: once with no protection, once with each bit repeated three times, and once in Hamming(7,4) blocks. Coding trades extra bits for fewer errors, and better codes make a better trade. Shannon proved in 1948 that, below a channel’s <b>capacity</b>, codes exist that make errors as rare as you like at a fixed rate; finding practical codes that come close took 45 years (14.M.1).</p>
+</section>
+<section class="wide">
+  <div class="card" id="ns">
+    <div class="card-h"><span class="tag">Explore</span><h3>Three ways to send a picture</h3>
+      <span class="sub">A made-up 16 × 16 picture sent three ways through the same kind of noise. Wrong pixels after decoding are <span class="kbad">red</span>. The seed picks which random bits flip. Play sends the rows one at a time.</span></div>
+    <div class="row" id="nsPresets"></div>
+    <div class="desc" id="nsDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flip probability <i>p</i></span><input id="nsP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>seed</span><input id="nsS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="nsPlay">Play</button>
+    </div>
+    <div class="err" id="nsErr"></div>
+    <svg class="box" id="nsSvg" viewBox="0 0 900 320" style="margin-top:8px"></svg>
+    <div class="readout" id="nsOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Mod 6 has no division</h4><p>2 × 3 ≡ 0 (mod 6), so 2 has no inverse and “2<i>x</i> ≡ 4” has two solutions, 2 and 5. Only a prime modulus gives a field.</p></div>
+    <div class="t"><h4>2. GF(4) is not arithmetic mod 4</h4><p>Mod 4, 2 × 2 ≡ 0. The field with 4 elements is built from polynomials over {0, 1} modulo <i>x</i>² + <i>x</i> + 1, just as GF(8) is not mod 8.</p></div>
+    <div class="t"><h4>3. Parity misses two flips</h4><p>A parity bit sees only whether the count of 1s is odd. Two flips (or any even number) leave it even, and the damage passes unnoticed.</p></div>
+    <div class="t"><h4>4. Two flips fool a Hamming code</h4><p>Hamming(7,4) assumes one error. With two, the checks point at a third, innocent position, and “correcting” it makes three errors. A decoder can’t tell one error from two.</p></div>
+    <div class="t"><h4>5. Detecting is not correcting</h4><p>A distance-<i>d</i> code detects <i>d</i> − 1 errors but corrects only ⌊(<i>d</i> − 1)/2⌋. Knowing a word is damaged doesn’t tell you what it was.</p></div>
+    <div class="t"><h4>6. The modulus must be irreducible</h4><p><i>x</i>³ + 1 = (<i>x</i> + 1)(<i>x</i>² + <i>x</i> + 1) over GF(2), so building “GF(8)” with it gives zero divisors, exactly like mod 6.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>Inverses mod <i>m</i> exist exactly for numbers sharing no factor with <i>m</i>, and Fermat’s little theorem gives them when <i>m</i> = <i>p</i> is prime:</p>
+  <div class="math">\[ a \text{ invertible mod } m \iff \gcd(a,m) = 1;\qquad a^{p-1} \equiv 1 \pmod p,\quad a^{-1} \equiv a^{p-2} \pmod p \]</div>
+  <p>A finite field has <i>q</i> = <i>p</i><sup><i>n</i></sup> elements, built as polynomials modulo an irreducible <i>f</i> of degree <i>n</i>; its nonzero elements are the powers of a generator <i>g</i>:</p>
+  <div class="math">\[ \mathrm{GF}(p^n) = \mathbb F_p[x]/(f(x)),\qquad \mathrm{GF}(q)^{\times} = \{1, g, g^2, \dots, g^{q-2}\},\qquad \mathrm{GF}(8):\ x^3 = x + 1 \]</div>
+  <p>A code of length <i>n</i> with <i>k</i> data symbols and minimum distance <i>d</i> has rate <i>k</i>/<i>n</i>, and the Singleton bound limits <i>d</i>; Reed–Solomon codes meet it exactly:</p>
+  <div class="math">\[ \text{detects } d-1,\quad \text{corrects } t = \Big\lfloor \tfrac{d-1}{2} \Big\rfloor,\qquad d \le n - k + 1,\qquad \text{RS: } d = n-k+1,\ \ 2e + s \le n-k \]</div>
+  <p>Hamming(7,4) with positions 1 to 7, parity checks given by the rows of <i>H</i> (column <i>j</i> is <i>j</i> in binary), and the syndrome naming the error:</p>
+  <div class="math">\[ H = \begin{pmatrix} 0&0&0&1&1&1&1\\ 0&1&1&0&0&1&1\\ 1&0&1&0&1&0&1 \end{pmatrix},\qquad H\mathbf c = \mathbf 0,\qquad H(\mathbf c + \mathbf e_j) = H\mathbf e_j = j \text{ in binary} \]</div>
+  <p>Repetition-<i>r</i> fails on a block when a majority of its bits flip:</p>
+  <div class="math">\[ P(\text{block wrong}) = \sum_{k > r/2} \binom{r}{k} p^k (1-p)^{r-k},\qquad r = 3,\ p = 0.1:\ 0.028 \]</div>
+  <p>Python checks two claims from this page by brute force: which moduli give a field, and that Hamming(7,4) fixes every single error but gets every double error wrong.</p>
+<pre class="py">from itertools import combinations                         # pairs of positions, for double errors
+
+def gf_mul(a, b, mod=0b1011):                              # multiply in GF(8): bits are polynomial coefficients
+    r = 0
+    for i in range(3):                                     # schoolbook multiplication, adding with XOR
+        if (b &gt;&gt; i) &amp; 1: r ^= a &lt;&lt; i
+    for i in (4, 3):                                       # reduce: cancel the x^4 and x^3 terms
+        if (r &gt;&gt; i) &amp; 1: r ^= mod &lt;&lt; (i - 3)               # subtract (= XOR) a shifted copy of the modulus
+    return r
+
+def has_all_inverses(mod):                                 # does every nonzero element have a partner giving 1?
+    return all(any(gf_mul(a, b, mod) == 1 for b in range(1, 8)) for a in range(1, 8))
+print(has_all_inverses(0b1011), has_all_inverses(0b1001))  # x^3+x+1: a field; x^3+1 = (x+1)(x^2+x+1): not
+                                                           # True False
+
+def encode(d):                                             # Hamming(7,4): data bits d1..d4 -&gt; 7 bits
+    d1, d2, d3, d4 = d
+    p1, p2, p3 = d1 ^ d2 ^ d4, d1 ^ d3 ^ d4, d2 ^ d3 ^ d4  # each parity bit makes its circle even
+    return [p1, p2, d1, p3, d2, d3, d4]                    # positions 1 to 7
+
+def decode(r):                                             # fix up to one flipped bit, return the data
+    s = 0
+    for pos in range(1, 8):                                # the syndrome: XOR of the positions holding a 1
+        if r[pos - 1]: s ^= pos
+    r = r[:]
+    if s: r[s - 1] ^= 1                                    # a nonzero syndrome names the flipped position
+    return [r[2], r[4], r[5], r[6]]
+
+words = [[(m &gt;&gt; k) &amp; 1 for k in range(4)] for m in range(16)]          # all 16 messages
+single = all(decode([b ^ (i == j) for j, b in enumerate(encode(d))]) == d
+             for d in words for i in range(7))             # flip each of the 7 bits of each codeword
+double = sum(decode([b ^ (j in pair) for j, b in enumerate(encode(d))]) != d
+             for d in words for pair in combinations(range(7), 2))     # flip every pair of bits
+print(single, double, 16 * 21)                             # every single error fixed; every double error mis-fixed
+                                                           # True 336 336</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> 3.M.2, Galois theory: the same Évariste Galois whose name is on these fields used symmetry to show why there is no formula for the roots of a general fifth-degree equation.</li>
+    <li><b>Later in this book:</b> channel capacity (14.M.1) says how good codes can possibly be; cryptography (1.M.1) builds elliptic curves over finite fields; the Fourier transform (5.M.1, 12.M.2) has a finite-field cousin used to decode Reed–Solomon codes fast.</li>
+    <li><b>In the world:</b> QR codes survive a third of their area being covered; Voyager’s photos crossed 20 billion km with Reed–Solomon codes; phones, Wi-Fi, SSDs, satellite TV and computer memory (ECC RAM) correct errors millions of times a second.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Modulo (mod)</b>Keeping only the remainder after dividing by <i>m</i>.</div>
+    <div class="term"><b>Inverse</b>A number <i>b</i> with <i>a</i> × <i>b</i> ≡ 1; multiplying by it divides by <i>a</i>.</div>
+    <div class="term"><b>Field</b>A number system where +, −, × and ÷ (except by 0) all work.</div>
+    <div class="term"><b>Finite field</b>A field with finitely many elements, GF(<i>q</i>) or 𝔽<sub><i>q</i></sub>.</div>
+    <div class="term"><b>Prime</b>A whole number above 1 with no factors but 1 and itself.</div>
+    <div class="term"><b>Zero divisors</b>Two nonzero numbers whose product is 0, as 2 × 3 mod 6.</div>
+    <div class="term"><b>XOR</b>Adding bits mod 2: 1 + 1 = 0.</div>
+    <div class="term"><b>Irreducible polynomial</b>One that can’t be factored into smaller ones: the polynomial version of prime.</div>
+    <div class="term"><b>GF(8)</b>The field of 8 elements: 3-bit polynomials reduced by an irreducible cubic.</div>
+    <div class="term"><b>Order</b>The number of powers of <i>g</i> before reaching 1 again.</div>
+    <div class="term"><b>Generator</b>An element whose powers reach every nonzero element (a primitive element).</div>
+    <div class="term"><b>Parity bit</b>An extra bit that makes the number of 1s even.</div>
+    <div class="term"><b>Check digit</b>An extra digit that makes a weighted sum a multiple of a fixed number.</div>
+    <div class="term"><b>Detect</b>Notice that an error happened, without knowing where.</div>
+    <div class="term"><b>Error-correcting code</b>Extra information added so damage can be repaired.</div>
+    <div class="term"><b>Repetition code</b>Sending each bit several times and taking a majority vote.</div>
+    <div class="term"><b>Majority vote</b>Choosing the bit that most copies agree on.</div>
+    <div class="term"><b>Rate</b>Useful bits per bit sent, <i>k</i>/<i>n</i>.</div>
+    <div class="term"><b>Channel</b>The path a message travels, which may flip bits.</div>
+    <div class="term"><b>Hamming(7,4) code</b>4 data bits and 3 parity bits; corrects any single error.</div>
+    <div class="term"><b>Syndrome</b>The pattern of failed checks; in Hamming codes, the wrong position in binary.</div>
+    <div class="term"><b>Linear code</b>A code where the sum (XOR) of two codewords is a codeword.</div>
+    <div class="term"><b>Codeword</b>A word that the code allows to be sent.</div>
+    <div class="term"><b>Hamming distance</b>The number of positions where two words differ.</div>
+    <div class="term"><b>Minimum distance</b>The smallest distance between two codewords, <i>d</i>.</div>
+    <div class="term"><b>Reed–Solomon code</b>Data as values of a polynomial over a finite field, sent at extra points.</div>
+    <div class="term"><b>Interpolation</b>Finding the polynomial through given points.</div>
+    <div class="term"><b>Erasure</b>A lost symbol whose position is known.</div>
+    <div class="term"><b>Error</b>A wrong symbol whose position is unknown.</div>
+    <div class="term"><b>Capacity</b>The highest rate at which a channel can carry information reliably (14.M.1).</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: inverses mod <i>p</i>, multiplying in GF(8), check digits, Hamming distance, fixing a Hamming error, and how many errors a code can handle.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">3.M.1 · Prerequisites: groups (3.U.1), rings and fields (3.U.2), polynomials over fields (3.U.3), Boolean logic (2.M.1) · Leads to: Galois theory (3.M.2), channel capacity (14.M.1)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+
+/* =====================================================================
+   3. PAGE HELPERS
+   ===================================================================== */
+const txp = (parent, x, y, s, attrs) => { const t = mk('text', Object.assign({ x, y }, attrs || {}), parent); t.textContent = s; return t; };   // plain text, no halo
+const lab = (p, x, y, s, st, anchor) => txp(p, x, y, s, { 'text-anchor': anchor || 'start', style: st || 'font:600 12px var(--sans);fill:var(--muted)' });
+const readI = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const mod = (a, m) => ((a % m) + m) % m;
+const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const invMod = (a, m) => { for (let b = 1; b < m; b++) if (mod(a * b, m) === 1) return b; return null; };
+const bstr = (v, w) => v.toString(2).padStart(w, '0');
+// multiply two bit-patterns as polynomials over {0, 1} (adding with XOR), then reduce by the modulus of degree deg
+function gfMul(a, b, M, deg){ let r = 0; for (let i = 0; i <= deg; i++) if ((b >> i) & 1) r ^= a << i; for (let i = 2 * deg; i >= deg; i--) if ((r >> i) & 1) r ^= M << (i - deg); return r; }
+const clmul = (a, b) => { let r = 0; for (let i = 0; i < 8; i++) if ((b >> i) & 1) r ^= a << i; return r; };   // the product before reducing
+// a bit pattern as a polynomial: 0b101 → x² + 1
+const polyS = v => { if (!v) return '0'; const t = []; for (let i = 8; i >= 0; i--) if ((v >> i) & 1) t.push(i === 0 ? '1' : i === 1 ? 'x' : 'x' + sup(i)); return t.join(' + '); };
+const HUE = v => `hsl(${(v * 47) % 360},55%,55%)`;   // a fixed colour for each value
+
+/* =====================================================================
+   4. CLOCK ARITHMETIC
+   ===================================================================== */
+const CKP = [
+  { name: 'mod 12: a clock', m: 12, op: '+', a: 9, b: 5, desc: 'Clock arithmetic: 5 hours after 9 o’clock is 2 o’clock, because 9 + 5 = 14 and 14 − 12 = 2. We write 9 + 5 ≡ 2 (mod 12): keep only the remainder after dividing by 12.' },
+  { name: 'mod 7: times', m: 7, op: '×', a: 3, b: 5, desc: '3 × 5 = 15 = 2 × 7 + 1, so 3 × 5 ≡ 1 (mod 7): 5 is the <b>inverse</b> of 3, the number that “divides by 3”. In the times table, every row except 0 contains exactly one 1 (and every value exactly once).' },
+  { name: 'Trap: mod 6', m: 6, op: '×', a: 2, b: 3, desc: '2 × 3 = 6 ≡ 0 (mod 6): two numbers that aren’t 0 multiply to 0. Then 2 can’t have an inverse (rows 2, 3 and 4 never reach 1), so you can’t divide by 2. Mod 6 is <b>not a field</b>, because 6 is not prime.' },
+  { name: 'mod 13: inverses', m: 13, op: '×', a: 5, b: 8, desc: '5 × 8 = 40 = 3 × 13 + 1. Since 13 is prime, every nonzero number has an inverse: mod 13 is a field with 13 elements, written GF(13) or 𝔽₁₃.' },
+  { name: 'Trap: mod 4', m: 4, op: '×', a: 2, b: 2, desc: '2 × 2 ≡ 0 (mod 4), so mod 4 is not a field. There <b>is</b> a field with 4 elements, GF(4), but it is built from polynomials like GF(8) below, not from clock arithmetic mod 4.' },
+  { name: 'mod 7: plus', m: 7, op: '+', a: 4, b: 5, desc: '4 + 5 = 9 ≡ 2 (mod 7). Every row of the addition table is the row above shifted by one; subtraction always works (−4 ≡ 3, since 4 + 3 ≡ 0).' },
+];
+const Ck = { e: 1, anim: null, op: '×' };
+const markCk = buttons('ckPresets', CKP, i => setCk(i));
+const markCkO = buttons('ckOp', [{ name: '+ add' }, { name: '× multiply' }], i => { Ck.op = i ? '×' : '+'; markCkO(i); markCk(-1); aCk.stop(); if (readCk()) aCk.play(); });
+function setCk(i){ const P = CKP[i]; markCk(i); aCk.stop(); Ck.op = P.op; markCkO(P.op === '+' ? 0 : 1); $('ckM').value = P.m; $('ckA').value = P.a; $('ckB').value = P.b; $('ckDesc').innerHTML = P.desc; if (readCk()) aCk.play(); }
+function readCk(){ const m = readI('ckM', 2, 13); if (isNaN(m)){ $('ckErr').textContent = 'The modulus must be a whole number from 2 to 13.'; return false; }
+  const a = readI('ckA', 0, m - 1), b = readI('ckB', 0, m - 1); if (isNaN(a) || isNaN(b)){ $('ckErr').textContent = `a and b must be whole numbers from 0 to ${m - 1}.`; return false; }
+  $('ckErr').textContent = ''; Object.assign(Ck, { m, a, b }); return true; }
+function drawCk(){ const svg = $('ckSvg'); svg.innerHTML = ''; const { m, a, b, op } = Ck, f = (x, y) => op === '+' ? mod(x + y, m) : mod(x * y, m), r = f(a, b);
+  // the clock: the hand steps from 0 by a, b times (×) or from a by 1, b times (+)
+  const cx = 190, cy = 200, R = 140, ang = v => -PI / 2 + 2 * PI * v / m, P = v => [cx + R * Math.cos(ang(v)), cy + R * Math.sin(ang(v))];
+  mk('circle', { cx, cy, r: R, style: 'fill:var(--paper);stroke:var(--line2);stroke-width:2' }, svg);
+  const steps = op === '+' ? [...Array(b + 1)].map((_, k) => mod(a + k, m)) : [...Array(b + 1)].map((_, k) => mod(a * k, m));
+  const shown = eAnim(Ck) ? Math.floor(Ck.e * (b + .999)) : b;
+  for (let k = 1; k <= shown; k++){ const [x1, y1] = P(steps[k - 1]), [x2, y2] = P(steps[k]); mk('path', { d: `M${x1},${y1}Q${cx + (x1 + x2 - 2 * cx) * .35},${cy + (y1 + y2 - 2 * cy) * .35} ${x2},${y2}`, style: 'fill:none;stroke:var(--qb);stroke-width:2;opacity:.7' }, svg); }
+  for (let v = 0; v < m; v++){ const [x, y] = P(v), cur = v === steps[shown]; mk('circle', { cx: x, cy: y, r: 15, style: `fill:${cur ? 'var(--ob)' : 'var(--bg)'};stroke:var(--line2)` }, svg); txp(svg, x, y + 5, String(v), { 'text-anchor': 'middle', style: `font:700 13px var(--mono);fill:${cur ? '#fff' : 'var(--ink)'}` }); }
+  const [hx, hy] = P(steps[shown]); mk('line', { x1: cx, y1: cy, x2: cx + (hx - cx) * .8, y2: cy + (hy - cy) * .8, style: 'stroke:var(--ob);stroke-width:4;stroke-linecap:round' }, svg); mk('circle', { cx, cy, r: 5, style: 'fill:var(--ink)' }, svg);
+  lab(svg, cx, 382, op === '+' ? `start at ${a}, step ${b} times` : `${shown} × ${a} = ${shown * a} ≡ ${steps[shown]}`, 'font:600 12.5px var(--sans);fill:var(--muted)', 'middle');
+  // the table
+  const cs = Math.min(30, 330 / (m + 1)), X0 = 430, Y0 = 30;
+  lab(svg, X0, Y0 + cs * .7, op, 'font:700 14px var(--mono);fill:var(--ink)');
+  for (let i = 0; i < m; i++){ lab(svg, X0 + (i + 1.5) * cs, Y0 + cs * .7, String(i), `font:700 ${cs < 26 ? 11 : 12}px var(--mono);fill:${i === b ? 'var(--ob)' : 'var(--muted)'}`, 'middle'); lab(svg, X0 + cs * .5, Y0 + (i + 1.7) * cs, String(i), `font:700 ${cs < 26 ? 11 : 12}px var(--mono);fill:${i === a ? 'var(--ob)' : 'var(--muted)'}`, 'middle'); }
+  for (let i = 0; i < m; i++){ const hasOne = op === '+' || [...Array(m)].some((_, j) => f(i, j) === 1);
+    for (let j = 0; j < m; j++){ const v = f(i, j), hl = i === a && j === b;
+      mk('rect', { x: X0 + (j + 1) * cs, y: Y0 + (i + 1) * cs, width: cs - 1, height: cs - 1, style: `fill:${v === 0 ? 'var(--line)' : op === '×' && v === 1 ? 'var(--ga)' : HUE(v)};opacity:${v === 0 ? 1 : op === '×' && v === 1 ? .9 : .35};stroke:${hl ? 'var(--ob)' : 'none'};stroke-width:3` }, svg);
+      txp(svg, X0 + (j + 1.5) * cs - .5, Y0 + (i + 1.7) * cs - .5, String(v), { 'text-anchor': 'middle', style: `font:${hl ? 700 : 400} ${cs < 26 ? 10.5 : 12}px var(--mono);fill:var(--ink)` }); }
+    if (op === '×' && i > 0 && !hasOne) lab(svg, X0 + (m + 1) * cs + 6, Y0 + (i + 1.7) * cs, '✕ no 1: no inverse', 'font:600 11px var(--sans);fill:var(--bad)'); }
+  const zd = []; if (op === '×') for (let i = 1; i < m; i++) for (let j = i; j < m; j++) if (f(i, j) === 0) zd.push(`${i}×${j}`);
+  const inv = invMod(a, m), field = isPrime(m);
+  $('ckOut').innerHTML = `${a} ${op} ${b} = ${op === '+' ? a + b : a * b} ≡ <b>${r}</b> (mod ${m}). ` + (op === '×' ? (a === 0 ? '0 never has an inverse. ' : inv !== null ? `${a} has inverse ${inv} (${a} × ${inv} ≡ 1), so dividing by ${a} means multiplying by ${inv}. ` : `${a} has <b>no inverse</b> mod ${m}. `) + (zd.length ? `Nonzero numbers multiplying to 0: ${zd.slice(0, 6).join(', ')}${zd.length > 6 ? ', …' : ''}. ` : '') : `Its negative is ${mod(-a, m)} (${a} + ${mod(-a, m)} ≡ 0). `) +
+    `Arithmetic mod ${m} <b>${field ? 'is' : 'is not'}</b> a field: ${field ? `${m} is prime, so every nonzero number can be divided by.` : `${m} = ${[...Array(m)].map((_, d) => d).filter(d => d > 1 && m % d === 0)[0]} × ${m / [...Array(m)].map((_, d) => d).filter(d => d > 1 && m % d === 0)[0]} is not prime.`}`; }
+const aCk = anim(Ck, 'ckPlay', drawCk, () => 500 * ((Ck.b || 3) + 1));
+$('ckPlay').onclick = () => { if (Ck.anim){ aCk.stop(); drawCk(); } else if (readCk()) aCk.play(); };
+hookInputs(['ckM', 'ckA', 'ckB'], () => { markCk(-1); aCk.stop(); if (readCk()) drawCk(); });
+
+/* =====================================================================
+   5. BUILDING GF(8)
+   ===================================================================== */
+const GMOD = [[0b1011, 'x³ + x + 1'], [0b1101, 'x³ + x² + 1'], [0b1001, 'x³ + 1 (trap)']];
+const GFP = [
+  { name: 'x · x² = x + 1', a: '010', b: '100', op: '×', M: 0, desc: 'Elements of GF(8) are polynomials with coefficients 0 or 1 and degree below 3, stored as 3 bits (101 is <i>x</i>² + 1). Multiply, then replace <i>x</i>³ by <i>x</i> + 1, because the rule <i>x</i>³ + <i>x</i> + 1 = 0 says so (and − is + when 1 + 1 = 0).' },
+  { name: '(x² + 1)(x² + x + 1)', a: '101', b: '111', op: '×', M: 0, desc: 'Multiply like long multiplication, but add the columns with XOR (no carries): the product has degree 4. Then cancel the top terms by adding shifted copies of 1011 until 3 bits are left.' },
+  { name: 'Adding is XOR', a: '101', b: '011', op: '+', M: 0, desc: 'Adding polynomials adds matching coefficients mod 2: (<i>x</i>² + 1) + (<i>x</i> + 1) = <i>x</i>² + <i>x</i>. On the bits that is XOR, 101 ⊕ 011 = 110, the operation every computer does in one step. Every element is its own negative.' },
+  { name: 'Inverse of x', a: '010', b: '101', op: '×', M: 0, desc: '<i>x</i> · (<i>x</i>² + 1) = <i>x</i>³ + <i>x</i> = (<i>x</i> + 1) + <i>x</i> = 1. So the inverse of <i>x</i> is <i>x</i>² + 1. Every row of the table has exactly one 1: all 7 nonzero elements have inverses.' },
+  { name: 'Trap: x³ + 1 factors', a: '011', b: '111', op: '×', M: 2, desc: '<i>x</i>³ + 1 = (<i>x</i> + 1)(<i>x</i>² + <i>x</i> + 1) factors, like 6 = 2 × 3. Using it, (<i>x</i> + 1) times (<i>x</i>² + <i>x</i> + 1) gives 0: the same failure as mod 6. The modulus must be <b>irreducible</b> (unable to factor), the polynomial version of prime.' },
+  { name: 'Another modulus', a: '010', b: '100', op: '×', M: 1, desc: '<i>x</i>³ + <i>x</i>² + 1 is irreducible too and gives a different-looking table, but it is the same field with the elements renamed: there is only one field of each size.' },
+];
+const Gf = { e: 1, anim: null, op: '×', M: 0 };
+const markGf = buttons('gfPresets', GFP, i => setGf(i));
+const markGfO = buttons('gfOp', [{ name: '+ add' }, { name: '× multiply' }], i => { Gf.op = i ? '×' : '+'; markGfO(i); markGf(-1); aGf.stop(); if (readGf()) aGf.play(); });
+const markGfM = buttons('gfMod', GMOD.map(r => ({ name: r[1] })), i => { Gf.M = i; markGfM(i); markGf(-1); aGf.stop(); if (readGf()) aGf.play(); });
+function setGf(i){ const P = GFP[i]; markGf(i); aGf.stop(); Gf.op = P.op; Gf.M = P.M; markGfO(P.op === '+' ? 0 : 1); markGfM(P.M); $('gfA').value = P.a; $('gfB').value = P.b; $('gfDesc').innerHTML = P.desc; if (readGf()) aGf.play(); }
+function readGf(){ const p = s => /^[01]{3}$/.test(s.trim()) ? parseInt(s.trim(), 2) : NaN, a = p($('gfA').value), b = p($('gfB').value);
+  if (isNaN(a) || isNaN(b)){ $('gfErr').textContent = 'Type each element as 3 bits, such as 101 (meaning x² + 1).'; return false; } $('gfErr').textContent = ''; Gf.a = a; Gf.b = b; return true; }
+function drawGf(){ const svg = $('gfSvg'); svg.innerHTML = ''; const { a, b, op } = Gf, M = GMOD[Gf.M][0], f = (x, y) => op === '+' ? x ^ y : gfMul(x, y, M, 3);
+  // the working, as columns of bits
+  const cw = 26, R0 = 330, col = i => R0 - i * cw, rows = [];
+  const bitsRow = (v, w, y, c, sh) => { for (let i = 0; i < w; i++) txp(svg, col(i + (sh || 0)), y, String((v >> i) & 1), { 'text-anchor': 'middle', style: `font:700 17px var(--mono);fill:${c}` }); };
+  let y = 50; const step = [];
+  if (op === '+'){ step.push(() => { bitsRow(a, 3, 50, 'var(--ink)'); bitsRow(b, 3, 80, 'var(--ink)'); lab(svg, col(3), 80, '⊕', 'font:700 16px var(--mono);fill:var(--ink)', 'middle'); mk('line', { x1: col(3) - 12, y1: 92, x2: R0 + 13, y2: 92, style: 'stroke:var(--ink)' }, svg); });
+    step.push(() => { bitsRow(a ^ b, 3, 118, 'var(--ga)'); lab(svg, 40, 118, 'sum', 'font:600 12px var(--sans);fill:var(--ga)'); }); }
+  else { const p = clmul(a, b); let r = p, yy = 50;
+    step.push(() => { bitsRow(a, 3, 50, 'var(--ink)'); bitsRow(b, 3, 76, 'var(--ink)'); lab(svg, col(3), 76, '×', 'font:700 16px var(--mono);fill:var(--ink)', 'middle'); mk('line', { x1: col(5) - 12, y1: 86, x2: R0 + 13, y2: 86, style: 'stroke:var(--ink)' }, svg); });
+    step.push(() => { let yy2 = 106; for (let i = 0; i < 3; i++){ if ((b >> i) & 1){ bitsRow(a, 3, yy2, 'var(--qb)', i); lab(svg, 40, yy2, `${polyS(a)} · ${i ? (i === 1 ? 'x' : 'x²') : '1'}`, 'font:600 11.5px var(--sans);fill:var(--qb)'); } else { bitsRow(0, 3, yy2, 'var(--line2)', i); } yy2 += 24; } mk('line', { x1: col(5) - 12, y1: yy2 - 14, x2: R0 + 13, y2: yy2 - 14, style: 'stroke:var(--ink)' }, svg); bitsRow(p, 5, yy2 + 6, 'var(--ink)'); lab(svg, 40, yy2 + 6, 'XOR the rows: ' + polyS(p), 'font:600 11.5px var(--sans);fill:var(--ink)'); });
+    let yr = 210; for (let i = 4; i >= 3; i--) if ((r >> i) & 1){ const before = r, sh = i - 3; r ^= M << sh; const y0 = yr, rr = r;
+      step.push(() => { bitsRow(M, 4, y0, 'var(--ob)', sh); lab(svg, 40, y0, `cancel x${sup(i)}: add the modulus · x${sh ? sup(sh) : '⁰'}`, 'font:600 11.5px var(--sans);fill:var(--ob)'); mk('line', { x1: col(5) - 12, y1: y0 + 10, x2: R0 + 13, y2: y0 + 10, style: 'stroke:var(--ink)' }, svg); bitsRow(rr, 5, y0 + 30, i === 3 || !((rr >> 3) & 1) ? 'var(--ga)' : 'var(--ink)'); }); yr += 60; }
+    step.push(() => lab(svg, 40, Math.min(yr + 14, 386), `result: ${bstr(r, 3)} = ${polyS(r)}`, 'font:700 13px var(--sans);fill:var(--ga)')); }
+  const show = eAnim(Gf) ? Math.floor(Gf.e * (step.length + .999)) : step.length; step.slice(0, Math.max(1, show)).forEach(fn => fn());
+  for (let i = 0; i < 5; i++) lab(svg, col(i), 26, i === 0 ? '1' : i === 1 ? 'x' : 'x' + sup(i), 'font:600 11px var(--sans);fill:var(--muted)', 'middle');
+  // the 8 × 8 table
+  const cs = 34, X0 = 520, Y0 = 34;
+  lab(svg, X0 + cs / 2, Y0 + cs * .65, op, 'font:700 14px var(--mono);fill:var(--ink)', 'middle');
+  for (let i = 0; i < 8; i++){ lab(svg, X0 + (i + 1.5) * cs, Y0 + cs * .65, bstr(i, 3), `font:700 10.5px var(--mono);fill:${i === b ? 'var(--ob)' : 'var(--muted)'}`, 'middle'); lab(svg, X0 + cs * .5, Y0 + (i + 1.65) * cs, bstr(i, 3), `font:700 10.5px var(--mono);fill:${i === a ? 'var(--ob)' : 'var(--muted)'}`, 'middle'); }
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ const v = f(i, j), bad = op === '×' && v === 0 && i && j, hl = i === a && j === b;
+    mk('rect', { x: X0 + (j + 1) * cs, y: Y0 + (i + 1) * cs, width: cs - 1, height: cs - 1, style: `fill:${bad ? 'var(--bad)' : v === 0 ? 'var(--line)' : op === '×' && v === 1 ? 'var(--ga)' : HUE(v)};opacity:${bad ? .5 : v === 0 ? 1 : op === '×' && v === 1 ? .9 : .32};stroke:${hl ? 'var(--ob)' : 'none'};stroke-width:3` }, svg);
+    txp(svg, X0 + (j + 1.5) * cs, Y0 + (i + 1.65) * cs, bstr(v, 3), { 'text-anchor': 'middle', style: `font:${hl ? 700 : 400} 10.5px var(--mono);fill:var(--ink)` }); }
+  const r = f(a, b), inv = [...Array(8)].map((_, k) => k).find(k => gfMul(a, k, M, 3) === 1), irr = Gf.M < 2, zd = [];
+  for (let i = 1; i < 8; i++) for (let j = i; j < 8; j++) if (gfMul(i, j, M, 3) === 0) zd.push(`${bstr(i, 3)}·${bstr(j, 3)}`);
+  $('gfOut').innerHTML = `(${polyS(a)}) ${op === '+' ? '+' : '·'} (${polyS(b)}) = <b>${polyS(r)}</b> (bits ${bstr(r, 3)}), using the rule ${GMOD[Gf.M][1].replace(' (trap)', '')} = 0. ` + (a === 0 ? '0 has no inverse. ' : inv !== undefined ? `The inverse of ${bstr(a, 3)} is ${bstr(inv, 3)} = ${polyS(inv)}. ` : `${bstr(a, 3)} has <b>no inverse</b>. `) +
+    (irr ? 'Every nonzero row has exactly one 1 (green): this is the field GF(8).' : `The modulus factors, and nonzero elements multiply to 0 (red): ${zd.join(', ')}. Not a field.`); }
+const aGf = anim(Gf, 'gfPlay', drawGf, 3200);
+$('gfPlay').onclick = () => { if (Gf.anim){ aGf.stop(); drawGf(); } else if (readGf()) aGf.play(); };
+hookInputs(['gfA', 'gfB'], () => { markGf(-1); aGf.stop(); if (readGf()) drawGf(); });
+
+/* =====================================================================
+   6. POWERS OF A GENERATOR
+   ===================================================================== */
+const PGF = [['mod p', 0], ['GF(8)', 0b1011], ['GF(16)', 0b10011]];
+const PGP = [
+  { name: '3 mod 7', f: 0, p: 7, g: 3, desc: 'Powers of 3 mod 7: 3, 2, 6, 4, 5, 1, and then they repeat. They visit <b>every</b> nonzero element, so 3 is a <b>generator</b> (a primitive element): every nonzero number is 3 to some power.' },
+  { name: '2 mod 7', f: 0, p: 7, g: 2, desc: 'Powers of 2 mod 7: 2, 4, 1, and round again. Only 3 of the 6 nonzero elements: the <b>order</b> of 2 is 3, so 2 is not a generator. Orders always divide <i>p</i> − 1 = 6.' },
+  { name: '2 mod 13', f: 0, p: 13, g: 2, desc: '2 has order 12 mod 13: a generator. Every finite field has one; its powers turn multiplication into adding exponents, like logarithms.' },
+  { name: '10 mod 11', f: 0, p: 11, g: 10, desc: '10 ≡ −1 (mod 11), and (−1)² = 1: order 2. The arrows bounce between two elements.' },
+  { name: 'x in GF(8)', f: 1, p: 7, g: 2, desc: 'In GF(8), the element <i>x</i> (bits 010) is a generator: <i>x</i>, <i>x</i>², <i>x</i>³ = <i>x</i> + 1, … reaches all 7 nonzero elements. Codes and chips store the field as this “log table”.' },
+  { name: 'x³ in GF(16)', f: 2, p: 7, g: 8, desc: 'In GF(16) built with <i>x</i>⁴ + <i>x</i> + 1, <i>x</i> is a generator of order 15, but <i>x</i>³ (bits 1000) has order 5 = 15/3: it only cycles through a third of the elements.' },
+];
+const Pg = { e: 1, anim: null, f: 0 };
+const markPg = buttons('pgPresets', PGP, i => setPg(i));
+const markPgF = buttons('pgField', PGF.map(r => ({ name: r[0] })), i => { Pg.f = i; markPgF(i); markPg(-1); aPg.stop(); if (readPg()) aPg.play(); });
+function setPg(i){ const P = PGP[i]; markPg(i); aPg.stop(); Pg.f = P.f; markPgF(P.f); $('pgP').value = P.p; $('pgG').value = P.g; $('pgDesc').innerHTML = P.desc; if (readPg()) aPg.play(); }
+function readPg(){ let q, mul, fmt;
+  if (Pg.f === 0){ const p = readI('pgP', 2, 31); if (isNaN(p) || !isPrime(p)){ $('pgErr').textContent = 'For mod p, p must be a prime from 2 to 31.'; return false; } q = p; mul = (x, y) => mod(x * y, p); fmt = v => String(v); }
+  else { const deg = Pg.f === 1 ? 3 : 4, M = PGF[Pg.f][1]; q = 1 << deg; mul = (x, y) => gfMul(x, y, M, deg); fmt = v => bstr(v, deg); }
+  const g = readI('pgG', 1, q - 1); if (isNaN(g)){ $('pgErr').textContent = Pg.f === 0 ? `g must be a whole number from 1 to ${q - 1}.` : `g is the element’s bits read as a number, from 1 to ${q - 1} (2 = x).`; return false; }
+  $('pgErr').textContent = ''; const pw = [1]; while (pw.length < q){ const nx = mul(pw[pw.length - 1], g); if (nx === 1) break; pw.push(nx); }
+  Object.assign(Pg, { q, g, pw, fmt }); return true; }
+function drawPg(){ const svg = $('pgSvg'); svg.innerHTML = ''; const { q, pw, fmt, g } = Pg, n = q - 1, cx = 300, cy = 190, R = 150, ord = pw.length;
+  const ang = v => -PI / 2 + 2 * PI * (v - 1) / n, P = v => [cx + R * Math.cos(ang(v)), cy + R * Math.sin(ang(v))], show = eAnim(Pg) ? Math.floor(Pg.e * (ord + .999)) : ord;
+  for (let k = 1; k <= show; k++){ const [x1, y1] = P(pw[k - 1]), [x2, y2] = P(pw[k % ord]), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+    mk('line', { x1: x1 + dx / L * 15, y1: y1 + dy / L * 15, x2: x2 - dx / L * 17, y2: y2 - dy / L * 17, style: `stroke:${k === ord ? 'var(--ga)' : 'var(--qb)'};stroke-width:2.2;marker-end:url(#pgArr)` }, svg); }
+  const df = mk('defs', {}, svg), mkr = mk('marker', { id: 'pgArr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, df); mk('path', { d: 'M0,0L10,5L0,10Z', style: 'fill:var(--qb)' }, mkr);
+  for (let v = 1; v <= n; v++){ const [x, y] = P(v), k = pw.indexOf(v), hit = k >= 0 && k < show;
+    mk('circle', { cx: x, cy: y, r: 14, style: `fill:${hit ? 'var(--qb)' : 'var(--paper)'};opacity:${hit ? .9 : 1};stroke:var(--line2)` }, svg);
+    txp(svg, x, y + 4, fmt(v), { 'text-anchor': 'middle', style: `font:700 ${fmt(v).length > 2 ? 9.5 : 12}px var(--mono);fill:${hit ? '#fff' : 'var(--ink)'}` });
+    if (hit){ const [lx, ly] = [cx + (R + 28) * Math.cos(ang(v)), cy + (R + 28) * Math.sin(ang(v))]; txp(svg, lx, ly + 4, `g${sup(k)}`, { 'text-anchor': 'middle', style: 'font:600 11.5px var(--sans);fill:var(--qb)' }); } }
+  // the power list
+  lab(svg, 560, 40, `powers of g = ${fmt(g)}`, 'font:700 13px var(--sans);fill:var(--ink)');
+  pw.slice(0, Math.min(show, 16)).forEach((v, k) => lab(svg, 560 + Math.floor(k / 8) * 160, 66 + (k % 8) * 22, `g${sup(k)} = ${fmt(v)}`, 'font:12.5px var(--mono);fill:var(--ink)'));
+  if (show >= ord) lab(svg, 560, 66 + Math.min(ord, 8) * 22 + 10, `g${sup(ord)} = ${fmt(1)}: back to the start`, 'font:600 12px var(--sans);fill:var(--ga)');
+  const gen = ord === n;
+  $('pgOut').innerHTML = `The powers of ${fmt(g)} come back to 1 after <b>${ord}</b> step${ord === 1 ? '' : 's'}: its order is ${ord}, which divides ${n}. ` + (gen ? `It reaches all ${n} nonzero elements, so it is a <b>generator</b>: multiplying two elements means adding their exponents mod ${n}.` : `It reaches only ${ord} of the ${n} nonzero elements, so it is <b>not</b> a generator.`); }
+const aPg = anim(Pg, 'pgPlay', drawPg, () => 420 * ((Pg.pw ? Pg.pw.length : 6) + 1));
+$('pgPlay').onclick = () => { if (Pg.anim){ aPg.stop(); drawPg(); } else if (readPg()) aPg.play(); };
+hookInputs(['pgP', 'pgG'], () => { markPg(-1); aPg.stop(); if (readPg()) drawPg(); });
+
+/* =====================================================================
+   7. PARITY AND CHECK DIGITS
+   ===================================================================== */
+const CDK = ['parity bit', 'ISBN-10', 'UPC barcode'];
+function cdCheck(k, d){ if (k === 0) return String(d.reduce((s, v) => s ^ v, 0));
+  if (k === 1){ const s = d.reduce((acc, v, i) => acc + (10 - i) * v, 0), c = mod(-s, 11); return c === 10 ? 'X' : String(c); }
+  const s = d.reduce((acc, v, i) => acc + (i % 2 === 0 ? 3 : 1) * v, 0); return String(mod(-s, 10)); }
+const cdW = (k, n) => [...Array(n)].map((_, i) => k === 0 ? 1 : k === 1 ? 10 - i : i % 2 === 0 ? 3 : 1);
+const CDP = [
+  { name: 'Parity: one flip', k: 0, d: '1011001', r: '10100010', desc: 'A <b>parity bit</b> makes the number of 1s even (here 1011001 has four 1s, so the parity bit is 0). Flip any one bit and the count turns odd: the error is <b>detected</b>, though we can’t tell which bit it was.' },
+  { name: 'Trap: two flips', k: 0, d: '1011001', r: '01110010', desc: 'Flip two bits and the count is even again: the parity check passes and the damaged message is accepted. Parity detects any odd number of flips, and misses every even number.' },
+  { name: 'ISBN-10', k: 1, d: '030640615', r: '0306406152', desc: 'A book number’s last digit is chosen so that 10 × (1st digit) + 9 × (2nd) + … + 1 × (10th) is a multiple of 11 (X stands for 10). Arithmetic mod the prime 11 catches every single wrong digit.' },
+  { name: 'ISBN: swapped digits', k: 1, d: '030640615', r: '0306046152', desc: 'Swapping two neighbouring digits, the commonest typing slip, changes the weighted sum by their difference, which is never a multiple of 11. Detected.' },
+  { name: 'UPC barcode', k: 2, d: '03600029145', r: '036000291452', desc: 'Supermarket barcodes weight the digits 3, 1, 3, 1, … and make the total a multiple of 10. The scanner beeps only if the check works out.' },
+  { name: 'Trap: UPC misses a swap', k: 2, d: '12345050000', r: '123455000002', desc: 'Swapping a 5 and a 0 changes the sum by 2 × 5 = 10, a multiple of 10, so the check passes: <b>undetected</b>. Mod 10 isn’t a field (2 × 5 ≡ 0), and that’s exactly the gap. ISBN’s mod 11 has none.' },
+];
+const Cd = { e: 1, anim: null, k: 0 };
+const markCd = buttons('cdPresets', CDP, i => setCd(i));
+const markCdK = buttons('cdKind', CDK.map(n => ({ name: n })), i => { Cd.k = i; markCdK(i); markCd(-1); aCd.stop(); if (readCd()) drawCd(); });
+function setCd(i){ const P = CDP[i]; markCd(i); aCd.stop(); Cd.k = P.k; markCdK(P.k); $('cdD').value = P.d; $('cdR').value = P.r; $('cdDesc').innerHTML = P.desc; if (readCd()) aCd.play(); }
+function readCd(){ const k = Cd.k, ds = $('cdD').value.replace(/[\s-]/g, ''), rs = $('cdR').value.replace(/[\s-]/g, '').toUpperCase(), L = [null, 9, 11][k], re = k === 0 ? /^[01]+$/ : /^\d+$/;
+  if (!re.test(ds) || (L && ds.length !== L) || (k === 0 && (ds.length < 2 || ds.length > 16))){ $('cdErr').textContent = k === 0 ? 'The data must be 2 to 16 bits (0s and 1s).' : `The data must be exactly ${L} digits (without the check digit).`; return false; }
+  const n = ds.length + 1, okR = k === 0 ? /^[01]+$/ : k === 1 ? /^\d{9}[\dX]$/ : /^\d+$/;
+  if (rs.length !== n || !okR.test(rs)){ $('cdErr').textContent = `The received code must have ${n} ${k === 0 ? 'bits' : 'characters'}${k === 1 ? ' (digits, with X allowed last)' : ''}.`; return false; }
+  $('cdErr').textContent = ''; const d = ds.split('').map(Number), sent = ds + cdCheck(k, d), rv = rs.split('').map(c => c === 'X' ? 10 : +c);
+  const W = cdW(k, n), sum = k === 0 ? rv.reduce((a, b) => a + b, 0) : rv.reduce((a, v, i) => a + W[i] * v, 0), m = [2, 11, 10][k];
+  Object.assign(Cd, { sent, rs, rv, W, sum, m, ok: mod(sum, m) === 0 }); return true; }
+function drawCd(){ const svg = $('cdSvg'); svg.innerHTML = ''; const { k, sent, rs, rv, W, sum, m, ok } = Cd, n = sent.length, tw = Math.min(58, 820 / n), X0 = 450 - n * tw / 2, show = eAnim(Cd) ? Math.floor(Cd.e * (n + 1.999)) : n + 1;
+  const row = (s, y, title, diffWith) => { lab(svg, X0 - 10, y + 28, title, 'font:600 12px var(--sans);fill:var(--muted)', 'end');
+    s.split('').forEach((c, i) => { const bad = diffWith && c !== diffWith[i], last = i === n - 1;
+      mk('rect', { x: X0 + i * tw + 3, y, width: tw - 6, height: 42, rx: 7, style: `fill:${bad ? 'var(--bad)' : last ? 'var(--qb)' : 'var(--paper)'};opacity:${bad ? .3 : last ? .2 : 1};stroke:${bad ? 'var(--bad)' : 'var(--line2)'};stroke-width:${bad ? 2 : 1}` }, svg);
+      txp(svg, X0 + i * tw + tw / 2, y + 28, c, { 'text-anchor': 'middle', style: 'font:700 18px var(--mono);fill:var(--ink)' }); }); };
+  row(sent, 30, 'sent', null); row(rs, 110, 'received', sent);
+  lab(svg, X0 + (n - .5) * tw, 24, 'check', 'font:600 11px var(--sans);fill:var(--qb)', 'middle');
+  // weighted sum, revealed one term at a time
+  if (k > 0) W.forEach((w, i) => lab(svg, X0 + i * tw + tw / 2, 172, '×' + w, 'font:600 12px var(--mono);fill:var(--muted)', 'middle'));
+  const terms = rv.slice(0, Math.min(show, n)).map((v, i) => k === 0 ? v : W[i] * v), part = terms.reduce((a, b) => a + b, 0);
+  terms.forEach((t, i) => lab(svg, X0 + i * tw + tw / 2, 196, String(t), 'font:700 13px var(--mono);fill:var(--ink)', 'middle'));
+  const done = show > n;
+  lab(svg, 450, 240, done ? `${k === 0 ? 'number of 1s' : 'weighted sum'} = ${sum} ≡ ${mod(sum, m)} (mod ${m}) → ${ok ? 'check passes ✓' : 'check fails ✕'}` : `running total: ${part}`, `font:700 15px var(--sans);fill:${done ? (ok ? 'var(--ga)' : 'var(--bad)') : 'var(--ink)'}`, 'middle');
+  const same = rs === sent, nd = [...rs].filter((c, i) => c !== sent[i]).length;
+  if (done) lab(svg, 450, 270, same ? 'received exactly what was sent' : ok ? `but ${nd} character${nd > 1 ? 's' : ''} changed: an UNDETECTED error` : `${nd} character${nd > 1 ? 's' : ''} changed, and the error was caught`, `font:600 13px var(--sans);fill:${!same && ok ? 'var(--bad)' : 'var(--muted)'}`, 'middle');
+  $('cdOut').innerHTML = `Sent ${sent} (check ${k === 0 ? 'bit' : 'digit'} ${sent[n - 1]}). Received ${rs}: ${k === 0 ? 'count of 1s' : 'weighted sum'} ${sum}, remainder ${mod(sum, m)} mod ${m}. ` + (same ? 'No errors.' : ok ? `<b>The check passes although ${nd} character${nd > 1 ? 's' : ''} changed</b>: this error is undetectable by this check.` : `<b>Error detected</b> (${nd} character${nd > 1 ? 's' : ''} changed). A check digit can only say “something is wrong”, not what.`) + ' Edit the received code to try your own errors.'; }
+const aCd = anim(Cd, 'cdPlay', drawCd, 2800);
+$('cdPlay').onclick = () => { if (Cd.anim){ aCd.stop(); drawCd(); } else if (readCd()) aCd.play(); };
+hookInputs(['cdD', 'cdR'], e => { markCd(-1); aCd.stop(); if (e.target.id === 'cdD'){ const ds = $('cdD').value.replace(/[\s-]/g, ''); if (/^\d+$/.test(ds)) $('cdR').value = ds + cdCheck(Cd.k, ds.split('').map(Number)); } if (readCd()) drawCd(); else $('cdSvg').innerHTML = ''; });
+
+/* =====================================================================
+   8. REPETITION CODE
+   ===================================================================== */
+const MSG = '0100100001101001';   // the letters “Hi” in ASCII
+const RPP = [
+  { name: 'Repeat 3 times', r: 3, p: .1, s: 4, desc: 'Send every bit three times; the receiver takes a <b>majority vote</b> in each block of three. One flip in a block is outvoted. The cost: three times as many bits, a <b>rate</b> of 1/3.' },
+  { name: 'No coding', r: 1, p: .1, s: 4, desc: 'Each bit sent once. With a 10% chance of each bit flipping, about 1 bit in 10 arrives wrong, and nothing tells us which.' },
+  { name: 'Repeat 5 times', r: 5, p: .1, s: 4, desc: 'Five copies outvote two flips. The chance a block fails drops to under 1%, but the rate is down to 1/5. Repetition buys reliability with lots of extra bits; smarter codes (§6) buy it far more cheaply.' },
+  { name: 'Trap: two flips in a block', r: 3, p: .25, s: 9, desc: 'At a 25% flip rate some blocks get two flips; the majority is then wrong, and the decoder confidently outputs the wrong bit. A code can only correct as many errors as it was designed for.' },
+  { name: 'Hopeless: p = 0.5', r: 5, p: .5, s: 4, desc: 'If each bit flips with probability ½, the received bits are pure coin tosses that carry no information about what was sent. No code can help.' },
+];
+const Rp = { e: 1, anim: null };
+const markRp = buttons('rpPresets', RPP, i => setRp(i));
+function setRp(i){ const P = RPP[i]; markRp(i); aRp.stop(); $('rpM').value = MSG; $('rpR').value = P.r; $('rpP').value = P.p; $('rpS').value = P.s; $('rpDesc').innerHTML = P.desc; if (readRp()) aRp.play(); }
+function readRp(){ const m = $('rpM').value.replace(/\s/g, ''), r = readI('rpR', 1, 7), p = parseNum($('rpP').value), s = readI('rpS', 0, 9999);
+  if (!/^[01]{1,16}$/.test(m)){ $('rpErr').textContent = 'The message must be 1 to 16 bits.'; return false; } if (isNaN(r) || r % 2 === 0){ $('rpErr').textContent = 'Repeats must be an odd number from 1 to 7 (so a vote can’t tie).'; return false; }
+  if (!(p >= 0 && p <= .5)){ $('rpErr').textContent = 'The flip probability must be from 0 to 0.5.'; return false; } if (isNaN(s)){ $('rpErr').textContent = 'The seed must be a whole number from 0 to 9999.'; return false; }
+  $('rpErr').textContent = ''; const g = rng(s + 1), M = m.split('').map(Number), F = M.map(() => [...Array(r)].map(() => g() < p ? 1 : 0)), D = M.map((b, i) => { const ones = F[i].reduce((acc, f) => acc + (b ^ f), 0); return ones > r / 2 ? 1 : 0; });
+  Object.assign(Rp, { M, r, p, F, D }); return true; }
+function drawRp(){ const svg = $('rpSvg'); svg.innerHTML = ''; const { M, r, p, F, D } = Rp, n = M.length, bw = 860 / n, cw = Math.min(14, (bw - 8) / r), show = eAnim(Rp) ? Math.floor(Rp.e * (n + .999)) : n;
+  lab(svg, 20, 30, 'message', 'font:600 12px var(--sans);fill:var(--muted)'); lab(svg, 20, 92, `sent (each bit × ${r}), flips in red`, 'font:600 12px var(--sans);fill:var(--muted)'); lab(svg, 20, 196, 'decoded by majority vote', 'font:600 12px var(--sans);fill:var(--muted)');
+  M.forEach((b, i) => { const x = 20 + i * bw; mk('rect', { x: x + 2, y: 38, width: bw - 4, height: 30, rx: 5, style: `fill:${b ? 'var(--qb)' : 'var(--paper)'};opacity:${b ? .8 : 1};stroke:var(--line2)` }, svg); txp(svg, x + bw / 2, 58, String(b), { 'text-anchor': 'middle', style: `font:700 14px var(--mono);fill:${b ? '#fff' : 'var(--ink)'}` });
+    if (i >= show) return; const x0 = x + (bw - r * cw) / 2;
+    F[i].forEach((f, j) => { const v = b ^ f; mk('rect', { x: x0 + j * cw + .5, y: 100, width: cw - 1, height: 60, style: `fill:${v ? 'var(--qb)' : 'var(--paper)'};opacity:${v ? .8 : 1};stroke:${f ? 'var(--bad)' : 'var(--line2)'};stroke-width:${f ? 2.4 : 1}` }, svg); if (f) txp(svg, x0 + j * cw + cw / 2, 176, '✕', { 'text-anchor': 'middle', style: 'font:700 11px var(--sans);fill:var(--bad)' }); });
+    const wrong = D[i] !== b; mk('rect', { x: x + 2, y: 204, width: bw - 4, height: 30, rx: 5, style: `fill:${D[i] ? 'var(--qb)' : 'var(--paper)'};opacity:${D[i] ? .8 : 1};stroke:${wrong ? 'var(--bad)' : 'var(--ga)'};stroke-width:2.4` }, svg);
+    txp(svg, x + bw / 2, 224, String(D[i]), { 'text-anchor': 'middle', style: `font:700 14px var(--mono);fill:${D[i] ? '#fff' : 'var(--ink)'}` }); if (wrong) txp(svg, x + bw / 2, 252, 'wrong', { 'text-anchor': 'middle', style: 'font:600 11px var(--sans);fill:var(--bad)' }); });
+  const flips = F.slice(0, show).reduce((a, f) => a + f.reduce((x, y) => x + y, 0), 0), errs = D.slice(0, show).filter((d, i) => d !== M[i]).length, raw = F.slice(0, show).filter(f => f[0]).length;
+  let pb = 0; for (let k = Math.ceil(r / 2); k <= r; k++){ let c = 1; for (let j = 0; j < k; j++) c = c * (r - j) / (j + 1); pb += c * p ** k * (1 - p) ** (r - k); }
+  $('rpOut').innerHTML = `${show} of ${n} bits sent as ${show * r} channel bits (rate 1/${r}). Flips: ${flips}. Decoded bits wrong: <b>${errs}</b> (without coding, the first copies alone would have had ${raw} wrong). Chance a block is decoded wrongly: ${r === 1 ? '' : 'at least ' + Math.ceil(r / 2) + ' flips of ' + r + ' = '}<b>${g3(100 * pb)}%</b>, against ${g3(100 * p)}% for a single bit.`; }
+const aRp = anim(Rp, 'rpPlay', drawRp, 3500);
+$('rpPlay').onclick = () => { if (Rp.anim){ aRp.stop(); drawRp(); } else if (readRp()) aRp.play(); };
+hookInputs(['rpM', 'rpR', 'rpP', 'rpS'], () => { markRp(-1); aRp.stop(); if (readRp()) drawRp(); });
+
+/* =====================================================================
+   9. HAMMING(7,4)
+   ===================================================================== */
+// positions 1–7 hold p1 p2 d1 p3 d2 d3 d4; parity bit p covers the positions whose number has that binary digit
+const HNAME = ['p₁', 'p₂', 'd₁', 'p₃', 'd₂', 'd₃', 'd₄'], CIRC = [[1, 3, 5, 7], [2, 3, 6, 7], [4, 5, 6, 7]];
+const hEnc = d => { const [d1, d2, d3, d4] = d; return [d1 ^ d2 ^ d4, d1 ^ d3 ^ d4, d1, d2 ^ d3 ^ d4, d2, d3, d4]; };
+const hSyn = r => r.reduce((s, b, i) => b ? s ^ (i + 1) : s, 0);
+const HMP = [
+  { name: 'No errors', d: '1011', f: '', desc: 'Four data bits go in the overlaps of three circles; each circle’s own corner gets a parity bit that makes the circle’s count of 1s even. Seven bits in all, a rate of 4/7.' },
+  { name: 'One data bit flips', d: '1011', f: '5', desc: 'Bit 5 (<i>d</i>₂) flips. Circles A and C now have odd counts, B is still even. Only one region lies inside A and C but outside B: position 5. Flip it back. The checks spell 101 in binary: 5.' },
+  { name: 'A parity bit flips', d: '1011', f: '4', desc: 'Only circle C is odd, so the culprit is the region in C alone: the parity bit <i>p</i>₃ itself. The data were never wrong.' },
+  { name: 'Trap: two flips', d: '1011', f: '3 5', desc: 'Two flips (3 and 5) make circles B and C odd, which points at position 6. The decoder “fixes” bit 6 and now three bits are wrong: a different, valid codeword. Hamming(7,4) corrects one error, not two.' },
+  { name: 'All seven flip', d: '1011', f: '1 2 3 4 5 6 7', desc: 'Flipping every bit turns the codeword into another codeword (each circle has four bits, so its parity stays even). The decoder sees nothing wrong. Every code has error patterns it cannot see.' },
+];
+const Hm = { e: 1, anim: null };
+const markHm = buttons('hmPresets', HMP, i => setHm(i));
+function setHm(i){ const P = HMP[i]; markHm(i); aHm.stop(); $('hmD').value = P.d; $('hmF').value = P.f; $('hmDesc').innerHTML = P.desc; if (readHm()) aHm.play(); }
+function readHm(){ const d = $('hmD').value.replace(/\s/g, ''), fs = $('hmF').value.trim(); if (!/^[01]{4}$/.test(d)){ $('hmErr').textContent = 'The data must be exactly 4 bits.'; return false; }
+  const f = fs ? fs.split(/[\s,;]+/).map(parseNum) : []; if (f.some(v => !(isInt(v) && v >= 1 && v <= 7)) || new Set(f).size !== f.length){ $('hmErr').textContent = 'Flips are distinct positions from 1 to 7, separated by spaces (or leave it empty).'; return false; }
+  $('hmErr').textContent = ''; const D = d.split('').map(Number), c = hEnc(D), r = c.map((b, i) => b ^ (f.includes(i + 1) ? 1 : 0)), s = hSyn(r), fix = r.slice(); if (s) fix[s - 1] ^= 1;
+  Object.assign(Hm, { D, c, f, r, s, fix }); return true; }
+function drawHm(){ const svg = $('hmSvg'); svg.innerHTML = ''; const { D, c, f, r, s, fix } = Hm, st = eAnim(Hm) ? Math.floor(Hm.e * 5.999) : 5;
+  const bits = st === 0 ? c : st < 5 ? r : fix, CC = [[220, 150, 'A', 'var(--qb)'], [330, 150, 'B', 'var(--ob)'], [275, 245, 'C', 'var(--en)']];
+  CC.forEach(([x, y, nm, col], k) => { const checked = st >= 2 + k, odd = CIRC[k].reduce((a, p) => a ^ r[p - 1], 0);
+    mk('circle', { cx: x, cy: y, r: 105, style: `fill:${col};fill-opacity:${checked && odd && st < 5 ? .1 : .04};stroke:${checked && st < 5 ? (odd ? 'var(--bad)' : 'var(--ga)') : col};stroke-width:${checked && st < 5 ? 3.5 : 2}` }, svg);
+    lab(svg, x + [-80, 80, 0][k], y + [-80, -80, 118][k], `circle ${nm}${checked && st < 5 ? (odd ? ': odd ✕' : ': even ✓') : ''}`, `font:700 13px var(--sans);fill:${checked && st < 5 ? (odd ? 'var(--bad)' : 'var(--ga)') : col}`, 'middle'); });
+  const RP = { 1: [180, 115], 2: [370, 115], 3: [275, 105], 4: [275, 315], 5: [215, 225], 6: [335, 225], 7: [275, 182] };
+  for (let p = 1; p <= 7; p++){ const [x, y] = RP[p], flipped = st >= 1 && f.includes(p), fixed = st === 5 && s === p, b = bits[p - 1];
+    mk('circle', { cx: x, cy: y, r: 20, style: `fill:${fixed ? 'var(--ga)' : flipped ? 'var(--bad)' : 'var(--bg)'};fill-opacity:${fixed || flipped ? .3 : 1};stroke:${fixed ? 'var(--ga)' : flipped ? 'var(--bad)' : 'var(--line2)'};stroke-width:${fixed || flipped ? 2.5 : 1}` }, svg);
+    txp(svg, x, y + 6, String(b), { 'text-anchor': 'middle', style: 'font:700 17px var(--mono);fill:var(--ink)' }); txp(svg, x, y - 25, `${HNAME[p - 1]} (${p})`, { 'text-anchor': 'middle', style: 'font:600 10.5px var(--sans);fill:var(--muted)' }); }
+  // the row of 7 bits and the syndrome
+  const X0 = 560, rows = [['sent', c], ['received', r], ['corrected', fix]];
+  rows.forEach(([nm, v], k) => { if (k === 1 && st < 1) return; if (k === 2 && st < 5) return; const y = 60 + k * 62; lab(svg, X0, y - 12, nm, 'font:600 12px var(--sans);fill:var(--muted)');
+    v.forEach((b, i) => { const diff = b !== c[i]; mk('rect', { x: X0 + i * 44, y, width: 40, height: 34, rx: 6, style: `fill:${diff ? 'var(--bad)' : 'var(--paper)'};fill-opacity:${diff ? .25 : 1};stroke:var(--line2)` }, svg); txp(svg, X0 + i * 44 + 20, y + 23, String(b), { 'text-anchor': 'middle', style: 'font:700 16px var(--mono);fill:var(--ink)' }); }); });
+  for (let i = 0; i < 7; i++) lab(svg, X0 + i * 44 + 20, 36, String(i + 1), 'font:600 11px var(--mono);fill:var(--muted)', 'middle');
+  if (st >= 4){ const cs = [2, 1, 0].map(k => CIRC[k].reduce((a, p) => a ^ r[p - 1], 0)); lab(svg, X0, 270, `checks C B A = ${cs.join('')} → position ${s || 'none'}`, `font:700 14px var(--sans);fill:${s ? 'var(--bad)' : 'var(--ga)'}`); }
+  const okD = [fix[2], fix[4], fix[5], fix[6]].join('') === D.join('');
+  if (st === 5) lab(svg, X0, 300, `data out ${[fix[2], fix[4], fix[5], fix[6]].join('')} ${okD ? '✓ correct' : '✕ wrong'}`, `font:700 14px var(--sans);fill:${okD ? 'var(--ga)' : 'var(--bad)'}`);
+  $('hmOut').innerHTML = `Data ${D.join('')} → codeword ${c.join('')}. ${f.length ? `Flipped position${f.length > 1 ? 's' : ''} ${f.join(', ')}` : 'No flips'} → received ${r.join('')}. ` + (st < 5 ? 'Checking circles…' : (s ? `The odd circles point to position ${s}; flipping it gives ${fix.join('')}. ` : 'All circles even: accepted as it is. ') + `Data out: <b>${[fix[2], fix[4], fix[5], fix[6]].join('')}</b> ${okD ? '✓' : `✕ (sent ${D.join('')})`}.`); }
+const aHm = anim(Hm, 'hmPlay', drawHm, 4800);
+$('hmPlay').onclick = () => { if (Hm.anim){ aHm.stop(); drawHm(); } else if (readHm()) aHm.play(); };
+hookInputs(['hmD', 'hmF'], () => { markHm(-1); aHm.stop(); if (readHm()) drawHm(); });
+
+/* =====================================================================
+   10. HAMMING DISTANCE ON THE CUBE
+   ===================================================================== */
+const dist = (a, b) => { let x = a ^ b, c = 0; while (x){ c += x & 1; x >>= 1; } return c; };
+const HDP = [
+  { name: 'Repetition {000, 111}', c: '000 111', r: '010', desc: 'Each corner of the cube is a 3-bit word; neighbours differ in one bit. The two codewords are opposite corners, distance 3 apart. Every other word is 1 step from one of them (its shaded ball), so one flip is always corrected.' },
+  { name: 'Trap: two flips fool it', c: '000 111', r: '011', desc: '000 was sent and two bits flipped, giving 011. That is nearer to 111 (one step) than to 000 (two steps), so the decoder “corrects” it to 111: wrong. With distance 3, one error is fixed, two are miscorrected.' },
+  { name: 'Even parity: detect only', c: '000 011 101 110', r: '001', desc: 'The even-parity words are distance 2 apart. A word with one flip, like 001, is 1 step from <b>three</b> codewords: we know something is wrong (detection) but not which to choose (no correction). Distance 2 detects 1 error and corrects none.' },
+  { name: 'Every word allowed', c: '000 001 010 011 100 101 110 111', r: '101', desc: 'If all 8 words are codewords, the minimum distance is 1: any flip just turns one valid word into another. No protection at all, but no wasted bits either.' },
+  { name: 'Two codewords, distance 2', c: '000 011', r: '010', desc: '000 and 011 are 2 apart. 010 is 1 step from each: a tie. To correct <i>t</i> errors, codewords must be at least 2<i>t</i> + 1 apart, so the balls of radius <i>t</i> around them don’t touch.' },
+];
+const Hd = { e: 1, anim: null };
+const markHd = buttons('hdPresets', HDP, i => setHd(i));
+function setHd(i){ const P = HDP[i]; markHd(i); aHd.stop(); $('hdC').value = P.c; $('hdR').value = P.r; $('hdDesc').innerHTML = P.desc; if (readHd()) aHd.play(); }
+function readHd(){ const cs = $('hdC').value.trim().split(/[\s,;]+/).filter(s => s), r = $('hdR').value.trim();
+  if (cs.length < 1 || cs.some(s => !/^[01]{3}$/.test(s)) || new Set(cs).size !== cs.length){ $('hdErr').textContent = 'Type 1 to 8 different 3-bit codewords, such as 000 111.'; return false; }
+  if (!/^[01]{3}$/.test(r)){ $('hdErr').textContent = 'The received word must be 3 bits.'; return false; }
+  $('hdErr').textContent = ''; const C = cs.map(s => parseInt(s, 2)); let d = 99; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) d = Math.min(d, dist(C[i], C[j]));
+  Object.assign(Hd, { C, R: parseInt(r, 2), d: C.length > 1 ? d : Infinity }); return true; }
+function drawHd(){ const svg = $('hdSvg'); svg.innerHTML = ''; const { C, R, d } = Hd, t = isFinite(d) ? Math.floor((d - 1) / 2) : 3, lay = eAnim(Hd) ? Math.floor(Hd.e * 3.999) : 3;
+  const pos = v => { const b1 = (v >> 2) & 1, b2 = (v >> 1) & 1, b3 = v & 1; return [130 + 220 * b1 + 120 * b3, 300 - 200 * b2 - 80 * b3]; };
+  for (let v = 0; v < 8; v++) for (let k = 0; k < 3; k++){ const w = v ^ (1 << k); if (w > v){ const [x1, y1] = pos(v), [x2, y2] = pos(w), onPath = dist(v, R) + dist(w, R) === Math.abs(dist(v, R) - dist(w, R)) + 2 * Math.min(dist(v, R), dist(w, R)) && false;
+      mk('line', { x1, y1, x2, y2, style: 'stroke:var(--line2);stroke-width:2' }, svg); } }
+  const near = Math.min(...C.map(c => dist(c, R))), best = C.filter(c => dist(c, R) === near);
+  for (let v = 0; v < 8; v++){ const [x, y] = pos(v), ci = C.indexOf(v), owner = C.findIndex(c => dist(c, v) <= t && C.filter(o => dist(o, v) <= t).length === 1), dR = dist(v, R), lit = dR <= lay;
+    if (owner >= 0 && ci < 0) mk('circle', { cx: x, cy: y, r: 30, style: `fill:${PAL[owner % PAL.length]};opacity:.18` }, svg);
+    mk('circle', { cx: x, cy: y, r: ci >= 0 ? 24 : 18, style: `fill:${ci >= 0 ? PAL[ci % PAL.length] : 'var(--paper)'};opacity:${ci >= 0 ? .85 : 1};stroke:${v === R ? 'var(--ink)' : 'var(--line2)'};stroke-width:${v === R ? 3.5 : 1.2}` }, svg);
+    txp(svg, x, y + 5, bstr(v, 3), { 'text-anchor': 'middle', style: `font:700 13px var(--mono);fill:${ci >= 0 ? '#fff' : 'var(--ink)'}` });
+    if (lit) tx(svg, x + 30, y - 22, `${dR}`, { style: `font:700 12px var(--mono);fill:${dR === 0 ? 'var(--ink)' : 'var(--muted)'}` }); }
+  lab(svg, 130, 352, 'numbers: steps from the received word (black ring)', 'font:11.5px var(--sans);fill:var(--muted)');
+  // table of distances
+  lab(svg, 600, 40, `received ${bstr(R, 3)}`, 'font:700 14px var(--sans);fill:var(--ink)');
+  C.forEach((c, k) => { const y = 70 + k * 26; mk('circle', { cx: 608, cy: y - 5, r: 7, style: `fill:${PAL[k % PAL.length]}` }, svg); lab(svg, 622, y, `${bstr(c, 3)}: distance ${dist(c, R)}${best.includes(c) ? ' ← nearest' : ''}`, `font:${best.includes(c) ? 700 : 400} 13px var(--mono);fill:var(--ink)`); });
+  const ver = C.includes(R) ? 'is a codeword: accepted as it is (if it was damaged, the damage is invisible)' : best.length > 1 ? `is equally near ${best.length} codewords: error <b>detected</b>, but it can’t be corrected` : `is nearest to ${bstr(best[0], 3)}: decoded as ${bstr(best[0], 3)}`;
+  $('hdOut').innerHTML = `Minimum distance <i>d</i> = ${isFinite(d) ? d : '— (only one codeword)'}${isFinite(d) ? `: this code detects up to ${d - 1} error${d - 1 === 1 ? '' : 's'} and corrects up to ${t}` : ''}. The received word ${bstr(R, 3)} ${ver}. Shaded balls show the words within ${t} step${t === 1 ? '' : 's'} of a codeword. Hamming(7,4) has <i>d</i> = 3, so it corrects 1, like the repetition code, but with 4 data bits instead of 1.`; }
+const aHd = anim(Hd, 'hdPlay', drawHd, 2600);
+$('hdPlay').onclick = () => { if (Hd.anim){ aHd.stop(); drawHd(); } else if (readHd()) aHd.play(); };
+hookInputs(['hdC', 'hdR'], () => { markHd(-1); aHd.stop(); if (readHd()) drawHd(); });
+
+/* =====================================================================
+   11. REED–SOLOMON OVER GF(13)
+   ===================================================================== */
+const GQ = 13;
+// the polynomial of degree < k through the points (x, y) mod 13, evaluated at X (Lagrange)
+const lag = (pts, X) => pts.reduce((s, [xi, yi], i) => { let num = 1, den = 1; pts.forEach(([xj], j) => { if (j !== i){ num = mod(num * (X - xj), GQ); den = mod(den * (xi - xj), GQ); } }); return mod(s + yi * num * invMod(den, GQ), GQ); }, 0);
+function* combos(arr, k, start = 0, cur = []){ if (cur.length === k){ yield cur.slice(); return; } for (let i = start; i <= arr.length - (k - cur.length); i++){ cur.push(arr[i]); yield* combos(arr, k, i + 1, cur); cur.pop(); } }
+const RSP = [
+  { name: 'No damage', d: '3 1 4 1', n: 8, x: '', desc: 'Four data numbers mod 13 become the values of a polynomial of degree 3 at <i>x</i> = 0, 1, 2, 3; its values at 4 to 7 are four extra check numbers. Eight numbers sent.' },
+  { name: 'Scratched: 4 lost', d: '3 1 4 1', n: 8, x: '0:? 2:? 5:? 6:?', desc: 'A scratch wipes out 4 of the 8 numbers, and we know which (<b>erasures</b>). Any 4 surviving points fix a polynomial of degree 3, which then gives back the lost ones. CDs and QR codes recover from damage this way.' },
+  { name: '2 wrong numbers', d: '3 1 4 1', n: 8, x: '1:9 6:0', desc: 'Two numbers arrive wrong and we don’t know which (<b>errors</b>). The decoder finds the one degree-3 polynomial that passes through at least 6 of the 8 points. With 4 check numbers, up to 2 errors can be corrected.' },
+  { name: 'Trap: 3 errors', d: '3 1 4 1', n: 8, x: '1:9 4:2 6:0', desc: 'Three errors with only 4 check numbers: more than (8 − 4)/2 = 2. No polynomial fits 6 of the points, so the decoder reports failure instead of guessing. Correcting errors costs twice as many check numbers as filling erasures.' },
+  { name: '2 erased + 1 wrong', d: '5 0 7', n: 7, x: '0:? 3:? 5:11', desc: '3 data numbers, 4 checks. Each erasure costs one check number and each error two: 2 + 2 × 1 = 4, exactly the budget.' },
+];
+const Rs = { e: 1, anim: null };
+const markRs = buttons('rsPresets', RSP, i => setRs(i));
+function setRs(i){ const P = RSP[i]; markRs(i); aRs.stop(); $('rsD').value = P.d; $('rsN').value = P.n; $('rsX').value = P.x; $('rsDesc').innerHTML = P.desc; if (readRs()) aRs.play(); }
+function readRs(){ const d = $('rsD').value.trim().split(/[\s,;]+/).filter(s => s).map(parseNum); if (d.length < 2 || d.length > 6 || d.some(v => !(isInt(v) && v >= 0 && v < GQ))){ $('rsErr').textContent = 'Type 2 to 6 data numbers from 0 to 12.'; return false; }
+  const k = d.length, n = readI('rsN', k + 1, 12); if (isNaN(n)){ $('rsErr').textContent = `The total length n must be a whole number from ${k + 1} to 12.`; return false; }
+  const dmg = {}; for (const t of $('rsX').value.trim().split(/[\s,;]+/).filter(s => s)){ const m = t.match(/^(\d+):(\?|\d+)$/); if (!m || +m[1] >= n || (m[2] !== '?' && +m[2] >= GQ)){ $('rsErr').textContent = `Damage is written x:value or x:? (lost), with x from 0 to ${n - 1} and values 0 to 12.`; return false; } dmg[+m[1]] = m[2] === '?' ? null : +m[2]; }
+  $('rsErr').textContent = ''; const base = d.map((v, i) => [i, v]), c = [...Array(n)].map((_, x) => x < k ? d[x] : lag(base, x)), rcv = c.map((v, x) => x in dmg ? dmg[x] : v);
+  const R = rcv.map((v, x) => [x, v]).filter(([, v]) => v !== null), s = n - R.length; let best = null, bestA = -1, tie = false;
+  if (R.length >= k) for (const sub of combos(R, k)){ const A = R.filter(([x, v]) => lag(sub, x) === v).length; if (A > bestA){ bestA = A; best = sub; tie = false; } else if (A === bestA && best && R.some(([x]) => lag(sub, x) !== lag(best, x))) tie = true; }
+  const ok = best && 2 * bestA - R.length >= k && !tie, dec = ok ? [...Array(n)].map((_, x) => lag(best, x)) : null;
+  Object.assign(Rs, { d, k, n, c, rcv, s, dec, ok, errs: R.filter(([x, v]) => v !== c[x]).length }); return true; }
+function drawRs(){ const svg = $('rsSvg'); svg.innerHTML = ''; const { k, n, c, rcv, dec, ok } = Rs, st = eAnim(Rs) ? Math.floor(Rs.e * 2.999) : 2;
+  const F = fr2(svg, { x: 60, y: 20, w: 560, h: 300, x0: -.5, x1: n - .5, y0: -.5, y1: GQ - .5, xstep: 1, ystep: 1, xl: 'x (position)', yl: 'value mod 13' });
+  mk('rect', { x: F.X(-.5), y: 20, width: F.X(k - .5) - F.X(-.5), height: 300, style: 'fill:var(--qb);opacity:.06' }, svg); lab(svg, F.X((k - 1) / 2), 36, 'data', 'font:600 11px var(--sans);fill:var(--qb)', 'middle'); lab(svg, F.X((k + n - 1) / 2), 36, 'check numbers', 'font:600 11px var(--sans);fill:var(--muted)', 'middle');
+  c.forEach((v, x) => mk('circle', { cx: F.X(x), cy: F.Y(v), r: 7, style: `fill:var(--qb);opacity:${st === 0 ? 1 : .3}` }, svg));
+  if (st >= 1) rcv.forEach((v, x) => { if (v === null){ mk('rect', { x: F.X(x) - 14, y: 20, width: 28, height: 300, style: 'fill:var(--st);opacity:.18' }, svg); txp(svg, F.X(x), 36, '?', { 'text-anchor': 'middle', style: 'font:700 15px var(--sans);fill:var(--muted)' }); }
+    else if (v !== c[x]){ mk('line', { x1: F.X(x), y1: F.Y(c[x]), x2: F.X(x), y2: F.Y(v), style: 'stroke:var(--bad);stroke-width:1.5;stroke-dasharray:3 3' }, svg); mk('circle', { cx: F.X(x), cy: F.Y(v), r: 7, style: 'fill:var(--bad)' }, svg); }
+    else mk('circle', { cx: F.X(x), cy: F.Y(v), r: 7, style: 'fill:var(--ob)' }, svg); });
+  if (st >= 2 && ok) dec.forEach((v, x) => mk('circle', { cx: F.X(x), cy: F.Y(v), r: 12, style: 'fill:none;stroke:var(--ga);stroke-width:3' }, svg));
+  // the numbers as rows
+  const X0 = 650; [['sent', c], ['received', rcv], ['decoded', dec]].forEach(([nm, v], r) => { if (r > st || !v) return; lab(svg, X0, 46 + r * 64, nm, 'font:600 12px var(--sans);fill:var(--muted)');
+    v.forEach((u, x) => { const bad = r === 1 && u !== c[x]; txp(svg, X0 + x * 20 + 8, 70 + r * 64, u === null ? '?' : String(u), { 'text-anchor': 'middle', style: `font:700 13px var(--mono);fill:${bad ? 'var(--bad)' : r === 2 ? 'var(--ga)' : 'var(--ink)'}` }); }); });
+  if (st >= 2 && !ok) lab(svg, X0, 192, 'decoding failed: too much damage', 'font:700 13px var(--sans);fill:var(--bad)');
+  const { s, errs } = Rs, budget = n - k;
+  $('rsOut').innerHTML = `${k} data numbers, ${budget} check numbers. Damage: ${s} erasure${s === 1 ? '' : 's'} and ${errs} error${errs === 1 ? '' : 's'}; cost 2 × ${errs} + ${s} = ${2 * errs + s} against a budget of ${budget}. ` + (st < 2 ? '' : ok ? `<b>Decoded</b>: data ${dec.slice(0, k).join(' ')} ${dec.slice(0, k).join() === Rs.d.join() ? '✓' : '✕'}.` : '<b>Too much damage to decode</b>: no single polynomial of degree ' + (k - 1) + ' fits enough of the points.'); }
+const aRs = anim(Rs, 'rsPlay', drawRs, 3600);
+$('rsPlay').onclick = () => { if (Rs.anim){ aRs.stop(); drawRs(); } else if (readRs()) aRs.play(); };
+hookInputs(['rsD', 'rsN', 'rsX'], () => { markRs(-1); aRs.stop(); if (readRs()) drawRs(); });
+
+/* =====================================================================
+   12. A PICTURE THROUGH A NOISY CHANNEL
+   ===================================================================== */
+const PIC = ['0000011111100000', '0001100000011000', '0010000000000100', '0100000000000010', '0100110000110010', '1000110000110001', '1000000000000001', '1000000000000001', '1000000000000001', '1001000000001001', '1000100000010001', '0100011111100010', '0100000000000010', '0010000000000100', '0001100000011000', '0000011111100000'].map(r => r.split('').map(Number)).flat();
+const NSP = [
+  { name: 'p = 0.02', p: .02, s: 3, desc: 'A 16 × 16 picture, 256 bits, sent over a channel that flips each bit with probability 2% (made-up numbers). Uncoded, about 5 pixels arrive wrong; Hamming(7,4) fixes nearly all of them with 448 bits; repetition fixes them too but needs 768.' },
+  { name: 'p = 0.05', p: .05, s: 5, desc: 'At 5%, the uncoded picture is speckled. Hamming fails only on the blocks of 7 that got two or more flips; repetition fails only on blocks of 3 with two or more.' },
+  { name: 'p = 0.1', p: .1, s: 7, desc: 'At 10%, two flips in a block of 7 become common and Hamming starts to struggle; repetition, with its shorter blocks, does better but sends far more bits. Real systems use stronger codes, chosen for the noise they expect.' },
+  { name: 'p = 0.2', p: .2, s: 2, desc: 'At 20% both simple codes are overwhelmed. Most blocks of 7 get two or more flips, and Hamming’s “corrections” then add errors, so it barely beats sending the bits raw. Deep-space probes use much longer codes that work close to the limit Shannon proved (14.M.1).' },
+  { name: 'No noise', p: 0, s: 1, desc: 'With a perfect channel every scheme delivers the picture exactly; the codes just cost extra bits.' },
+];
+const Ns = { e: 1, anim: null };
+const markNs = buttons('nsPresets', NSP, i => setNs(i));
+function setNs(i){ const P = NSP[i]; markNs(i); aNs.stop(); $('nsP').value = P.p; $('nsS').value = P.s; $('nsDesc').innerHTML = P.desc; if (readNs()) aNs.play(); }
+function readNs(){ const p = parseNum($('nsP').value), s = readI('nsS', 0, 9999); if (!(p >= 0 && p <= .5)){ $('nsErr').textContent = 'The flip probability must be from 0 to 0.5.'; return false; } if (isNaN(s)){ $('nsErr').textContent = 'The seed must be a whole number from 0 to 9999.'; return false; }
+  $('nsErr').textContent = ''; const g = rng(s * 7 + 3), fl = () => g() < p ? 1 : 0;
+  const raw = PIC.map(b => b ^ fl()), rep = PIC.map(b => { let ones = 0; for (let j = 0; j < 3; j++) ones += b ^ fl(); return ones >= 2 ? 1 : 0; }), ham = [];
+  for (let i = 0; i < 256; i += 4){ const c = hEnc(PIC.slice(i, i + 4)), r = c.map(b => b ^ fl()), sy = hSyn(r); if (sy) r[sy - 1] ^= 1; ham.push(r[2], r[4], r[5], r[6]); }
+  Object.assign(Ns, { p, out: [raw, rep, ham] }); return true; }
+function drawNs(){ const svg = $('nsSvg'); svg.innerHTML = ''; const rows = eAnim(Ns) ? Math.floor(Ns.e * 16.999) : 16, cs = 15;
+  [['no coding', 256], ['repeat 3 times', 768], ['Hamming(7,4)', 448]].forEach(([nm, bitsN], k) => { const x0 = 30 + k * 290, y0 = 40, o = Ns.out[k];
+    lab(svg, x0, 28, `${nm}: ${bitsN} bits sent`, 'font:700 13px var(--sans);fill:var(--ink)');
+    for (let i = 0; i < 16 * rows; i++){ const x = x0 + (i % 16) * cs, y = y0 + Math.floor(i / 16) * cs, wrong = o[i] !== PIC[i]; mk('rect', { x, y, width: cs - 1, height: cs - 1, style: `fill:${wrong ? 'var(--bad)' : o[i] ? 'var(--ink)' : 'var(--paper)'}` }, svg); }
+    const w = o.slice(0, 16 * rows).filter((b, i) => b !== PIC[i]).length; lab(svg, x0, y0 + 16 * cs + 22, `${w} wrong pixel${w === 1 ? '' : 's'}`, `font:700 13px var(--sans);fill:${w ? 'var(--bad)' : 'var(--ga)'}`); });
+  const W = Ns.out.map(o => o.filter((b, i) => b !== PIC[i]).length);
+  $('nsOut').innerHTML = `Each bit flips with probability ${g3(Ns.p)}. Wrong pixels (red): no coding <b>${W[0]}</b>, repetition <b>${W[1]}</b>, Hamming <b>${W[2]}</b>. Repetition spends 3 channel bits per pixel, Hamming 1.75. Change the seed to send the picture again with fresh noise.`; }
+const aNs = anim(Ns, 'nsPlay', drawNs, 3000);
+$('nsPlay').onclick = () => { if (Ns.anim){ aNs.stop(); drawNs(); } else if (readNs()) aNs.play(); };
+hookInputs(['nsP', 'nsS'], () => { markNs(-1); aNs.stop(); if (readNs()) drawNs(); });
+
+/* =====================================================================
+   13. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { iv: 'An inverse mod p', gm: 'Multiplying in GF(8)', cd: 'Check digits', hd: 'Hamming distance', fx: 'Fix a Hamming error', ec: 'How many errors?' };
+function qIv(){ let p, a, ok, bad; do { p = pick([5, 7, 11, 13]); a = rint(2, p - 2); const iv = invMod(a, p); ok = String(iv);
+    bad = [[String(p - a), `${p - a} is the additive inverse: ${a} + ${p - a} ≡ 0, but we need a product of 1.`], [String(a), `${a} × ${a} = ${a * a} ≡ ${mod(a * a, p)}, not 1.`], ...[...Array(p - 1)].map((_, k) => k + 1).filter(v => v !== iv).map(v => [String(v), `${a} × ${v} = ${a * v} ≡ ${mod(a * v, p)} (mod ${p}), not 1.`])]; bad = [bad[0], bad[1], ...shuffle(bad.slice(2))]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`What is the inverse of ${a} mod ${p}, the number <i>b</i> with ${a} × <i>b</i> ≡ 1?`, ok, uniqBad(ok, bad), `${a} × ${ok} = ${a * +ok} = ${Math.floor(a * +ok / p)} × ${p} + 1.`); }
+function qGm(){ let a, b, ok, bad; do { a = rint(2, 7); b = rint(2, 7); const r = gfMul(a, b, 0b1011, 3), raw = clmul(a, b); ok = polyS(r);
+    bad = [[polyS(raw), raw === r ? 'x' : 'That’s the product before reducing: replace x³ by x + 1 (and x⁴ by x² + x).'], [polyS(a ^ b), 'That’s the sum (XOR), not the product.'], [polyS(mod(a * b, 8)), 'GF(8) isn’t arithmetic mod 8: multiply the polynomials, adding coefficients mod 2.'], [polyS(gfMul(a, b, 0b1101, 3)), 'That uses the rule x³ = x² + 1; here the rule is x³ = x + 1.']].filter(r => r[1] !== 'x'); } while (uniqBad(ok, bad).length < 3);
+  qMC(`In GF(8) with <i>x</i>³ = <i>x</i> + 1, what is (${polyS(a)}) · (${polyS(b)})?`, ok, uniqBad(ok, bad), `Multiply out (adding mod 2): ${polyS(clmul(a, b))}; then reduce with x³ = x + 1 to get ${ok}.`); }
+function qCd(){ if (Math.random() < .4){ const b = [...Array(7)].map(() => rint(0, 1)), ok = String(b.reduce((s, v) => s ^ v, 0)), c1 = b.filter(v => v).length;
+    qMC(`What parity bit makes the number of 1s in ${b.join('')} even?`, ok, uniqBad(ok, [[String(1 - +ok), `There are ${c1} ones already, which is ${c1 % 2 ? 'odd' : 'even'}.`], [String(c1), 'That’s the number of 1s; the parity bit is a single bit, 0 or 1.'], [String(7 - c1), 'That counts the 0s; the parity bit is a single bit, 0 or 1.'], ['2', 'The parity bit is a single bit, 0 or 1.']]), `There are ${c1} ones, so the parity bit is ${ok}.`); return; }
+  let d, ok, bad; do { d = [...Array(9)].map(() => rint(0, 9)); ok = cdCheck(1, d); const s = d.reduce((a, v, i) => a + (10 - i) * v, 0), r = mod(s, 11), sr = d.reduce((a, v, i) => a + (i + 2) * v, 0), lab2 = v => v === 10 ? 'X' : String(v);
+    bad = [[lab2(r), `${s} leaves remainder ${r}; the check digit must bring the total up to a multiple of 11, so it is 11 − ${r}.`], [lab2(mod(-sr, 11)), 'The weights run 10, 9, 8, … from the left, not 2, 3, 4, ….'], [String(mod(-s, 10)), 'ISBN-10 works mod 11, not mod 10 (that’s why X = 10 can appear).'], [lab2(mod(-s + 1, 11)), 'Close: recheck the weighted sum.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`An ISBN-10 starts ${d.join('')}. What is its check digit? (Weights 10, 9, …, 2 on these digits and 1 on the check digit; the total must be a multiple of 11; X means 10.)`, ok, uniqBad(ok, bad), `Weighted sum ${d.reduce((a, v, i) => a + (10 - i) * v, 0)}; the check digit makes it a multiple of 11: ${ok}.`); }
+function qHd(){ let a, b, ok, bad; do { const n = rint(6, 9); a = [...Array(n)].map(() => rint(0, 1)); b = a.map(v => Math.random() < .35 ? 1 - v : v); const d = a.filter((v, i) => v !== b[i]).length; ok = String(d);
+    bad = [[String(n - d), 'That counts the positions that agree; distance counts the ones that differ.'], [String(Math.abs(a.filter(v => v).length - b.filter(v => v).length)), 'Don’t compare the numbers of 1s: compare position by position.'], [String(d + 1), 'Count the differing positions again.'], [String(Math.max(0, d - 1)), 'Count the differing positions again.']]; } while (+ok === 0 || uniqBad(ok, bad).length < 3);
+  qMC(`What is the Hamming distance between ${a.join('')} and ${b.join('')}?`, ok, uniqBad(ok, bad), `They differ in ${ok} position${ok === '1' ? '' : 's'}.`); }
+function qFx(){ const D = [...Array(4)].map(() => rint(0, 1)), c = hEnc(D), e = rint(1, 7), r = c.slice(); r[e - 1] ^= 1; const ok = String(e), cs = [2, 1, 0].map(k => CIRC[k].reduce((a, p) => a ^ r[p - 1], 0)).join(''), rev = parseInt(cs.split('').reverse().join(''), 2);
+  const bad = [[String(rev), `You read the checks in the wrong order: the check for p₃ (positions 4–7) is the leading binary digit, so ${cs} means ${e}.`], ...[1, 2, 3, 4, 5, 6, 7].filter(v => v !== e && v !== rev).map(v => [String(v), `Flipping ${v} wouldn’t make the checks pass. The failing checks spell ${cs} in binary = ${e}.`])];
+  qMC(`A Hamming(7,4) word arrives as ${r.join('')} (positions 1 to 7: p₁ p₂ d₁ p₃ d₂ d₃ d₄, where p₁ checks 1, 3, 5, 7; p₂ checks 2, 3, 6, 7; p₃ checks 4, 5, 6, 7). One bit flipped. Which position?`, ok, [bad[0], ...shuffle(bad.slice(1))].filter(b => b[0] !== ok).slice(0, 3), `Checks p₃ p₂ p₁ = ${cs} = ${e} in binary: flip position ${e} to get ${c.join('')}.`); }
+function qEc(){ const d = rint(2, 9), corr = Math.random() < .6, t = Math.floor((d - 1) / 2), ok = String(corr ? t : d - 1);
+  const bad = corr ? [[String(d - 1), `${d - 1} is how many errors it can <i>detect</i>; correcting needs balls of radius t that don’t touch: 2t + 1 ≤ ${d}.`], [String(d), 'A code with distance d can’t even detect d errors: they could turn one codeword into another.'], [String(Math.ceil(d / 2)), `With ${Math.ceil(d / 2)} errors a received word could be as near (or nearer) to another codeword.`], [String(t + 1), 'One too many: the balls would touch.']] : [[String(t), `${t} is how many it can <i>correct</i>; it detects more.`], [String(d), `${d} errors can turn one codeword exactly into another, so they can go unnoticed.`], [String(d + 1), 'More than d errors can also land on another codeword.'], [String(d - 2), 'Any pattern of up to d − 1 errors leaves a non-codeword.']];
+  qMC(`A code has minimum Hamming distance ${d}. How many errors per codeword can it always ${corr ? 'correct' : 'detect'}?`, ok, uniqBad(ok, bad), corr ? `t = ⌊(d − 1)/2⌋ = ${ok}.` : `d − 1 = ${ok}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['iv', 'gm', 'cd', 'hd', 'fx', 'ec']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ iv: qIv, gm: qGm, cd: qCd, hd: qHd, fx: qFx, ec: qEc })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   14. START
+   ===================================================================== */
+setCk(1); setGf(0); setPg(0); setCd(0); setRp(0); setHm(1); setHd(0); setRs(2); setNs(1);
+qNew();
+</script>
+
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>

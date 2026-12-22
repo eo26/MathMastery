@@ -59,7 +59,7 @@ window.MM_TOC = [
     { id: '3.U.1', title: 'Groups: The Algebra of Symmetry', built: true, url: 'https://claude.ai/artifact/PJFdxDD1qGk6XLf3x539PZ' },
     { id: '3.U.2', title: 'Rings and Fields', built: true, url: 'https://claude.ai/artifact/V6XBjkABckih6NzcYkFdD4' },
     { id: '3.U.3', title: 'Polynomials over Fields', built: true, url: 'https://claude.ai/artifact/Dj2XwjffG11RkksKgFD25M' },
-    { id: '3.M.1', title: 'Finite Fields and Error-Correcting Codes' },
+    { id: '3.M.1', title: 'Finite Fields and Error-Correcting Codes', built: true, url: 'https://claude.ai/artifact/KjVLTDB3w1KR9d56Lm1qCC' },
     { id: '3.M.2', title: 'Galois Theory: Why There Is No Quintic Formula' },
   ]},
   { ch: 4, title: 'Geometry', pages: [
