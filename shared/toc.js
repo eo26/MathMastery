@@ -60,7 +60,7 @@ window.MM_TOC = [
     { id: '3.U.2', title: 'Rings and Fields', built: true, url: 'https://claude.ai/artifact/V6XBjkABckih6NzcYkFdD4' },
     { id: '3.U.3', title: 'Polynomials over Fields', built: true, url: 'https://claude.ai/artifact/Dj2XwjffG11RkksKgFD25M' },
     { id: '3.M.1', title: 'Finite Fields and Error-Correcting Codes', built: true, url: 'https://claude.ai/artifact/KjVLTDB3w1KR9d56Lm1qCC' },
-    { id: '3.M.2', title: 'Galois Theory: Why There Is No Quintic Formula' },
+    { id: '3.M.2', title: 'Galois Theory: Why There Is No Quintic Formula', built: true, url: 'https://claude.ai/artifact/4Q1Pi28dgrKHRyS5UHNNi2' },
   ]},
   { ch: 4, title: 'Geometry', pages: [
     { id: '4.B.1', title: 'Points, Lines and Angles', built: true, url: 'https://claude.ai/artifact/CcwfTUenb34XBu1ZDt6Kp3' },
