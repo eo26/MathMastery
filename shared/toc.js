@@ -194,7 +194,7 @@ window.MM_TOC = [
     { id: '11.U.2', title: 'Convex Sets and Functions', built: true, url: 'https://claude.ai/artifact/3JyC6Pd2orEePimWidsM4m' },
     { id: '11.U.3', title: 'Gradient Descent', built: true, url: 'https://claude.ai/artifact/TKDpjV1qV8cC3Rt9umMWDq' },
     { id: '11.M.1', title: 'Lagrange Multipliers and Duality', built: true, url: 'https://claude.ai/artifact/U2q9joHSuHnvZWtj9daEGS' },
-    { id: '11.M.2', title: 'Stochastic Gradient Methods' },
+    { id: '11.M.2', title: 'Stochastic Gradient Methods', built: true, url: 'https://claude.ai/artifact/EXZsVzKBc6GPDG1MFGPNAw' },
   ]},
   { ch: 12, title: 'Numerical Analysis', pages: [
     { id: '12.U.1', title: 'Root Finding', built: true, url: 'https://claude.ai/artifact/SgEaHR4eT4fEvCA7QCGKDB' },
