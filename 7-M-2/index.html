@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix Norms and Conditioning</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.M.2) ===================== */
+/* data blue; principal directions orange; second directions and good news green; projections, planes and ellipses purple; groups pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.cin input.wl{width:420px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Masters</span>
+  <span class="pid">7.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Matrix Norms and Conditioning</h1>
+  <p class="dek">Real data are never exact, and computers round every number. Some problems shrug off small errors; others blow them up a million times. One number, the condition number, tells you which kind you have before you trust the answer.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Measure vectors with the 1-, 2- and ∞-<b>norms</b>, and matrices by how much they can stretch a vector.</li>
+      <li>Compute the <b>condition number</b> κ and read it as “digits lost”.</li>
+      <li>See errors amplified by nearly parallel equations and by the Hilbert matrix, and why a small residual can hide a big error.</li>
+      <li>Avoid the classic traps: the determinant, eigenvalues, the inverse, and blaming the problem for an unstable method.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>How long is a vector?</h2>
+  <p>A <b>norm</b> ‖<i>v</i>‖ measures a vector’s size. It must be positive except for the zero vector, scale with the vector (‖<i>cv</i>‖ = |<i>c</i>| ‖<i>v</i>‖), and obey the triangle inequality ‖<i>u</i> + <i>v</i>‖ ≤ ‖<i>u</i>‖ + ‖<i>v</i>‖ (6.M.1). Three are used everywhere: the <b>1-norm</b> adds the sizes of the entries, the <b>2-norm</b> is the ordinary length, and the <b>∞-norm</b> takes the largest entry. They can disagree, but only within fixed factors: in <i>n</i> dimensions, ‖<i>v</i>‖∞ ≤ ‖<i>v</i>‖₂ ≤ ‖<i>v</i>‖₁ ≤ <i>n</i>‖<i>v</i>‖∞. Norms that agree within fixed factors like this are called <b>equivalent</b>, and on ℝⁿ all norms are.</p>
+</section>
+<section class="wide">
+  <div class="card" id="vn">
+    <div class="card-h"><span class="tag">Explore</span><h3>Three ways to measure</h3>
+      <span class="sub">Two vectors, <span class="kqb">u</span> and <span class="kga">v</span>. Through the tip of <i>v</i> pass the <span class="ken">diamond</span>, the <span class="kga">circle</span> and the <span class="kob">square</span> of vectors with the same 1-, 2- and ∞-norm. Right: both vectors’ norms. Play turns <i>v</i> at a fixed 2-norm.</span></div>
+    <div class="row" id="vnPresets"></div>
+    <div class="desc" id="vnDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>u</i> as “x y”</span><input id="vnU" type="text" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span><i>v</i> as “x y”</span><input id="vnV" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="vnPlay">Play</button>
+    </div>
+    <div class="err" id="vnErr"></div>
+    <svg class="box" id="vnSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="vnOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>How much can a matrix stretch?</h2>
+  <p>A matrix’s size is how much it can stretch a vector: the <b>matrix norm</b> (or <b>operator norm</b>) ‖<i>A</i>‖ is the largest value of ‖<i>Ax</i>‖/‖<i>x</i>‖. With the 2-norm, picture the circle of unit vectors: <i>A</i> turns it into an ellipse (7.U.10), and ‖<i>A</i>‖₂ is the ellipse’s longest radius, the largest <b>singular value</b> σ₁. The shortest radius is the smallest singular value σ₂. Beware: the largest eigenvalue is not the norm. Eigenvalues only describe the directions that don’t turn; for a shear they are both 1 while some vectors are stretched by 2.41.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ce">
+    <div class="card-h"><span class="tag">Explore</span><h3>Circle in, ellipse out</h3>
+      <span class="sub">The unit circle (grey dashed) and its image under <i>A</i> (<span class="ken">purple</span>); coloured dots show where eight vectors land. The arrows are the longest stretch σ₁ (<span class="kob">orange</span>) and the shortest σ₂ (<span class="kga">green</span>). Play morphs from the identity to <i>A</i>.</span></div>
+    <div class="row" id="cePresets"></div>
+    <div class="desc" id="ceDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>A</i> as “a b; c d”</span><input id="ceM" type="text" autocomplete="off" style="width:160px"></label>
+      <button class="primary" id="cePlay">Play</button>
+    </div>
+    <div class="err" id="ceErr"></div>
+    <svg class="box" id="ceSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ceOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Norms you can compute by hand</h2>
+  <p>The 2-norm needs singular values, but two other matrix norms are simple sums. Measuring vectors with the 1-norm, ‖<i>A</i>‖₁ is the largest <b>column sum</b> of the entries’ sizes; with the ∞-norm, ‖<i>A</i>‖∞ is the largest <b>row sum</b>. The <b>Frobenius norm</b> ‖<i>A</i>‖F, the square root of the sum of all the squared entries, treats the matrix as one long vector. All of them are <b>submultiplicative</b>: ‖<i>AB</i>‖ ≤ ‖<i>A</i>‖ ‖<i>B</i>‖, because stretching twice stretches at most by the product.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rs">
+    <div class="card-h"><span class="tag">Explore</span><h3>Column sums and row sums</h3>
+      <span class="sub">The matrix, with each column’s sum of sizes below it and each row’s to its right. The largest column (<span class="ken">purple</span>) gives ‖<i>A</i>‖₁; the largest row (<span class="kob">orange</span>) gives ‖<i>A</i>‖∞. Play adds up the columns, then the rows.</span></div>
+    <div class="row" id="rsPresets"></div>
+    <div class="desc" id="rsDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix, rows separated by “;”</span><input id="rsM" class="wl" type="text" autocomplete="off" style="width:360px"></label>
+      <button class="primary" id="rsPlay">Play</button>
+    </div>
+    <div class="err" id="rsErr"></div>
+    <svg class="box" id="rsSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="rsOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The condition number</h2>
+  <p>Solving <i>Ax</i> = <i>b</i> means undoing <i>A</i>. If <i>A</i> squashes some direction almost flat, undoing it must stretch that direction enormously, and any error lying along it is stretched too. The <b>condition number</b> κ(<i>A</i>) = ‖<i>A</i>‖ ‖<i>A</i>⁻¹‖ = σ₁/σ₂, the longest stretch over the shortest, measures this. It is always at least 1; near 1 the matrix is <b>well-conditioned</b>, and large means <b>ill-conditioned</b>. A <b>singular</b> matrix, which squashes some direction completely, has κ = ∞. The rule of thumb: you lose about log₁₀ κ significant digits. A computer keeps about 16 (1.M.2), so κ = 10⁶ leaves about 10, and κ = 10¹⁶ leaves none.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kn">
+    <div class="card-h"><span class="tag">Explore</span><h3>The digits-lost gauge</h3>
+      <span class="sub">The matrix [1 1; 1 1 + ε]: as ε shrinks, its rows become the same and the image of the circle (<span class="ken">purple</span>) flattens. Right: κ on a log scale, and the digits it costs. Play shrinks ε from 1.</span></div>
+    <div class="row" id="knPresets"></div>
+    <div class="desc" id="knDesc"></div>
+    <div class="cin">
+      <label class="field"><span>ε (for example 0.01 or 1e-8)</span><input id="knE" type="text" autocomplete="off" style="width:120px"></label>
+      <button class="primary" id="knPlay">Play</button>
+    </div>
+    <div class="err" id="knErr"></div>
+    <svg class="box" id="knSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="knOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Nearly parallel lines</h2>
+  <p>Two equations in two unknowns are two lines, and the answer is where they cross. If each right-hand side is uncertain, each line becomes a band, and the answer could be anywhere the bands overlap. Lines crossing at a good angle pin the answer down; nearly parallel lines leave it sliding along a long sliver. That is ill-conditioning in a picture. It also shows a dangerous trap: a point far along the sliver nearly satisfies both equations, so its <b>residual</b> <i>b</i> − <i>Ax̂</i> is tiny, yet it is far from the answer. The error is bounded only by κ times the relative residual.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ws">
+    <div class="card-h"><span class="tag">Explore</span><h3>Where can the answer be?</h3>
+      <span class="sub">The two lines (<span class="kqb">blue</span>, <span class="kga">green</span>) with bands of ±δ, and every possible answer (<span class="kob">orange</span>); the black dot is the exact crossing and the black square an optional test point. Play grows δ from 0.</span></div>
+    <div class="row" id="wsPresets"></div>
+    <div class="desc" id="wsDesc"></div>
+    <div class="cin">
+      <label class="field"><span>line 1: a b c (ax + by = c)</span><input id="wsA" type="text" autocomplete="off" style="width:130px"></label>
+      <label class="field"><span>line 2: a b c</span><input id="wsB" type="text" autocomplete="off" style="width:130px"></label>
+      <label class="field"><span>uncertainty δ</span><input id="wsD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>test point “x y” (optional)</span><input id="wsQ" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="wsPlay">Play</button>
+    </div>
+    <div class="err" id="wsErr"></div>
+    <svg class="box" id="wsSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="wsOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Error amplification</h2>
+  <p>Change <i>b</i> by a small δ<i>b</i> and the answer changes by δ<i>x</i> = <i>A</i>⁻¹δ<i>b</i>. The relative change in the answer can be at most κ times the relative change in the data: ‖δ<i>x</i>‖/‖<i>x</i>‖ ≤ κ ‖δ<i>b</i>‖/‖<i>b</i>‖. The worst case happens when <i>b</i> points along the direction <i>A</i> stretches most (so <i>x</i> is small) and the nudge along the direction it squashes most (so δ<i>x</i> is large). The same bound holds for errors in <i>A</i> itself, to first order. The ratio of output change to input change is the <b>amplification</b>; κ is its worst case.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ea">
+    <div class="card-h"><span class="tag">Explore</span><h3>Nudge the data, watch the answer</h3>
+      <span class="sub">Left: <i>b</i> (unit length) and a circle of nudges. Middle: the answer <span class="kga">x</span> and the <span class="kob">ellipse</span> of answers to the nudged <i>b</i>. Right: the amplification for each direction of nudge, with κ dashed. Play sends the nudge round the circle.</span></div>
+    <div class="row" id="eaPresets"></div>
+    <div class="desc" id="eaDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>A</i> as “a b; c d”</span><input id="eaM" type="text" autocomplete="off" style="width:150px"></label>
+      <label class="field"><span>direction of <i>b</i> (degrees)</span><input id="eaB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="eaPlay">Play</button>
+    </div>
+    <div class="err" id="eaErr"></div>
+    <svg class="box" id="eaSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="eaOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>The Hilbert matrix</h2>
+  <p>Fit a polynomial to data spread over [0, 1] by least squares and the equations you must solve involve the <b>Hilbert matrix</b>, with entries 1/(<i>i</i> + <i>j</i> − 1). Its columns look more and more alike as <i>n</i> grows (the powers <i>x</i>⁸ and <i>x</i>⁹ are hard to tell apart on [0, 1]), and its condition number grows about 30 times with each extra row. It is the standard test of how a computer copes with ill-conditioning, and the reason careful polynomial fitting uses other bases, such as orthogonal polynomials, instead of plain powers.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hb">
+    <div class="card-h"><span class="tag">Explore</span><h3>Watch the digits disappear</h3>
+      <span class="sub">Left: the Hilbert matrix. Middle: its condition number for each size, on a log scale. Right: the computer’s solution of <i>Hx</i> = <i>b</i>, where the true answer is all 1s; wrong digits turn orange, then red. Play grows <i>n</i>.</span></div>
+    <div class="row" id="hbPresets"></div>
+    <div class="desc" id="hbDesc"></div>
+    <div class="cin">
+      <label class="field"><span>size <i>n</i> (2 to 12)</span><input id="hbN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="hbPlay">Play</button>
+    </div>
+    <div class="err" id="hbErr"></div>
+    <svg class="box" id="hbSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="hbOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>The determinant trap</h2>
+  <p>It is tempting to judge a matrix by its <b>determinant</b>: zero means singular, so “nearly zero” should mean nearly singular. It doesn’t. The determinant is the area (or volume) scale, σ₁σ₂⋯σₙ, and it changes with plain rescaling: multiply a 10 × 10 matrix by 0.1 and its determinant drops to 10⁻¹⁰ while nothing about the problem changes. Meanwhile a shear can keep its determinant exactly 1 while squashing one direction ten thousand times. Conditioning is about the shape of the ellipse, the ratio σ₁/σₙ, not its area.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dt">
+    <div class="card-h"><span class="tag">Explore</span><h3>Determinant against condition number</h3>
+      <span class="sub">The matrix <i>s</i> × (the identity with <i>t</i> just above the diagonal), size <i>n</i>. Left: the image of the circle under its top corner. Right: the determinant and κ on log scales. Play grows the shear <i>t</i>.</span></div>
+    <div class="row" id="dtPresets"></div>
+    <div class="desc" id="dtDesc"></div>
+    <div class="cin">
+      <label class="field"><span>size <i>n</i></span><input id="dtN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>scale <i>s</i></span><input id="dtS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>shear <i>t</i></span><input id="dtT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="dtPlay">Play</button>
+    </div>
+    <div class="err" id="dtErr"></div>
+    <svg class="box" id="dtSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="dtOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Fixing it, and what can’t be fixed</h2>
+  <p>Some ill-conditioning is self-inflicted. Equations written in wildly different units can be rescaled (<b>equilibration</b>), which costs nothing. Least-squares problems with nearly duplicate predictors can be steadied by <b>ridge regularization</b>, adding λ to the diagonal of <i>X</i>ᵀ<i>X</i>, trading a little bias for a lot of stability. And forming <i>X</i>ᵀ<i>X</i> at all squares κ, so good software solves least squares with QR (7.U.8) instead. But real ill-conditioning belongs to the problem, and no algorithm can remove it. What an algorithm can do is avoid adding errors of its own: a <b>stable</b> method gives the exact answer to a nearby problem. Plain elimination with a tiny pivot is an <b>unstable method</b>; partial pivoting makes it stable. And never compute <i>A</i>⁻¹ just to solve <i>Ax</i> = <i>b</i>: elimination is cheaper and more accurate.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fx">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rescale, regularize, pivot</h3>
+      <span class="sub">Choose a fix. <i>Rescale rows</i>: a system spoiled by its units. <i>Ridge</i>: κ of <i>X</i>ᵀ<i>X</i> + λ<i>I</i> as λ grows. <i>Pivoting</i>: an easy problem wrecked by an unstable method. Bars show κ on a log scale. Play grows the setting.</span></div>
+    <div class="row" id="fxPresets"></div>
+    <div class="desc" id="fxDesc"></div>
+    <div class="cin">
+      <span class="mode" id="fxMode"></span>
+      <label class="field"><span id="fxL">setting</span><input id="fxV" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="fxPlay">Play</button>
+    </div>
+    <div class="err" id="fxErr"></div>
+    <svg class="box" id="fxSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="fxOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. A small determinant is not ill-conditioning</h4><p>0.1 × <i>I</i> (10 × 10) has determinant 10⁻¹⁰ and κ = 1. Judge with κ, never with det.</p></div>
+    <div class="t"><h4>2. A small residual is not a small error</h4><p>For an ill-conditioned system, an answer can satisfy the equations to 16 digits and still be wrong in the first. The error is bounded by κ times the relative residual.</p></div>
+    <div class="t"><h4>3. Eigenvalues are not the 2-norm</h4><p>‖<i>A</i>‖₂ is the largest singular value. It equals the largest |eigenvalue| only for symmetric (more generally, normal) matrices.</p></div>
+    <div class="t"><h4>4. Don’t form the inverse</h4><p>Solving with <i>A</i>⁻¹ costs about three times as much as elimination and is less accurate. Likewise, avoid <i>X</i>ᵀ<i>X</i> in least squares: it squares κ.</p></div>
+    <div class="t"><h4>5. Conditioning is the problem, stability is the method</h4><p>κ says how sensitive the true answer is to the data; stability says whether the algorithm adds its own errors. A well-conditioned problem can still be ruined by an unstable method.</p></div>
+    <div class="t"><h4>6. Bad scaling</h4><p>Mixing grams with tonnes can make κ huge for no real reason. Rescale rows and columns to similar sizes before judging or solving.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>Vector norms on ℝⁿ, and the matrix norm each one induces:</p>
+  <div class="math">\[ \|x\|_1 = \sum_i |x_i|,\quad \|x\|_2 = \Big(\sum_i x_i^2\Big)^{1/2},\quad \|x\|_\infty = \max_i |x_i|, \qquad \|A\| = \max_{x \ne 0} \frac{\|Ax\|}{\|x\|} \]</div>
+  <p>The induced norms you can compute, and the Frobenius norm:</p>
+  <div class="math">\[ \|A\|_1 = \max_j \sum_i |a_{ij}|, \qquad \|A\|_\infty = \max_i \sum_j |a_{ij}|, \qquad \|A\|_2 = \sigma_{\max}(A), \qquad \|A\|_F = \Big(\sum_{i,j} a_{ij}^2\Big)^{1/2} \]</div>
+  <p>Properties every induced norm has:</p>
+  <div class="math">\[ \|Ax\| \le \|A\|\,\|x\|, \qquad \|AB\| \le \|A\|\,\|B\|, \qquad \|A\|_2 \ge \max|\lambda(A)| \]</div>
+  <p>The condition number, and the error bounds for <i>Ax</i> = <i>b</i> with errors δ<i>b</i> in the data or a residual <i>r</i> = <i>b</i> − <i>Ax̂</i>:</p>
+  <div class="math">\[ \kappa(A) = \|A\|\,\|A^{-1}\| = \frac{\sigma_{\max}}{\sigma_{\min}} \ge 1, \qquad \frac{\|\delta x\|}{\|x\|} \le \kappa(A)\,\frac{\|\delta b\|}{\|b\|}, \qquad \frac{\|x - \hat x\|}{\|x\|} \le \kappa(A)\,\frac{\|r\|}{\|b\|} \]</div>
+  <p>Squaring in least squares, and ridge regularization (σᵢ the singular values of <i>X</i>):</p>
+  <div class="math">\[ \kappa(X^{\mathsf T}X) = \kappa(X)^2, \qquad \kappa(X^{\mathsf T}X + \lambda I) = \frac{\sigma_{\max}^2 + \lambda}{\sigma_{\min}^2 + \lambda} \]</div>
+  <p>Python solves Hilbert systems whose true answer is all 1s and prints the condition number, the worst error and the worst residual. At <i>n</i> = 12 the residual is at the level of rounding (10⁻¹⁶) while the answer is wrong in its first digit.</p>
+<pre class="py">import numpy as np                                        # arrays and linear algebra
+from scipy.linalg import hilbert                          # the Hilbert matrix, entries 1/(i + j - 1)
+
+for n in (4, 8, 12):                                      # three sizes
+    H = hilbert(n)
+    x_true = np.ones(n)                                   # pick the answer: all ones
+    b = H @ x_true                                        # the right-hand side that goes with it
+    x = np.linalg.solve(H, b)                             # let the computer solve H x = b
+    k = np.linalg.cond(H)                                 # 2-norm condition number (sigma_max / sigma_min)
+    err = np.max(np.abs(x - x_true))                      # worst error in the computed answer
+    res = np.max(np.abs(H @ x - b))                       # worst residual: how badly x fails the equations
+    print(n, f&quot;{k:.1e}&quot;, f&quot;{err:.1e}&quot;, f&quot;{res:.1e}&quot;)      # condition number, error, residual
+# 4 1.6e+04 6.6e-14 0.0e+00
+# 8 1.5e+10 1.2e-07 2.2e-16
+# 12 1.8e+16 7.0e-01 4.4e-16     (cond is itself only roughly right here: the exact value is 1.7e16)</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> iterative solvers (7.M.3), whose speed is set by the condition number: κ = 10⁶ can mean a thousand times more steps.</li>
+    <li><b>Later in this book:</b> stability and error analysis (12.M.1) separates problem from method in general; regularization in machine learning (15.M.1) is ridge regression again; and gradient descent (11.M.2) slows down on ill-conditioned problems.</li>
+    <li><b>In the world:</b> GPS accuracy (“dilution of precision” is a condition number), weather and climate models, structural engineering, image deblurring, economics models with nearly duplicate variables, and every numerical library’s warning “matrix is close to singular”.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Norm</b>A measure of size: positive, scales with the vector, obeys the triangle inequality.</div>
+    <div class="term"><b>1-norm</b>The sum of the entries’ sizes.</div>
+    <div class="term"><b>2-norm</b>Ordinary length: √(sum of squares).</div>
+    <div class="term"><b>∞-norm</b>The largest entry’s size.</div>
+    <div class="term"><b>Equivalent norms</b>Norms that agree within fixed factors; all norms on ℝⁿ are.</div>
+    <div class="term"><b>Matrix norm (operator norm)</b>The largest stretch ‖<i>Ax</i>‖/‖<i>x</i>‖.</div>
+    <div class="term"><b>Singular value</b>A stretch along one axis of the ellipse; σ₁ is the largest.</div>
+    <div class="term"><b>Column sum</b>The sum of sizes down a column; the largest is ‖<i>A</i>‖₁.</div>
+    <div class="term"><b>Row sum</b>The sum of sizes along a row; the largest is ‖<i>A</i>‖∞.</div>
+    <div class="term"><b>Frobenius norm</b>√(sum of all squared entries).</div>
+    <div class="term"><b>Submultiplicative</b>‖<i>AB</i>‖ ≤ ‖<i>A</i>‖ ‖<i>B</i>‖.</div>
+    <div class="term"><b>Condition number</b>κ = ‖<i>A</i>‖‖<i>A</i>⁻¹‖ = σ₁/σₙ: the worst error amplification.</div>
+    <div class="term"><b>Well-conditioned</b>κ near 1: small errors stay small.</div>
+    <div class="term"><b>Ill-conditioned</b>κ large: small errors can grow hugely.</div>
+    <div class="term"><b>Singular</b>Not invertible: κ = ∞.</div>
+    <div class="term"><b>Residual</b><i>b</i> − <i>Ax̂</i>: how badly a candidate answer fails the equations.</div>
+    <div class="term"><b>Amplification</b>Relative change in the answer over relative change in the data.</div>
+    <div class="term"><b>Hilbert matrix</b>Entries 1/(<i>i</i> + <i>j</i> − 1); famously ill-conditioned.</div>
+    <div class="term"><b>Determinant</b>The volume scale; says nothing about conditioning.</div>
+    <div class="term"><b>Equilibration</b>Rescaling rows or columns to similar sizes.</div>
+    <div class="term"><b>Ridge regularization</b>Adding λ to the diagonal to steady a problem.</div>
+    <div class="term"><b>Stable method</b>One that gives the exact answer to a slightly changed problem.</div>
+    <div class="term"><b>Unstable method</b>One that adds large errors of its own, like elimination without pivoting.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: computing norms, condition numbers, digits lost, error bounds, well- or ill-conditioned, and properties of norms.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.M.2 · Prerequisites: the SVD (7.U.10), Gaussian elimination (7.B), floating-point numbers (1.M.2), metric spaces (6.M.1) · Leads to: iterative solvers (7.M.3), stability and error analysis (12.M.1), regularization (15.M.1)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+// ---- 2 × 2 matrices: typed input, singular values, solving ----
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)); const n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === (rows[0].length) && r.every(isFinite) && r.every(v => Math.abs(v) <= 1e9)) && (r0 !== 2 || r1 !== 2 || rows[0].length === 2) ? rows : null; }
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// singular values of a 2 × 2 matrix, done robustly: σ₁σ₂ = |det| and σ₁² + σ₂² = (sum of squares of the entries)
+function svd2(A){ const [[a, b], [c, d]] = A, F = a * a + b * b + c * c + d * d, det = a * d - b * c, s1 = Math.sqrt((F + Math.sqrt(Math.max(0, F * F - 4 * det * det))) / 2), s2 = s1 > 0 ? Math.abs(det) / s1 : 0;
+  const B = [[a * a + c * c, a * b + c * d], [a * b + c * d, b * b + d * d]], th = .5 * Math.atan2(2 * B[0][1], B[0][0] - B[1][1]), v1 = [Math.cos(th), Math.sin(th)], v2 = [-Math.sin(th), Math.cos(th)];
+  const mul = v => [a * v[0] + b * v[1], c * v[0] + d * v[1]], u1 = mul(v1).map(x => x / (s1 || 1)), u2r = mul(v2), u2 = s2 > 1e-300 ? u2r.map(x => x / s2) : [-u1[1], u1[0]]; return { s1, s2, v1, v2, u1, u2, det }; }
+const kap = A => { const S = svd2(A); return S.s2 > 0 ? S.s1 / S.s2 : Infinity; };
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));
+const inv2 = A => { const [[a, b], [c, d]] = A, D = a * d - b * c; return [[d / D, -b / D], [-c / D, a / D]]; };
+const n2 = v => Math.hypot(...v);
+const eigs2 = A => { const [[a, b], [c, d]] = A, tr = a + d, det = a * d - b * c, disc = tr * tr / 4 - det; return disc >= 0 ? { real: true, l: [tr / 2 + Math.sqrt(disc), tr / 2 - Math.sqrt(disc)] } : { real: false, re: tr / 2, im: Math.sqrt(-disc) }; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a gauge on a log scale from 1 to 10¹⁷ with coloured zones
+function gauge(svg, x, y, w, val, label){ const L = v => x + w * Math.min(1, Math.max(0, Math.log10(Math.max(1, v)) / 17));
+  [[1, 1e3, 'var(--ga)'], [1e3, 1e10, 'var(--ob)'], [1e10, 1e17, 'var(--bad)']].forEach(([a, b, c]) => mk('rect', { x: L(a), y, width: L(b) - L(a), height: 14, style: `fill:${c};opacity:.35` }, svg));
+  [0, 4, 8, 12, 16].forEach(k => zt(svg, L(10 ** k), y + 28, '10' + sup(k), 'font:11px var(--sans);fill:var(--muted)', 'middle'));
+  const X = isFinite(val) ? L(val) : x + w; mk('path', { d: `M${X},${y - 3}l-7,-11h14z`, style: 'fill:var(--ink)' }, svg); mk('line', { x1: X, y1: y - 3, x2: X, y2: y + 17, style: 'stroke:var(--ink);stroke-width:2.5' }, svg);
+  if (label) zt(svg, x, y - 18, label, 'font:700 13px var(--sans);fill:var(--ink)'); }
+
+/* =====================================================================
+   4. VECTOR NORMS
+   ===================================================================== */
+const VNP = [
+  { name: 'Along an axis', u: '5 0', v: '0 4', desc: 'A <b>norm</b> is a way of measuring a vector’s length. For a vector along an axis, all the usual norms agree: (5, 0) has length 5 however you measure it.' },
+  { name: '(3, 4)', u: '-2 1', v: '3 4', desc: 'For (3, 4): the <b>1-norm</b> adds the sizes, 3 + 4 = 7 (the taxicab distance); the <b>2-norm</b> is the straight line, √(9 + 16) = 5; the <b>∞-norm</b> takes the biggest, 4. The diamond, circle and square through the green tip are all the vectors with the same 1-, 2- and ∞-length.' },
+  { name: 'On the diagonal', u: '3 3', v: '3 3', desc: 'On the diagonal the norms differ most: (3, 3) has 1-norm 6, 2-norm 4.24 and ∞-norm 3. In two dimensions they never differ by more than a factor of 2.' },
+  { name: 'Trap: which is longer?', u: '4 0', v: '3 3', desc: 'Is (4, 0) or (3, 3) longer? By the 1-norm and the 2-norm, (3, 3); by the ∞-norm, (4, 0). Different norms can rank vectors differently. They always agree within fixed factors, though: all norms on ℝⁿ are <b>equivalent</b>.' },
+];
+const Vn = { e: 1, anim: null };
+const markVn = buttons('vnPresets', VNP, i => setVn(i));
+function setVn(i){ const P = VNP[i]; markVn(i); aVn.stop(); $('vnU').value = P.u; $('vnV').value = P.v; $('vnDesc').innerHTML = P.desc; if (readVn()) aVn.play(); }
+function readVn(){ const rd = id => { const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === 2 && v.every(x => isFinite(x) && Math.abs(x) <= 6) ? v : null; }, u = rd('vnU'), v = rd('vnV');
+  if (!u || !v){ $('vnErr').textContent = 'Type each vector as “x y”, with each number from −6 to 6.'; return false; } $('vnErr').textContent = ''; Vn.u = u; Vn.v = v; return true; }
+const vnorm = (v, p) => p === 1 ? Math.abs(v[0]) + Math.abs(v[1]) : p === 2 ? n2(v) : Math.max(Math.abs(v[0]), Math.abs(v[1]));
+function drawVn(){ const svg = $('vnSvg'); svg.innerHTML = ''; const u = Vn.u, R = n2(Vn.v), a0 = Math.atan2(Vn.v[1], Vn.v[0]), v = eAnim(Vn) ? [R * Math.cos(a0 + 2 * PI * Vn.e), R * Math.sin(a0 + 2 * PI * Vn.e)] : Vn.v, p = zPaneEq(svg, 40, 22, 440, 340, 0, 0, 8.5);
+  zTicksX(svg, p, [-8, -4, 0, 4, 8]); zTicksY(svg, p, [-4, 0, 4]); const g = zClipP(svg, p), n1 = vnorm(v, 1), n22 = vnorm(v, 2), ni = vnorm(v, 3);
+  mk('path', { d: `M${p.X(n1)},${p.Y(0)}L${p.X(0)},${p.Y(n1)}L${p.X(-n1)},${p.Y(0)}L${p.X(0)},${p.Y(-n1)}Z`, style: 'fill:none;stroke:var(--en);stroke-width:1.6;stroke-dasharray:5 4' }, g);
+  mk('circle', { cx: p.X(0), cy: p.Y(0), r: p.X(n22) - p.X(0), style: 'fill:none;stroke:var(--ga);stroke-width:1.6;stroke-dasharray:5 4' }, g);
+  mk('rect', { x: p.X(-ni), y: p.Y(ni), width: p.X(ni) - p.X(-ni), height: p.Y(-ni) - p.Y(ni), style: 'fill:none;stroke:var(--ob);stroke-width:1.6;stroke-dasharray:5 4' }, g);
+  mk('path', { d: `M${p.X(0)},${p.Y(0)}H${p.X(v[0])}V${p.Y(v[1])}`, style: 'fill:none;stroke:var(--en);stroke-width:2.5;opacity:.7' }, g);
+  arrow(svg, p.X(0), p.Y(0), p.X(u[0]), p.Y(u[1]), 'var(--qb)', 3); arrow(svg, p.X(0), p.Y(0), p.X(v[0]), p.Y(v[1]), 'var(--ga)', 3);
+  zt(svg, p.X(u[0]) + 8, p.Y(u[1]) - 6, 'u', 'font:700 14px var(--sans);fill:var(--qb)'); zt(svg, p.X(v[0]) + 8, p.Y(v[1]) - 6, 'v', 'font:700 14px var(--sans);fill:var(--ga)');
+  zt(svg, 42, 15, 'through v: diamond (same 1-norm), circle (same 2-norm), square (same ∞-norm); purple path: the taxicab route', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  zt(svg, 520, 44, 'norm', 'font:700 12px var(--sans);fill:var(--muted)'); zt(svg, 640, 44, `u = (${g3(u[0])}, ${g3(u[1])})`, 'font:700 12px var(--sans);fill:var(--qb)'); zt(svg, 770, 44, `v = (${g3(v[0])}, ${g3(v[1])})`, 'font:700 12px var(--sans);fill:var(--ga)');
+  [[1, '1-norm (add)', 'var(--en)'], [2, '2-norm (straight)', 'var(--ga)'], [3, '∞-norm (biggest)', 'var(--ob)']].forEach(([q, n, c], j) => { const y = 72 + 26 * j, a = vnorm(u, q), b = vnorm(v, q); zt(svg, 520, y, n, `font:13px var(--sans);fill:${c}`); zt(svg, 640, y, g3(a) + (a > b + 1e-9 ? '  longer' : ''), 'font:13px var(--mono);fill:var(--ink)'); zt(svg, 770, y, g3(b) + (b > a + 1e-9 ? '  longer' : ''), 'font:13px var(--mono);fill:var(--ink)'); });
+  zSide(svg, 170, 'always, for v:', 'font:12px var(--sans);fill:var(--muted)', 520); zSide(svg, 192, `‖v‖∞ ≤ ‖v‖₂ ≤ ‖v‖₁ ≤ 2‖v‖∞`, 'font:13px var(--mono);fill:var(--ink)', 520); zSide(svg, 214, `${g3(ni)} ≤ ${g3(n22)} ≤ ${g3(n1)} ≤ ${g3(2 * ni)}`, 'font:13px var(--mono);fill:var(--ink)', 520);
+  const w = [1, 2, 3].map(q => Math.sign(vnorm(u, q) - vnorm(v, q) + 0)), dis = w.some(x => x > 0) && w.some(x => x < 0);
+  $('vnOut').innerHTML = eAnim(Vn) ? `Turning v at a fixed 2-norm of ${g3(R)}: its 1-norm swings between ${g3(R)} and ${g3(R * Math.SQRT2)}, its ∞-norm between ${g3(R / Math.SQRT2)} and ${g3(R)}.` : `‖v‖₁ = ${g3(n1)}, ‖v‖₂ = ${g3(n22)}, ‖v‖∞ = ${g3(ni)}.` + (dis ? ' The norms <b>disagree</b> about which of u and v is longer.' : ''); }
+const aVn = anim(Vn, 'vnPlay', drawVn, 5000);
+$('vnPlay').onclick = () => { if (Vn.anim){ aVn.stop(); drawVn(); } else if (readVn()) aVn.play(); };
+hookInputs(['vnU', 'vnV'], () => { markVn(-1); aVn.stop(); if (readVn()) drawVn(); });
+
+/* =====================================================================
+   5. FROM CIRCLE TO ELLIPSE: THE 2-NORM
+   ===================================================================== */
+const CEP = [
+  { name: 'Stretch', m: '3 0; 0 1', desc: 'A matrix turns the circle of unit vectors into an ellipse (7.U.10). The <b>matrix norm</b> ‖<i>A</i>‖₂ is the biggest stretch: the longest radius of the ellipse, the largest <b>singular value</b> σ₁. Here 3.' },
+  { name: 'Rotation', m: '0.8 -0.6; 0.6 0.8', desc: 'A rotation turns the circle into itself: every vector keeps its length, so ‖<i>A</i>‖₂ = 1 and both singular values are 1. Rotations never amplify errors.' },
+  { name: 'Trap: shear', m: '1 2; 0 1', desc: 'A shear has both eigenvalues equal to 1, yet it stretches some vectors by 2.41: ‖<i>A</i>‖₂ = 2.41. The norm is the largest singular value, not the largest eigenvalue; they agree only for symmetric matrices.' },
+  { name: 'Symmetric', m: '2 1; 1 2', desc: 'For a symmetric matrix the ellipse’s axes are the eigenvectors and the stretches are the eigenvalues’ sizes: 3 and 1. Here norm and largest eigenvalue agree.' },
+  { name: 'Nearly flat', m: '1 1; 1 1.1', desc: 'The ellipse is almost a line: one direction is stretched by 2.05, the other squashed to 0.049. The ratio of the two, about 42, is the <b>condition number</b> (§4).' },
+];
+const Ce = { e: 1, anim: null };
+const markCe = buttons('cePresets', CEP, i => setCe(i));
+function setCe(i){ const P = CEP[i]; markCe(i); aCe.stop(); $('ceM').value = P.m; $('ceDesc').innerHTML = P.desc; if (readCe()) aCe.play(); }
+function readCe(){ const M = readMat('ceM', 2, 2); if (!M || M[0].length !== 2 || M.some(r => r.some(v => Math.abs(v) > 3.5))){ $('ceErr').textContent = 'Type a 2 × 2 matrix as “a b; c d”, with entries from −3.5 to 3.5.'; return false; } $('ceErr').textContent = ''; Ce.M = M; return true; }
+function drawCe(){ const svg = $('ceSvg'); svg.innerHTML = ''; const t = eAnim(Ce) ? ease(Ce.e) : 1, A = Ce.M.map((r, i) => r.map((v, j) => (1 - t) * (i === j) + t * v)), S = svd2(A), p = zPaneEq(svg, 40, 22, 440, 340, 0, 0, 5.5);
+  zTicksX(svg, p, [-4, -2, 0, 2, 4]); zTicksY(svg, p, [-2, 0, 2]); const g = zClipP(svg, p);
+  let c = '', e = ''; for (let i = 0; i <= 240; i++){ const a = 2 * PI * i / 240, q = mv(A, [Math.cos(a), Math.sin(a)]); c += (i ? 'L' : 'M') + p.X(Math.cos(a)).toFixed(1) + ',' + p.Y(Math.sin(a)).toFixed(1); e += (i ? 'L' : 'M') + p.X(q[0]).toFixed(1) + ',' + p.Y(q[1]).toFixed(1); }
+  mk('path', { d: c, style: 'fill:none;stroke:var(--st);stroke-width:1.5;stroke-dasharray:4 4' }, g); mk('path', { d: e, style: 'fill:var(--en);fill-opacity:.14;stroke:var(--en);stroke-width:2.2' }, g);
+  for (let k = 0; k < 8; k++){ const a = PI * k / 4, q = mv(A, [Math.cos(a), Math.sin(a)]); mk('circle', { cx: p.X(Math.cos(a)), cy: p.Y(Math.sin(a)), r: 3, style: `fill:${PAL[k % PAL.length]}` }, g); mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 5, style: `fill:${PAL[k % PAL.length]}` }, g); }
+  const E = eigs2(A); if (E.real) E.l.forEach(l => { const [[a, b], [cc, d]] = A, v = Math.abs(b) > 1e-12 ? [b, l - a] : Math.abs(cc) > 1e-12 ? [l - d, cc] : null; if (v){ const L = n2(v); lineThrough(svg, p, [0, 0], [v[0] / L, v[1] / L], 'stroke:var(--st);stroke-width:1;stroke-dasharray:2 3'); } });
+  arrow(svg, p.X(0), p.Y(0), p.X(S.s1 * S.u1[0]), p.Y(S.s1 * S.u1[1]), 'var(--ob)', 3.5); if (S.s2 > .03) arrow(svg, p.X(0), p.Y(0), p.X(S.s2 * S.u2[0]), p.Y(S.s2 * S.u2[1]), 'var(--ga)', 3.5);
+  zt(svg, 42, 15, 'grey dashed: the unit circle   purple: its image   dots: 8 vectors and where they land', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  zSide(svg, 44, `A = [ ${g3(A[0][0])}  ${g3(A[0][1])} ; ${g3(A[1][0])}  ${g3(A[1][1])} ]`, 'font:13px var(--mono);fill:var(--ink)', 510);
+  zSide(svg, 80, `‖A‖₂ = σ₁ = ${g3(S.s1)}  (biggest stretch)`, 'font:700 14px var(--sans);fill:var(--ob)', 510); zSide(svg, 104, `σ₂ = ${g3(S.s2)}  (smallest stretch)`, 'font:700 14px var(--sans);fill:var(--ga)', 510);
+  zSide(svg, 136, E.real ? `eigenvalues: ${g3(E.l[0])} and ${g3(E.l[1])}` : `eigenvalues: ${g3(E.re)} ± ${g3(E.im)}i (complex)`, null, 510); zSide(svg, 158, `largest |eigenvalue|: ${g3(E.real ? Math.max(...E.l.map(Math.abs)) : Math.hypot(E.re, E.im))}`, null, 510);
+  zSide(svg, 190, `|det A| = σ₁σ₂ = ${g3(Math.abs(S.det))}  (area scale)`, null, 510); zSide(svg, 212, `σ₁/σ₂ = ${kfmt(S.s2 > 0 ? S.s1 / S.s2 : Infinity)}  (condition number)`, null, 510);
+  zSide(svg, 250, 'thin dotted lines: eigenvector directions', 'font:11px var(--sans);fill:var(--muted)', 510);
+  const lm = E.real ? Math.max(...E.l.map(Math.abs)) : Math.hypot(E.re, E.im);
+  $('ceOut').innerHTML = eAnim(Ce) ? 'Morphing from the identity to A…' : `‖<i>A</i>‖₂ = <b>${g3(S.s1)}</b>: no unit vector is stretched more than that. The largest eigenvalue size is ${g3(lm)}` + (Math.abs(lm - S.s1) > 1e-6 ? ', smaller: eigenvalues only describe the directions that don’t turn.' : ', the same, as for every symmetric matrix (or rotation).'); }
+const aCe = anim(Ce, 'cePlay', drawCe, 2600);
+$('cePlay').onclick = () => { if (Ce.anim){ aCe.stop(); drawCe(); } else if (readCe()) aCe.play(); };
+hookInputs(['ceM'], () => { markCe(-1); aCe.stop(); if (readCe()) drawCe(); });
+
+/* =====================================================================
+   6. COLUMN SUMS AND ROW SUMS
+   ===================================================================== */
+const RSP = [
+  { name: '2 × 2', m: '1 -2; 3 4', desc: 'Measuring vectors with the 1-norm, the matrix norm ‖<i>A</i>‖₁ is the biggest column sum of sizes: here column 2, 2 + 4 = 6. With the ∞-norm, ‖<i>A</i>‖∞ is the biggest row sum: row 2, 3 + 4 = 7. No ellipses needed: these are quick to compute exactly.' },
+  { name: 'Recipes (made up)', m: '2 1 0; 1 3 1; 0 1 2', desc: 'Made-up amounts of three ingredients (rows) in three recipes (columns). The norms bound how much a change in the number of batches can change the shopping list.' },
+  { name: '4 × 4', m: '1 0 -1 2; 0 3 1 0; -2 1 1 1; 0 0 1 4', desc: 'Any size works the same way. The ∞-norm’s worst vector is a vector of ±1s matching the signs of the heaviest row; the 1-norm’s is the unit vector picking the heaviest column.' },
+  { name: 'Diagonal', m: '5 0 0; 0 -2 0; 0 0 1', desc: 'For a diagonal matrix every one of these norms is the biggest entry’s size: 5.' },
+  { name: 'Trap: transposes swap them', m: '1 1 1; 0 0 0; 0 0 0', desc: 'One row of ones: the row sum is 3 (∞-norm) but every column sums to 1 (1-norm). Transposing swaps the two. The 2-norm, √3 ≈ 1.73, sits between them, as it always must: ‖<i>A</i>‖₂ ≤ √(‖<i>A</i>‖₁ ‖<i>A</i>‖∞).' },
+];
+const Rs = { e: 1, anim: null };
+const markRs = buttons('rsPresets', RSP, i => setRs(i));
+function setRs(i){ const P = RSP[i]; markRs(i); aRs.stop(); $('rsM').value = P.m; $('rsDesc').innerHTML = P.desc; if (readRs()) aRs.play(); }
+function readRs(){ const M = readMat('rsM', 1, 4); if (!M || M[0].length > 4 || M.some(r => r.some(v => Math.abs(v) > 99))){ $('rsErr').textContent = 'Type a matrix of up to 4 × 4, rows separated by “;” (entries from −99 to 99, every row the same length).'; return false; } $('rsErr').textContent = ''; Rs.M = M; return true; }
+function drawRs(){ const svg = $('rsSvg'); svg.innerHTML = ''; const M = Rs.M, m = M.length, n = M[0].length, cs = [...Array(n)].map((_, j) => M.reduce((s, r) => s + Math.abs(r[j]), 0)), rs = M.map(r => r.reduce((s, v) => s + Math.abs(v), 0));
+  const jc = cs.indexOf(Math.max(...cs)), ir = rs.indexOf(Math.max(...rs)), steps = n + m, k = eAnim(Rs) ? Math.floor(Rs.e * steps) : -1, cw = 64, x0 = 80, y0 = 50;
+  const T = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => M.reduce((s, r) => s + r[i] * r[j], 0))), n2m = Math.sqrt(jacobi(T).vals[0]), fro = Math.sqrt(M.reduce((s, r) => s + r.reduce((t, v) => t + v * v, 0), 0));
+  M.forEach((r, i) => r.forEach((v, j) => { const hiC = (k >= 0 ? k === j : j === jc), hiR = (k >= 0 ? k - n === i : i === ir); mk('rect', { x: x0 + j * cw, y: y0 + i * 44, width: cw - 4, height: 40, style: `fill:${hiC ? 'var(--en)' : hiR ? 'var(--ob)' : 'var(--paper)'};fill-opacity:${hiC || hiR ? .25 : 1};stroke:var(--line2)` }, svg); zt(svg, x0 + j * cw + cw / 2 - 2, y0 + i * 44 + 26, g3(v), 'font:15px var(--mono);fill:var(--ink)', 'middle'); }));
+  cs.forEach((c, j) => { const on = k >= 0 ? k === j : j === jc; zt(svg, x0 + j * cw + cw / 2 - 2, y0 + m * 44 + 22, g3(c), `font:${on ? 700 : 400} 14px var(--mono);fill:${on ? 'var(--en)' : 'var(--muted)'}`, 'middle'); });
+  rs.forEach((c, i) => { const on = k >= 0 ? k - n === i : i === ir; zt(svg, x0 + n * cw + 16, y0 + i * 44 + 26, g3(c), `font:${on ? 700 : 400} 14px var(--mono);fill:${on ? 'var(--ob)' : 'var(--muted)'}`); });
+  zt(svg, x0, y0 + m * 44 + 44, 'column sums of sizes (purple: largest = ‖A‖₁)', 'font:12px var(--sans);fill:var(--en)'); zt(svg, x0 + n * cw + 16, y0 - 12, 'row sums (orange: largest = ‖A‖∞)', 'font:12px var(--sans);fill:var(--ob)');
+  zSide(svg, 300, `‖A‖₁ = ${g3(cs[jc])}  (column ${jc + 1})`, 'font:700 14px var(--sans);fill:var(--en)', 80); zSide(svg, 324, `‖A‖∞ = ${g3(rs[ir])}  (row ${ir + 1})`, 'font:700 14px var(--sans);fill:var(--ob)', 80);
+  zSide(svg, 300, `‖A‖₂ = ${g3(n2m)}  (largest singular value)`, 'font:13px var(--sans);fill:var(--ink)', 460); zSide(svg, 324, `Frobenius ‖A‖F = ${g3(fro)}  (√ of all squares)`, 'font:13px var(--sans);fill:var(--ink)', 460);
+  zSide(svg, 356, `check: ‖A‖₂ ≤ √(‖A‖₁‖A‖∞) = ${g3(Math.sqrt(cs[jc] * rs[ir]))} and ‖A‖₂ ≤ ‖A‖F`, 'font:12px var(--sans);fill:var(--muted)', 460);
+  const xs = M[ir].map(v => v < 0 ? -1 : 1); zSide(svg, 80, 'worst vectors:', 'font:12px var(--sans);fill:var(--muted)', 600); zSide(svg, 102, `1-norm: e${sb(jc + 1)} → column ${jc + 1}`, 'font:13px var(--sans);fill:var(--en)', 600); zSide(svg, 124, `∞-norm: (${xs.join(', ')}) → row ${ir + 1} gives ${g3(rs[ir])}`, 'font:13px var(--sans);fill:var(--ob)', 600);
+  $('rsOut').innerHTML = eAnim(Rs) ? (k < n ? `Summing column ${k + 1}: ${g3(cs[k])}.` : `Summing row ${k - n + 1}: ${g3(rs[k - n])}.`) : `‖<i>A</i>‖₁ = <b>${g3(cs[jc])}</b> (largest column sum), ‖<i>A</i>‖∞ = <b>${g3(rs[ir])}</b> (largest row sum), ‖<i>A</i>‖₂ = ${g3(n2m)}, Frobenius ${g3(fro)}.`; }
+const aRs = anim(Rs, 'rsPlay', drawRs, () => 700 * (Rs.M ? Rs.M.length + Rs.M[0].length : 4) + 300);
+$('rsPlay').onclick = () => { if (Rs.anim){ aRs.stop(); drawRs(); } else if (readRs()) aRs.play(); };
+hookInputs(['rsM'], () => { markRs(-1); aRs.stop(); if (readRs()) drawRs(); });
+
+/* =====================================================================
+   7. THE CONDITION NUMBER
+   ===================================================================== */
+const KNP = [
+  { name: 'ε = 1', e: '1', desc: 'The matrix [1 1; 1 1 + ε]. With ε = 1 its rows point in clearly different directions, and the circle becomes a fat ellipse. The <b>condition number</b> κ = σ₁/σ₂, the longest stretch over the shortest, is 6.85: errors in the data can be magnified at most about 7 times.' },
+  { name: 'ε = 0.01', e: '0.01', desc: 'The rows are nearly the same, and the ellipse is nearly flat: κ ≈ 400. A rule of thumb: you lose about log₁₀ κ of your digits, here between 2 and 3 of the 16 a computer keeps.' },
+  { name: 'ε = 10⁻⁸', e: '1e-8', desc: 'κ ≈ 4 × 10⁸: about 8.6 digits lost, leaving about 7 trustworthy. The matrix is <b>ill-conditioned</b>.' },
+  { name: 'ε = 0: singular', e: '0', desc: 'Identical rows: the ellipse collapses to a line, σ₂ = 0, and κ is infinite. The matrix is <b>singular</b>; the equations have no solution or infinitely many.' },
+  { name: 'Trap: ε = 10⁻¹⁷', e: '1e-17', desc: 'Mathematically this matrix is invertible, but a computer can’t even store 1 + 10⁻¹⁷: it rounds to exactly 1 (1.M.2). As far as the computer knows, the matrix is singular. With κ above 10¹⁶, no digits are safe.' },
+];
+const Kn = { e: 1, anim: null };
+const markKn = buttons('knPresets', KNP, i => setKn(i));
+function setKn(i){ const P = KNP[i]; markKn(i); aKn.stop(); $('knE').value = P.e; $('knDesc').innerHTML = P.desc; if (readKn()) aKn.play(); }
+function readKn(){ const v = parseNum($('knE').value.replace(/e/, 'e')), s = $('knE').value.trim(), e = /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(s) ? parseFloat(s) : v;
+  if (!(e >= 0 && e <= 10)){ $('knErr').textContent = 'ε must be a number from 0 to 10 (you can type 1e-8 for 10⁻⁸).'; return false; } $('knErr').textContent = ''; Kn.eps = e; return true; }
+function drawKn(){ const svg = $('knSvg'); svg.innerHTML = ''; const eps = eAnim(Kn) ? Math.pow(10, Kn.e * Math.log10(Math.max(Kn.eps, 1e-17))) : Kn.eps, d = 1 + eps, A = [[1, 1], [1, d]], S = svd2(A), stored = d === 1 && eps > 0, k = stored || S.s2 === 0 ? Infinity : S.s1 / S.s2;
+  const p = zPaneEq(svg, 40, 22, 360, 340, 0, 0, 3.4); zTicksX(svg, p, [-3, 0, 3]); zTicksY(svg, p, [-2, 0, 2]); const g = zClipP(svg, p);
+  let c = '', e = ''; for (let i = 0; i <= 240; i++){ const a = 2 * PI * i / 240, q = mv(A, [Math.cos(a), Math.sin(a)]); c += (i ? 'L' : 'M') + p.X(Math.cos(a)).toFixed(1) + ',' + p.Y(Math.sin(a)).toFixed(1); e += (i ? 'L' : 'M') + p.X(q[0]).toFixed(1) + ',' + p.Y(q[1]).toFixed(1); }
+  mk('path', { d: c, style: 'fill:none;stroke:var(--st);stroke-dasharray:4 4' }, g); mk('path', { d: e, style: 'fill:var(--en);fill-opacity:.15;stroke:var(--en);stroke-width:2.2' }, g);
+  zt(svg, 42, 15, 'the unit circle and its image under A', 'font:700 12px var(--sans);fill:var(--ink)');
+  zSide(svg, 44, `A = [ 1  1 ; 1  ${stored ? '1 (rounded!)' : (eps < 1e-3 && eps > 0 ? '1 + ' + fe(eps) : g3(d))} ]`, 'font:13px var(--mono);fill:var(--ink)', 440);
+  zSide(svg, 76, `σ₁ = ${g3(S.s1)}, σ₂ = ${stored ? '0 (as stored)' : S.s2 < 1e-3 ? fe(S.s2) : g3(S.s2)}`, null, 440); zSide(svg, 104, `κ = σ₁/σ₂ = ${kfmt(k)}`, 'font:700 16px var(--sans);fill:var(--ink)', 440);
+  gauge(svg, 440, 170, 420, k, 'condition number (log scale)'); zt(svg, 440, 230, 'green: fine   orange: careful   red: hopeless in 16 digits', 'font:11px var(--sans);fill:var(--muted)');
+  const lost = isFinite(k) ? Math.log10(k) : 17; zSide(svg, 280, `digits lost: about ${isFinite(k) ? g3(Math.round(lost * 10) / 10) : 'all'}`, 'font:700 14px var(--sans);fill:var(--ob)', 440); zSide(svg, 304, `digits left (of about 16): ${isFinite(k) ? g3(Math.max(0, Math.round((16 - lost) * 10) / 10)) : 0}`, 'font:700 14px var(--sans);fill:var(--ga)', 440);
+  $('knOut').innerHTML = eAnim(Kn) ? `Shrinking ε: now ${fe(eps)}.` : stored ? 'The computer stores 1 + ε as exactly 1, so the matrix it sees is singular: κ = ∞.' : !isFinite(k) ? 'Singular: κ = ∞.' : `κ = <b>${kfmt(k)}</b>: relative errors in the data can grow by up to that factor in the answer, costing about ${g3(Math.round(lost * 10) / 10)} of the computer’s 16 digits.`; }
+const aKn = anim(Kn, 'knPlay', drawKn, 4000);
+$('knPlay').onclick = () => { if (Kn.anim){ aKn.stop(); drawKn(); } else if (readKn()) aKn.play(); };
+hookInputs(['knE'], () => { markKn(-1); aKn.stop(); if (readKn()) drawKn(); });
+
+/* =====================================================================
+   8. NEARLY PARALLEL LINES
+   ===================================================================== */
+const WSP = [
+  { name: 'Lines at right angles', a: '1 0 2', b: '0 1 1', d: '0.2', q: '', desc: 'Two equations, two unknowns: the answer is where the lines cross. Each right-hand side is only known to within ±δ, so each line is really a band (shaded), and the answer could be anywhere in the orange patch where the bands overlap. At right angles the patch is small.' },
+  { name: 'Prices from receipts (made up)', a: '2 3 7', b: '2 3.1 7.2', d: '0.05', q: '', desc: 'Two made-up receipts: 2 apples and 3 pears for 7.00, then 2 apples and 3.1 kg of pears for 7.20. Solve: pears 2.00, apples 0.50. But if the totals are only right to ±0.05, the lines are so nearly parallel that pears could cost anything from about 1 to 3.' },
+  { name: 'Close satellites', a: '1 1 4', b: '1 1.05 4.1', d: '0.05', q: '', desc: 'A position found from two signals that arrive from nearly the same direction is badly pinned down along that direction: GPS receivers prefer satellites spread across the sky for exactly this reason.' },
+  { name: 'Trap: small residual, big error', a: '2 3 7', b: '2 3.1 7.2', d: '0.05', q: '-1 3', desc: 'The black square, (−1, 3), nearly satisfies both receipts: the <b>residual</b> (how far each equation is from balancing) is 0 and 0.1. Yet it is 1.8 away from the true answer. For an ill-conditioned system, a small residual does not mean a small error.' },
+];
+const Ws = { e: 1, anim: null };
+const markWs = buttons('wsPresets', WSP, i => setWs(i));
+function setWs(i){ const P = WSP[i]; markWs(i); aWs.stop(); $('wsA').value = P.a; $('wsB').value = P.b; $('wsD').value = P.d; $('wsQ').value = P.q; $('wsDesc').innerHTML = P.desc; if (readWs()) aWs.play(); }
+function readWs(){ const rd = id => { const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === 3 && v.every(x => isFinite(x) && Math.abs(x) <= 100) && Math.hypot(v[0], v[1]) > 0 ? v : null; }, L1 = rd('wsA'), L2 = rd('wsB'), d = zNum('wsD', 0, 2);
+  if (!L1 || !L2){ $('wsErr').textContent = 'Type each line as “a b c”, meaning a·x + b·y = c (a and b not both 0).'; return false; }
+  const det = L1[0] * L2[1] - L1[1] * L2[0]; if (Math.abs(det) < 1e-12){ $('wsErr').textContent = 'These lines are parallel: there is no single crossing point. Change a coefficient slightly.'; return false; }
+  if (isNaN(d)){ $('wsErr').textContent = 'The uncertainty δ must be a number from 0 to 2.'; return false; }
+  const qs = $('wsQ').value.trim(); let q = null; if (qs){ const v = qs.split(/[\s,]+/).map(parseNum); if (v.length !== 2 || !v.every(isFinite)){ $('wsErr').textContent = 'Type the test point as “x y”, or leave it blank.'; return false; } q = v; }
+  $('wsErr').textContent = ''; Object.assign(Ws, { L1, L2, d, q }); return true; }
+function drawWs(){ const svg = $('wsSvg'); svg.innerHTML = ''; const { L1, L2, q } = Ws, d = eAnim(Ws) ? Ws.d * Ws.e : Ws.d, A = [[L1[0], L1[1]], [L2[0], L2[1]]], Ai = inv2(A), x = mv(Ai, [L1[2], L2[2]]);
+  const C = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([s, t]) => mv(Ai, [L1[2] + s * d, L2[2] + t * d])), ext = Math.max(2, ...C.map(c => Math.max(Math.abs(c[0] - x[0]), Math.abs(c[1] - x[1])) * 1.25), q ? Math.max(Math.abs(q[0] - x[0]), Math.abs(q[1] - x[1])) * 1.25 : 0), hw = Math.min(40, ext * 440 / 340);
+  const p = zPaneEq(svg, 40, 22, 440, 340, x[0], x[1], hw), g = zClipP(svg, p); zTicksX(svg, p, niceTicks(p.x0, p.x1, 6)); zTicksY(svg, p, niceTicks(p.y0, p.y1, 5));
+  const band = (L, col) => { const n = Math.hypot(L[0], L[1]), u = [-L[1] / n, L[0] / n], o = [L[0] * L[2] / n / n, L[1] * L[2] / n / n], w = [L[0] * d / n / n, L[1] * d / n / n], R = 1e3; const P = [[o[0] + w[0] - R * u[0], o[1] + w[1] - R * u[1]], [o[0] + w[0] + R * u[0], o[1] + w[1] + R * u[1]], [o[0] - w[0] + R * u[0], o[1] - w[1] + R * u[1]], [o[0] - w[0] - R * u[0], o[1] - w[1] - R * u[1]]];
+    mk('path', { d: P.map((c, i) => (i ? 'L' : 'M') + p.X(c[0]).toFixed(1) + ',' + p.Y(c[1]).toFixed(1)).join('') + 'Z', style: `fill:${col};fill-opacity:.13` }, g); lineThrough(svg, p, o, u, `stroke:${col};stroke-width:2.5`); };
+  band(L1, 'var(--qb)'); band(L2, 'var(--ga)');
+  mk('path', { d: C.map((c, i) => (i ? 'L' : 'M') + p.X(c[0]).toFixed(1) + ',' + p.Y(c[1]).toFixed(1)).join('') + 'Z', style: 'fill:var(--ob);fill-opacity:.45;stroke:var(--ob);stroke-width:5;stroke-linejoin:round;opacity:.85' }, zClipP(svg, p));
+  mk('circle', { cx: p.X(x[0]), cy: p.Y(x[1]), r: 5, style: 'fill:var(--ink)' }, svg);
+  if (q) mk('rect', { x: p.X(q[0]) - 6, y: p.Y(q[1]) - 6, width: 12, height: 12, style: 'fill:var(--ink)' }, svg);
+  zt(svg, 42, 15, 'blue and green: the two lines with their ±δ bands   orange: every possible answer', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  const spread = Math.max(...C.map(c => n2([c[0] - x[0], c[1] - x[1]]))), k = kap(A);
+  zSide(svg, 44, `answer: x = ${g3(x[0])}, y = ${g3(x[1])}`, 'font:700 14px var(--sans);fill:var(--ink)', 510); zSide(svg, 72, `angle between the lines: ${g3(Math.acos(Math.min(1, Math.abs(L1[0] * L2[0] + L1[1] * L2[1]) / Math.hypot(L1[0], L1[1]) / Math.hypot(L2[0], L2[1]))) * 180 / PI)}°`, null, 510);
+  zSide(svg, 96, `input uncertainty: ±${g3(d)}`, null, 510); zSide(svg, 120, `answer can move by up to ${g3(spread)}`, 'font:700 13px var(--sans);fill:var(--ob)', 510); zSide(svg, 144, `condition number κ = ${kfmt(k)}`, null, 510);
+  if (q){ const r = [L1[2] - L1[0] * q[0] - L1[1] * q[1], L2[2] - L2[0] * q[0] - L2[1] * q[1]]; zSide(svg, 190, `test point (${g3(q[0])}, ${g3(q[1])}):`, 'font:700 13px var(--sans);fill:var(--ink)', 510); zSide(svg, 212, `residuals: ${g3(r[0])} and ${g3(r[1])}`, 'font:13px var(--sans);fill:var(--ga)', 510); zSide(svg, 234, `distance from the answer: ${g3(n2([q[0] - x[0], q[1] - x[1]]))}`, 'font:13px var(--sans);fill:var(--bad)', 510); }
+  $('wsOut').innerHTML = eAnim(Ws) ? `Growing the uncertainty: ±${g3(d)}.` : `The lines cross at (${g3(x[0])}, ${g3(x[1])}). With each right-hand side uncertain by ±${g3(d)}, the answer can move by up to <b>${g3(spread)}</b> (κ = ${kfmt(k)}).` + (q ? ` The test point balances the equations to within ${g3(Math.max(Math.abs(L1[2] - L1[0] * q[0] - L1[1] * q[1]), Math.abs(L2[2] - L2[0] * q[0] - L2[1] * q[1])))} but is ${g3(n2([q[0] - x[0], q[1] - x[1]]))} from the answer.` : ''); }
+const aWs = anim(Ws, 'wsPlay', drawWs, 2500);
+$('wsPlay').onclick = () => { if (Ws.anim){ aWs.stop(); drawWs(); } else if (readWs()) aWs.play(); };
+hookInputs(['wsA', 'wsB', 'wsD', 'wsQ'], () => { markWs(-1); aWs.stop(); if (readWs()) drawWs(); });
+
+/* =====================================================================
+   9. HOW ERRORS ARE AMPLIFIED
+   ===================================================================== */
+const EAM = '1 1; 1 1.05';
+const EAP = [
+  { name: 'b along the stretched direction', m: EAM, b: 'top', desc: 'Solve <i>Ax</i> = <i>b</i>, then nudge <i>b</i> a little in every direction (the small circle, left) and watch the answers move (the ellipse, middle). The <b>amplification</b>, relative change in <i>x</i> over relative change in <i>b</i>, depends on the direction of the nudge (right). Its worst possible value is κ, reached here: <i>b</i> lies along the direction <i>A</i> stretches most, and the nudge along the one it squashes.' },
+  { name: 'b along the squashed direction', m: EAM, b: 'bottom', desc: 'Now <i>b</i> lies along the direction <i>A</i> squashes, so <i>x</i> is already large and no nudge can change it by much more in relative terms: the amplification never exceeds 1. The condition number is a worst case over all <i>b</i>.' },
+  { name: 'Halfway', m: EAM, b: '45', desc: 'For a typical <i>b</i>, the worst amplification lies between 1 and κ. You don’t know in advance where your data fall, which is why κ is the number to watch.' },
+  { name: 'A well-conditioned matrix', m: '2 1; -1 2', b: '20', desc: 'This matrix stretches every direction by √5 (it is a rotation times √5): κ = 1, and no nudge is ever amplified.' },
+];
+const Ea = { e: 1, anim: null };
+const markEa = buttons('eaPresets', EAP, i => setEa(i));
+function setEa(i){ const P = EAP[i]; markEa(i); aEa.stop(); $('eaM').value = P.m; if (P.b === 'top' || P.b === 'bottom'){ const S = svd2(readMat('eaM', 2, 2)), u = P.b === 'top' ? S.u1 : S.u2; $('eaB').value = g3(((Math.atan2(u[1], u[0]) * 180 / PI) + 360) % 360); } else $('eaB').value = P.b; $('eaDesc').innerHTML = P.desc; if (readEa()) aEa.play(); }
+function readEa(){ const M = readMat('eaM', 2, 2), b = zNum('eaB', -360, 360); if (!M || M[0].length !== 2){ $('eaErr').textContent = 'Type a 2 × 2 matrix as “a b; c d”.'; return false; } if (Math.abs(M[0][0] * M[1][1] - M[0][1] * M[1][0]) < 1e-9){ $('eaErr').textContent = 'This matrix is singular (determinant 0): no unique solution.'; return false; }
+  if (isNaN(b)){ $('eaErr').textContent = 'The direction of b must be an angle in degrees.'; return false; } $('eaErr').textContent = ''; Ea.M = M; Ea.b = b; return true; }
+function drawEa(){ const svg = $('eaSvg'); svg.innerHTML = ''; const A = Ea.M, Ai = inv2(A), bb = [Math.cos(Ea.b * PI / 180), Math.sin(Ea.b * PI / 180)], x = mv(Ai, bb), nx = n2(x), S = svd2(A), K = S.s1 / S.s2, r = .25;
+  const amp = th => n2(mv(Ai, [Math.cos(th), Math.sin(th)])) / nx, th = eAnim(Ea) ? 2 * PI * Ea.e : null;
+  const p1 = zPaneEq(svg, 30, 40, 220, 220, 0, 0, 1.6); mk('circle', { cx: p1.X(0), cy: p1.Y(0), r: p1.X(1) - p1.X(0), style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  arrow(svg, p1.X(0), p1.Y(0), p1.X(bb[0]), p1.Y(bb[1]), 'var(--qb)', 3); mk('circle', { cx: p1.X(bb[0]), cy: p1.Y(bb[1]), r: p1.X(r) - p1.X(0), style: 'fill:var(--qb);fill-opacity:.15;stroke:var(--qb)' }, svg); zt(svg, 32, 32, 'b and its nudges (input)', 'font:700 12px var(--sans);fill:var(--qb)');
+  const hw = Math.max(nx, n2(mv(Ai, [r, 0])) + nx, S.s2 > 0 ? nx + r / S.s2 : nx) * 1.15, p2 = zPaneEq(svg, 270, 40, 260, 220, 0, 0, hw); arrow(svg, p2.X(0), p2.Y(0), p2.X(x[0]), p2.Y(x[1]), 'var(--ga)', 3);
+  let d = ''; for (let i = 0; i <= 200; i++){ const a = 2 * PI * i / 200, q = mv(Ai, [r * Math.cos(a), r * Math.sin(a)]); d += (i ? 'L' : 'M') + p2.X(x[0] + q[0]).toFixed(1) + ',' + p2.Y(x[1] + q[1]).toFixed(1); } mk('path', { d, style: 'fill:var(--ob);fill-opacity:.2;stroke:var(--ob);stroke-width:1.5' }, zClipP(svg, p2));
+  zt(svg, 272, 32, 'x = A⁻¹b and the answers to the nudged b', 'font:700 12px var(--sans);fill:var(--ga)');
+  if (th !== null){ const q = [r * Math.cos(th), r * Math.sin(th)], y = mv(Ai, q); mk('circle', { cx: p1.X(bb[0] + q[0]), cy: p1.Y(bb[1] + q[1]), r: 4, style: 'fill:var(--pt)' }, svg); mk('circle', { cx: p2.X(x[0] + y[0]), cy: p2.Y(x[1] + y[1]), r: 4, style: 'fill:var(--pt)' }, zClipP(svg, p2)); }
+  const ths = [...Array(181)].map((_, i) => i * PI / 180), am = ths.map(amp), top = Math.max(K, ...am) * 1.12, p3 = zPane(svg, 590, 40, 290, 220, 0, 180, 0, top);
+  zTicksX(svg, p3, [0, 90, 180], v => v + '°', 'direction of the nudge'); zTicksY(svg, p3, niceTicks(0, top, 4)); zCurve(svg, p3, ths.map(t => t * 180 / PI), am, 'stroke:var(--ob);stroke-width:2.5');
+  mk('line', { x1: p3.x, y1: p3.Y(K), x2: p3.x + p3.w, y2: p3.Y(K), style: 'stroke:var(--bad);stroke-dasharray:6 4;stroke-width:1.5' }, svg); zt(svg, p3.x + p3.w - 4, p3.Y(K) - 5, `κ = ${kfmt(K)}`, 'font:700 11px var(--sans);fill:var(--bad)', 'end');
+  if (th !== null){ const t2 = (th * 180 / PI) % 180; mk('circle', { cx: p3.X(t2), cy: p3.Y(amp(th)), r: 5, style: 'fill:var(--pt)' }, svg); } zt(svg, 592, 32, 'amplification for each direction of nudge', 'font:700 12px var(--sans);fill:var(--ob)');
+  const mx = Math.max(...am); zSide(svg, 320, `worst amplification for this b: ${g3(mx)}`, 'font:700 14px var(--sans);fill:var(--ob)', 30); zSide(svg, 344, `condition number κ = ${kfmt(K)} (the worst over every b)`, null, 30);
+  $('eaOut').innerHTML = eAnim(Ea) ? 'Nudging b round the circle…' : `For this <i>b</i>, a nudge of 1% can change <i>x</i> by up to <b>${g3(mx)}%</b>; the bound over every <i>b</i> is κ = ${kfmt(K)}.` + (Math.abs(mx - K) / K < 1e-3 ? ' This <i>b</i> reaches it.' : ''); }
+const aEa = anim(Ea, 'eaPlay', drawEa, 4000);
+$('eaPlay').onclick = () => { if (Ea.anim){ aEa.stop(); drawEa(); } else if (readEa()) aEa.play(); };
+hookInputs(['eaM', 'eaB'], () => { markEa(-1); aEa.stop(); if (readEa()) drawEa(); });
+
+/* =====================================================================
+   10. THE HILBERT MATRIX
+   ===================================================================== */
+const HKAP = [0, 1, 19.2815, 524.057, 15513.7, 476607, 1.49511e7, 4.75367e8, 1.52576e10, 4.93155e11, 1.60263e13, 5.23068e14, 1.71323e16];   // known 2-norm condition numbers (computed with 60-digit arithmetic)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();   // Gaussian elimination with partial pivoting
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+const HBP = [
+  { name: 'n = 3', n: 3, desc: 'The <b>Hilbert matrix</b> has entries 1/(<i>i</i> + <i>j</i> − 1). It appears when you fit a polynomial to data by least squares on [0, 1], and it is the classic ill-conditioned matrix. To test it, choose the answer <i>x</i> = (1, 1, …, 1), compute <i>b</i> = <i>Hx</i>, then ask the computer to solve <i>Hx</i> = <i>b</i>.' },
+  { name: 'n = 6', n: 6, desc: 'κ ≈ 1.5 × 10⁷: the computed answer is off in about the 10th decimal place, as the rule of thumb (16 − 7 digits left) predicts.' },
+  { name: 'n = 10', n: 10, desc: 'κ ≈ 1.6 × 10¹³: only about 3 good digits are left. Fitting a degree-9 polynomial this way gives coefficients you can’t trust.' },
+  { name: 'Trap: n = 12', n: 12, desc: 'κ ≈ 1.7 × 10¹⁶, more than 1 divided by the computer’s rounding unit. The “answer” can be wrong in the first digit, even though Gaussian elimination with pivoting did its job perfectly. The method is stable; the problem itself is too sensitive.' },
+];
+const Hb = { e: 1, anim: null };
+const markHb = buttons('hbPresets', HBP, i => setHb(i));
+function setHb(i){ const P = HBP[i]; markHb(i); aHb.stop(); $('hbN').value = P.n; $('hbDesc').innerHTML = P.desc; if (readHb()) aHb.play(); }
+function readHb(){ const n = zInt('hbN', 2, 12); if (isNaN(n)){ $('hbErr').textContent = 'n must be a whole number from 2 to 12.'; return false; } $('hbErr').textContent = ''; Hb.n = n; return true; }
+function drawHb(){ const svg = $('hbSvg'); svg.innerHTML = ''; const n = eAnim(Hb) ? 2 + Math.floor(Hb.e * (Hb.n - 1.001)) : Hb.n, H = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => 1 / (i + j + 1))), b = H.map(r => r.reduce((s, v) => s + v, 0)), x = gelim(H, b), err = Math.max(...x.map(v => Math.abs(v - 1)));
+  const cs = 220 / n; H.forEach((r, i) => r.forEach((v, j) => mk('rect', { x: 30 + j * cs, y: 40 + i * cs, width: cs - 1, height: cs - 1, style: `fill:var(--qb);fill-opacity:${(.08 + .92 * v).toFixed(3)}` }, svg)));
+  if (n <= 5) H.forEach((r, i) => r.forEach((v, j) => zt(svg, 30 + j * cs + cs / 2, 40 + i * cs + cs / 2 + 4, `1/${i + j + 1}`, 'font:12px var(--mono);fill:var(--ink)', 'middle')));
+  zt(svg, 30, 30, `the ${n} × ${n} Hilbert matrix (darker = bigger)`, 'font:700 12px var(--sans);fill:var(--qb)');
+  const p = zPane(svg, 300, 40, 290, 220, 1.5, 12.5, 0, 17); zTicksX(svg, p, [2, 4, 6, 8, 10, 12], v => 'n=' + v); zTicksY(svg, p, [0, 4, 8, 12, 16], v => '10' + sup(v));
+  mk('line', { x1: p.x, y1: p.Y(16), x2: p.x + p.w, y2: p.Y(16), style: 'stroke:var(--bad);stroke-dasharray:6 4' }, svg); zt(svg, p.x + 4, p.Y(16) - 4, '1 / rounding unit ≈ 10¹⁶', 'font:11px var(--sans);fill:var(--bad)');
+  for (let m = 2; m <= 12; m++){ const h = Math.log10(HKAP[m]); mk('rect', { x: p.X(m) - 9, y: p.Y(h), width: 18, height: p.Y(0) - p.Y(h), style: `fill:${m === n ? 'var(--ob)' : 'var(--st)'};opacity:${m === n ? 1 : .5}` }, svg); }
+  zt(svg, 302, 30, 'condition number κ for each size (log scale)', 'font:700 12px var(--sans);fill:var(--ob)');
+  zt(svg, 620, 30, 'computed answer (should be all 1s)', 'font:700 12px var(--sans);fill:var(--ga)'); x.slice(0, 12).forEach((v, i) => { const e = Math.abs(v - 1); zt(svg, 620, 54 + 20 * i, `x${sb(i + 1)} = ${v.toFixed(e > 1e-3 ? 6 : 12)}`, `font:12px var(--mono);fill:${e > 1e-2 ? 'var(--bad)' : e > 1e-8 ? 'var(--ob)' : 'var(--ink)'}`); });
+  const dg = err > 0 ? -Math.log10(err) : 16; zSide(svg, 300, `κ = ${kfmt(HKAP[n])}: rule of thumb ${g3(Math.max(0, Math.round((16 - Math.log10(HKAP[n])) * 10) / 10))} digits left`, 'font:700 13px var(--sans);fill:var(--ob)', 30); zSide(svg, 324, `largest error in the computed answer: ${err ? fe(err) : '0'}`, 'font:700 13px var(--sans);fill:var(--ga)', 30); zSide(svg, 348, `correct digits: about ${g3(Math.max(0, Math.round(dg * 10) / 10))}`, null, 30);
+  $('hbOut').innerHTML = eAnim(Hb) ? `n = ${n}…` : `For n = ${n}, κ ≈ ${kfmt(HKAP[n])}, so expect about ${g3(Math.max(0, Math.round((16 - Math.log10(HKAP[n])) * 10) / 10))} correct digits. The computed answer’s worst entry is off by <b>${err ? fe(err) : 0}</b>, about ${g3(Math.max(0, Math.round(dg * 10) / 10))} digits.`; }
+const aHb = anim(Hb, 'hbPlay', drawHb, () => 500 * Hb.n);
+$('hbPlay').onclick = () => { if (Hb.anim){ aHb.stop(); drawHb(); } else if (readHb()) aHb.play(); };
+hookInputs(['hbN'], () => { markHb(-1); aHb.stop(); if (readHb()) drawHb(); });
+
+/* =====================================================================
+   11. THE DETERMINANT TRAP
+   ===================================================================== */
+const DTP = [
+  { name: 'Tiny det, perfect matrix', n: 10, s: '0.1', t: '0', desc: 'The 10 × 10 matrix 0.1 × <i>I</i> has determinant 0.1¹⁰ = 10⁻¹⁰, “almost zero”. But it just shrinks everything equally: κ = 1, perfectly conditioned. Solving with it loses no digits.' },
+  { name: 'Det 1, terrible matrix', n: 2, s: '1', t: '10000', desc: 'The shear [1 10000; 0 1] has determinant exactly 1, yet κ ≈ 10⁸: it stretches one direction 10⁴ times and squashes another 10⁴ times, keeping the area the same. Determinants measure area, not shape.' },
+  { name: 'Scale by 1000', n: 3, s: '1000', t: '1', desc: 'Multiplying a matrix by 1000 multiplies its determinant by 1000ⁿ, here 10⁹, but leaves κ unchanged: κ ignores overall size, as it should, because rescaling the units changes nothing about the problem’s sensitivity.' },
+  { name: 'Both fine', n: 3, s: '1', t: '1', desc: 'A gentle shear: determinant 1 and κ = 2.6. Here the determinant happens to be reasonable too, but it is κ that tells you so.' },
+];
+const Dt = { e: 1, anim: null };
+const markDt = buttons('dtPresets', DTP, i => setDt(i));
+function setDt(i){ const P = DTP[i]; markDt(i); aDt.stop(); $('dtN').value = P.n; $('dtS').value = P.s; $('dtT').value = P.t; $('dtDesc').innerHTML = P.desc; if (readDt()) aDt.play(); }
+function readDt(){ const n = zInt('dtN', 2, 10), s = zNum('dtS', 1e-3, 1e3), t = zNum('dtT', 0, 1e8);
+  if (isNaN(n)){ $('dtErr').textContent = 'n must be a whole number from 2 to 10.'; return false; } if (isNaN(s)){ $('dtErr').textContent = 'The scale s must be a number from 0.001 to 1000.'; return false; } if (isNaN(t)){ $('dtErr').textContent = 'The shear t must be a number from 0 to 100000000.'; return false; }
+  $('dtErr').textContent = ''; Object.assign(Dt, { n, s, t }); return true; }
+function drawDt(){ const svg = $('dtSvg'); svg.innerHTML = ''; const { n, s } = Dt, t = eAnim(Dt) ? Dt.t * Dt.e : Dt.t, det = Math.pow(s, n), S = svd2([[1, t], [0, 1]]), k = S.s1 / S.s2;
+  const p = zPaneEq(svg, 40, 22, 360, 340, 0, 0, 3.2), g = zClipP(svg, p); let c = '', e = ''; const vis = Math.min(1, 2.6 / (s * S.s1));
+  for (let i = 0; i <= 300; i++){ const a = 2 * PI * i / 300, q = mv([[s, s * t], [0, s]], [Math.cos(a), Math.sin(a)]); c += (i ? 'L' : 'M') + p.X(Math.cos(a)).toFixed(1) + ',' + p.Y(Math.sin(a)).toFixed(1); e += (i ? 'L' : 'M') + p.X(q[0] * vis).toFixed(1) + ',' + p.Y(q[1] * vis).toFixed(1); }
+  mk('path', { d: c, style: 'fill:none;stroke:var(--st);stroke-dasharray:4 4' }, g); mk('path', { d: e, style: 'fill:var(--en);fill-opacity:.15;stroke:var(--en);stroke-width:2.2' }, g);
+  zt(svg, 42, 15, `the circle’s image under the top-left 2 × 2 corner${vis < 1 ? ` (shrunk ${fe(1 / vis)} times to fit)` : ''}`, 'font:700 12px var(--sans);fill:var(--ink)');
+  zSide(svg, 40, `A = ${g3(s)} × (I with ${g3(t)} above the diagonal), ${n} × ${n}`, 'font:13px var(--sans);fill:var(--ink)', 440);
+  const L = v => 440 + 420 * Math.min(1, Math.max(0, (Math.log10(v) + 30) / 60)); [-30, -15, 0, 15, 30].forEach(q => zt(svg, L(10 ** q), 140, '10' + sup(q), 'font:11px var(--sans);fill:var(--muted)', 'middle'));
+  mk('rect', { x: 440, y: 110, width: 420, height: 14, style: 'fill:var(--st);opacity:.25' }, svg); const X = L(det); mk('line', { x1: X, y1: 104, x2: X, y2: 128, style: 'stroke:var(--ink);stroke-width:3' }, svg); zt(svg, 440, 96, `determinant = ${fe(det)}`, 'font:700 13px var(--sans);fill:var(--ink)');
+  gauge(svg, 440, 210, 420, k, `condition number κ = ${kfmt(k)}`);
+  zSide(svg, 290, `the determinant says: ${det < 1e-6 ? '“nearly singular”' : det > 1e6 ? '“huge”' : '“ordinary”'}`, 'font:13px var(--sans);fill:var(--muted)', 440); zSide(svg, 314, `κ says: ${k < 1e3 ? 'well-conditioned' : k < 1e10 ? 'ill-conditioned' : 'hopeless'}`, `font:700 13px var(--sans);fill:${k < 1e3 ? 'var(--ga)' : 'var(--bad)'}`, 440);
+  $('dtOut').innerHTML = eAnim(Dt) ? `Increasing the shear: t = ${g3(t)}.` : `Determinant <b>${fe(det)}</b>, condition number <b>${kfmt(k)}</b>. ` + ((det < 1e-6 && k < 10) || (Math.abs(det - 1) < 1e-9 && k > 1e3) ? 'They tell opposite stories, and κ is the one to believe.' : 'The determinant changes with the scale; κ doesn’t.'); }
+const aDt = anim(Dt, 'dtPlay', drawDt, 3000);
+$('dtPlay').onclick = () => { if (Dt.anim){ aDt.stop(); drawDt(); } else if (readDt()) aDt.play(); };
+hookInputs(['dtN', 'dtS', 'dtT'], () => { markDt(-1); aDt.stop(); if (readDt()) drawDt(); });
+
+/* =====================================================================
+   12. FIXING IT: SCALING, RIDGE, PIVOTING
+   ===================================================================== */
+const FXM = ['rescale rows', 'ridge', 'pivoting'], FXL = ['units factor 10^k (k)', 'ridge λ', 'tiny pivot ε'];
+const FXP = [
+  { name: 'Bad units: rescale rows', m: 0, v: '6', desc: 'A well-behaved 2 × 2 system with its second equation written in tiny units (multiplied by 10⁶, like grams instead of tonnes). κ jumps to about 10⁶, purely from units. Dividing each row by its largest entry (<b>equilibration</b>) brings κ straight back down.' },
+  { name: 'Ridge: λ = 0.01', m: 1, v: '0.01', desc: 'Least squares with two nearly identical made-up predictors (correlation 0.999) has XᵀX with κ ≈ 2000. <b>Ridge regularization</b> adds λ to the diagonal: κ falls to about 180, at the price of shrinking the answer along the weak direction (a bias). 15.M.1 explores the trade-off.' },
+  { name: 'Ridge: λ = 0', m: 1, v: '0', desc: 'No ridge: the weak direction (the difference between the two predictors) is stretched 2000 times more than the strong one, so noise there is amplified enormously.' },
+  { name: 'Trap: no pivoting', m: 2, v: '1e-17', desc: 'Solving [ε 1; 1 1] <i>x</i> = (1, 2) with ε = 10⁻¹⁷: the true answer is very close to (1, 1), and κ is only 2.6, a well-conditioned problem. Yet plain elimination, dividing by the tiny pivot ε, returns x₁ = 0. That is an <b>unstable method</b>, not an ill-conditioned problem; swapping rows (partial pivoting) fixes it completely.' },
+];
+const Fx = { e: 1, anim: null, m: 0 };
+const markFx = buttons('fxPresets', FXP, i => setFx(i));
+const markFxM = buttons('fxMode', FXM.map(name => ({ name })), i => { Fx.m = i; markFxM(i); markFx(-1); aFx.stop(); $('fxV').value = ['6', '0.01', '1e-17'][i]; $('fxL').textContent = FXL[i]; if (readFx()) drawFx(); });
+function setFx(i){ const P = FXP[i]; markFx(i); aFx.stop(); Fx.m = P.m; markFxM(P.m); $('fxL').textContent = FXL[P.m]; $('fxV').value = P.v; $('fxDesc').innerHTML = P.desc; if (readFx()) aFx.play(); }
+function readFx(){ const s = $('fxV').value.trim(), v = /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(s) ? parseFloat(s) : parseNum(s), ok = [v >= 0 && v <= 12, v >= 0 && v <= 10, v > 0 && v <= 1][Fx.m];
+  if (!ok){ $('fxErr').textContent = ['k must be a number from 0 to 12.', 'λ must be a number from 0 to 10.', 'ε must be a number above 0 and at most 1 (type 1e-17 for 10⁻¹⁷).'][Fx.m]; return false; } $('fxErr').textContent = ''; Fx.v = v; return true; }
+function bars(svg, x, y, items, title){ zt(svg, x, y - 10, title, 'font:700 12px var(--sans);fill:var(--ink)'); const L = v => 300 * Math.min(1, Math.log10(Math.max(1, v)) / 17); items.forEach(([n, v, c], j) => { const yy = y + 34 * j; zt(svg, x, yy + 14, n, 'font:12px var(--sans);fill:var(--ink)'); mk('rect', { x: x + 140, y: yy, width: Math.max(2, L(v)), height: 18, style: `fill:${c}` }, svg); zt(svg, x + 146 + L(v), yy + 14, kfmt(v), 'font:700 12px var(--mono);fill:var(--ink)'); }); }
+function drawFx(){ const svg = $('fxSvg'); svg.innerHTML = ''; const m = Fx.m, v = eAnim(Fx) ? (m === 2 ? Math.pow(10, Fx.e * Math.log10(Fx.v)) : Fx.v * Fx.e) : Fx.v;
+  if (m === 0){ const B = [[2, 1], [1, 3]], f = Math.pow(10, v), A = [[B[0][0], B[0][1]], [B[1][0] * f, B[1][1] * f]], E = A.map(r => { const s = Math.max(...r.map(Math.abs)); return r.map(x => x / s); });
+    zSide(svg, 44, 'the system as written:', 'font:12px var(--sans);fill:var(--muted)', 40); zSide(svg, 68, `[ ${g3(A[0][0])}   ${g3(A[0][1])} ]`, 'font:14px var(--mono);fill:var(--ink)', 40); zSide(svg, 90, `[ ${fe(A[1][0])}   ${fe(A[1][1])} ]`, 'font:14px var(--mono);fill:var(--ink)', 40);
+    zSide(svg, 130, 'each row divided by its largest entry:', 'font:12px var(--sans);fill:var(--muted)', 40); zSide(svg, 154, `[ ${g3(E[0][0])}   ${g3(E[0][1])} ]`, 'font:14px var(--mono);fill:var(--ink)', 40); zSide(svg, 176, `[ ${g3(E[1][0])}   ${g3(E[1][1])} ]`, 'font:14px var(--mono);fill:var(--ink)', 40);
+    bars(svg, 420, 70, [['as written', kap(A), 'var(--bad)'], ['rows rescaled', kap(E), 'var(--ga)']], 'condition number (log scale)');
+    $('fxOut').innerHTML = `With the second row multiplied by 10^${g3(v)}, κ = <b>${kfmt(kap(A))}</b>; after rescaling the rows, κ = <b>${kfmt(kap(E))}</b>. The difference was only units.`; return; }
+  if (m === 1){ const r = .999, s = [1 + r, 1 - r], kk = l => (s[0] + l) / (s[1] + l), p = zPane(svg, 40, 40, 380, 280, -4, 1, 0, 3.5); zTicksX(svg, p, [-4, -3, -2, -1, 0, 1], q => q === -4 ? '0.0001' : '10' + sup(q), 'λ (log scale)'); zTicksY(svg, p, [0, 1, 2, 3], q => '10' + sup(q));
+    const ls = [...Array(201)].map((_, i) => -4 + 5 * i / 200); zCurve(svg, p, ls, ls.map(l => Math.log10(kk(10 ** l))), 'stroke:var(--ob);stroke-width:2.5'); if (v > 0) mk('circle', { cx: p.X(Math.max(-4, Math.log10(v))), cy: p.Y(Math.log10(kk(v))), r: 6, style: 'fill:var(--ob)' }, svg);
+    zt(svg, 42, 32, 'κ of XᵀX + λI as λ grows', 'font:700 12px var(--sans);fill:var(--ob)');
+    bars(svg, 470, 70, [['λ = 0', kk(0), 'var(--bad)'], [`λ = ${g3(v)}`, kk(v), 'var(--ga)']], 'condition number (log scale)');
+    zSide(svg, 190, 'how much of each direction survives:', 'font:12px var(--sans);fill:var(--muted)', 470); zSide(svg, 214, `strong direction: ${pc(s[0] / (s[0] + v))}`, null, 470); zSide(svg, 236, `weak direction: ${pc(s[1] / (s[1] + v))}`, 'font:13px var(--sans);fill:var(--bad)', 470);
+    $('fxOut').innerHTML = v === 0 ? `With no ridge, κ = <b>${kfmt(kk(0))}</b>: noise along the weak direction is amplified about 2000 times more than along the strong one.` : `λ = ${g3(v)} cuts κ from ${kfmt(kk(0))} to <b>${kfmt(kk(v))}</b>, keeping ${pc(s[0] / (s[0] + v))} of the strong direction and ${pc(s[1] / (s[1] + v))} of the weak one: more stable, but biased.`; return; }
+  const eps = v, A = [[eps, 1], [1, 1]], b = [1, 2], m21 = 1 / eps, a22 = 1 - m21, b2 = 2 - m21 * 1, y2 = b2 / a22, y1 = (1 - y2) / eps, xp = gelim(A, b), ex = [1 / (1 - eps), (1 - 2 * eps) / (1 - eps)];
+  zSide(svg, 44, `[ ${eps < 1e-3 ? fe(eps) : g3(eps)}   1 ] x = 1`, 'font:14px var(--mono);fill:var(--ink)', 40); zSide(svg, 68, `[ 1   1 ] x = 2`, 'font:14px var(--mono);fill:var(--ink)', 40); zSide(svg, 100, `true answer ≈ (${ex[0].toFixed(12)}, ${ex[1].toFixed(12)})`, 'font:13px var(--sans);fill:var(--ink)', 40);
+  zSide(svg, 140, 'no pivoting (divide by ε):', 'font:700 13px var(--sans);fill:var(--bad)', 40); zSide(svg, 162, `x = (${y1.toFixed(12)}, ${y2.toFixed(12)})`, 'font:13px var(--mono);fill:var(--bad)', 40);
+  zSide(svg, 200, 'partial pivoting (swap rows first):', 'font:700 13px var(--sans);fill:var(--ga)', 40); zSide(svg, 222, `x = (${xp[0].toFixed(12)}, ${xp[1].toFixed(12)})`, 'font:13px var(--mono);fill:var(--ga)', 40);
+  bars(svg, 470, 70, [['κ of the problem', kap(A), 'var(--ga)']], 'condition number (log scale)');
+  zSide(svg, 160, `error without pivoting: ${fe(Math.max(Math.abs(y1 - ex[0]), Math.abs(y2 - ex[1])))}`, 'font:13px var(--sans);fill:var(--bad)', 470); zSide(svg, 182, `error with pivoting: ${fe(Math.max(Math.abs(xp[0] - ex[0]), Math.abs(xp[1] - ex[1])) || 0)}`, 'font:13px var(--sans);fill:var(--ga)', 470);
+  $('fxOut').innerHTML = eAnim(Fx) ? `ε = ${fe(eps)}…` : `κ is only ${kfmt(kap(A))}, so the problem is easy. Without pivoting, x₁ comes out as ${g3(y1)} (should be ${g3(ex[0])}): an <b>unstable method</b>. With pivoting the answer is right to every digit shown.`; }
+const aFx = anim(Fx, 'fxPlay', drawFx, 2500);
+$('fxPlay').onclick = () => { if (Fx.anim){ aFx.stop(); drawFx(); } else if (readFx()) aFx.play(); };
+hookInputs(['fxV'], () => { markFx(-1); aFx.stop(); if (readFx()) drawFx(); });
+
+/* =====================================================================
+   13. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { cn: 'Compute a norm', ck: 'Condition number', dl: 'Digits lost', eb: 'Error bound', wi: 'Well or ill conditioned?', np: 'Norm properties' };
+const ms = M => `[${M[0].join(' ')}; ${M[1].join(' ')}]`;
+function qCn(){ let M, ok, bad, kind; do { M = [[rint(-5, 5), rint(-5, 5)], [rint(-5, 5), rint(-5, 5)]]; kind = pick(['1', '∞', 'F']);
+    const cs = [0, 1].map(j => Math.abs(M[0][j]) + Math.abs(M[1][j])), rs = M.map(r => Math.abs(r[0]) + Math.abs(r[1])), F = Math.sqrt(M.flat().reduce((s, v) => s + v * v, 0)), val = { '1': Math.max(...cs), '∞': Math.max(...rs), F };
+    ok = g3(val[kind]); bad = [[g3(val['1']), 'That is the 1-norm: the largest column sum of sizes.'], [g3(val['∞']), 'That is the ∞-norm: the largest row sum of sizes.'], [g3(F), 'That is the Frobenius norm: √(sum of squares).'], [g3(Math.max(...M.flat().map(Math.abs))), 'That is just the biggest entry.'], [g3(Math.abs(M[0][0] + M[0][1] + M[1][0] + M[1][1])), 'Sum the sizes, column by column (or row by row), and take the largest.']]; } while (uniqBad(ok, bad).length < 3 || M.flat().every(v => v === 0));
+  qMC(`What is the ${kind === 'F' ? 'Frobenius' : kind + '-'}norm of ${ms(M)}?`, ok, uniqBad(ok, bad), { '1': 'The 1-norm is the largest column sum of sizes.', '∞': 'The ∞-norm is the largest row sum of sizes.', F: 'The Frobenius norm is √(sum of the squares of all entries).' }[kind] + ` So ${ok}.`); }
+function qCk(){ if (Math.random() < .5){ const a = pick([2, 4, 5, 10, 100]), b = pick([1, 2, .5, .1].filter(x => x < a)), c = Math.random() < .5 ? -1 : 1, ok = g3(a / b);
+    qMC(`What is the 2-norm condition number of the diagonal matrix [${a} 0; 0 ${g3(c * b)}]?`, ok, uniqBad(ok, [[g3(a * b), 'Divide the largest stretch by the smallest, don’t multiply (that is |det|).'], [g3(a), 'That is ‖A‖₂; divide by the smallest stretch too.'], [g3(b / a), 'Largest over smallest: κ ≥ 1 always.'], [g3(a - b), 'A ratio, not a difference.']]), `κ = σ₁/σ₂ = ${a}/${g3(b)} = ${ok}.`); }
+  else { const s1 = pick([10, 50, 100, 1000]), s2 = pick([.1, .5, 2, 4]), ok = g3(s1 / s2); qMC(`A matrix has singular values ${s1} and ${s2}. What is its condition number?`, ok, uniqBad(ok, [[g3(s1 * s2), 'That is |det|; κ is the ratio.'], [g3(s2 / s1), 'Largest over smallest, so κ ≥ 1.'], [g3(s1), 'That is the norm; divide by the smallest singular value.'], [g3(s1 - s2), 'A ratio, not a difference.']]), `κ = ${s1}/${s2} = ${ok}.`); } }
+function qDl(){ const k = rint(2, 14), ok = String(16 - k); qMC(`A computer keeps about 16 significant digits. Solving a system with condition number 10${sup(k)}, about how many digits of the answer can you trust?`, ok, uniqBad(ok, [[String(k), `That is how many you lose: 16 − ${k} remain.`], ['16', 'Rounding errors are amplified by up to κ.'], [String(Math.max(0, 16 - 2 * k)), 'Lose log₁₀ κ digits, not twice that (unless you form AᵀA, which squares κ).'], [String(Math.round(16 / k)), 'Subtract the exponent; don’t divide.']]), `Digits lost ≈ log₁₀ κ = ${k}, leaving about ${ok}.`); }
+function qEb(){ const k = pick([10, 100, 1000, 1e4]), e = pick([.001, .0001, .01]), ok = pc(Math.min(1, k * e)).replace('100.0%', '100%');
+  qMC(`b is known to a relative accuracy of ${pc(e)} and κ(A) = ${k.toLocaleString('en-US')}. What is the largest possible relative error in the solution of Ax = b?`, ok, uniqBad(ok, [[pc(e), 'The error can be amplified by up to κ.'], [pc(Math.min(1, e / k)), 'Multiply by κ, don’t divide.'], [pc(Math.min(1, e * Math.sqrt(k))), 'The bound is κ times the input error, not √κ times.'], [pc(Math.min(1, e * k * k)), 'κ, not κ².']]), `Relative error ≤ κ × relative input error = ${k.toLocaleString('en-US')} × ${pc(e)} = ${ok}.`); }
+const WIQ = [['the identity matrix', 0, 'κ = 1: nothing is amplified.'], ['a rotation matrix', 0, 'Rotations keep lengths: κ = 1.'], ['0.001 × the identity', 0, 'κ = 1; a small determinant (10⁻³ⁿ) means nothing here.'], ['[1 1; 1 1.000001]', 1, 'Nearly equal rows: κ ≈ 4 × 10⁶.'], ['the 10 × 10 Hilbert matrix', 1, 'κ ≈ 1.6 × 10¹³.'], ['[1 10⁶; 0 1]', 1, 'A big shear: κ ≈ 10¹², though det = 1.'], ['diag(2, 3, 5)', 0, 'κ = 5/2 = 2.5.'], ['[ε 1; 1 1] with ε = 10⁻¹⁷', 0, 'κ ≈ 2.6: well-conditioned (but needs pivoting to solve accurately).']];
+function qWi(){ const [s, c, why] = pick(WIQ), O = ['well-conditioned', 'ill-conditioned', 'singular'], ok = O[c]; qMC(`Is ${s} well-conditioned or ill-conditioned?`, ok, O.filter(o => o !== ok).map(o => [o, why]), why, O); }
+const NPT = ['‖AB‖ ≤ ‖A‖ ‖B‖', '‖A + B‖ ≤ ‖A‖ + ‖B‖', '‖cA‖ = |c| ‖A‖', 'κ(A) ≥ 1', 'κ(cA) = κ(A) for any c ≠ 0', '‖A‖₂ ≥ the largest |eigenvalue| of A'], NPF = [['‖AB‖ = ‖A‖ ‖B‖', 'Only ≤ in general: [1 0; 0 0] times [0 0; 0 1] is 0.'], ['‖A‖₂ = the largest |eigenvalue| of A', 'False for a shear: eigenvalues 1, norm 2.41.'], ['κ(A) = |det A|', 'A shear has det 1 and huge κ; 0.1·I has tiny det and κ = 1.'], ['‖A⁻¹‖ = 1/‖A‖', '‖A⁻¹‖₂ = 1/σ_min, not 1/σ_max.'], ['κ(A + B) ≤ κ(A) + κ(B)', 'False: A = I and B = diag(1, −0.999) both have κ about 1, but A + B = diag(2, 0.001) has κ = 2000.']];
+function qNp(){ if (Math.random() < .5){ const ok = pick(NPT); qMC('Which statement is always true (for any matrix norm induced by a vector norm)?', ok, shuffle(NPF.slice()).slice(0, 3), `${ok} always holds.`); }
+  else { const [ok, why] = pick(NPF); qMC('Which statement is <b>false</b> in general?', ok, shuffle(NPT.slice()).slice(0, 3).map(t => [t, `${t} is always true.`]), why); } }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['cn', 'ck', 'dl', 'eb', 'wi', 'np']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ cn: qCn, ck: qCk, dl: qDl, eb: qEb, wi: qWi, np: qNp })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   14. START
+   ===================================================================== */
+setVn(1); setCe(0); setRs(0); setKn(0); setWs(1); setEa(0); setHb(0); setDt(0); setFx(0);
+qNew();
+</script>
+
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
