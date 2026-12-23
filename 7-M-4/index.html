@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markov Chains and PageRank</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.M.4) ===================== */
+/* states: sunny orange, cloudy grey, rainy blue, a fourth green; the steady state purple; finished (absorbed) pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kst{color:var(--st);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Masters</span>
+  <span class="pid">7.M.4</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Markov Chains and PageRank</h1>
+  <p class="dek">Tomorrow’s weather depends on today’s, a board-game token depends on its square, and a web surfer depends on the page they’re on. Chains of chance like these are run by a matrix, and in the long run they settle into a balance that the matrix’s eigenvector predicts.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Describe a <b>Markov chain</b> by its <b>transition matrix</b>, and push a probability distribution forward one step at a time.</li>
+      <li>Find the <b>steady state</b> as an eigenvector with eigenvalue 1, and see how fast a chain forgets where it started.</li>
+      <li>Count the expected turns in a board game with an <b>absorbing</b> chain.</li>
+      <li>Rank a small web with <b>PageRank</b>, see why the damping factor is needed, and compute it all with power iteration.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>A walk with no memory</h2>
+  <p>Say the weather each day is sunny, cloudy or rainy, and tomorrow depends only on today: after a sunny day it is sunny again 70% of the time, cloudy 20% and rainy 10%. A process that hops between <b>states</b> this way, where the next step depends only on where you are now and not on how you got there, is a <b>Markov chain</b>. That “no memory” rule is the <b>Markov property</b>. The chances of each hop are the <b>transition probabilities</b>, drawn as arrows. The arrows leaving any state must add up to 1, since you have to go somewhere (perhaps back to the same state).</p>
+</section>
+<section class="wide">
+  <div class="card" id="wc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Follow the walker</h3>
+      <span class="sub">Left: the chain, with an arrow for each possible hop and its probability; the ringed state is where the walker is. Right: one random run of 30 days, coloured by state. Play makes a new random run.</span></div>
+    <div class="row" id="wcPresets"></div>
+    <div class="desc" id="wcDesc"></div>
+    <div class="cin">
+      <label class="field"><span>transition matrix <i>P</i>, rows separated by “;”</span><input id="wcP" type="text" autocomplete="off" style="width:320px"></label>
+      <span class="mode" id="wcStart"></span>
+      <button class="primary" id="wcPlay">Play</button>
+    </div>
+    <div class="err" id="wcErr"></div>
+    <svg class="box" id="wcSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="wcOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The transition matrix</h2>
+  <p>Put the probabilities in a table: row <i>i</i>, column <i>j</i> holds the chance of hopping from state <i>i</i> to state <i>j</i>. This is the <b>transition matrix</b> <i>P</i>. Its entries are never negative and each row adds up to 1, so it is called <b>row-stochastic</b>. (Some books use columns instead; it is the same idea, transposed.)</p>
+  <p>Usually you don’t know exactly where the walker is, only the chances. Write them as a row of numbers adding to 1, a <b>probability distribution</b> <i>x</i>. One step later the distribution is <i>xP</i>: the chance of being in state <i>j</i> tomorrow is the sum, over every state <i>i</i>, of (chance of <i>i</i> today) × (chance of hopping from <i>i</i> to <i>j</i>). After <i>k</i> steps it is <i>xP</i><sup><i>k</i></sup>. Run it, and very often the distribution stops changing: it reaches a <b>steady state</b> (or <b>stationary distribution</b>) π with π<i>P</i> = π. That says π is an eigenvector of <i>P</i> (a left one, a row vector) with eigenvalue 1.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ss">
+    <div class="card-h"><span class="tag">Explore</span><h3>Two starts, one destination?</h3>
+      <span class="sub">The same chain run from two different starting distributions, <i>a</i> (left) and <i>b</i> (right). Bars show the chance of each state after the current step; the dashed purple marks show the steady state π when there is just one. Play takes the steps.</span></div>
+    <div class="row" id="ssPresets"></div>
+    <div class="desc" id="ssDesc"></div>
+    <div class="cin">
+      <label class="field"><span>transition matrix <i>P</i></span><input id="ssP" type="text" autocomplete="off" style="width:300px"></label>
+      <label class="field"><span>start <i>a</i></span><input id="ssA" type="text" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span>start <i>b</i></span><input id="ssB" type="text" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span>steps (1–50)</span><input id="ssK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="ssPlay">Play</button>
+    </div>
+    <div class="err" id="ssErr"></div>
+    <svg class="box" id="ssSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ssOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>When does it settle?</h2>
+  <p>Not always. If the chain splits into parts that can’t reach each other, it is <b>reducible</b>, and each part can have its own steady state, so where you end up depends on where you start. If the chain moves in a fixed rhythm, like A → B → A → B, it is <b>periodic</b>: a steady state exists (half and half) but the distribution keeps swinging and never reaches it. A chain that can get from every state to every other (it is <b>irreducible</b>) and has no rhythm (it is <b>aperiodic</b>) is called <b>regular</b>: some power <i>P</i><sup><i>k</i></sup> has every entry positive. For a regular chain the <b>Perron–Frobenius theorem</b> promises a single steady state with every entry positive, reached from any start. The long run forgets the beginning.</p>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Time spent equals probability</h2>
+  <p>The steady state has a second meaning. Follow one walker for a long time and count the fraction of days spent in each state: for an irreducible chain those fractions approach π. (This is the <b>ergodic theorem</b> for Markov chains.) So 45.7% sunny in the steady state means about 45.7% of all days in a long record are sunny, even for a periodic chain whose distribution never settles.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lr">
+    <div class="card-h"><span class="tag">Explore</span><h3>One long walk</h3>
+      <span class="sub">One random walk of <i>N</i> steps. Each line is the fraction of time spent so far in one state, against the number of steps on a log scale; the dashed lines are the steady state π. Play runs the walk.</span></div>
+    <div class="row" id="lrPresets"></div>
+    <div class="desc" id="lrDesc"></div>
+    <div class="cin">
+      <label class="field"><span>transition matrix <i>P</i></span><input id="lrP" type="text" autocomplete="off" style="width:300px"></label>
+      <label class="field"><span>steps <i>N</i> (100–100 000)</span><input id="lrN" type="text" inputmode="numeric" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span>random seed</span><input id="lrS" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="lrPlay">Play</button>
+    </div>
+    <div class="err" id="lrErr"></div>
+    <svg class="box" id="lrSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="lrOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>How fast does it forget?</h2>
+  <p>The eigenvalues of <i>P</i> all have size at most 1, and 1 is always one of them. Write the starting distribution in terms of eigenvectors: the part along π stays, and every other part shrinks by its eigenvalue’s size at each step. So the distance from the steady state falls roughly like |λ₂|<sup><i>k</i></sup>, where λ₂ is the second-largest eigenvalue in size. The gap 1 − |λ₂|, the <b>spectral gap</b>, sets the speed: a sticky chain has λ₂ near 1 and mixes slowly. A periodic chain has another eigenvalue of size exactly 1 (−1 for A → B → A), which is why it never settles.</p>
+  <p>The distance is usually measured by the <b>total variation distance</b>: half the sum of the gaps between the two distributions, which is the largest difference in the chance of any event. How many steps until it is small is the <b>mixing time</b>. The most famous example is shuffling: a deck of 52 cards is a Markov chain with 52! ≈ 8 × 10⁶⁷ states, and Bayer and Diaconis showed that about 7 riffle shuffles are needed before the order is close to random.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mx">
+    <div class="card-h"><span class="tag">Explore</span><h3>Mixing speed</h3>
+      <span class="sub">Left: the eigenvalues of <i>P</i> in the complex plane, inside the unit circle. Right: the total variation distance from the steady state after each step, from the worst start (log scale), with |λ₂|<sup><i>k</i></sup> dashed. Play draws the steps.</span></div>
+    <div class="row" id="mxPresets"></div>
+    <div class="desc" id="mxDesc"></div>
+    <div class="cin">
+      <label class="field"><span>transition matrix <i>P</i></span><input id="mxP" type="text" autocomplete="off" style="width:320px"></label>
+      <button class="primary" id="mxPlay">Play</button>
+    </div>
+    <div class="err" id="mxErr"></div>
+    <svg class="box" id="mxSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="mxOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Games that end: absorbing chains</h2>
+  <p>In a race game like snakes and ladders, the last square is a trap you never leave: an <b>absorbing state</b>. The other squares are <b>transient</b>: you visit them a few times, then never again. Order the states transient first, and <i>P</i> splits into a block <i>Q</i> (moves among transient squares) and the rest. The <b>fundamental matrix</b> <i>N</i> = (<i>I</i> − <i>Q</i>)⁻¹ counts the expected visits to each transient square, and its row sums give the <b>expected number of turns</b> until the game ends. Equivalently, the expected turns <i>t</i> from each square solve the linear system <i>t</i> = 1 + <i>Qt</i>: one turn now, plus the expected turns from wherever you land.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ab">
+    <div class="card-h"><span class="tag">Explore</span><h3>A race to the last square</h3>
+      <span class="sub">A made-up board: start before square 1, roll a fair die with faces 1 to <i>f</i>, and finish on reaching or passing the last square. <span class="kga">Ladders</span> lift you, <span class="kbad">snakes</span> drop you. Bars show the chance of being on each square after the current turn. Below: the chance of having <span class="kpt">finished</span> by each turn. Play takes the turns.</span></div>
+    <div class="row" id="abPresets"></div>
+    <div class="desc" id="abDesc"></div>
+    <div class="cin">
+      <label class="field"><span>squares <i>n</i> (5–20)</span><input id="abN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>die faces <i>f</i> (1–6)</span><input id="abF" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>ladders “from-to, …”</span><input id="abL" type="text" autocomplete="off" style="width:140px"></label>
+      <label class="field"><span>snakes “from-to, …”</span><input id="abS" type="text" autocomplete="off" style="width:140px"></label>
+      <button class="primary" id="abPlay">Play</button>
+    </div>
+    <div class="err" id="abErr"></div>
+    <svg class="box" id="abSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="abOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>PageRank</h2>
+  <p>How should a search engine decide which pages matter? Picture a <b>random surfer</b> who clicks a random link on each page. Pages they visit often must be important, and the long-run fraction of time spent on each page is the steady state of a Markov chain whose states are pages. That steady state is <b>PageRank</b>, the idea behind Google’s first search engine (Brin and Page, 1998). It gives a neat, self-referring rule: a page is important if important pages link to it. One link from a highly ranked page can be worth more than many links from pages nobody links to, and a page that links out a lot shares its rank more thinly.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Rank a tiny web</h3>
+      <span class="sub">Type the links: “A&gt;B C” means page A links to B and C. Left: the web, each page sized by its PageRank. Right: the ranks. Play starts everyone equal and runs the surfer’s chain step by step (damping 0.85, see §8).</span></div>
+    <div class="row" id="prPresets"></div>
+    <div class="desc" id="prDesc"></div>
+    <div class="cin">
+      <label class="field"><span>links, pages separated by “;”</span><input id="prW" type="text" autocomplete="off" style="width:420px"></label>
+      <button class="primary" id="prPlay">Play</button>
+    </div>
+    <div class="err" id="prErr"></div>
+    <svg class="box" id="prSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="prOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Dead ends, traps and damping</h2>
+  <p>Real webs break the plain surfer. A page with no links out is a <b>dead end</b>: the surfer is stuck, and probability leaks out of the chain. A group of pages that only link to each other is a <b>spider trap</b>: once in, the surfer never leaves, so the group soaks up all the rank. The fix is <b>teleporting</b>. At each step the surfer follows a link with probability <i>d</i>, the <b>damping factor</b> (usually 0.85), and otherwise jumps to a page chosen at random; at a dead end they always jump. This makes the chain regular, so a unique steady state exists, and it keeps traps from swallowing everything. The resulting matrix is called the <b>Google matrix</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="dd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Turn the damping dial</h3>
+      <span class="sub">Left: the web, sized by rank at the chosen <i>d</i>. Right: each page’s rank as <i>d</i> goes from 0 (pure random jumping) to 0.99 (almost pure link-following), with the chosen <i>d</i> marked. Choose whether dead ends teleport or leak. Play sweeps <i>d</i> upward.</span></div>
+    <div class="row" id="ddPresets"></div>
+    <div class="desc" id="ddDesc"></div>
+    <div class="cin">
+      <span class="mode" id="ddMode"></span>
+      <label class="field"><span>links</span><input id="ddW" type="text" autocomplete="off" style="width:280px"></label>
+      <label class="field"><span>damping <i>d</i> (0–0.99)</span><input id="ddD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ddPlay">Play</button>
+    </div>
+    <div class="err" id="ddErr"></div>
+    <svg class="box" id="ddSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ddOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Power iteration</h2>
+  <p>The web has billions of pages, so nobody solves π<i>G</i> = π by elimination. Instead, start with any distribution and multiply by the matrix again and again, exactly as the explorers above did. This is <b>power iteration</b>, and it works for any matrix with one eigenvalue bigger in size than all the others (the <b>dominant eigenvalue</b>): each multiplication stretches the dominant direction more than the rest, so the vector turns toward the dominant eigenvector. The error shrinks by |λ₂/λ₁| per step. For the Google matrix |λ₂| ≤ <i>d</i> = 0.85, so about 50 multiplications give 3 or 4 correct digits, however big the web. Each one is a sparse matrix–vector product, the same cheap step as in iterative solvers (7.M.3).</p>
+</section>
+<section class="wide">
+  <div class="card" id="pw">
+    <div class="card-h"><span class="tag">Explore</span><h3>Multiply until it stops turning</h3>
+      <span class="sub">A 2 × 2 matrix. Left: the vector after each multiplication, rescaled to length 1 (older ones faded), with the eigenvector directions dashed. Right: the angle to the dominant eigenvector after each step (log scale), with |λ₂/λ₁|<sup><i>k</i></sup> dashed. Play multiplies.</span></div>
+    <div class="row" id="pwPresets"></div>
+    <div class="desc" id="pwDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix <i>A</i> “a b; c d”</span><input id="pwA" type="text" autocomplete="off" style="width:150px"></label>
+      <label class="field"><span>start “x y”</span><input id="pwX" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="pwPlay">Play</button>
+    </div>
+    <div class="err" id="pwErr"></div>
+    <svg class="box" id="pwSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="pwOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Rows or columns?</h4><p>On this page rows of <i>P</i> add to 1 and distributions are row vectors: <i>x</i> ↦ <i>xP</i>. Many books (and PageRank papers) use columns that add to 1 and <i>x</i> ↦ <i>Px</i>. Check which before multiplying, or you will push the chain backwards.</p></div>
+    <div class="t"><h4>2. A steady state need not be reached</h4><p>[0 1; 1 0] has steady state (½, ½), but starting from (1, 0) it swings (1, 0), (0, 1), (1, 0)… forever. Periodic chains have an eigenvalue −1 (or another root of unity) that never fades.</p></div>
+    <div class="t"><h4>3. There can be many steady states</h4><p>A reducible chain with two absorbing states has a whole line of steady states, and the long run depends on the start. Uniqueness needs the chain to be irreducible.</p></div>
+    <div class="t"><h4>4. The long run forgets the start</h4><p>For a regular chain, π doesn’t depend on the starting distribution at all. Starting sunny only changes the first few days.</p></div>
+    <div class="t"><h4>5. More links don’t mean more rank</h4><p>Links out don’t raise a page’s own rank, and many links in from pages nobody links to count for little. What matters is the rank of the pages linking to you, divided by how many links they have.</p></div>
+    <div class="t"><h4>6. The steady state is not the most likely path</h4><p>π gives long-run fractions, not predictions. If π(rainy) = 0.26, it doesn’t mean tomorrow has a 26% chance of rain; tomorrow depends on today, through a row of <i>P</i>.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>A Markov chain on states 1, …, <i>n</i> with transition matrix <i>P</i>:</p>
+  <div class="math">\[ P_{ij} = \Pr(X_{t+1} = j \mid X_t = i), \qquad P_{ij} \ge 0, \qquad \sum_j P_{ij} = 1, \qquad x^{(k)} = x^{(0)} P^k \]</div>
+  <p>Steady state, and for a regular chain, convergence from any start at a rate set by the second eigenvalue:</p>
+  <div class="math">\[ \pi P = \pi, \quad \sum_i \pi_i = 1, \qquad \big\|x^{(0)}P^k - \pi\big\|_{TV} \le C\,|\lambda_2|^k, \qquad \|\mu - \nu\|_{TV} = \tfrac12 \sum_i |\mu_i - \nu_i| \]</div>
+  <p>A two-state chain, solved by hand (leave state 1 with probability <i>p</i>, state 2 with probability <i>q</i>):</p>
+  <div class="math">\[ P = \begin{pmatrix} 1-p & p \\ q & 1-q \end{pmatrix}, \qquad \pi = \Big(\frac{q}{p+q},\ \frac{p}{p+q}\Big), \qquad \lambda_2 = 1 - p - q \]</div>
+  <p>Absorbing chains, with <i>Q</i> the transient-to-transient block and <i>R</i> the transient-to-absorbing block:</p>
+  <div class="math">\[ N = (I - Q)^{-1}, \qquad t = N\mathbf{1} \;\;(\text{expected steps}), \qquad B = NR \;\;(\text{chance of ending in each absorbing state}) \]</div>
+  <p>PageRank: <i>n</i> pages, page <i>j</i> with <i>L<sub>j</sub></i> links out, damping <i>d</i>; dead ends link to every page:</p>
+  <div class="math">\[ r_i = \frac{1 - d}{n} + d \sum_{j \to i} \frac{r_j}{L_j}, \qquad G = d\,P + \frac{1 - d}{n}\,\mathbf{1}\mathbf{1}^{\mathsf T}, \qquad r^{(k+1)} = r^{(k)} G \]</div>
+  <p>Python computes the PageRank of the four-page web from §7 by power iteration, counts the steps, and checks the answer against an eigenvector from NumPy.</p>
+<pre class="py">import numpy as np                                        # arrays and linear algebra
+
+links = {"A": "BC", "B": "C", "C": "A", "D": "C"}         # page -> the pages it links to
+pages = sorted(links)                                     # ['A', 'B', 'C', 'D']
+n, d = len(pages), 0.85                                   # number of pages, damping factor
+P = np.zeros((n, n))                                      # the surfer's transition matrix (rows add to 1)
+for i, p in enumerate(pages):
+    for q in links[p]:
+        P[i, pages.index(q)] = 1 / len(links[p])          # follow each link out of p with equal chance
+G = d * P + (1 - d) / n                                   # the Google matrix: follow a link, or jump anywhere
+
+r = np.full(n, 1 / n)                                     # start: every page equally likely
+for k in range(1, 1000):                                  # power iteration
+    r_new = r @ G                                         # one step of the chain (row vector times G)
+    if np.abs(r_new - r).sum() &lt; 1e-10:                  # stop when nothing changes any more
+        break
+    r = r_new
+print(k, np.round(r_new, 4))                              # steps taken, and the PageRank
+
+w, V = np.linalg.eig(G.T)                                 # left eigenvectors of G = eigenvectors of G transposed
+v = np.real(V[:, np.argmax(np.real(w))])                  # the one for eigenvalue 1
+print(np.round(v / v.sum(), 4))                           # scaled to add to 1: the same ranks
+print(np.round(sorted(np.abs(w))[::-1], 4))               # eigenvalue sizes: 1, then the rest (≤ d)
+# 47 [0.3725 0.1958 0.3941 0.0375]
+# [0.3725 0.1958 0.3941 0.0375]
+# [1.    0.601 0.601 0.   ]</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> matrix calculus (7.M.5), the rules for differentiating with respect to vectors and matrices that machine learning runs on.</li>
+    <li><b>Later in this book:</b> random processes in probability build on Markov chains; Markov chain Monte Carlo uses a chain whose steady state is a distribution you want to sample; channel capacity (14.M.1) models noisy channels with the same transition matrices; and kernels and embeddings (15.M.2) rank and cluster graphs with random walks.</li>
+    <li><b>In the world:</b> web search and recommendation, predictive text, speech recognition (hidden Markov models), queues at call centres, population genetics, credit and reliability models, board-game analysis, and card shuffling.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>State</b>One of the situations the chain can be in.</div>
+    <div class="term"><b>Markov chain</b>A random process that hops between states step by step.</div>
+    <div class="term"><b>Markov property</b>The next step depends only on the current state.</div>
+    <div class="term"><b>Transition probability</b>The chance of hopping from one state to another.</div>
+    <div class="term"><b>Transition matrix</b><i>P</i>, with <i>P<sub>ij</sub></i> the chance of going from <i>i</i> to <i>j</i>.</div>
+    <div class="term"><b>Row-stochastic</b>Nonnegative entries, every row adding to 1.</div>
+    <div class="term"><b>Probability distribution</b>Chances for every state, adding to 1.</div>
+    <div class="term"><b>Steady state (stationary distribution)</b>π with π<i>P</i> = π.</div>
+    <div class="term"><b>Reducible</b>Some states can’t reach others.</div>
+    <div class="term"><b>Irreducible</b>Every state can reach every other.</div>
+    <div class="term"><b>Periodic</b>Returns happen only in a fixed rhythm.</div>
+    <div class="term"><b>Aperiodic</b>No fixed rhythm.</div>
+    <div class="term"><b>Regular</b>Irreducible and aperiodic: some <i>P</i><sup><i>k</i></sup> is all positive.</div>
+    <div class="term"><b>Perron–Frobenius theorem</b>A regular chain has one positive steady state, reached from any start.</div>
+    <div class="term"><b>Ergodic theorem</b>Long-run fractions of time equal π.</div>
+    <div class="term"><b>Spectral gap</b>1 − |λ₂|: bigger means faster mixing.</div>
+    <div class="term"><b>Total variation distance</b>Half the sum of the gaps between two distributions.</div>
+    <div class="term"><b>Mixing time</b>Steps until the distribution is close to π.</div>
+    <div class="term"><b>Absorbing state</b>A state you never leave.</div>
+    <div class="term"><b>Transient state</b>A state you eventually leave for good.</div>
+    <div class="term"><b>Fundamental matrix</b><i>N</i> = (<i>I</i> − <i>Q</i>)⁻¹: expected visits.</div>
+    <div class="term"><b>Expected number of turns</b>Row sums of <i>N</i>; solves <i>t</i> = 1 + <i>Qt</i>.</div>
+    <div class="term"><b>Random surfer</b>A walker clicking random links.</div>
+    <div class="term"><b>PageRank</b>The surfer’s steady state: a page’s importance.</div>
+    <div class="term"><b>Dead end</b>A page with no links out.</div>
+    <div class="term"><b>Spider trap</b>Pages that only link among themselves.</div>
+    <div class="term"><b>Teleporting</b>Jumping to a random page instead of following a link.</div>
+    <div class="term"><b>Damping factor</b><i>d</i>: the chance of following a link (often 0.85).</div>
+    <div class="term"><b>Google matrix</b><i>dP</i> + (1 − <i>d</i>)/<i>n</i> in every entry.</div>
+    <div class="term"><b>Power iteration</b>Multiply by the matrix repeatedly to find the dominant eigenvector.</div>
+    <div class="term"><b>Dominant eigenvalue</b>The eigenvalue bigger in size than all others.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: one step forward, the steady state of a two-state chain, valid transition matrices, regular, periodic or reducible, expected steps, and PageRank reasoning.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.M.4 · Prerequisites: eigenvalues and eigenvectors (7.U.4), diagonalization (7.U.5), conditional probability (9.B.4), iterative solvers (7.M.3) · Leads to: matrix calculus (7.M.5), channel capacity and coding (14.M.1), kernels and embeddings (15.M.2)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. MARKOV CHAIN HELPERS
+   ===================================================================== */
+const SC = ['var(--ob)', 'var(--st)', 'var(--qb)', 'var(--ga)'];                     // colours of states 1–4
+const DEFL = ['A', 'B', 'C', 'D'];
+// read a row-stochastic matrix (2 to 4 states); shows an error and returns null if it isn't one
+function readChain(id, errId){ const P = readMat(id, 2, 4);
+  if (!P){ $(errId).textContent = 'Type a square matrix with 2 to 4 rows separated by “;”, for example “0.9 0.1; 0.5 0.5”.'; return null; }
+  if (P.some(r => r.some(v => v < 0))){ $(errId).textContent = 'Probabilities can’t be negative.'; return null; }
+  const bad = P.findIndex(r => Math.abs(r.reduce((s, v) => s + v, 0) - 1) > 1e-6);
+  if (bad >= 0){ $(errId).textContent = `Row ${bad + 1} adds up to ${g3(P[bad].reduce((s, v) => s + v, 0))}, not 1. Each row lists where you go from one state, so it must add to 1.`; return null; }
+  $(errId).textContent = ''; return P; }
+// read a probability distribution with n entries (fractions allowed)
+function readDist(id, n){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && x >= 0) && Math.abs(v.reduce((s, x) => s + x, 0) - 1) < 1e-6 ? v : null; }
+const vecP = (x, P) => P[0].map((_, j) => x.reduce((s, xi, i) => s + xi * P[i][j], 0));   // one step: the row vector xP
+// the steady state: solve π(P − I) = 0 with the entries adding to 1; null if it isn't unique
+function stationary(P){ const n = P.length, M = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => P[j][i] - (i === j ? 1 : 0))); M[n - 1] = Array(n).fill(1);
+  const rhs = Array(n).fill(0); rhs[n - 1] = 1; const x = gelim(M, rhs); return x && x.every(v => v > -1e-9) ? x.map(v => Math.max(0, v)) : null; }
+// all eigenvalues of a small matrix: characteristic polynomial (Faddeev–LeVerrier), then its roots
+function eigAll(A){ const n = A.length; if (n === 2){ const tr = A[0][0] + A[1][1], det = A[0][0] * A[1][1] - A[0][1] * A[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? [[tr / 2 + Math.sqrt(disc), 0], [tr / 2 - Math.sqrt(disc), 0]] : [[tr / 2, Math.sqrt(-disc)], [tr / 2, -Math.sqrt(-disc)]]; }
+  const c = Array(n + 1).fill(0); c[n] = 1; let M = A.map(r => r.map(() => 0));
+  for (let k = 1; k <= n; k++){ M = mm(A, M).map((r, i) => r.map((v, j) => v + (i === j ? c[n - k + 1] : 0))); const AM = mm(A, M); c[n - k] = -AM.reduce((s, r, i) => s + r[i], 0) / k; }
+  return polyRoots(c.slice().reverse()).map(z => [Math.abs(z[0]) < 1e-9 ? 0 : z[0], Math.abs(z[1]) < 1e-7 ? 0 : z[1]]); }
+const lam2 = E => { const s = E.map(z => Math.hypot(z[0], z[1])).sort((a, b) => b - a); return s.length > 1 ? s[1] : 0; };   // second-largest eigenvalue size
+const pct = v => (Math.round(v * 1000) / 10).toFixed(1).replace(/\.0$/, '') + '%';
+const dstr = v => '(' + v.map(x => g3(x)).join(', ') + ')';
+// where the states sit on the diagram
+function chainPos(n, cx, cy, R){ const A = { 2: [180, 0], 3: [-90, 30, 150], 4: [225, 315, 45, 135] }[n]; return A.map(a => [cx + R * Math.cos(a * PI / 180), cy + R * Math.sin(a * PI / 180)]); }
+// an arrow from a to b along a gentle curve; returns the point for its label
+function curveArrow(svg, a, b, rA, rB, bend, col, w){ const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], nr = [-u[1], u[0]], C = [(a[0] + b[0]) / 2 + bend * nr[0], (a[1] + b[1]) / 2 + bend * nr[1]];
+  const un = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }, sA = un(a, C), sB = un(b, C), S = [a[0] + sA[0] * rA, a[1] + sA[1] * rA], E = [b[0] + sB[0] * (rB + 2), b[1] + sB[1] * (rB + 2)], t = un(C, E);
+  mk('path', { d: `M${S[0].toFixed(1)},${S[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${(E[0] - 7 * t[0]).toFixed(1)},${(E[1] - 7 * t[1]).toFixed(1)}`, style: `fill:none;stroke:${col};stroke-width:${w}` }, svg);
+  const h = 9 + w; mk('path', { d: `M${E[0]},${E[1]}L${E[0] - h * t[0] - .5 * h * t[1]},${E[1] - h * t[1] + .5 * h * t[0]}L${E[0] - h * t[0] + .5 * h * t[1]},${E[1] - h * t[1] - .5 * h * t[0]}Z`, style: `fill:${col}` }, svg);
+  return [.25 * S[0] + .5 * C[0] + .25 * E[0] + 8 * nr[0], .25 * S[1] + .5 * C[1] + .25 * E[1] + 8 * nr[1]]; }
+// the chain as a diagram: states on a circle, an arrow for every possible hop, labelled with its probability
+function drawChain(svg, P, labels, cx, cy, R, opt){ opt = opt || {}; const n = P.length, pos = chainPos(n, cx, cy, R), rn = 36;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const p = P[i][j]; if (p <= 0) continue;
+    if (i === j){ const o = [(pos[i][0] - cx) / R, (pos[i][1] - cy) / R], c = [pos[i][0] + o[0] * (rn + 13), pos[i][1] + o[1] * (rn + 13)];
+      mk('circle', { cx: c[0], cy: c[1], r: 16, style: `fill:none;stroke:${SC[i]};stroke-width:${1 + 4 * p}` }, svg); tx(svg, pos[i][0] + o[0] * (rn + 46), pos[i][1] + o[1] * (rn + 46) + 4, g3(p), { 'text-anchor': 'middle', style: 'font:700 12px var(--mono);fill:var(--ink)' }); }
+    else { const L = curveArrow(svg, pos[i], pos[j], rn, rn, 22, SC[i], 1 + 4 * p); tx(svg, L[0], L[1] + 4, g3(p), { 'text-anchor': 'middle', style: `font:700 12px var(--mono);fill:${SC[i]}` }); } }
+  pos.forEach((q, i) => { const f = opt.fill ? .12 + .8 * opt.fill[i] : .22; mk('circle', { cx: q[0], cy: q[1], r: rn, style: `fill:${SC[i]};fill-opacity:${f};stroke:${SC[i]};stroke-width:2.5` }, svg);
+    if (opt.ring === i) mk('circle', { cx: q[0], cy: q[1], r: rn + 7, style: 'fill:none;stroke:var(--ink);stroke-width:3' }, svg);
+    zt(svg, q[0], q[1] + 4, labels[i], `font:700 ${labels[i].length > 7 ? 11 : 13}px var(--sans);fill:var(--ink)`, 'middle'); }); return pos; }
+// labels: the preset's names if the size matches, otherwise A, B, C, D
+const labelsFor = (n, L) => L && L.length === n ? L : DEFL.slice(0, n);
+
+const W3 = '0.7 0.2 0.1; 0.3 0.4 0.3; 0.2 0.3 0.5', S3 = '0.9 0.08 0.02; 0.1 0.8 0.1; 0.05 0.15 0.8', WL = ['sunny', 'cloudy', 'rainy'];
+
+/* =====================================================================
+   6. FOLLOW THE WALKER
+   ===================================================================== */
+const WCP = [
+  { name: 'Weather (made up)', p: W3, L: WL, s: 0, seed: 3, desc: 'Made-up weather. After a sunny day: sunny again 70%, cloudy 20%, rainy 10% (row 1 of <i>P</i>). Each day only looks at the day before. Runs of sunny days are common because 0.7 is the biggest stay-put chance.' },
+  { name: 'Sticky weather (made up)', p: S3, L: WL, s: 0, seed: 5, desc: 'Each kind of weather tends to repeat (80–90% stay-put chances), so the 30 days come in long spells. The chain still visits every state, just slowly.' },
+  { name: 'Vowel or consonant (made up)', p: '0.15 0.85; 0.55 0.45', L: ['vowel', 'consonant'], s: 1, seed: 2, desc: 'Predicting text letter by letter: after a vowel, a consonant is very likely (made-up 85%). Predictive keyboards use chains like this, with whole words or longer histories as the states.' },
+  { name: 'Always alternates', p: '0 1; 1 0', L: ['A', 'B'], s: 0, seed: 1, desc: 'From A you must go to B, and from B to A. No chance is left at all: the walk is A, B, A, B, … This is a periodic chain (§3).' },
+  { name: 'Game over is forever', p: '0.6 0.3 0.1; 0.3 0.5 0.2; 0 0 1', L: ['level 1', 'level 2', 'game over'], s: 0, seed: 4, desc: 'Row 3 is (0, 0, 1): once the game is over, it stays over. A state you can’t leave is absorbing (§6). Sooner or later every run ends there.' },
+];
+const Wc = { e: 1, anim: null, s0: 0, key: '' };
+const markWc = buttons('wcPresets', WCP, i => setWc(i));
+let markWcS = () => {};
+function setWc(i){ const P = WCP[i]; markWc(i); aWc.stop(); Wc.preset = P; Wc.s0 = P.s; Wc.seed = P.seed; $('wcP').value = P.p; $('wcDesc').innerHTML = P.desc; if (readWc()) aWc.play(); }
+function readWc(){ const P = readChain('wcP', 'wcErr'); if (!P) return false; const n = P.length, L = labelsFor(n, Wc.preset && Wc.preset.L), key = L.join('|');
+  if (key !== Wc.key){ Wc.key = key; if (Wc.s0 >= n) Wc.s0 = 0; markWcS = buttons('wcStart', L.map(name => ({ name: 'start: ' + name })), i => { Wc.s0 = i; markWcS(i); aWc.stop(); if (readWc()) drawWc(); }); }
+  markWcS(Wc.s0); const r = rng(Wc.seed || 1), walk = [Wc.s0]; for (let d = 1; d < 30; d++){ let u = r(), j = 0, s = walk[d - 1]; while (j < n - 1 && u > P[s][j]){ u -= P[s][j]; j++; } walk.push(j); }
+  Object.assign(Wc, { P, n, L, walk }); return true; }
+function drawWc(){ const svg = $('wcSvg'); svg.innerHTML = ''; const { P, n, L, walk } = Wc, kk = eAnim(Wc) ? Math.min(29, Math.floor(Wc.e * 30)) : 29;
+  drawChain(svg, P, L, 215, n === 2 ? 190 : 218, n === 2 ? 125 : 112, { ring: walk[kk] });
+  zt(svg, 470, 40, `one random run, day 1 to day ${kk + 1}`, 'font:700 13px var(--sans);fill:var(--ink)');
+  walk.forEach((s, d) => { const x = 470 + 40 * (d % 10), y = 56 + 46 * Math.floor(d / 10), on = d <= kk; mk('rect', { x, y, width: 36, height: 36, rx: 4, style: on ? `fill:${SC[s]};fill-opacity:.85` : 'fill:none;stroke:var(--line2)' }, svg);
+    if (on) zt(svg, x + 18, y + 23, L[s].slice(0, 2), 'font:700 11px var(--sans);fill:var(--paper)', 'middle'); });
+  const cnt = L.map((_, i) => walk.slice(0, kk + 1).filter(s => s === i).length), pi = stationary(P);
+  zt(svg, 470, 222, 'days in each state so far', 'font:700 13px var(--sans);fill:var(--ink)');
+  L.forEach((nm, i) => { const y = 246 + 24 * i; mk('rect', { x: 470, y: y - 12, width: 14, height: 14, style: `fill:${SC[i]}` }, svg); zt(svg, 492, y, `${nm}: ${cnt[i]} day${cnt[i] === 1 ? '' : 's'}` + (pi ? `   (steady state ${pct(pi[i])})` : ''), 'font:13px var(--sans);fill:var(--ink)'); });
+  const s0 = Wc.s0; $('wcOut').innerHTML = `From <b>${L[s0]}</b>, the next day is ` + L.map((nm, j) => `${nm} ${pct(P[s0][j])}`).join(', ') + ` (row ${s0 + 1} of <i>P</i>). In this run: ` + L.map((nm, i) => `${cnt[i]} ${nm}`).join(', ') + ` out of ${kk + 1} days.`; }
+const aWc = anim(Wc, 'wcPlay', drawWc, 3500);
+$('wcPlay').onclick = () => { if (Wc.anim){ aWc.stop(); drawWc(); } else { Wc.seed = 1 + Math.floor(Math.random() * 1e6); if (readWc()) aWc.play(); } };
+hookInputs(['wcP'], () => { markWc(-1); aWc.stop(); if (readWc()) drawWc(); });
+
+/* =====================================================================
+   7. TWO STARTS, ONE DESTINATION?
+   ===================================================================== */
+const SSP = [
+  { name: 'Sunny start against rainy start', p: W3, L: WL, a: '1 0 0', b: '0 0 1', k: '10', desc: 'Start <i>a</i> is certainly sunny, start <i>b</i> certainly rainy. After one step each is just a row of <i>P</i>; after a few steps the two are almost the same, and both sit on the steady state π = (0.457, 0.283, 0.261).' },
+  { name: 'The long run forgets the start', p: W3, L: WL, a: '1/3 1/3 1/3', b: '0 1 0', k: '10', desc: 'Two quite different guesses about today, and the same answer in the long run. For a regular chain π doesn’t depend on the start at all; the start only affects the first few days.' },
+  { name: 'Sticky: slow to settle', p: S3, L: WL, a: '1 0 0', b: '0 0 1', k: '30', desc: 'The sticky weather chain. The two starts take many more steps to meet, because each kind of weather lingers. They still end at the same π = (0.446, 0.339, 0.214).' },
+  { name: 'Periodic: never settles', p: '0 1 0; 0 0 1; 1 0 0', L: ['A', 'B', 'C'], a: '1 0 0', b: '1/2 1/2 0', k: '12', desc: 'A → B → C → A in a fixed rhythm. The steady state is (⅓, ⅓, ⅓), but neither start ever reaches it: the bars just rotate. A uniform start would stay put, though.' },
+  { name: 'Two steady states', p: '1 0 0; 0.3 0.4 0.3; 0 0 1', L: ['win', 'playing', 'lose'], a: '0 1 0', b: '0.6 0.4 0', k: '15', desc: 'Win and lose are both absorbing, so the chain is reducible. Start <i>a</i> ends 50–50; start <i>b</i>, already 60% won, ends 80–20. Every mix of “all win” and “all lose” is a steady state, and the long run depends on the start.' },
+];
+const Ss = { e: 1, anim: null };
+const markSs = buttons('ssPresets', SSP, i => setSs(i));
+function setSs(i){ const P = SSP[i]; markSs(i); aSs.stop(); Ss.preset = P; $('ssP').value = P.p; $('ssA').value = P.a; $('ssB').value = P.b; $('ssK').value = P.k; $('ssDesc').innerHTML = P.desc; if (readSs()) aSs.play(); }
+function readSs(){ const P = readChain('ssP', 'ssErr'); if (!P) return false; const n = P.length, a = readDist('ssA', n), b = readDist('ssB', n), K = zInt('ssK', 1, 50);
+  if (!a || !b){ $('ssErr').textContent = `Type each start as ${n} chances adding up to 1, for example “${['1 0', '1 0 0', '1 0 0 0'][n - 2]}” or “${['1/2 1/2', '1/3 1/3 1/3', '1/4 1/4 1/4 1/4'][n - 2]}”.`; return false; }
+  if (isNaN(K)){ $('ssErr').textContent = 'The number of steps must be a whole number from 1 to 50.'; return false; }
+  $('ssErr').textContent = ''; const A = [a], B = [b]; for (let k = 0; k < K; k++){ A.push(vecP(A[k], P)); B.push(vecP(B[k], P)); }
+  Object.assign(Ss, { P, n, K, A, B, L: labelsFor(n, Ss.preset && Ss.preset.L), pi: stationary(P) }); return true; }
+function drawSs(){ const svg = $('ssSvg'); svg.innerHTML = ''; const { n, K, A, B, L, pi } = Ss, kk = eAnim(Ss) ? Math.min(K, Math.floor(Ss.e * (K + 1))) : K;
+  const panel = (x0, D, name) => { const w = 380, bw = Math.min(70, w / n - 24), base = 330, H = 250; zt(svg, x0, 30, `start ${name} = ${dstr(D[0])}, after ${kk} step${kk === 1 ? '' : 's'}`, 'font:700 13px var(--sans);fill:var(--ink)');
+    mk('line', { x1: x0, y1: base, x2: x0 + w, y2: base, style: 'stroke:var(--line2)' }, svg);
+    D[kk].forEach((v, i) => { const x = x0 + (i + .5) * w / n - bw / 2; mk('rect', { x, y: base - H * v, width: bw, height: Math.max(.5, H * v), style: `fill:${SC[i]};fill-opacity:.85` }, svg);
+      tx(svg, x + bw / 2, base - H * v - 6, g3(v), { 'text-anchor': 'middle', style: 'font:700 12px var(--mono);fill:var(--ink)' }); zt(svg, x + bw / 2, base + 18, L[i], `font:700 12px var(--sans);fill:${SC[i]}`, 'middle');
+      if (pi) mk('line', { x1: x - 6, y1: base - H * pi[i], x2: x + bw + 6, y2: base - H * pi[i], style: 'stroke:var(--en);stroke-width:2.5;stroke-dasharray:5 3' }, svg); }); };
+  panel(40, A, 'a'); panel(480, B, 'b');
+  const tv = .5 * A[kk].reduce((s, v, i) => s + Math.abs(v - B[kk][i]), 0);
+  zt(svg, 450, 380, pi ? `dashed purple: the steady state π = ${dstr(pi)}` : 'this chain has more than one steady state, so none is marked', 'font:12px var(--sans);fill:var(--en)', 'middle');
+  $('ssOut').innerHTML = `After ${kk} step${kk === 1 ? '' : 's'}: start <i>a</i> gives ${dstr(A[kk])}, start <i>b</i> gives ${dstr(B[kk])}. Their total variation distance is <b>${g3(tv)}</b>.` + (pi ? ` The steady state is π = ${dstr(pi)}.` : ' There is no single steady state.'); }
+const aSs = anim(Ss, 'ssPlay', drawSs, () => Math.min(5000, 300 * (Ss.K || 10) + 400));
+$('ssPlay').onclick = () => { if (Ss.anim){ aSs.stop(); drawSs(); } else if (readSs()) aSs.play(); };
+hookInputs(['ssP', 'ssA', 'ssB', 'ssK'], () => { markSs(-1); aSs.stop(); if (readSs()) drawSs(); });
+
+/* =====================================================================
+   8. ONE LONG WALK
+   ===================================================================== */
+const LRP = [
+  { name: 'Weather, 1000 days', p: W3, L: WL, n: '1000', s: '1', desc: 'Made-up weather, one walker, 1000 days. The fractions wobble at first, then home in on the steady state (dashed): 45.7% sunny, 28.3% cloudy, 26.1% rainy. After 1000 days they are still about 5 percentage points off.' },
+  { name: 'Weather, 100 000 days', p: W3, L: WL, n: '100000', s: '1', desc: 'A hundred times longer. The fractions are now within a fraction of a percent of π. The error shrinks like 1/√N, so each extra digit costs 100 times more steps.' },
+  { name: 'Sticky weather', p: S3, L: WL, n: '1000', s: '3', desc: 'Long spells make the time averages slow to settle: one long rainy spell can tilt the count for hundreds of days. Slow mixing means slow averaging too.' },
+  { name: 'Alternating: averages still work', p: '0 1; 1 0', L: ['A', 'B'], n: '1000', s: '1', desc: 'The periodic chain A, B, A, B, … never settles in distribution, yet the fraction of time in each state goes straight to ½ = π. The ergodic theorem needs irreducibility, not aperiodicity.' },
+  { name: 'Two traps: luck decides', p: '0.4 0.3 0.3; 0 1 0; 0 0 1', L: ['playing', 'win', 'lose'], n: '1000', s: '1', desc: 'A reducible chain starting from “playing”. The walker is soon trapped in win or lose and stays there, so the long-run fractions depend on luck: change the seed and the winner changes. No single π describes it.' },
+];
+const Lr = { e: 1, anim: null };
+const markLr = buttons('lrPresets', LRP, i => setLr(i));
+function setLr(i){ const P = LRP[i]; markLr(i); aLr.stop(); Lr.preset = P; $('lrP').value = P.p; $('lrN').value = P.n; $('lrS').value = P.s; $('lrDesc').innerHTML = P.desc; if (readLr()) aLr.play(); }
+function readLr(){ const P = readChain('lrP', 'lrErr'); if (!P) return false; const N = zInt('lrN', 100, 100000), sd0 = zInt('lrS', 1, 1e6);
+  if (isNaN(N)){ $('lrErr').textContent = 'N must be a whole number from 100 to 100 000.'; return false; }
+  if (isNaN(sd0)){ $('lrErr').textContent = 'The seed must be a whole number from 1 to 1 000 000.'; return false; }
+  $('lrErr').textContent = ''; const n = P.length, r = rng(sd0), cnt = Array(n).fill(0), cps = []; let s = 0, nxt = 1;
+  for (let t = 1; t <= N; t++){ cnt[s]++; if (t >= nxt || t === N){ cps.push([t, cnt.map(c => c / t)]); nxt = Math.max(t + 1, Math.round(t * 1.04)); } let u = r(), j = 0; while (j < n - 1 && u > P[s][j]){ u -= P[s][j]; j++; } s = j; }
+  Object.assign(Lr, { P, n, N, cps, L: labelsFor(n, Lr.preset && Lr.preset.L), pi: stationary(P) }); return true; }
+function drawLr(){ const svg = $('lrSvg'); svg.innerHTML = ''; const { n, N, cps, L, pi } = Lr, m = eAnim(Lr) ? Math.max(1, Math.floor(Lr.e * cps.length)) : cps.length, X = Math.log10(N);
+  const p = zPane(svg, 60, 25, 560, 320, 0, X, 0, 1); zTicksX(svg, p, [...Array(Math.floor(X) + 1)].map((_, k) => k), k => k === 0 ? '1' : (10 ** k).toLocaleString('en-US'), 'steps (log scale)'); zTicksY(svg, p, [0, .25, .5, .75, 1], v => pct(v), 'fraction of time');
+  for (let i = 0; i < n; i++){ if (pi) mk('line', { x1: p.x, y1: p.Y(pi[i]), x2: p.x + p.w, y2: p.Y(pi[i]), style: `stroke:${SC[i]};stroke-width:1.5;stroke-dasharray:6 4;opacity:.9` }, svg);
+    zCurve(svg, p, cps.slice(0, m).map(c => Math.log10(c[0])), cps.slice(0, m).map(c => c[1][i]), `stroke:${SC[i]};stroke-width:2.5`); }
+  const cur = cps[m - 1]; zSide(svg, 44, `after ${cur[0].toLocaleString('en-US')} steps:`, 'font:700 13px var(--sans);fill:var(--ink)', 650);
+  L.forEach((nm, i) => { const y = 70 + 24 * i; mk('rect', { x: 650, y: y - 12, width: 14, height: 14, style: `fill:${SC[i]}` }, svg); zSide(svg, y, `${nm}: ${pct(cur[1][i])}` + (pi ? `  (π = ${pct(pi[i])})` : ''), 'font:13px var(--sans);fill:var(--ink)', 672); });
+  if (!pi) zSide(svg, 70 + 24 * n + 10, 'no single steady state', 'font:12px var(--sans);fill:var(--muted)', 650);
+  const gap = pi ? Math.max(...cur[1].map((v, i) => Math.abs(v - pi[i]))) : NaN;
+  $('lrOut').innerHTML = `After ${cur[0].toLocaleString('en-US')} steps the walker has spent ` + L.map((nm, i) => `${pct(cur[1][i])} of the time ${nm}`).join(', ') + '.' + (pi ? ` The largest gap from the steady state is ${pct(gap)}.` : ' This chain has no single steady state, so the fractions depend on the run.'); }
+const aLr = anim(Lr, 'lrPlay', drawLr, 3500);
+$('lrPlay').onclick = () => { if (Lr.anim){ aLr.stop(); drawLr(); } else if (readLr()) aLr.play(); };
+hookInputs(['lrP', 'lrN', 'lrS'], () => { markLr(-1); aLr.stop(); if (readLr()) drawLr(); });
+
+/* =====================================================================
+   9. MIXING SPEED
+   ===================================================================== */
+// total variation distance from random order after k riffle shuffles of 52 cards (Bayer–Diaconis formula, computed exactly)
+const SHUF = [1, 1, 1, 1, .9237, .6135, .3341, .1672, .0854, .0429, .0215, .0108], MXK = 30;
+const MXP = [
+  { name: 'Weather (made up)', p: W3, desc: 'Eigenvalues 1, 0.473 and 0.127. The distance from π falls by about ×0.473 per step (|λ₂|), so after 9 days it is below 0.001: the weather 10 days out hardly depends on today.' },
+  { name: 'Sticky weather', p: S3, desc: 'Now |λ₂| = 0.831: a small spectral gap (0.169). The distance falls slowly, and it takes about 35 steps to get below 0.001.' },
+  { name: 'Instant mixing', p: '0.5 0.5; 0.5 0.5', desc: 'Both rows are the same, so one step erases the start completely: λ₂ = 0 and the distance is 0 after one step.' },
+  { name: 'Almost periodic', p: '0.02 0.98; 0.98 0.02', desc: 'λ₂ = −0.96: negative, so the distribution swings back and forth across π while slowly closing in. The size |λ₂| sets the speed; the sign makes it oscillate.' },
+  { name: 'Periodic: never mixes', p: '0 1; 1 0', desc: 'λ₂ = −1 sits on the unit circle and never fades. Starting from A, the distance from π = (½, ½) stays ½ forever.' },
+  { name: 'Shuffling 52 cards', shuffle: true, p: W3, desc: 'A deck of cards as a Markov chain with 52! states, riffle-shuffled. The distance from a perfectly random order (Bayer–Diaconis formula) stays almost 1 for 4 shuffles, then drops fast: about 0.33 after 7 and halves with each further shuffle. Hence “7 shuffles”.' },
+];
+const Mx = { e: 1, anim: null };
+const markMx = buttons('mxPresets', MXP, i => setMx(i));
+function setMx(i){ const P = MXP[i]; markMx(i); aMx.stop(); Mx.shuffle = !!P.shuffle; $('mxP').value = P.p; $('mxDesc').innerHTML = P.desc; if (readMx()) aMx.play(); }
+function readMx(){ if (Mx.shuffle){ $('mxErr').textContent = ''; return true; } const P = readChain('mxP', 'mxErr'); if (!P) return false; const pi = stationary(P);
+  if (!pi){ $('mxErr').textContent = 'This chain has more than one steady state, so there is no single distribution to mix toward.'; return false; }
+  const n = P.length, D = []; let Pk = P.map((r, i) => r.map((_, j) => +(i === j))); for (let k = 0; k <= MXK; k++){ D.push(Math.max(...Pk.map(r => .5 * r.reduce((s, v, j) => s + Math.abs(v - pi[j]), 0)))); Pk = mm(Pk, P); }
+  Object.assign(Mx, { P, n, pi, D, E: eigAll(P) }); return true; }
+function drawMx(){ const svg = $('mxSvg'); svg.innerHTML = '';
+  if (Mx.shuffle){ const kk = eAnim(Mx) ? Math.min(12, Math.floor(Mx.e * 13)) : 12, p = zPane(svg, 80, 48, 760, 284, .5, 12.5, 0, 1); zTicksX(svg, p, [...Array(12)].map((_, k) => k + 1), v => String(v), 'riffle shuffles'); zTicksY(svg, p, [0, .25, .5, .75, 1], v => g3(v)); zt(svg, 80, 20, 'total variation distance from a random order', 'font:700 12px var(--sans);fill:var(--ink)');
+    SHUF.slice(0, kk).forEach((v, k) => { const x = p.X(k + 1) - 22; mk('rect', { x, y: p.Y(v), width: 44, height: p.Y(0) - p.Y(v), style: `fill:${k === 6 ? 'var(--ob)' : 'var(--en)'};fill-opacity:.85` }, svg); tx(svg, x + 22, p.Y(v) - 6, v.toFixed(3), { 'text-anchor': 'middle', style: 'font:700 11.5px var(--mono);fill:var(--ink)' }); });
+    $('mxOut').innerHTML = `Total variation distance from a random order after k riffle shuffles of 52 cards: ` + SHUF.map((v, k) => `${k + 1}: ${v.toFixed(3)}`).join(', ') + '. Seven shuffles (orange) is where it first drops well below ½.'; return; }
+  const { D, E, pi } = Mx, kk = eAnim(Mx) ? Math.min(MXK, Math.floor(Mx.e * (MXK + 1))) : MXK, l2 = lam2(E);
+  const c = zPaneEq(svg, 30, 30, 330, 330, 0, 0, 1.25); mk('circle', { cx: c.X(0), cy: c.Y(0), r: c.X(1) - c.X(0), style: 'fill:none;stroke:var(--line2);stroke-width:1.5' }, svg);
+  mk('line', { x1: c.x, y1: c.Y(0), x2: c.x + c.w, y2: c.Y(0), style: 'stroke:var(--line2)' }, svg); mk('line', { x1: c.X(0), y1: c.y, x2: c.X(0), y2: c.y + c.h, style: 'stroke:var(--line2)' }, svg);
+  zt(svg, c.X(1) + 4, c.Y(0) + 15, '1', 'font:11px var(--sans);fill:var(--muted)'); zt(svg, c.X(-1) - 4, c.Y(0) + 15, '−1', 'font:11px var(--sans);fill:var(--muted)', 'end'); zt(svg, c.X(0) + 5, c.Y(1) - 4, 'i', 'font:11px var(--sans);fill:var(--muted)');
+  const sorted = E.slice().sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
+  sorted.forEach((z, i) => { mk('circle', { cx: c.X(z[0]), cy: c.Y(z[1]), r: 7, style: `fill:${i === 0 ? 'var(--en)' : i === 1 ? 'var(--ob)' : 'var(--st)'};stroke:var(--paper);stroke-width:2` }, svg); });
+  zt(svg, 30, 22, 'eigenvalues of P: ' + sorted.map(z => z[1] ? `${g3(z[0])} ${z[1] < 0 ? '−' : '+'} ${g3(Math.abs(z[1]))}i` : g3(z[0])).join(', '), 'font:700 12px var(--sans);fill:var(--ink)');
+  const p = logPlot(svg, 470, 40, 400, 300, MXK, -8, 0, 'distance from π, worst start'); if (l2 > 1e-9 && D[1] > 0) zCurve(svg, p, [0, MXK], [lgf(D[1] / l2), lgf(D[1] / l2) + MXK * Math.log10(l2)], 'stroke:var(--ob);stroke-width:1.5;stroke-dasharray:5 4');
+  series(svg, p, D.slice(0, kk + 1), 'var(--en)', false, 3);
+  const k3 = D.findIndex(v => v < 1e-3);
+  $('mxOut').innerHTML = `|λ₂| = <b>${g3(l2)}</b>, spectral gap ${g3(1 - l2)}. After ${kk} step${kk === 1 ? '' : 's'} the worst start is ${fe(D[kk])} from π = ${dstr(pi)}. ` + (k3 >= 0 ? `It first gets below 0.001 after <b>${k3}</b> step${k3 === 1 ? '' : 's'}.` : `It doesn’t get below 0.001 within ${MXK} steps.`); }
+const aMx = anim(Mx, 'mxPlay', drawMx, 3000);
+$('mxPlay').onclick = () => { if (Mx.anim){ aMx.stop(); drawMx(); } else if (readMx()) aMx.play(); };
+hookInputs(['mxP'], () => { markMx(-1); Mx.shuffle = false; aMx.stop(); if (readMx()) drawMx(); });
+
+/* =====================================================================
+   10. A RACE TO THE LAST SQUARE (ABSORBING CHAIN)
+   ===================================================================== */
+const ABP = [
+  { name: 'Plain race, die 1–3', n: '10', f: '3', l: '', s: '', desc: 'Ten squares and a three-sided die (1, 2 or 3, each ⅓). Each roll moves 2 on average, so about 5 turns, but rolls vary: the chance of having finished climbs from 0 to 1 over turns 4 to 8.' },
+  { name: 'One ladder', n: '10', f: '3', l: '3-8', s: '', desc: 'Landing exactly on square 3 lifts you to 8. Only some games hit it, so the expected number of turns drops, but not by the full 5 squares.' },
+  { name: 'One snake', n: '10', f: '3', l: '', s: '9-2', desc: 'Landing on square 9 sends you back to 2. Some games now run long, and the finishing chance creeps toward 1 instead of jumping there.' },
+  { name: 'Snakes and ladders (made up)', n: '20', f: '6', l: '3-11, 8-16', s: '13-4, 19-7', desc: 'A made-up 20-square board with an ordinary die, two ladders and two snakes. The fundamental matrix gives the exact expected game length, with no simulation needed.' },
+  { name: 'Coin moves: 1 or 2', n: '10', f: '2', l: '', s: '', desc: 'A coin instead of a die: move 1 or 2. On average 1.5 squares per turn, so about 7 turns for 10 squares. Solving <i>t</i> = 1 + <i>Qt</i> gives the exact value.' },
+];
+const Ab = { e: 1, anim: null };
+const markAb = buttons('abPresets', ABP, i => setAb(i));
+function setAb(i){ const P = ABP[i]; markAb(i); aAb.stop(); $('abN').value = P.n; $('abF').value = P.f; $('abL').value = P.l; $('abS').value = P.s; $('abDesc').innerHTML = P.desc; if (readAb()) aAb.play(); }
+// read "a-b, c-d" pairs; null if malformed
+const readPairs = (id) => { const s = $(id).value.trim(); if (!s) return []; const out = s.split(',').map(t => t.trim().match(/^(\d+)\s*-\s*(\d+)$/)); return out.every(m => m) ? out.map(m => [+m[1], +m[2]]) : null; };
+function readAb(){ const n = zInt('abN', 5, 20), f = zInt('abF', 1, 6), L = readPairs('abL'), S = readPairs('abS'), er = t => { $('abErr').textContent = t; return false; };
+  if (isNaN(n)) return er('The number of squares must be a whole number from 5 to 20.');
+  if (isNaN(f)) return er('The die must have from 1 to 6 faces.');
+  if (!L || !S) return er('Type ladders and snakes as “from-to” pairs separated by commas, like “3-8, 6-12”, or leave the box empty.');
+  if (L.some(([a, b]) => !(a >= 1 && a < b && b <= n))) return er(`A ladder must go up: from a square 1 to ${n - 1} to a higher square, at most ${n}.`);
+  if (S.some(([a, b]) => !(a < n && b >= 1 && b < a))) return er(`A snake must go down: from a square below ${n} to a lower square, at least 1.`);
+  const J = {}; for (const [a, b] of [...L, ...S]){ if (J[a]) return er(`Square ${a} has two ladders or snakes starting on it.`); J[a] = b; }
+  // transition matrix over squares 0 (start) … n (finished)
+  const P = [...Array(n + 1)].map(() => Array(n + 1).fill(0)); for (let s = 0; s < n; s++) for (let r = 1; r <= f; r++){ let t = Math.min(s + r, n); if (J[t]) t = J[t]; P[s][t] += 1 / f; } P[n][n] = 1;
+  const IQ = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => (i === j ? 1 : 0) - P[i][j])), t = gelim(IQ, Array(n).fill(1));
+  if (!t || t.some(v => !isFinite(v) || v < 0 || v > 1e6)) return er('From some square the game can never end (a snake keeps sending you back). Change the board.');
+  const X = [[1, ...Array(n).fill(0)]]; while (X.length < 400 && X[X.length - 1][n] < .995) X.push(vecP(X[X.length - 1], P));
+  $('abErr').textContent = ''; Object.assign(Ab, { n, f, L, S, P, t, X, K: X.length - 1 }); return true; }
+function drawAb(){ const svg = $('abSvg'); svg.innerHTML = ''; const { n, L, S, t, X, K } = Ab, kk = eAnim(Ab) ? Math.min(K, Math.floor(Ab.e * (K + 1))) : Math.min(K, Math.round(t[0])), x = X[kk];
+  const w = Math.min(56, 780 / (n + 1)), x0 = 450 - w * (n + 1) / 2, sx2 = s => x0 + w * s + w / 2, by = 130, H = 90;
+  for (let s = 0; s <= n; s++){ mk('rect', { x: x0 + w * s + 1, y: by, width: w - 2, height: 30, rx: 3, style: s === n ? 'fill:var(--pt);fill-opacity:.25;stroke:var(--pt)' : 'fill:var(--paper);stroke:var(--line2)' }, svg); zt(svg, sx2(s), by + 20, s === 0 ? 'start' : String(s), `font:${s === 0 ? 10 : 12}px var(--sans);fill:var(--ink)`, 'middle');
+    const v = x[s]; if (v > 1e-4) mk('rect', { x: x0 + w * s + 5, y: by - 4 - H * v, width: w - 10, height: H * v, style: `fill:${s === n ? 'var(--pt)' : 'var(--en)'};fill-opacity:.8` }, svg);
+    if (v >= .005) tx(svg, sx2(s), by - 9 - H * v, (Math.round(v * 100)) + '%', { 'text-anchor': 'middle', style: 'font:11px var(--sans);fill:var(--ink)' }); }
+  const arc = (a, b, col, depth) => { const xa = sx2(a), xb = sx2(b), y = by + 32, m = (xa + xb) / 2; mk('path', { d: `M${xa},${y}Q${m},${y + depth} ${xb},${y + 4}`, style: `fill:none;stroke:${col};stroke-width:3` }, svg); mk('circle', { cx: xb, cy: y + 4, r: 4.5, style: `fill:${col}` }, svg); };
+  L.forEach(([a, b]) => arc(a, b, 'var(--ga)', 34)); S.forEach(([a, b]) => arc(a, b, 'var(--bad)', 54));
+  zt(svg, 40, 22, `after turn ${kk}: chance of being on each square`, 'font:700 13px var(--sans);fill:var(--ink)');
+  const p = zPane(svg, 90, 245, 760, 110, 0, K, 0, 1); zTicksX(svg, p, niceTicks(0, K, 8), v => g3(v), 'turn'); zTicksY(svg, p, [0, .5, 1], v => pct(v), 'finished by this turn');
+  zCurve(svg, p, X.map((_, k) => k), X.map(r => r[n]), 'stroke:var(--pt);stroke-width:2.5'); mk('line', { x1: p.X(t[0]), y1: p.y, x2: p.X(t[0]), y2: p.y + p.h, style: 'stroke:var(--ink);stroke-dasharray:5 4' }, svg);
+  tx(svg, p.X(t[0]) + 5, p.y + 40, `expected: ${g3(t[0])} turns`, { style: 'font:700 11.5px var(--sans);fill:var(--ink)' }); mk('circle', { cx: p.X(kk), cy: p.Y(x[n]), r: 5.5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, svg);
+  const med = X.findIndex(r => r[n] >= .5);
+  $('abOut').innerHTML = `Expected number of turns from the start: <b>${g3(t[0])}</b> (row sum of the fundamental matrix). Half of all games are over by turn ${med}. After turn ${kk}, ${pct(x[n])} of games have finished.` + (n > 1 ? ` From square ${Math.ceil(n / 2)}, ${g3(t[Math.ceil(n / 2)])} turns are expected.` : ''); }
+const aAb = anim(Ab, 'abPlay', drawAb, () => Math.min(5000, 250 * (Ab.K || 10) + 400));
+$('abPlay').onclick = () => { if (Ab.anim){ aAb.stop(); drawAb(); } else if (readAb()) aAb.play(); };
+hookInputs(['abN', 'abF', 'abL', 'abS'], () => { markAb(-1); aAb.stop(); if (readAb()) drawAb(); });
+
+/* =====================================================================
+   11. PAGERANK
+   ===================================================================== */
+const WEB8 = ['var(--en)', 'var(--ob)', 'var(--qb)', 'var(--ga)', 'var(--pt)', 'var(--st)', '#B8860B', '#2AA198'];
+// read links like "A>B C; B>C; D>" into {pages, out}; shows errors in errId
+function readWeb(id, errId){ const items = $(id).value.split(';').map(s => s.trim()).filter(s => s), out = {}, er = t => { $(errId).textContent = t; return null; };
+  for (const it of items){ const m = it.toUpperCase().match(/^([A-Z])\s*>\s*([A-Z\s,]*)$/) || it.toUpperCase().match(/^([A-Z])$/); if (!m) return er('Type each page as “A>B C” (A links to B and C), with pages separated by “;”. A page with no links is “D>”.');
+    const t = [...new Set((m[2] || '').replace(/[\s,]/g, '').split(''))]; if (t.includes(m[1])) return er(`Page ${m[1]} links to itself; leave that link out.`); out[m[1]] = (out[m[1]] || []).concat(t.filter(c => !(out[m[1]] || []).includes(c))); }
+  const pages = [...new Set([...Object.keys(out), ...Object.values(out).flat()])].sort(); if (pages.length < 2 || pages.length > 8) return er('Use from 2 to 8 pages, named by single letters.');
+  pages.forEach(p => { if (!out[p]) out[p] = []; }); $(errId).textContent = ''; return { pages, out }; }
+// the surfer's link matrix as columns: T[i][j] = chance of going from page j to page i by a link (dead ends: to every page, or nowhere)
+function linkT(W, fix){ const n = W.pages.length, ix = {}; W.pages.forEach((p, i) => ix[p] = i); const T = [...Array(n)].map(() => Array(n).fill(0));
+  W.pages.forEach((p, j) => { const o = W.out[p]; if (o.length) o.forEach(q => T[ix[q]][j] += 1 / o.length); else if (fix) for (let i = 0; i < n; i++) T[i][j] = 1 / n; }); return T; }
+// exact PageRank: solve (I − dT) r = (1 − d)/n
+function prExact(T, d){ const n = T.length; return gelim(T.map((r, i) => r.map((v, j) => (i === j ? 1 : 0) - d * v)), Array(n).fill((1 - d) / n)); }
+// draw the web: pages on a circle, sized by rank
+function drawWeb(svg, W, r, cx, cy, R){ const n = W.pages.length, pos = W.pages.map((_, i) => { const a = -PI / 2 + 2 * PI * i / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; }), rad = r.map(v => 9 + 48 * Math.sqrt(Math.max(0, v)));
+  W.pages.forEach((p, j) => W.out[p].forEach(q => { const i = W.pages.indexOf(q); curveArrow(svg, pos[j], pos[i], rad[j], rad[i], W.out[q].includes(p) ? 16 : 0, 'var(--line2)', 1.6); }));
+  pos.forEach((q, i) => { mk('circle', { cx: q[0], cy: q[1], r: rad[i], style: `fill:${WEB8[i]};fill-opacity:.8;stroke:var(--paper);stroke-width:2` }, svg); tx(svg, q[0], q[1] + 5, W.pages[i], { 'text-anchor': 'middle', style: 'font:700 14px var(--sans);fill:var(--ink)' }); }); }
+const PRP = [
+  { name: 'Four pages', w: 'A>B C; B>C; C>A; D>C', desc: 'C is linked by A, B and D, so it ranks highest (0.394). A has only one link in, from C, yet ranks second (0.373): C is important and gives all its rank to A. D has no links in at all and gets only the teleport share.' },
+  { name: 'Quality beats quantity', w: 'A>B; B>A; C>B; D>E; F>E; G>E; E>A', desc: 'E has three links in, B has two. But E’s come from D, F and G, which nobody links to, while B’s main link comes from A, the top page. B ranks 0.407 and E only 0.076.' },
+  { name: 'Linking out doesn’t help', w: 'A>B C D E; B>C; C>A; D>A; E>A', desc: 'A links to all four other pages and ranks first (0.421), but because three pages link to it, not because of its own links. Its links share its rank four ways, which is why B, D and E get only 0.119 each.' },
+  { name: 'A link farm', w: 'A>B; B>C; C>A; S>A; F>S; G>S; H>S; J>S', desc: 'Four junk pages F, G, H, J all link to S. S collects their teleport shares but still ranks only 0.082, far below the A–B–C loop. Rank comes from important pages, and junk pages have almost none to give.' },
+  { name: 'Everyone links to everyone', w: 'A>B C D; B>A C D; C>A B D; D>A B C', desc: 'A perfectly symmetric web: every page ends with rank ¼, and the power iteration is done after one step.' },
+];
+const Pr = { e: 1, anim: null }, PRK = 100;
+const markPr = buttons('prPresets', PRP, i => setPr(i));
+function setPr(i){ const P = PRP[i]; markPr(i); aPr.stop(); $('prW').value = P.w; $('prDesc').innerHTML = P.desc; if (readPr()) aPr.play(); }
+function readPr(){ const W = readWeb('prW', 'prErr'); if (!W) return false; const T = linkT(W, true), n = W.pages.length, R = [Array(n).fill(1 / n)];
+  for (let k = 0; k < PRK; k++) R.push(T.map(row => (1 - .85) / n + .85 * row.reduce((s, v, j) => s + v * R[k][j], 0)));
+  const conv = R.findIndex((r, k) => k > 0 && r.reduce((s, v, i) => s + Math.abs(v - R[k - 1][i]), 0) < 1e-6);
+  Object.assign(Pr, { W, n, R, conv, ex: prExact(T, .85) }); return true; }
+function drawPr(){ const svg = $('prSvg'); svg.innerHTML = ''; const { W, n, R, ex } = Pr, kk = eAnim(Pr) ? Math.min(PRK, Math.floor(Pr.e * (PRK + 1))) : PRK, r = R[kk];
+  drawWeb(svg, W, r, 230, 205, 140); zt(svg, 30, 24, `after ${kk} step${kk === 1 ? '' : 's'} of the chain`, 'font:700 13px var(--sans);fill:var(--ink)');
+  const ord = W.pages.map((_, i) => i).sort((a, b) => r[b] - r[a] || a - b); zt(svg, 520, 40, 'PageRank', 'font:700 13px var(--sans);fill:var(--ink)');
+  ord.forEach((i, k) => { const y = 58 + 38 * k; zt(svg, 520, y + 16, W.pages[i], 'font:700 14px var(--sans);fill:var(--ink)'); mk('rect', { x: 545, y, width: Math.max(1, 560 * r[i]), height: 22, style: `fill:${WEB8[i]};fill-opacity:.85` }, svg); zt(svg, 552 + 560 * r[i], y + 16, r[i].toFixed(3), 'font:700 12px var(--mono);fill:var(--ink)'); });
+  const order = W.pages.map((_, i) => i).sort((a, b) => ex[b] - ex[a] || a - b).map(i => `${W.pages[i]} ${ex[i].toFixed(3)}`).join(', ');
+  $('prOut').innerHTML = `PageRank (damping 0.85): ${order}. Power iteration from “all equal” settles to within 10⁻⁶ after <b>${Pr.conv > 0 ? Pr.conv : 'more than ' + PRK}</b> step${Pr.conv === 1 ? '' : 's'}.` + (W.pages.some(p => !W.out[p].length) ? ' Dead ends (no links out) send the surfer to a random page.' : ''); }
+const aPr = anim(Pr, 'prPlay', drawPr, 3500);
+$('prPlay').onclick = () => { if (Pr.anim){ aPr.stop(); drawPr(); } else if (readPr()) aPr.play(); };
+hookInputs(['prW'], () => { markPr(-1); aPr.stop(); if (readPr()) drawPr(); });
+
+/* =====================================================================
+   12. DAMPING, DEAD ENDS AND TRAPS
+   ===================================================================== */
+const DDM = ['dead ends teleport', 'dead ends leak'];
+const DDP = [
+  { name: 'd = 0.85, the usual', m: 0, w: 'A>B C; B>C; C>A; D>C', d: '0.85', desc: 'The four-page web at the standard damping. As <i>d</i> grows from 0, pages with good links in (A, C) pull ahead and D, with no links in, sinks toward 0.' },
+  { name: 'd = 0: pure jumping', m: 0, w: 'A>B C; B>C; C>A; D>C', d: '0', desc: 'With <i>d</i> = 0 the surfer ignores links and always jumps at random: every page gets ¼. Links only matter as <i>d</i> grows.' },
+  { name: 'Spider trap', m: 0, w: 'A>B C; B>C D; C>A; D>E; E>D', d: '0.99', desc: 'D and E only link to each other. At <i>d</i> = 0.99 the surfer rarely escapes, and the trap soaks up 95% of all rank. At 0.85 the trap still gets a lot (0.65), but A, B and C keep a fair share.' },
+  { name: 'Dead end leaks rank', m: 1, w: 'A>B C; B>C; C>A D; D>', d: '0.85', desc: 'D has no links out. If a surfer at D simply stops, probability drains out each step: at <i>d</i> = 0.85 only 43% of the rank is left in the web, and it all leaks away as <i>d</i> → 1. The ranks no longer add to 1.' },
+  { name: 'Dead end, fixed', m: 0, w: 'A>B C; B>C; C>A D; D>', d: '0.85', desc: 'The standard fix: from a dead end, always jump to a random page. The ranks add to 1 again, and D gets a sensible share (0.234).' },
+];
+const Dd = { e: 1, anim: null, m: 0 };
+const markDd = buttons('ddPresets', DDP, i => setDd(i));
+const markDdM = buttons('ddMode', DDM.map(name => ({ name })), i => { Dd.m = i; markDdM(i); markDd(-1); aDd.stop(); if (readDd()) drawDd(); });
+function setDd(i){ const P = DDP[i]; markDd(i); aDd.stop(); Dd.m = P.m; markDdM(P.m); $('ddW').value = P.w; $('ddD').value = P.d; $('ddDesc').innerHTML = P.desc; if (readDd()) aDd.play(); }
+function readDd(){ const W = readWeb('ddW', 'ddErr'); if (!W) return false; const d = zNum('ddD', 0, .99); if (isNaN(d)){ $('ddErr').textContent = 'The damping factor d must be a number from 0 to 0.99.'; return false; }
+  const T = linkT(W, Dd.m === 0), ds = [...Array(100)].map((_, k) => k / 100), C = ds.map(x => prExact(T, x));
+  Object.assign(Dd, { W, d, T, ds, C }); return true; }
+function drawDd(){ const svg = $('ddSvg'); svg.innerHTML = ''; const { W, T, ds, C } = Dd, d = eAnim(Dd) ? Dd.d * ease(Dd.e) : Dd.d, r = prExact(T, d), n = W.pages.length, tot = r.reduce((s, v) => s + v, 0);
+  drawWeb(svg, W, r, 200, 210, 125); zt(svg, 30, 24, `d = ${g3(d)}`, 'font:700 13px var(--sans);fill:var(--ink)');
+  const top = Math.min(1, Math.max(.3, ...C.flat()) * 1.1), p = zPane(svg, 470, 30, 360, 310, 0, 1, 0, top); zTicksX(svg, p, [0, .25, .5, .75, 1], v => g3(v), 'damping d'); zTicksY(svg, p, niceTicks(0, top, 5), v => g3(v), 'rank');
+  for (let i = 0; i < n; i++){ zCurve(svg, p, ds, C.map(c => c[i]), `stroke:${WEB8[i]};stroke-width:2.5`); tx(svg, p.X(.99) + 6, p.Y(C[99][i]) + 4, W.pages[i], { style: `font:700 12px var(--sans);fill:${WEB8[i]}` }); }
+  mk('line', { x1: p.X(d), y1: p.y, x2: p.X(d), y2: p.y + p.h, style: 'stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4' }, svg);
+  const order = W.pages.map((_, i) => i).sort((a, b) => r[b] - r[a] || a - b).map(i => `${W.pages[i]} ${r[i].toFixed(3)}`).join(', ');
+  $('ddOut').innerHTML = `At d = ${g3(d)}: ${order}. The ranks add up to <b>${tot.toFixed(3)}</b>` + (tot < .999 ? ', so some probability has leaked out through dead ends.' : '.'); }
+const aDd = anim(Dd, 'ddPlay', drawDd, 3000);
+$('ddPlay').onclick = () => { if (Dd.anim){ aDd.stop(); drawDd(); } else if (readDd()) aDd.play(); };
+hookInputs(['ddW', 'ddD'], () => { markDd(-1); aDd.stop(); if (readDd()) drawDd(); });
+
+/* =====================================================================
+   13. POWER ITERATION
+   ===================================================================== */
+const PWK = 25;
+const PWP = [
+  { name: 'A two-state chain', a: '0.5 0.2; 0.5 0.8', x: '1 0', desc: 'Pᵀ for the chain [0.5 0.5; 0.2 0.8], so multiplying by it is one step of the chain. Eigenvalues 1 and 0.3: the vector turns onto the steady-state direction (2, 5) within a few steps, gaining about half a digit each time.' },
+  { name: 'Fast: ratio ⅓', a: '2 1; 1 2', x: '1 -0.6', desc: 'Eigenvalues 3 and 1, eigenvectors along the diagonals. Each multiplication triples the (1, 1) part and leaves the (1, −1) part alone, so the angle shrinks by ⅓ per step.' },
+  { name: 'Slow: ratio 0.9', a: '1.9 0.1; 0.1 1.9', x: '1 -0.8', desc: 'Eigenvalues 2 and 1.8, nearly equal. The dominant direction wins by only 10% per step, so each correct digit costs about 22 steps. Starting near the losing direction, the vector is still 0.57 radians off after 25 steps.' },
+  { name: 'Negative dominant: it flips', a: '-3 1; 1 1', x: '1 1', desc: 'The dominant eigenvalue is −3.24, so each step flips the vector to the opposite side. It still lines up with the eigenvector’s line (the angle shrinks by 0.38 per step); only its sign alternates.' },
+  { name: 'Equal sizes: stuck', a: '1 0; 0 -1', x: '1 1', desc: 'Eigenvalues 1 and −1 have the same size, so neither dominates: the vector flips between (1, 1) and (1, −1) forever. Like a periodic Markov chain.' },
+  { name: 'Rotation: no real direction', a: '0 -1; 1 0', x: '1 0.3', desc: 'A quarter turn. Its eigenvalues are ±i, with no real eigenvector to settle on, and the vector just goes round and round.' },
+];
+const Pw = { e: 1, anim: null };
+const markPw = buttons('pwPresets', PWP, i => setPw(i));
+function setPw(i){ const P = PWP[i]; markPw(i); aPw.stop(); $('pwA').value = P.a; $('pwX').value = P.x; $('pwDesc').innerHTML = P.desc; if (readPw()) aPw.play(); }
+function readPw(){ const A = readMat('pwA', 2, 2), x0 = readVec('pwX', 2, 100);
+  if (!A){ $('pwErr').textContent = 'Type a 2 × 2 matrix as “a b; c d”.'; return false; }
+  if (!x0 || n2(x0) === 0){ $('pwErr').textContent = 'Type a nonzero start vector as “x y”.'; return false; }
+  const X = [x0.map(v => v / n2(x0))]; for (let k = 0; k < PWK; k++){ const y = mv(A, X[k]), L = n2(y); if (L < 1e-300){ $('pwErr').textContent = 'A sends this vector to 0: try another start.'; return false; } X.push(y.map(v => v / L)); }
+  $('pwErr').textContent = ''; const E = eigAll(A).sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1])), real = E.every(z => z[1] === 0), dom = real && Math.abs(E[0][0]) > Math.abs(E[1][0]) + 1e-9;
+  const evec = l => { const [[a, b], [c, d]] = A; const v = Math.abs(b) > 1e-12 ? [b, l - a] : Math.abs(c) > 1e-12 ? [l - d, c] : (Math.abs(a - l) < 1e-12 ? [1, 0] : [0, 1]); return v.map(x => x / n2(v)); };
+  Object.assign(Pw, { A, X, E, real, dom, v1: real ? evec(E[0][0]) : null, v2: real ? evec(E[1][0]) : null }); return true; }
+function drawPw(){ const svg = $('pwSvg'); svg.innerHTML = ''; const { X, E, real, dom, v1, v2 } = Pw, kk = eAnim(Pw) ? Math.min(PWK, Math.floor(Pw.e * (PWK + 1))) : PWK;
+  const p = zPaneEq(svg, 40, 22, 400, 340, 0, 0, 1.6); zTicksX(svg, p, [-1, 0, 1]); zTicksY(svg, p, [-1, 0, 1]); mk('circle', { cx: p.X(0), cy: p.Y(0), r: p.X(1) - p.X(0), style: 'fill:none;stroke:var(--line2)' }, svg);
+  if (real){ lineThrough(svg, p, [0, 0], v1, 'stroke:var(--en);stroke-width:2;stroke-dasharray:6 4'); lineThrough(svg, p, [0, 0], v2, 'stroke:var(--st);stroke-width:1.5;stroke-dasharray:3 4'); }
+  for (let k = 0; k <= kk; k++){ const op = k === kk ? 1 : .15 + .5 * k / Math.max(1, kk); arrow(svg, p.X(0), p.Y(0), p.X(X[k][0]), p.Y(X[k][1]), k === kk ? 'var(--ob)' : 'var(--qb)', k === kk ? 3.5 : 1.8); svg.lastChild.style.opacity = op; svg.lastChild.previousSibling.style.opacity = op; }
+  zt(svg, 42, 15, real ? `eigenvalues ${g3(E[0][0])} and ${g3(E[1][0])}   purple dashed: dominant eigenvector` : `eigenvalues ${g3(E[0][0])} ± ${g3(Math.abs(E[0][1]))}i: no real eigenvectors`, 'font:700 11.5px var(--sans);fill:var(--ink)');
+  if (dom){ const ang = X.map(x => Math.atan2(Math.abs(x[0] * v1[1] - x[1] * v1[0]), Math.abs(x[0] * v1[0] + x[1] * v1[1]))), ratio = Math.abs(E[1][0] / E[0][0]), q = logPlot(svg, 520, 40, 350, 300, PWK, -12, 1, 'angle to the dominant eigenvector (radians)');
+    if (ratio > 1e-9 && ang[1] > 1e-14) zCurve(svg, q, [0, PWK], [lgf(ang[1] / ratio), lgf(ang[1] / ratio) + PWK * Math.log10(ratio)], 'stroke:var(--ob);stroke-width:1.5;stroke-dasharray:5 4'); series(svg, q, ang.slice(0, kk + 1), 'var(--en)', false, 3);
+    $('pwOut').innerHTML = `|λ₂/λ₁| = <b>${g3(ratio)}</b>. After ${kk} multiplication${kk === 1 ? '' : 's'} the vector is ${fe(ang[kk])} radians from the dominant eigenvector’s line (${dstr(v1)})` + (E[0][0] < 0 ? ', flipping sign each step because λ₁ is negative.' : '.'); }
+  else { zSide(svg, 120, 'No single dominant eigenvalue:', 'font:700 14px var(--sans);fill:var(--bad)', 520); zSide(svg, 146, 'the eigenvalues have equal size, so the', null, 520); zSide(svg, 168, 'vector never settles on one direction.', null, 520);
+    $('pwOut').innerHTML = `The eigenvalues ${real ? `${g3(E[0][0])} and ${g3(E[1][0])}` : `${g3(E[0][0])} ± ${g3(Math.abs(E[0][1]))}i`} have the same size (${g3(Math.hypot(E[0][0], E[0][1]))}), so power iteration has nothing to converge to. After ${kk} steps the vector points to ${dstr(X[kk])}.`; } }
+const aPw = anim(Pw, 'pwPlay', drawPw, 4000);
+$('pwPlay').onclick = () => { if (Pw.anim){ aPw.stop(); drawPw(); } else if (readPw()) aPw.play(); };
+hookInputs(['pwA', 'pwX'], () => { markPw(-1); aPw.stop(); if (readPw()) drawPw(); });
+
+/* =====================================================================
+   14. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { os: 'One step forward', s2: 'Two-state steady state', vt: 'Valid transition matrix?', rp: 'Regular, periodic or reducible?', es: 'Expected steps', pg: 'PageRank reasoning' };
+const tenth = () => rint(1, 5) / 10;
+const r2 = v => String(Math.round(v * 100) / 100);
+function qOs(){ let p, q, a, ok, bad; do { p = tenth(); q = tenth(); a = pick([1, 0, .5, .2, .8]); const v = a * p + (1 - a) * (1 - q);
+    ok = r2(v); bad = [[r2(a * (1 - p) + (1 - a) * q), 'That is the chance of sunny tomorrow; rainy is the other column.'], [r2(a * q + (1 - a) * (1 - p)), 'Read along rows: row 1 is where you go from sunny, row 2 from rainy.'], [r2(p), 'That is the chance only if today is certainly sunny; weight each row by today’s chances.'], [r2((p + 1 - q) / 2), 'Weight the two rows by today’s chances, not equally.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`Weather (made up): P = [${r2(1 - p)} ${p}; ${q} ${r2(1 - q)}], states (sunny, rainy). Today is sunny with chance ${a} and rainy with chance ${r2(1 - a)}. What is the chance of rain tomorrow?`, ok, uniqBad(ok, bad), `Tomorrow’s distribution is xP. Chance of rain = ${a} × ${p} + ${r2(1 - a)} × ${r2(1 - q)} = ${ok}.`); }
+function qS2(){ let p, q, ok, bad; do { p = tenth(); q = tenth(); ok = g3(q / (p + q));
+    bad = [[g3(p / (p + q)), 'That is state 2’s share. State 1 is favoured when it is hard to leave (small p), so its share is q/(p + q).'], ['0.5', 'Only if p = q; otherwise the states aren’t symmetric.'], [g3(1 - p), 'That is the chance of staying for one step, not the long-run share.'], [g3(q), 'Divide by p + q: the shares must add to 1.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`A two-state chain leaves state 1 with probability ${p} and leaves state 2 with probability ${q}: P = [${r2(1 - p)} ${p}; ${q} ${r2(1 - q)}]. In the long run, what fraction of the time is spent in state 1?`, ok, uniqBad(ok, bad), `Balance the flow: π₁·p = π₂·q, so π₁ = q/(p + q) = ${q}/${g3(p + q)} = ${ok}.`); }
+// a random valid 2 × 2 or 3 × 3 transition matrix with entries in tenths
+const randStoch = n => [...Array(n)].map(() => { let r; do { const cuts = [...Array(n - 1)].map(() => rint(0, 10)).sort((a, b) => a - b); r = [...cuts, 10].map((c, i) => (c - (i ? cuts[i - 1] : 0)) / 10); } while (false); return r; });
+const mStr = M => '[' + M.map(r => r.map(v => g3(v)).join(' ')).join('; ') + ']';
+function qVt(){ let G, T, bads; do { const n = pick([2, 3]); G = randStoch(n); T = G[0].map((_, j) => G.map(r => r[j])); const N = G.map(r => r.slice()), H = G.map(r => r.slice()), i = rint(0, n - 1), j = (rint(1, n - 1) + i) % n;
+    N[i][i] = Math.round((G[i][i] + G[i][j] + .1) * 10) / 10; N[i][j] = -.1;                       // same row sum, but a negative entry
+    H[i][j] = Math.round((H[i][j] + .1) * 10) / 10;                                                 // row i now adds to 1.1
+    bads = [[mStr(T), 'Its columns add to 1, but on this page rows must (each row is where you go from one state).'], [mStr(N), 'It has a negative entry; probabilities can’t be negative.'], [mStr(H), `Row ${i + 1} adds up to 1.1, not 1.`]];
+  } while (uniqBad(mStr(G), bads).length < 3 || T.every(r => Math.abs(r.reduce((s, v) => s + v, 0) - 1) < 1e-9));
+  qMC('Which is a valid transition matrix (rows are where you go from each state)?', mStr(G), uniqBad(mStr(G), bads), 'Every entry is between 0 and 1 and every row adds up to 1.'); }
+const RPQ = [['[0 1; 1 0]', 1, 'It alternates A, B, A, B: period 2.'], ['[0.5 0.5; 0.5 0.5]', 0, 'Every entry is positive already: regular.'], ['[1 0; 0.4 0.6]', 2, 'State 1 can never reach state 2.'], ['[0 1 0; 0 0 1; 1 0 0]', 1, 'A → B → C → A in a fixed rhythm: period 3.'], ['[0.1 0.9; 1 0]', 0, 'It can return to state 1 in 1 step (0.1) or 2 steps, so there is no rhythm; P² is all positive.'], ['[0.7 0.3 0; 0.2 0.8 0; 0 0 1]', 2, 'State 3 is cut off from states 1 and 2.'], ['[0 0.5 0.5; 1 0 0; 1 0 0]', 1, 'From state 1 you always leave and always come back two steps later: period 2.'], ['[0.9 0.1 0; 0 0.9 0.1; 0.1 0 0.9]', 0, 'It goes round 1 → 2 → 3 → 1 but can also stay put, so there is no rhythm: regular.']];
+function qRp(){ const [m, c, why] = pick(RPQ), O = ['regular', 'periodic', 'reducible'], ok = O[c];
+  qMC(`Is the chain ${m} regular, periodic or reducible?`, ok, O.filter(o => o !== ok).map(o => [o, { regular: 'Regular needs every state to reach every other with no fixed rhythm.', periodic: 'Periodic means returns happen only at multiples of some number bigger than 1.', reducible: 'Reducible means some state can’t reach some other.' }[o]]), why, O); }
+function qEs(){ const v = rint(0, 1);
+  if (v === 0){ const p = pick([.5, .25, .2, .1, 1 / 6]), ok = g3(1 / p), ps = p === 1 / 6 ? '1/6' : String(p);
+    qMC(`Each turn you finish the game with probability ${ps}, otherwise you stay where you are. What is the expected number of turns until you finish?`, ok, uniqBad(ok, [[g3(p), 'That is the chance per turn; the expected wait is its reciprocal.'], [g3(1 / p - 1), 'That counts the failed turns only; include the finishing turn.'], [g3(1 / (1 - p)), 'Use the chance of finishing, not of failing.'], [g3(2 / p), 'One success is needed, not two.']]), `t = 1 + (1 − p)t, so t = 1/p = ${ok}.`); }
+  else { const k = rint(2, 5), p = pick([.5, .25, .2]), ok = g3(k / p);
+    qMC(`A token must move forward ${k} times to finish. Each turn it moves forward with probability ${p} and otherwise stays put. Expected number of turns?`, ok, uniqBad(ok, [[g3(k * p), 'Divide by p: each move takes 1/p turns on average.'], [g3(1 / p), 'That is for one move; there are ' + k + '.'], [g3(k / (1 - p)), 'Use the chance of moving, not of staying.'], [String(k), 'That would be right only if every turn moved the token.']]), `Each forward move takes 1/${p} = ${g3(1 / p)} turns on average, and there are ${k}: ${ok} turns.`); } }
+const PGT = ['A link from a high-ranked page is worth more than one from a page nobody links to', 'Adding links out of your page does not raise your own PageRank', 'With damping d = 0 every page gets the same rank', 'PageRank is the steady state of a random surfer’s Markov chain', 'Teleporting makes the surfer’s chain regular, so the ranks are unique'];
+const PGF = [['The page with the most links in always ranks highest', 'Links in count by the rank of the page they come from, divided by its number of links.'], ['Linking to many pages raises your own PageRank', 'Your links pass your rank on; they don’t bring any in.'], ['Without damping, every web has unique ranks', 'Dead ends leak rank and spider traps soak it up; damping is what makes the ranks unique.'], ['Raising d toward 1 spreads rank more evenly', 'It does the opposite: larger d follows links more, concentrating rank (and letting traps soak it up).'], ['PageRank must be found by solving the full system with elimination', 'Power iteration on the sparse link matrix is what is used; about 50 steps suffice.']];
+function qPg(){ if (Math.random() < .5){ const ok = pick(PGT); qMC('Which statement about PageRank is true?', ok, shuffle(PGF.slice()).slice(0, 3), `${ok}.`); }
+  else { const [ok, why] = pick(PGF); qMC('Which statement about PageRank is <b>false</b>?', ok, shuffle(PGT.slice()).slice(0, 3).map(t => [t, 'That one is true.']), why); } }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['os', 's2', 'vt', 'rp', 'es', 'pg']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ os: qOs, s2: qS2, vt: qVt, rp: qRp, es: qEs, pg: qPg })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   15. START
+   ===================================================================== */
+setWc(0); setSs(0); setLr(0); setMx(0); setAb(0); setPr(0); setDd(0); setPw(0);
+qNew();
+</script>
+
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
