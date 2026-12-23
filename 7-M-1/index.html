@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Principal Component Analysis</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.M.1) ===================== */
+/* data blue; principal directions orange; second directions and good news green; projections, planes and ellipses purple; groups pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.cin input.wl{width:420px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Masters</span>
+  <span class="pid">7.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Principal Component Analysis</h1>
+  <p class="dek">Data often have many measurements that move together. Principal component analysis finds the few directions along which the data really vary, so that fifty numbers per item can become two or three with little lost.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Find the <b>first principal component</b> as the direction of greatest spread, and see it as an <b>eigenvector</b> of the <b>covariance matrix</b>.</li>
+      <li>Centre and <b>standardize</b> correctly, and see why units can flip the answer.</li>
+      <li>Project data onto a few components, rebuild them, and choose how many to keep with a <b>scree plot</b>.</li>
+      <li>Compress a picture with the SVD, find components by <b>power iteration</b>, and recognize where PCA fails.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>The direction of greatest spread</h2>
+  <p>Tall people tend to have long arms, so height and arm span are not two independent facts: most of what they tell you is “how big is this person”. Picture the data as a cloud of points and look for the line through its middle along which the points spread out most. Drop each point onto the line at right angles; the spread of the dropped points is the <b>variance</b> along the line. The line with the largest variance is the <b>first principal component</b>. Remarkably, it is also the line the points sit closest to: the variance along a line plus the mean squared distance from it always adds up to the same total, so maximizing one minimizes the other.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Spin the line</h3>
+      <span class="sub">Left: the data, the <span class="kqb">line</span> through their average, and each point dropped onto it (<span class="ken">purple</span> drops, <span class="kob">orange</span> landing spots). Right: the spread along the line (orange) and the squared distance off it (purple) at every angle; the dashed green mark is the best angle. Play spins the line.</span></div>
+    <div class="row" id="slPresets"></div>
+    <div class="desc" id="slDesc"></div>
+    <div class="cin">
+      <label class="field"><span>angle θ (degrees)</span><input id="slT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="slR"> show the regression line</label>
+      <button class="primary" id="slPlay">Play</button>
+    </div>
+    <div class="err" id="slErr"></div>
+    <svg class="box" id="slSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="slOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The covariance matrix and its eigenvectors</h2>
+  <p>All the spreads in every direction are packed into one table, the <b>covariance matrix</b> Σ: each variable’s variance on the diagonal and each pair’s <b>covariance</b> (how much they rise and fall together) off it. The variance along a unit direction <i>u</i> is <i>u</i>ᵀΣ<i>u</i>, and the direction making that largest is the top <b>eigenvector</b> of Σ (7.U.4); its <b>eigenvalue</b> is the variance along it. Because Σ is symmetric, its eigenvectors are at right angles (the spectral theorem, 7.U.9), and they are the axes of the ellipse the cloud fills. These eigenvectors are the <b>principal components</b>; the eigenvalues say how much of the total variance each carries. The number of nonzero eigenvalues is the <b>rank</b> of Σ.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ce">
+    <div class="card-h"><span class="tag">Explore</span><h3>The ellipse behind the cloud</h3>
+      <span class="sub">Made-up points drawn with the covariance you type. The <span class="ken">purple</span> ellipses are 1 and 2 standard deviations out; the arrows are the eigenvectors, <span class="kob">first</span> and <span class="kga">second</span>, each as long as the square root of its eigenvalue. Play stretches a round cloud into shape.</span></div>
+    <div class="row" id="cePresets"></div>
+    <div class="desc" id="ceDesc"></div>
+    <div class="cin">
+      <label class="field"><span>variance of x</span><input id="ceA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>variance of y</span><input id="ceC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>covariance</span><input id="ceB" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>points</span><input id="ceN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="cePlay">Play</button>
+    </div>
+    <div class="err" id="ceErr"></div>
+    <svg class="box" id="ceSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ceOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Centring and scaling</h2>
+  <p>Two choices come before any calculation. First, <b>centring</b>: subtract each variable’s average, so the cloud sits round 0. Skip it and the first “component” just points from 0 to the middle of the data. Second, scale: variance grows with the square of the units, so a variable measured in big numbers swamps the rest. When the variables have different units, <b>standardize</b> each one (subtract its average, divide by its standard deviation, giving <b>z-scores</b>); this is the same as doing PCA on the <b>correlation matrix</b>. When they share units and their sizes matter, as with pixel brightnesses or temperatures, centre only.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Units change the answer</h3>
+      <span class="sub">Made-up cars, shown raw, centred or standardized, with the <span class="kob">first principal direction</span> through 0. Right: how much weight and fuel use count in it. Choose the preparation and the units; Play redraws the direction.</span></div>
+    <div class="row" id="scPresets"></div>
+    <div class="desc" id="scDesc"></div>
+    <div class="cin">
+      <span class="mode" id="scMode"></span>
+      <span class="mode" id="scUnit"></span>
+      <button class="primary" id="scPlay">Play</button>
+    </div>
+    <div class="err" id="scErr"></div>
+    <svg class="box" id="scSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="scOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Project and rebuild</h2>
+  <p>Each item’s <b>score</b> on a component is the dot product of its centred measurements with the component’s unit vector: how far along that direction it lies. The components form a new set of axes at right angles (a <b>change of basis</b>, 7.U.3), so with all of them nothing is lost. Keep only the first <i>k</i> and you have <b>dimensionality reduction</b>: <i>k</i> scores per item instead of all the measurements, and a rebuild (average plus scores times components) that is as close as any <i>k</i>-dimensional description can be. The squared error left over is exactly the sum of the dropped eigenvalues. The entries of each component, its <b>loadings</b>, say how much each original measurement counts in it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Five scores from two numbers</h3>
+      <span class="sub">Left: one student’s real scores (grey) and the scores rebuilt from <i>k</i> components (<span class="kob">orange</span>); the dashed lines are class averages. Right: each component’s loadings (blue up, pink down) and share of the variance. Play adds components one at a time.</span></div>
+    <div class="row" id="prPresets"></div>
+    <div class="desc" id="prDesc"></div>
+    <div class="cin">
+      <label class="field"><span>components kept <i>k</i></span><input id="prK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>student (1 to 30)</span><input id="prS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="prPlay">Play</button>
+    </div>
+    <div class="err" id="prErr"></div>
+    <svg class="box" id="prSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="prOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>How many components?</h2>
+  <p>The eigenvalues, divided by their total, give each component’s share of the variance, its <b>variance explained</b>. Plotted largest first they make a <b>scree plot</b>, named after the rubble at the foot of a cliff: a few tall bars, then a flat tail of small ones that is mostly noise. Two common rules: keep enough components to pass a threshold such as 90% of the variance, or stop at the <b>elbow</b>, where the bars stop dropping steeply. Neither is a law; the right number depends on what the components are for.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sp">
+    <div class="card-h"><span class="tag">Explore</span><h3>The scree plot</h3>
+      <span class="sub">Bars: each component’s share of the variance, <span class="kob">orange</span> for those kept. Blue line: the running total. The <span class="kpt">pink</span> dashed line is your threshold. Play draws the bars.</span></div>
+    <div class="row" id="spPresets"></div>
+    <div class="desc" id="spDesc"></div>
+    <div class="cin">
+      <label class="field"><span>threshold (%)</span><input id="spT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="spPlay">Play</button>
+    </div>
+    <div class="err" id="spErr"></div>
+    <svg class="box" id="spSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="spOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>From three dimensions to two</h2>
+  <p>With three measurements, the data form a cloud in space. If it is nearly flat, like a pancake, the first two components span the plane of the pancake and the third points through it. Flattening every point onto that plane and reading off its two coordinates turns a 3D cloud into a 2D map you can look at. With fifty measurements nobody can picture the cloud, but the same calculation still finds its two or three most important directions, which is why PCA is the standard first look at any big table of numbers.</p>
+</section>
+<section class="wide">
+  <div class="card" id="d3">
+    <div class="card-h"><span class="tag">Explore</span><h3>Flatten the cloud</h3>
+      <span class="sub">Left: made-up leaf measurements in 3D, with the plane of the first two components in <span class="ken">purple</span>. Right: each leaf’s two scores. Turn and tilt the view; Play flattens the points onto the plane.</span></div>
+    <div class="row" id="d3Presets"></div>
+    <div class="desc" id="d3Desc"></div>
+    <div class="cin">
+      <label class="field"><span>turn (degrees)</span><input id="d3Y" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>tilt (degrees)</span><input id="d3X" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>thickness</span><input id="d3T" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="chk"><input type="checkbox" id="d3F" checked> flattened</label>
+      <button class="primary" id="d3Play">Play</button>
+    </div>
+    <div class="err" id="d3Err"></div>
+    <svg class="box" id="d3Svg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="d3Out"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Pictures and the SVD</h2>
+  <p>PCA and the <b>singular value decomposition</b> (7.U.10) are the same calculation. Writing the centred data table as <i>U</i>Σ<i>V</i>ᵀ, the columns of <i>V</i> are the principal components and the squared singular values, divided by <i>n</i> − 1, are the eigenvalues. Read the other way, the SVD writes any table, such as a grey picture, as a sum of simple layers, each a column times a row, largest first. Keeping the first <i>k</i> layers gives the closest table of <b>rank</b> <i>k</i> (the Eckart–Young theorem), stored with far fewer numbers. This is <b>low-rank approximation</b>, used in compression, recommendation systems and denoising.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ic">
+    <div class="card-h"><span class="tag">Explore</span><h3>A picture in layers</h3>
+      <span class="sub">Left: a made-up 48 × 48 picture and its rank-<i>k</i> version. Right: its singular values on a log scale, <span class="kob">orange</span> for the layers kept. Play adds layers one at a time.</span></div>
+    <div class="row" id="icPresets"></div>
+    <div class="desc" id="icDesc"></div>
+    <div class="cin">
+      <label class="field"><span>layers kept <i>k</i> (1 to 48)</span><input id="icK" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="icPlay">Play</button>
+    </div>
+    <div class="err" id="icErr"></div>
+    <svg class="box" id="icSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="icOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Finding the top direction: power iteration</h2>
+  <p>For a table with thousands of columns, nobody computes every eigenvector. <b>Power iteration</b> finds the top one with nothing but multiplication: start with a random unit vector, multiply by Σ, rescale to length 1, and repeat. Writing the start as a mix of eigenvectors, each multiplication scales the <i>i</i>-th part by λ<sub><i>i</i></sub>, so the top part grows fastest and takes over; the error shrinks by the factor λ₂/λ₁ each step. Remove the top direction and repeat to get the next. The same idea, sped up, runs inside Google’s PageRank (7.M.4).</p>
+</section>
+<section class="wide">
+  <div class="card" id="pi">
+    <div class="card-h"><span class="tag">Explore</span><h3>Multiply, rescale, repeat</h3>
+      <span class="sub">Left: the arrow after each step (grey, then <span class="kqb">blue</span> for the latest) on the unit circle, with the eigenvector lines dashed. Right: its angle from the top eigenvector, on a log scale. Play takes the steps.</span></div>
+    <div class="row" id="piPresets"></div>
+    <div class="desc" id="piDesc"></div>
+    <div class="cin">
+      <label class="field"><span>Σ as “var x, cov, var y”</span><input id="piS" type="text" autocomplete="off" style="width:150px"></label>
+      <label class="field"><span>start angle (degrees)</span><input id="piA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps</span><input id="piN" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="piPlay">Play</button>
+    </div>
+    <div class="err" id="piErr"></div>
+    <svg class="box" id="piSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="piOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Where PCA fails</h2>
+  <p>PCA looks for straight directions of large variance, and that is all it does. It misses curved structure, such as points round a ring. It is pulled about by an <b>outlier</b>, a single far-off point, because squaring distances gives far points great weight. And large variance is not the same as importance: the direction that separates two groups may have small variance and land on a late component. For curved data, methods such as kernel PCA (15.M.2) do better; for groups, use a method that is told the groups.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pf">
+    <div class="card-h"><span class="tag">Explore</span><h3>When the biggest spread misleads</h3>
+      <span class="sub">Made-up data with <span class="kob">PC1</span> and <span class="kga">PC2</span>; two groups are coloured blue and <span class="kpt">pink</span>. Bottom: every point described by its PC1 score alone. Drag the black square, if there is one. Play redraws the components.</span></div>
+    <div class="row" id="pfPresets"></div>
+    <div class="desc" id="pfDesc"></div>
+    <div class="cin">
+      <label class="field"><span>extra point “x y” (or blank)</span><input id="pfQ" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="pfPlay">Play</button>
+    </div>
+    <div class="err" id="pfErr"></div>
+    <svg class="box drag" id="pfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="pfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Forgetting to centre</h4><p>Without subtracting the averages, the first component describes where the data sit, not how they vary. Every PCA routine centres; check that yours does.</p></div>
+    <div class="t"><h4>2. Units dominate</h4><p>Variances scale with the square of the units, so kg against tonnes can reverse the answer. Standardize when the units differ.</p></div>
+    <div class="t"><h4>3. PCA is not regression</h4><p>Regression predicts one variable and minimizes vertical errors; PCA treats all variables alike and minimizes perpendicular distances. Their lines differ.</p></div>
+    <div class="t"><h4>4. Variance is not importance</h4><p>The useful direction, the one separating groups or predicting an outcome, can have small variance and hide on a late component.</p></div>
+    <div class="t"><h4>5. Signs flip</h4><p>An eigenvector and its negative are equally good, so different software can return a component pointing the other way. Interpret its pattern, not its sign.</p></div>
+    <div class="t"><h4>6. Curved data</h4><p>PCA finds only flat structure. A ring or a curved band needs more components than its true number of dimensions.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>With the <i>n</i> data points as the rows of a centred table <i>X</i> (each column has average 0), the covariance matrix and the variance along a unit vector <i>u</i> are</p>
+  <div class="math">\[ \Sigma = \frac{1}{n-1}X^{\mathsf T}X, \qquad \operatorname{Var}(Xu) = u^{\mathsf T}\Sigma\,u \]</div>
+  <p>The first principal component maximizes this over unit vectors; it is the top eigenvector, and the others follow in order, at right angles:</p>
+  <div class="math">\[ v_1 = \arg\max_{\|u\| = 1} u^{\mathsf T}\Sigma u, \qquad \Sigma v_i = \lambda_i v_i, \quad \lambda_1 \ge \lambda_2 \ge \dots \ge 0, \qquad \text{share}_i = \frac{\lambda_i}{\lambda_1 + \dots + \lambda_d} \]</div>
+  <p>Scores, the rank-<i>k</i> rebuild and its error (the average <i>m</i> added back), and the link with the SVD <i>X</i> = <i>U</i>Σ<sub>s</sub><i>V</i>ᵀ:</p>
+  <div class="math">\[ z_i = X v_i, \qquad \hat X_k = \sum_{i=1}^{k} z_i v_i^{\mathsf T}, \qquad \frac{\|X - \hat X_k\|^2}{n-1} = \sum_{i>k}\lambda_i, \qquad \lambda_i = \frac{s_i^2}{n-1} \]</div>
+  <p>Standardizing uses the correlation matrix; power iteration repeats a multiply and a rescale:</p>
+  <div class="math">\[ R_{ij} = \frac{\Sigma_{ij}}{\sqrt{\Sigma_{ii}\Sigma_{jj}}}, \qquad b_{k+1} = \frac{\Sigma b_k}{\|\Sigma b_k\|}, \qquad \text{error} \propto \Big(\frac{\lambda_2}{\lambda_1}\Big)^{k} \]</div>
+  <p>Python runs PCA on made-up test scores in five subjects, checks that the covariance route and the SVD route agree, and measures how well two components rebuild all five scores.</p>
+<pre class="py">import numpy as np                                        # arrays and linear algebra
+
+rng = np.random.default_rng(0)                            # made-up data, the same every run
+s, h = rng.normal(size=(2, 30))                           # each student&#x27;s science and humanities ability
+X = np.column_stack([62 + 10*s, 60 + 9*s, 64 + 8*s,      # maths, physics, chemistry ...
+                     66 + 10*h, 63 + 9*h])                # ... literature, history
+X += rng.normal(scale=4, size=X.shape)                    # plus noise
+
+C = X - X.mean(axis=0)                                    # centre each column (never skip this)
+vals, vecs = np.linalg.eigh(np.cov(C, rowvar=False))     # eigen-decomposition of the covariance matrix
+order = np.argsort(vals)[::-1]                            # sort from largest to smallest
+vals, vecs = vals[order], vecs[:, order]
+print(np.round(vals / vals.sum(), 3))                     # share of variance per component
+
+U, S, Vt = np.linalg.svd(C, full_matrices=False)         # the same thing via the SVD of the centred data
+print(np.allclose(S**2 / (len(X) - 1), vals))            # singular values squared / (n - 1) = eigenvalues
+
+scores = C @ vecs[:, :2]                                  # each student as 2 numbers instead of 5
+rebuilt = X.mean(axis=0) + scores @ vecs[:, :2].T         # back to 5 scores from those 2
+print(round(float(np.sqrt(np.mean((X - rebuilt)**2))), 2))   # typical error of the rebuild, in points
+# [0.598 0.294 0.045 0.037 0.025]
+# True
+# 2.77</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> matrix norms and conditioning (7.M.2) measure how much a matrix can stretch a vector, the same question as the top singular value.</li>
+    <li><b>Later in this book:</b> power iteration powers PageRank (7.M.4); kernels and embeddings (15.M.2) extend PCA to curved data; and regularization (15.M.1) uses the same eigen-directions to tame overfitting.</li>
+    <li><b>In the world:</b> face recognition (“eigenfaces”), genetics (maps of human ancestry from DNA), climate patterns, image and video compression, recommendation systems, and the first look at almost any large data table.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Variance</b>The average squared distance from the mean: how spread out values are.</div>
+    <div class="term"><b>Covariance</b>How much two variables rise and fall together.</div>
+    <div class="term"><b>Covariance matrix</b>The table of all variances (diagonal) and covariances (off it).</div>
+    <div class="term"><b>Correlation matrix</b>The covariance matrix of standardized data.</div>
+    <div class="term"><b>Eigenvector</b>A direction a matrix only stretches, without turning.</div>
+    <div class="term"><b>Eigenvalue</b>The stretch factor of an eigenvector; for Σ, the variance along it.</div>
+    <div class="term"><b>Principal components</b>The eigenvectors of the covariance matrix, in order of eigenvalue.</div>
+    <div class="term"><b>First principal component</b>The direction of greatest variance.</div>
+    <div class="term"><b>Centring</b>Subtracting each variable’s average.</div>
+    <div class="term"><b>Standardize</b>Centre, then divide by the standard deviation.</div>
+    <div class="term"><b>z-score</b>A value measured in standard deviations from the mean.</div>
+    <div class="term"><b>Score</b>An item’s coordinate along a component.</div>
+    <div class="term"><b>Loadings</b>How much each original variable counts in a component.</div>
+    <div class="term"><b>Change of basis</b>Describing the same points with new axes.</div>
+    <div class="term"><b>Dimensionality reduction</b>Describing data with fewer numbers per item.</div>
+    <div class="term"><b>Variance explained</b>A component’s share of the total variance.</div>
+    <div class="term"><b>Scree plot</b>The variance shares, largest first.</div>
+    <div class="term"><b>Elbow</b>Where a scree plot stops falling steeply.</div>
+    <div class="term"><b>Rank</b>The number of independent directions; nonzero singular values.</div>
+    <div class="term"><b>Singular value decomposition</b><i>X</i> = <i>U</i>Σ<i>V</i>ᵀ: a table as a sum of column-times-row layers.</div>
+    <div class="term"><b>Low-rank approximation</b>Keeping only the largest layers of the SVD.</div>
+    <div class="term"><b>Power iteration</b>Finding the top eigenvector by repeated multiplying and rescaling.</div>
+    <div class="term"><b>Outlier</b>A point far from the rest.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: variance explained, how many components to keep, possible covariance matrices, projecting a point, whether to standardize, and storage saved by low rank.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.M.1 · Prerequisites: eigenvalues and eigenvectors (7.U.4), the spectral theorem (7.U.9), the SVD (7.U.10), variance and correlation (9.B, 10.B) · Leads to: matrix norms (7.M.2), PageRank (7.M.4), kernels and embeddings (15.M.2)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+// made-up data sets (seeded, so they are the same on every visit)
+function mkData(kind){ const z = zNoise({ arm: 11, scores: 12, blob: 13, reg: 14 }[kind] || 15), n = 40;
+  return [...Array(n)].map(() => { const a = z(), b = z();
+    if (kind === 'arm'){ const h = 165 + 9 * a; return [h, h + 1 + 3 * b]; }
+    if (kind === 'scores'){ const s = 12 * a; return [62 + s + 6 * b, 58 + .8 * s + 9 * z()]; }
+    if (kind === 'blob') return [50 + 10 * a, 50 + 10 * b];
+    return [50 + 12 * a, 50 + 7 * a + 9 * b]; }); }
+
+/* =====================================================================
+   4. SPIN THE LINE
+   ===================================================================== */
+const SLD = { arm: ['height (cm)', 'arm span (cm)'], scores: ['maths score', 'physics score'], blob: ['x', 'y'], reg: ['x', 'y'] };
+const SLP = [
+  { name: 'Height and arm span', d: 'arm', t: 0, r: false, desc: 'Made-up heights and arm spans of 40 people: tall people have long arms, so the points lie along a slanted band. Which single direction captures them best? Spin the line: each point drops at right angles onto it. The spread of the dropped points (orange) is the <b>variance</b> along the line.' },
+  { name: 'The best angle', d: 'arm', t: 'pc', r: false, desc: 'At this angle the dropped points spread out the most, and at the same time the points sit closest to the line (the purple total is smallest). This direction is the <b>first principal component</b>: two numbers per person squeezed into one with almost nothing lost.' },
+  { name: 'Test scores', d: 'scores', t: 90, r: false, desc: 'Made-up maths and physics scores. Spin until the orange curve peaks: the best direction weighs both subjects, roughly “overall science ability”. The leftover direction, at right angles, is “better at maths than physics or the other way round”.' },
+  { name: 'A round blob', d: 'blob', t: 30, r: false, desc: 'No direction stands out: the spread is about the same at every angle (orange curve nearly flat). PCA still picks an answer, but it means little. Principal components are only worth having when the spread is lopsided.' },
+  { name: 'Trap: PCA isn’t regression', d: 'reg', t: 'pc', r: true, desc: 'The dashed green line is the regression line for predicting <i>y</i> from <i>x</i>: it minimizes the <b>vertical</b> distances (7.U.7). PCA minimizes the <b>perpendicular</b> distances and treats <i>x</i> and <i>y</i> the same way, so its line is steeper. Different questions, different lines.' },
+];
+const Sl = { e: 1, anim: null };
+const markSl = buttons('slPresets', SLP, i => setSl(i));
+function setSl(i){ const P = SLP[i]; markSl(i); aSl.stop(); Sl.d = P.d; Sl.X = mkData(P.d); Sl.P = pca(Sl.X); $('slT').value = P.t === 'pc' ? g3(slPcAng()) : P.t; $('slR').checked = P.r; $('slDesc').innerHTML = P.desc; if (readSl()) aSl.play(); }
+const slPcAng = () => { const v = Sl.P.vecs[0]; let a = Math.atan2(v[1], v[0]) * 180 / PI; return (a + 360) % 180; };
+function readSl(){ const t = zNum('slT', -360, 360); if (isNaN(t)){ $('slErr').textContent = 'The angle must be a number of degrees from −360 to 360.'; return false; } $('slErr').textContent = ''; Sl.t = t; return true; }
+const slVar = (C, a) => { const u = [Math.cos(a), Math.sin(a)]; let s = 0, q = 0; C.forEach(c => { const t = dotv(c, u); s += t * t; q += (c[0] - t * u[0]) ** 2 + (c[1] - t * u[1]) ** 2; }); return [s / (C.length - 1), q / (C.length - 1)]; };
+function drawSl(){ const svg = $('slSvg'); svg.innerHTML = ''; const { X, P } = Sl, t = eAnim(Sl) ? 180 * Sl.e : Sl.t, a = t * PI / 180, u = [Math.cos(a), Math.sin(a)], m = P.m, C = center(X, m), sd = Math.sqrt(P.tot);
+  const p = zPaneEq(svg, 40, 22, 410, 340, m[0], m[1], 3.3 * sd); zTicksX(svg, p, niceTicks(p.x0, p.x1, 5), null, SLD[Sl.d][0]); zTicksY(svg, p, niceTicks(p.y0, p.y1, 5), null, SLD[Sl.d][1]);
+  if ($('slR').checked){ const b = C.reduce((s, c) => s + c[0] * c[1], 0) / C.reduce((s, c) => s + c[0] * c[0], 0); lineThrough(svg, p, m, [1 / Math.hypot(1, b), b / Math.hypot(1, b)], 'stroke:var(--ga);stroke-width:2.5;stroke-dasharray:8 5'); }
+  lineThrough(svg, p, m, u, 'stroke:var(--qb);stroke-width:2.5'); const g = zClipP(svg, p);
+  C.forEach(c => { const s = dotv(c, u), q = [m[0] + s * u[0], m[1] + s * u[1]]; mk('line', { x1: p.X(c[0] + m[0]), y1: p.Y(c[1] + m[1]), x2: p.X(q[0]), y2: p.Y(q[1]), style: 'stroke:var(--en);stroke-width:1;opacity:.6' }, g); mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 3, style: 'fill:var(--ob)' }, g); });
+  dots(svg, p, X, 'var(--ink)', 3.3, .75);
+  const [va, vp] = slVar(C, a), pa = slPcAng();
+  // the spread along the line and the squared distance off it, for every angle
+  const pc2 = zPane(svg, 500, 22, 380, 230, 0, 180, 0, P.tot * 1.08), ang = [...Array(181)].map((_, i) => i), V = ang.map(d => slVar(C, d * PI / 180));
+  zTicksX(svg, pc2, [0, 45, 90, 135, 180], v => v + '°', 'angle of the line'); zTicksY(svg, pc2, niceTicks(0, P.tot, 4));
+  zCurve(svg, pc2, ang, V.map(v => v[0]), 'stroke:var(--ob);stroke-width:2.5'); zCurve(svg, pc2, ang, V.map(v => v[1]), 'stroke:var(--en);stroke-width:2.5');
+  const tm = ((t % 180) + 180) % 180; mk('line', { x1: pc2.X(tm), y1: pc2.y, x2: pc2.X(tm), y2: pc2.y + pc2.h, style: 'stroke:var(--qb);stroke-width:2' }, svg); mk('line', { x1: pc2.X(pa), y1: pc2.y, x2: pc2.X(pa), y2: pc2.y + pc2.h, style: 'stroke:var(--ga);stroke-dasharray:4 3' }, svg);
+  zt(svg, 502, 15, 'orange: spread along the line   purple: squared distance off it', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  zSide(svg, 300, `angle ${g3(tm)}°: spread along ${g3(va)}`, 'font:700 13px var(--sans);fill:var(--ob)', 500); zSide(svg, 320, `squared distance off the line ${g3(vp)}`, 'font:13px var(--sans);fill:var(--en)', 500);
+  zSide(svg, 340, `total ${g3(va + vp)} (never changes)`, 'font:12px var(--sans);fill:var(--muted)', 500); zSide(svg, 364, `best angle ${g3(pa)}°: ${pc(P.vals[0] / P.tot)} of the spread`, 'font:700 13px var(--sans);fill:var(--ga)', 500);
+  $('slOut').innerHTML = eAnim(Sl) ? `Spinning the line: ${g3(tm)}°.` : `At ${g3(tm)}° the points spread <b>${g3(va)}</b> along the line (${pc(va / P.tot)} of the total ${g3(P.tot)}). The best angle, the first principal component, is <b>${g3(pa)}°</b>, capturing ${pc(P.vals[0] / P.tot)}.`; }
+const aSl = anim(Sl, 'slPlay', drawSl, 5000);
+$('slPlay').onclick = () => { if (Sl.anim){ aSl.stop(); drawSl(); } else if (readSl()) aSl.play(); };
+hookInputs(['slT'], () => { markSl(-1); aSl.stop(); if (readSl()) drawSl(); });
+$('slR').onchange = () => { aSl.stop(); drawSl(); };
+
+/* =====================================================================
+   5. THE COVARIANCE ELLIPSE
+   ===================================================================== */
+const CEZ = (() => { const z = zNoise(21); return [...Array(500)].map(() => [z(), z()]); })();   // made-up standard noise, reshaped below
+const CEP = [
+  { name: 'Wide, uncorrelated', a: 9, c: 1, b: 0, n: 200, desc: 'The <b>covariance matrix</b> Σ holds each variable’s variance on the diagonal and their <b>covariance</b> off it. Here <i>x</i> spreads widely (variance 9), <i>y</i> narrowly (1), and they are unrelated (covariance 0): the cloud is a flat ellipse lined up with the axes.' },
+  { name: 'Positive correlation', a: 4, c: 4, b: 3, n: 200, desc: 'A positive covariance tilts the ellipse up to the right. Its axes are the <b>eigenvectors</b> of Σ (arrows), and the length of each arrow is the square root of its <b>eigenvalue</b>: the standard deviation in that direction. The long axis is the first principal component.' },
+  { name: 'Negative correlation', a: 4, c: 2, b: -2.4, n: 200, desc: 'A negative covariance tilts it the other way. Eigenvalues 5.6 and 0.4: almost all the spread lies along one axis.' },
+  { name: 'A circle: no winner', a: 4, c: 4, b: 0, n: 200, desc: 'Equal variances and no covariance: the ellipse is a circle and every direction is an eigenvector with the same eigenvalue. The principal components aren’t unique; any pair at right angles will do.' },
+  { name: 'Squashed to a line', a: 4, c: 1, b: 2, n: 200, desc: 'Here covariance² = variance × variance (2² = 4 × 1), so <i>y</i> is exactly <i>x</i>/2: the second eigenvalue is 0, and one number per point says everything. The <b>rank</b> of Σ is 1.' },
+];
+const Ce = { e: 1, anim: null };
+const markCe = buttons('cePresets', CEP, i => setCe(i));
+function setCe(i){ const P = CEP[i]; markCe(i); aCe.stop(); $('ceA').value = P.a; $('ceC').value = P.c; $('ceB').value = P.b; $('ceN').value = P.n; $('ceDesc').innerHTML = P.desc; if (readCe()) aCe.play(); }
+function readCe(){ const a = zNum('ceA', .05, 16), c = zNum('ceC', .05, 16), b = zNum('ceB', -16, 16), n = zInt('ceN', 10, 500);
+  if (isNaN(a) || isNaN(c)){ $('ceErr').textContent = 'The variances must be numbers from 0.05 to 16.'; return false; } if (isNaN(b)){ $('ceErr').textContent = 'The covariance must be a number.'; return false; }
+  if (b * b > a * c + 1e-9){ $('ceErr').textContent = `Not a possible covariance matrix: covariance² (${g3(b * b)}) can’t exceed var x × var y (${g3(a * c)}). That would need a negative variance in some direction.`; return false; }
+  if (isNaN(n)){ $('ceErr').textContent = 'The number of points must be a whole number from 10 to 500.'; return false; }
+  $('ceErr').textContent = ''; Object.assign(Ce, { a, b, c, n }); return true; }
+const eig2 = (a, b, c) => { const tr = a + c, d = Math.sqrt(Math.max(0, ((a - c) / 2) ** 2 + b * b)), l1 = tr / 2 + d, l2 = Math.max(0, tr / 2 - d), th = Math.abs(b) < 1e-12 && Math.abs(a - c) < 1e-12 ? 0 : .5 * Math.atan2(2 * b, a - c); return { l1, l2, u: [Math.cos(th), Math.sin(th)], v: [-Math.sin(th), Math.cos(th)], th }; };
+function drawCe(){ const svg = $('ceSvg'); svg.innerHTML = ''; const t = eAnim(Ce) ? ease(Ce.e) : 1, a = 1 + t * (Ce.a - 1), b = t * Ce.b, c = 1 + t * (Ce.c - 1), E = eig2(a, b, c);
+  const L11 = Math.sqrt(a), L21 = b / L11, L22 = Math.sqrt(Math.max(0, c - L21 * L21)), X = CEZ.slice(0, Ce.n).map(([p, q]) => [L11 * p, L21 * p + L22 * q]);   // Cholesky: Σ = L Lᵀ
+  const p = zPaneEq(svg, 40, 22, 500, 340, 0, 0, 10); zTicksX(svg, p, [-8, -4, 0, 4, 8], null, 'x'); zTicksY(svg, p, [-6, -3, 0, 3, 6], null, 'y');
+  [1, 2].forEach(k => { let d = ''; for (let i = 0; i <= 200; i++){ const f = 2 * PI * i / 200, x = k * (Math.sqrt(E.l1) * E.u[0] * Math.cos(f) + Math.sqrt(E.l2) * E.v[0] * Math.sin(f)), y = k * (Math.sqrt(E.l1) * E.u[1] * Math.cos(f) + Math.sqrt(E.l2) * E.v[1] * Math.sin(f)); d += (i ? 'L' : 'M') + p.X(x).toFixed(1) + ',' + p.Y(y).toFixed(1); }
+    mk('path', { d, style: `fill:${k === 1 ? 'var(--en)' : 'none'};fill-opacity:.12;stroke:var(--en);stroke-width:${k === 1 ? 2 : 1.3};stroke-dasharray:${k === 1 ? 'none' : '5 4'}` }, zClipP(svg, p)); });
+  dots(svg, p, X, 'var(--qb)', 2.8, .7);
+  arrow(svg, p.X(0), p.Y(0), p.X(Math.sqrt(E.l1) * E.u[0]), p.Y(Math.sqrt(E.l1) * E.u[1]), 'var(--ob)', 3.5); if (E.l2 > 1e-6) arrow(svg, p.X(0), p.Y(0), p.X(Math.sqrt(E.l2) * E.v[0]), p.Y(Math.sqrt(E.l2) * E.v[1]), 'var(--ga)', 3.5);
+  const S = covM(X);
+  zSide(svg, 40, 'Σ (typed)', 'font:700 13px var(--sans);fill:var(--ink)', 570); zSide(svg, 62, `[ ${g3(a)}   ${g3(b)} ]`, 'font:13px var(--mono);fill:var(--ink)', 570); zSide(svg, 82, `[ ${g3(b)}   ${g3(c)} ]`, 'font:13px var(--mono);fill:var(--ink)', 570);
+  zSide(svg, 112, `eigenvalue 1: ${g3(E.l1)}`, 'font:700 13px var(--sans);fill:var(--ob)', 570); zSide(svg, 132, `   direction (${g3(E.u[0])}, ${g3(E.u[1])}), ${g3(((E.th * 180 / PI) + 180) % 180)}°`, 'font:12px var(--sans);fill:var(--ob)', 570);
+  zSide(svg, 156, `eigenvalue 2: ${g3(E.l2)}`, 'font:700 13px var(--sans);fill:var(--ga)', 570); zSide(svg, 176, `   direction (${g3(E.v[0])}, ${g3(E.v[1])})`, 'font:12px var(--sans);fill:var(--ga)', 570);
+  zSide(svg, 204, `first component’s share: ${pc(E.l1 / (E.l1 + E.l2))}`, 'font:13px var(--sans);fill:var(--ink)', 570); zSide(svg, 224, `correlation: ${g3(b / Math.sqrt(a * c))}`, 'font:13px var(--sans);fill:var(--ink)', 570);
+  zSide(svg, 262, `Σ measured from the ${Ce.n} points:`, 'font:12px var(--sans);fill:var(--muted)', 570); zSide(svg, 282, `[ ${g3(S[0][0])}   ${g3(S[0][1])} ]`, 'font:12px var(--mono);fill:var(--muted)', 570); zSide(svg, 300, `[ ${g3(S[1][0])}   ${g3(S[1][1])} ]`, 'font:12px var(--mono);fill:var(--muted)', 570);
+  $('ceOut').innerHTML = eAnim(Ce) ? 'Stretching a round cloud into the shape Σ describes…' : `Eigenvalues <b>${g3(E.l1)}</b> and <b>${g3(E.l2)}</b>: the first component, at ${g3(((E.th * 180 / PI) + 180) % 180)}°, carries ${pc(E.l1 / (E.l1 + E.l2))} of the total variance ${g3(a + c)}.` + (Math.abs(E.l1 - E.l2) < 1e-9 ? ' The eigenvalues tie, so the direction is not unique.' : '') + (E.l2 < 1e-9 ? ' The second eigenvalue is 0: the points lie exactly on a line.' : ''); }
+const aCe = anim(Ce, 'cePlay', drawCe, 2600);
+$('cePlay').onclick = () => { if (Ce.anim){ aCe.stop(); drawCe(); } else if (readCe()) aCe.play(); };
+hookInputs(['ceA', 'ceC', 'ceB', 'ceN'], () => { markCe(-1); aCe.stop(); if (readCe()) drawCe(); });
+
+/* =====================================================================
+   6. CENTRING AND SCALING
+   ===================================================================== */
+const CARS = (() => { const z = zNoise(31); return [...Array(40)].map(() => { const w = 1500 + 250 * z(); return [w, 3 + .004 * w + .8 * z()]; }); })();   // made-up cars: weight (kg), fuel use (litres per 100 km)
+const SCP = [
+  { name: 'Trap: forgetting to center', m: 0, u: 0, desc: 'Made-up weights (kg) and fuel use (litres per 100 km) of 40 cars. PCA must start by subtracting the averages (<b>centring</b>). Skip it and the “first component” just points from 0 to the middle of the cloud: it describes where the data sit, not how they vary.' },
+  { name: 'Centred, in kg', m: 1, u: 0, desc: 'Centred now, but the weights vary by hundreds of kilograms and the fuel use by a litre or two. Variance grows with the square of the units, so weight swamps everything: the first component is pure weight, with 99.99% of the “variance”.' },
+  { name: 'Weight in tonnes', m: 1, u: 1, desc: 'Measure weight in tonnes instead: its numbers shrink 1000 times and its variance a million times, and now fuel use dominates. Same cars, opposite answer. Units decide the result unless you deal with them.' },
+  { name: 'Standardized', m: 2, u: 0, desc: '<b>Standardizing</b> divides each centred variable by its standard deviation (z-scores), so each has variance 1 and the units cancel out. Now the first component weighs both equally, (0.71, 0.71): heavy cars use more fuel. kg or tonnes no longer matters.' },
+];
+const SCM = ['raw', 'centred', 'standardized'], SCU = ['kg', 'tonnes'];
+const Sc = { e: 1, anim: null, m: 0, u: 0 };
+const markSc = buttons('scPresets', SCP, i => setSc(i));
+const markScM = buttons('scMode', SCM.map(name => ({ name })), i => { Sc.m = i; markScM(i); markSc(-1); aSc.stop(); drawSc(); });
+const markScU = buttons('scUnit', SCU.map(u => ({ name: 'weight in ' + u })), i => { Sc.u = i; markScU(i); markSc(-1); aSc.stop(); drawSc(); });
+function setSc(i){ const P = SCP[i]; markSc(i); aSc.stop(); Sc.m = P.m; Sc.u = P.u; markScM(P.m); markScU(P.u); $('scDesc').innerHTML = P.desc; aSc.play(); }
+function scData(){ const X = CARS.map(r => [Sc.u ? r[0] / 1000 : r[0], r[1]]), m = mean(X); if (Sc.m === 0) return { X, m };
+  const C = center(X, m); if (Sc.m === 1) return { X: C, m }; const s = [0, 1].map(j => Math.sqrt(C.reduce((t, r) => t + r[j] ** 2, 0) / (C.length - 1))); return { X: C.map(r => [r[0] / s[0], r[1] / s[1]]), m, s }; }
+function drawSc(){ const svg = $('scSvg'); svg.innerHTML = ''; const { X } = scData(), t = eAnim(Sc) ? ease(Sc.e) : 1;
+  // the first direction: for raw data, the top eigenvector of XᵀX/(n − 1) (no centring); otherwise of the covariance
+  const M = [[0, 0], [0, 0]]; X.forEach(r => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) M[i][j] += r[i] * r[j] / (X.length - 1); }); const E = jacobi(M), u = E.vecs[0], share = E.vals[0] / (E.vals[0] + E.vals[1]);
+  const xs = X.map(r => r[0]), ys = X.map(r => r[1]), xl = [Math.min(0, ...xs), Math.max(0, ...xs)], yl = [Math.min(0, ...ys), Math.max(0, ...ys)], px = (xl[1] - xl[0]) * .08, py = (yl[1] - yl[0]) * .08;
+  const p = zPane(svg, 60, 22, 470, 330, xl[0] - px, xl[1] + px, yl[0] - py, yl[1] + py); zTicksX(svg, p, niceTicks(p.x0, p.x1, 5), null, Sc.m === 2 ? 'weight (standard deviations)' : `weight (${SCU[Sc.u]})`); zTicksY(svg, p, niceTicks(p.y0, p.y1, 5), null, Sc.m === 2 ? 'fuel use (standard deviations)' : 'fuel use (L/100 km)');
+  mk('circle', { cx: p.X(0), cy: p.Y(0), r: 5, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, svg); zt(svg, p.X(0) + 7, p.Y(0) - 7, '0', 'font:700 12px var(--sans);fill:var(--ink)');
+  dots(svg, p, X, 'var(--qb)', 3.3, .8);
+  const R = Math.hypot(xl[1] - xl[0], yl[1] - yl[0]) * 2 * t; mk('line', { x1: p.X(-R * u[0]), y1: p.Y(-R * u[1]), x2: p.X(R * u[0]), y2: p.Y(R * u[1]), style: 'stroke:var(--ob);stroke-width:3' }, zClipP(svg, p));
+  zt(svg, 62, 15, 'orange: the first principal direction, through 0', 'font:700 12px var(--sans);fill:var(--ob)');
+  zSide(svg, 40, `${SCM[Sc.m]}, weight in ${SCU[Sc.u]}`, 'font:700 14px var(--sans);fill:var(--ink)', 570); zSide(svg, 70, 'first direction (weight, fuel):', 'font:12px var(--sans);fill:var(--muted)', 570); zSide(svg, 92, `(${u[0].toFixed(4)}, ${u[1].toFixed(4)})`, 'font:700 13px var(--mono);fill:var(--ob)', 570);
+  [['weight', u[0]], ['fuel', u[1]]].forEach(([n, v], j) => { const y = 120 + 30 * j; zt(svg, 570, y + 12, n, 'font:12px var(--sans);fill:var(--ink)'); mk('rect', { x: 630, y, width: 200 * Math.abs(v), height: 16, style: 'fill:var(--ob)' }, svg); });
+  zSide(svg, 200, `its share: ${share > .9999 ? '99.99%+' : pc(share)}`, 'font:700 13px var(--sans);fill:var(--ink)', 570);
+  zSide(svg, 236, Sc.m === 0 ? 'points at the average car, not along the spread' : Sc.m === 1 ? (Math.abs(u[0]) > .99 ? 'almost pure weight: the kg numbers are huge' : Math.abs(u[1]) > .99 ? 'almost pure fuel: the tonne numbers are tiny' : '') : 'both variables count equally', 'font:12px var(--sans);fill:var(--muted)', 570);
+  $('scOut').innerHTML = eAnim(Sc) ? 'Drawing the first direction…' : `The first principal direction is (${g3(u[0])}, ${g3(u[1])}) in (weight, fuel), with ${share > .9999 ? 'over 99.99%' : pc(share)} of the ${Sc.m === 0 ? 'sum of squares' : 'variance'}. ` + ['Without centring, it just points at the average car.', 'The variable with the biggest numbers wins: change the units and the answer changes.', 'Standardized, both variables get an equal say; this is the usual choice when the units differ.'][Sc.m]; }
+const aSc = anim(Sc, 'scPlay', drawSc, 1500);
+$('scPlay').onclick = () => { if (Sc.anim){ aSc.stop(); drawSc(); } else aSc.play(); };
+
+/* =====================================================================
+   7. PROJECT AND REBUILD
+   ===================================================================== */
+const SUBJ = ['maths', 'physics', 'chem', 'lit', 'history'];
+const SCORES = (() => { const z = zNoise(41); return [...Array(30)].map(() => { const s = z(), h = z(), g = z(); return [62 + 10 * s + 4 * g + 4 * z(), 60 + 9 * s + 4 * g + 4 * z(), 64 + 8 * s + 4 * g + 5 * z(), 66 + 10 * h + 4 * g + 4 * z(), 63 + 9 * h + 4 * g + 5 * z()].map(v => Math.round(Math.max(5, Math.min(100, v)))); }); })();   // made-up: a science ability, a humanities ability, general effort, noise
+const PS = pca(SCORES);
+const PRP = [
+  { name: 'Keep 0: just the averages', k: 0, s: 1, desc: 'Made-up scores of 30 students in five subjects: five numbers each. With no components, the best guess for every student is the class average in each subject (dashed). The grey bars are the student’s real scores.' },
+  { name: 'Keep 1', k: 1, s: 1, desc: 'One number per student, their <b>score</b> on the first component, rebuilds a lot: this component raises or lowers all five subjects together (“overall ability”).' },
+  { name: 'Keep 2', k: 2, s: 7, desc: 'Two numbers per student rebuild almost everything: the second component sets sciences against humanities. Five numbers squeezed into two: <b>dimensionality reduction</b>.' },
+  { name: 'Keep all 5', k: 5, s: 7, desc: 'With all five components the rebuild is exact: PCA is just a rotation of the axes (a <b>change of basis</b>, 7.U.3), losing nothing until you drop components.' },
+];
+const Pr = { e: 1, anim: null };
+const markPr = buttons('prPresets', PRP, i => setPr(i));
+function setPr(i){ const P = PRP[i]; markPr(i); aPr.stop(); $('prK').value = P.k; $('prS').value = P.s; $('prDesc').innerHTML = P.desc; if (readPr()) aPr.play(); }
+function readPr(){ const k = zInt('prK', 0, 5), s = zInt('prS', 1, 30); if (isNaN(k)){ $('prErr').textContent = 'The number of components must be a whole number from 0 to 5.'; return false; } if (isNaN(s)){ $('prErr').textContent = 'The student must be a whole number from 1 to 30.'; return false; } $('prErr').textContent = ''; Pr.k = k; Pr.s = s; return true; }
+const rebuild = (x, k) => { const c = x.map((v, j) => v - PS.m[j]); let r = PS.m.slice(); for (let i = 0; i < k; i++){ const sc = dotv(c, PS.vecs[i]); r = r.map((v, j) => v + sc * PS.vecs[i][j]); } return r; };
+function drawPr(){ const svg = $('prSvg'); svg.innerHTML = ''; const k = eAnim(Pr) ? Math.min(5, Math.floor(Pr.e * 5.999)) : Pr.k, x = SCORES[Pr.s - 1], r = rebuild(x, k), p = zPane(svg, 50, 22, 440, 320, -.5, 4.5, 0, 100);
+  zTicksY(svg, p, [0, 25, 50, 75, 100], null, 'score'); SUBJ.forEach((s, j) => zt(svg, p.X(j), p.y + p.h + 15, s, 'font:12px var(--sans);fill:var(--ink)', 'middle'));
+  SUBJ.forEach((_, j) => { mk('rect', { x: p.X(j) - 30, y: p.Y(x[j]), width: 28, height: p.Y(0) - p.Y(x[j]), style: 'fill:var(--st);opacity:.55' }, svg); mk('rect', { x: p.X(j) + 2, y: p.Y(r[j]), width: 28, height: p.Y(0) - p.Y(r[j]), style: 'fill:var(--ob)' }, svg);
+    mk('line', { x1: p.X(j) - 34, y1: p.Y(PS.m[j]), x2: p.X(j) + 34, y2: p.Y(PS.m[j]), style: 'stroke:var(--ink);stroke-dasharray:4 3' }, svg); zt(svg, p.X(j) - 16, p.Y(x[j]) - 4, String(x[j]), 'font:11px var(--sans);fill:var(--muted)', 'middle'); zt(svg, p.X(j) + 16, p.Y(r[j]) - 4, g3(Math.round(r[j] * 10) / 10), 'font:700 11px var(--sans);fill:var(--ob)', 'middle'); });
+  zt(svg, 52, 15, `student ${Pr.s}: grey = real scores, orange = rebuilt from ${k} component${k === 1 ? '' : 's'}, dashed = class average`, 'font:700 12px var(--sans);fill:var(--ink)');
+  // the components: how much each subject counts in each, and each one's share
+  zt(svg, 520, 40, 'component', 'font:700 12px var(--sans);fill:var(--muted)'); SUBJ.forEach((s, j) => zt(svg, 610 + 50 * j, 40, s, 'font:11px var(--sans);fill:var(--muted)', 'middle'));
+  PS.vecs.forEach((v, i) => { const y = 66 + 38 * i, on = i < k; zt(svg, 520, y + 4, `PC${i + 1}  ${pc(PS.vals[i] / PS.tot)}`, `font:${on ? 700 : 400} 12px var(--sans);fill:${on ? 'var(--ob)' : 'var(--muted)'}`);
+    v.forEach((w, j) => mk('rect', { x: 610 + 50 * j - 8, y: w > 0 ? y - 26 * w : y, width: 16, height: Math.abs(26 * w), style: `fill:${w > 0 ? 'var(--qb)' : 'var(--pt)'};opacity:${on ? 1 : .35}` }, svg)); mk('line', { x1: 595, y1: y, x2: 825, y2: y, style: 'stroke:var(--line2)' }, svg); });
+  const kept = PS.vals.slice(0, k).reduce((a, b) => a + b, 0) / PS.tot, err = Math.sqrt(x.reduce((s, v, j) => s + (v - r[j]) ** 2, 0) / 5);
+  zSide(svg, 270, `variance kept: ${pc(kept)}`, 'font:700 13px var(--sans);fill:var(--ob)', 520); zSide(svg, 292, `this student’s typical error: ${g3(err)} points`, null, 520); zSide(svg, 314, `numbers per student: ${k} instead of 5`, null, 520);
+  zSide(svg, 344, 'blue bar up, pink bar down: how each subject counts', 'font:11px var(--sans);fill:var(--muted)', 520);
+  $('prOut').innerHTML = eAnim(Pr) ? `Adding components: ${k} so far.` : `Keeping <b>${k}</b> component${k === 1 ? '' : 's'} keeps ${pc(kept)} of the class’s variance; student ${Pr.s} is rebuilt with a typical error of ${g3(err)} points.` + (k ? ` Their score${k === 1 ? '' : 's'}: ${PS.vecs.slice(0, k).map((v, i) => `PC${i + 1} = ${g3(dotv(x.map((y, j) => y - PS.m[j]), v))}`).join(', ')}.` : ''); }
+const aPr = anim(Pr, 'prPlay', drawPr, 4000);
+$('prPlay').onclick = () => { if (Pr.anim){ aPr.stop(); drawPr(); } else if (readPr()) aPr.play(); };
+hookInputs(['prK', 'prS'], () => { markPr(-1); aPr.stop(); if (readPr()) drawPr(); });
+
+/* =====================================================================
+   8. THE SCREE PLOT
+   ===================================================================== */
+const SPD = {
+  scores: { X: SCORES, std: false, what: 'test scores in 5 subjects' },
+  weather: { X: (() => { const z = zNoise(51); return [...Array(25)].map(() => { const base = 12 + 6 * z(), amp = 9 + 3 * z(); return [...Array(12)].map((_, m) => base - amp * Math.cos(2 * PI * (m + .5) / 12) + 1.2 * z()); }); })(), std: false, what: 'monthly temperatures at 25 stations' },
+  leaves: { X: (() => { const z = zNoise(52); return [...Array(50)].map(() => { const s = z(), r = z(); return [10 + 2 * s, 5 + s + .8 * r, 3 + .6 * s, 2 + .5 * s + .6 * r, 1 + .3 * s - .4 * r, 4 + 1.1 * s].map(v => v + .3 * z()); }); })(), std: true, what: '6 leaf measurements' },
+  noise: { X: (() => { const z = zNoise(53); return [...Array(40)].map(() => [...Array(8)].map(() => z())); })(), std: false, what: '8 columns of pure noise' },
+};
+const SPP = [
+  { name: 'Test scores', d: 'scores', th: 90, desc: 'The <b>scree plot</b> shows each component’s share of the variance, largest first, with the running total. Keep components until the total passes your threshold. For the made-up test scores, two components pass 90%; the rest is mostly noise.' },
+  { name: 'Weather (made up)', d: 'weather', th: 95, desc: 'Twelve monthly temperatures at each of 25 made-up stations. Two components carry nearly everything: how warm the station is overall, and how big its summer–winter swing is. Twelve numbers per station become two.' },
+  { name: 'Leaf shapes (made up)', d: 'leaves', th: 90, desc: 'Six measurements of 50 made-up leaves, standardized first (different measurements, different scales). Leaf size drives most of them, roundness a little more: the <b>elbow</b>, where the bars flatten out, comes after two.' },
+  { name: 'Trap: pure noise', d: 'noise', th: 90, desc: 'Eight columns of random numbers with nothing in common: every component carries about an eighth and there is no elbow. PCA always produces components, sorted largest first, even when there is no structure to find.' },
+];
+const Sp = { e: 1, anim: null };
+const markSp = buttons('spPresets', SPP, i => setSp(i));
+function setSp(i){ const P = SPP[i]; markSp(i); aSp.stop(); Sp.d = P.d; $('spT').value = P.th; $('spDesc').innerHTML = P.desc; if (readSp()) aSp.play(); }
+function readSp(){ const th = zNum('spT', 10, 100); if (isNaN(th)){ $('spErr').textContent = 'The threshold must be a percentage from 10 to 100.'; return false; } $('spErr').textContent = ''; Sp.th = th;
+  const D = SPD[Sp.d]; let X = D.X; if (D.std){ const m = mean(X), C = center(X, m), s = m.map((_, j) => Math.sqrt(C.reduce((t, r) => t + r[j] ** 2, 0) / (C.length - 1))); X = C.map(r => r.map((v, j) => v / s[j])); } Sp.P = pca(X); return true; }
+function drawSp(){ const svg = $('spSvg'); svg.innerHTML = ''; const P = Sp.P, d = P.vals.length, sh = P.vals.map(v => v / P.tot), e = eAnim(Sp) ? Sp.e : 1, cum = sh.map((_, i) => sh.slice(0, i + 1).reduce((a, b) => a + b, 0)), k = cum.findIndex(c => c >= Sp.th / 100 - 1e-12) + 1;
+  const p = zPane(svg, 50, 22, 560, 320, .4, d + .6, 0, 1.05); zTicksY(svg, p, [0, .25, .5, .75, 1], v => (v * 100) + '%'); zTicksX(svg, p, [...Array(d)].map((_, i) => i + 1), v => 'PC' + v, 'component');
+  mk('line', { x1: p.x, y1: p.Y(Sp.th / 100), x2: p.x + p.w, y2: p.Y(Sp.th / 100), style: 'stroke:var(--pt);stroke-width:2;stroke-dasharray:6 4' }, svg); zt(svg, p.x + p.w - 4, p.Y(Sp.th / 100) - 5, `threshold ${g3(Sp.th)}%`, 'font:700 11px var(--sans);fill:var(--pt)', 'end');
+  const bw = Math.min(50, p.w / d * .6); sh.forEach((s, i) => { const h = s * Math.min(1, e * d - i); if (h <= 0) return; mk('rect', { x: p.X(i + 1) - bw / 2, y: p.Y(h), width: bw, height: p.Y(0) - p.Y(h), style: `fill:${i < k ? 'var(--ob)' : 'var(--st)'}` }, svg); if (h === s) zt(svg, p.X(i + 1), p.Y(s) - 5, pc(s), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (!eAnim(Sp)){ zCurve(svg, p, cum.map((_, i) => i + 1), cum, 'stroke:var(--qb);stroke-width:2.5'); cum.forEach((c, i) => mk('circle', { cx: p.X(i + 1), cy: p.Y(c), r: 4, style: 'fill:var(--qb)' }, svg)); }
+  zt(svg, 52, 15, `${SPD[Sp.d].what}${SPD[Sp.d].std ? ', standardized' : ''}: bars = share of variance, blue = running total`, 'font:700 12px var(--sans);fill:var(--ink)');
+  zSide(svg, 50, `keep ${k} of ${d}`, 'font:700 16px var(--sans);fill:var(--ob)', 640); zSide(svg, 76, `they carry ${pc(cum[k - 1])}`, null, 640); zSide(svg, 98, `numbers per item: ${k} instead of ${d}`, null, 640);
+  zSide(svg, 134, 'shares:', 'font:12px var(--sans);fill:var(--muted)', 640); sh.slice(0, 8).forEach((s, i) => zSide(svg, 154 + 18 * i, `PC${i + 1}: ${pc(s)}   (total ${pc(cum[i])})`, `font:12px var(--sans);fill:${i < k ? 'var(--ob)' : 'var(--muted)'}`, 640));
+  $('spOut').innerHTML = eAnim(Sp) ? 'Drawing the bars…' : `To keep at least ${g3(Sp.th)}% of the variance you need <b>${k}</b> of the ${d} components (together ${pc(cum[k - 1])}). The biggest single share is ${pc(sh[0])}.`; }
+const aSp = anim(Sp, 'spPlay', drawSp, 2200);
+$('spPlay').onclick = () => { if (Sp.anim){ aSp.stop(); drawSp(); } else if (readSp()) aSp.play(); };
+hookInputs(['spT'], () => { markSp(-1); aSp.stop(); if (readSp()) drawSp(); });
+
+/* =====================================================================
+   9. FROM 3D TO 2D
+   ===================================================================== */
+const D3Z = (() => { const z = zNoise(61); return [...Array(70)].map(() => [z(), z(), z()]); })();
+const D3P = [
+  { name: 'Leaf cloud', yaw: 30, tilt: 25, th: .8, desc: 'Three made-up measurements per leaf: length, width and stalk length. The points lie close to a tilted plane, the plane of the first two principal components (purple). Play flattens each point onto the plane and turns the view.' },
+  { name: 'Edge on', yaw: 'edge', tilt: 'edge', th: .8, desc: 'Turn the cloud to look along the plane: it is thin. The third direction carries only a few percent of the variance, so dropping it loses little.' },
+  { name: 'From above the plane', yaw: 'top', tilt: 'top', th: .8, desc: 'Looking straight down onto the plane, the 3D cloud is the 2D picture on the right: the <b>scores</b> on PC1 and PC2. This is how PCA turns many measurements into a map you can look at.' },
+  { name: 'A thick cloud', yaw: 30, tilt: 25, th: 2.5, desc: 'With a thicker cloud, the third direction carries much more, and flattening it throws real information away. The variance kept tells you how much.' },
+];
+const D3 = { e: 1, anim: null };
+const markD3 = buttons('d3Presets', D3P, i => setD3(i));
+function setD3(i){ const P = D3P[i]; markD3(i); aD3.stop(); $('d3T').value = P.th; if (readD3(true)){ let yaw = P.yaw, tilt = P.tilt; if (yaw === 'edge' || yaw === 'top'){ const v = D3.P.vecs[yaw === 'top' ? 2 : 0]; const ang = d3Look(v); yaw = ang[0]; tilt = ang[1]; } $('d3Y').value = g3(yaw); $('d3X').value = g3(tilt); } $('d3Desc').innerHTML = P.desc; $('d3F').checked = true; if (readD3()) aD3.play(); }
+// a view (yaw, tilt) that looks straight along the direction v
+function d3Look(v){ const yaw = Math.atan2(-v[0], v[1]) * 180 / PI; return [Math.round(((yaw % 360) + 360) % 360), Math.round(-Math.asin(Math.max(-1, Math.min(1, v[2]))) * 180 / PI)]; }
+function readD3(skipView){ const th = zNum('d3T', 0, 3); if (isNaN(th)){ $('d3Err').textContent = 'The thickness must be a number from 0 to 3.'; return false; }
+  const X = D3Z.map(([a, b, c]) => { const s = 2.2 * a, w = 1.1 * b; return [6 + s, 3 + .55 * s + w, 2 + .25 * s - .5 * w + th * c * .6]; }); D3.X = X; D3.P = pca(X); D3.th = th;   // made-up leaves: size and width drive all three, plus thickness noise
+  if (skipView){ $('d3Err').textContent = ''; return true; }
+  const yaw = zNum('d3Y', -360, 360), tilt = zNum('d3X', -90, 90); if (isNaN(yaw) || isNaN(tilt)){ $('d3Err').textContent = 'The turn must be −360 to 360 degrees and the tilt −90 to 90.'; return false; } $('d3Err').textContent = ''; D3.yaw = yaw; D3.tilt = tilt; return true; }
+function d3Proj(q, yaw, tilt){ const a = yaw * PI / 180, b = tilt * PI / 180, x = q[0] * Math.cos(a) + q[1] * Math.sin(a), y0 = -q[0] * Math.sin(a) + q[1] * Math.cos(a), z = q[2]; return [x, z * Math.cos(b) + y0 * Math.sin(b), -z * Math.sin(b) + y0 * Math.cos(b)]; }   // turn about the vertical, then tilt: screen x, screen y, depth
+function drawD3(){ const svg = $('d3Svg'); svg.innerHTML = ''; const { X, P } = D3, t = eAnim(D3) ? ease(D3.e) : 1, yaw = D3.yaw + (eAnim(D3) ? 90 * (1 - t) : 0), tilt = D3.tilt, m = P.m, [v1, v2, v3] = P.vecs;
+  const F = X.map(q => { const c = q.map((v, j) => v - m[j]), s3 = dotv(c, v3); return c.map((v, j) => v - (eAnim(D3) || !$('d3F').checked ? (eAnim(D3) ? t : 0) : 1) * s3 * v3[j]); });   // flattened (or not) onto the plane
+  const p = zPaneEq(svg, 30, 22, 440, 340, 0, 0, 7), S = q => { const r = d3Proj(q, yaw, tilt); return [p.X(r[0]), p.Y(r[1]), r[2]]; };
+  [[0, 'length'], [1, 'width'], [2, 'stalk']].forEach(([j, n]) => { const e = [0, 0, 0]; e[j] = 4; const a = S([0, 0, 0]), b = S(e); mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], style: 'stroke:var(--st);stroke-width:1.5' }, svg); zt(svg, b[0], b[1] - 4, n, 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  const s1 = 2 * Math.sqrt(P.vals[0]), s2 = 2 * Math.sqrt(P.vals[1]), cs = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => S(v1.map((v, j) => a * s1 * v + b * s2 * v2[j])));
+  mk('path', { d: cs.map((c, i) => (i ? 'L' : 'M') + c[0].toFixed(1) + ',' + c[1].toFixed(1)).join('') + 'Z', style: 'fill:var(--en);fill-opacity:.15;stroke:var(--en);stroke-width:1.5' }, svg);
+  F.map(S).sort((a, b) => a[2] - b[2]).forEach(s => mk('circle', { cx: s[0], cy: s[1], r: 3.6, style: 'fill:var(--qb);stroke:var(--bg);stroke-width:.8' }, svg));
+  zt(svg, 32, 15, `3D view (turn ${g3(((yaw % 360) + 360) % 360)}°, tilt ${g3(tilt)}°); purple: the PC1–PC2 plane`, 'font:700 12px var(--sans);fill:var(--ink)');
+  // the scores
+  const sc = X.map(q => { const c = q.map((v, j) => v - m[j]); return [dotv(c, v1), dotv(c, v2)]; }), q2 = zPaneEq(svg, 500, 22, 380, 260, 0, 0, 7); zTicksX(svg, q2, [-6, -3, 0, 3, 6], null, 'PC1 score'); zTicksY(svg, q2, [-3, 0, 3], null, 'PC2');
+  dots(svg, q2, sc, 'var(--qb)', 3.3, .85); zt(svg, 502, 15, 'the leaves as two numbers each', 'font:700 12px var(--sans);fill:var(--qb)');
+  const kept = (P.vals[0] + P.vals[1]) / P.tot; zSide(svg, 336, `kept by the plane: ${pc(kept)}`, 'font:700 13px var(--sans);fill:var(--en)', 500); zSide(svg, 358, `third direction: ${pc(P.vals[2] / P.tot)}`, null, 500);
+  $('d3Out').innerHTML = eAnim(D3) ? 'Flattening the points onto the plane…' : `The plane of the first two components keeps <b>${pc(kept)}</b> of the variance; flattening onto it loses the third direction’s ${pc(P.vals[2] / P.tot)}. Each leaf is now two numbers (right).`; }
+const aD3 = anim(D3, 'd3Play', drawD3, 3500);
+$('d3Play').onclick = () => { if (D3.anim){ aD3.stop(); drawD3(); } else if (readD3()){ $('d3F').checked = true; aD3.play(); } };
+hookInputs(['d3Y', 'd3X', 'd3T'], () => { markD3(-1); aD3.stop(); if (readD3()) drawD3(); });
+$('d3F').onchange = () => { aD3.stop(); drawD3(); };
+
+/* =====================================================================
+   10. IMAGE COMPRESSION
+   ===================================================================== */
+const IMN = 48;
+const IMG = {
+  house: () => [...Array(IMN)].map((_, i) => [...Array(IMN)].map((_, j) => { const x = j, y = i; let v = .85 - .3 * y / IMN; if (y > 34) v = .35 + .05 * Math.sin(x / 2); if (x > 10 && x < 34 && y > 20 && y <= 34) v = .7; if (y > 8 && y <= 20 && Math.abs(x - 22) < (y - 8) * 1.1) v = .25; if (x > 19 && x < 25 && y > 26 && y <= 34) v = .15; if ((x - 38) ** 2 + (y - 9) ** 2 < 20) v = 1; return v; })),
+  stripes: () => [...Array(IMN)].map(() => [...Array(IMN)].map((_, j) => .5 + .4 * Math.sin(j / 2.2))),
+  checker: () => [...Array(IMN)].map((_, i) => [...Array(IMN)].map((_, j) => (Math.floor(i / 6) + Math.floor(j / 6)) % 2 ? .9 : .1)),
+  diag: () => [...Array(IMN)].map((_, i) => [...Array(IMN)].map((_, j) => Math.abs(i - j) < 2 ? 1 : .1)),
+  noise: () => { const r = rng(71); return [...Array(IMN)].map(() => [...Array(IMN)].map(() => r())); },
+};
+const ICP = [
+  { name: 'A picture, 5 components', img: 'house', k: 5, desc: 'A made-up 48 × 48 grey picture is a table of 2304 numbers. The <b>singular value decomposition</b> (7.U.10) writes it as a sum of simple layers, each a column times a row, largest first; keeping the first <i>k</i> gives the best picture of <b>rank</b> <i>k</i>. Five layers already show the house.' },
+  { name: 'Same, 15 components', img: 'house', k: 15, desc: 'Fifteen layers: nearly perfect, from 15 × (48 + 48 + 1) = 1455 numbers instead of 2304. Real photos compress far better, because they are bigger and smoother.' },
+  { name: 'Stripes: rank 1', img: 'stripes', k: 1, desc: 'Stripes are one row repeated, so one layer rebuilds them exactly: every singular value after the first is 0.' },
+  { name: 'Checkerboard: rank 2', img: 'checker', k: 2, desc: 'A checkerboard is a constant grey plus one ± pattern (a column of ±1 times a row of ±1): exactly two layers.' },
+  { name: 'Trap: a diagonal line', img: 'diag', k: 5, desc: 'Simple to the eye, hard for the SVD: a diagonal stripe is like the identity matrix, whose singular values are all about the same, so every layer matters. “Simple” to PCA means aligned with rows and columns, not simple to us.' },
+  { name: 'Random noise', img: 'noise', k: 10, desc: 'Noise has no pattern, so its singular values fall off slowly and a few layers capture little. Nothing is compressible.' },
+];
+const Ic = { e: 1, anim: null };
+const markIc = buttons('icPresets', ICP, i => setIc(i));
+function setIc(i){ const P = ICP[i]; markIc(i); aIc.stop(); Ic.img = P.img; $('icK').value = P.k; $('icDesc').innerHTML = P.desc; if (readIc()) aIc.play(); }
+function readIc(){ const k = zInt('icK', 1, IMN); if (isNaN(k)){ $('icErr').textContent = `The number of components must be a whole number from 1 to ${IMN}.`; return false; } $('icErr').textContent = ''; Ic.k = k;
+  if (Ic.key !== Ic.img){ Ic.key = Ic.img; const A = IMG[Ic.img](), B = [...Array(IMN)].map((_, i) => [...Array(IMN)].map((_, j) => { let s = 0; for (let r = 0; r < IMN; r++) s += A[r][i] * A[r][j]; return s; })), E = jacobi(B);   // AᵀA's eigenvectors are the right singular vectors
+    Ic.A = A; Ic.sv = E.vals.map(Math.sqrt); Ic.V = E.vecs; Ic.U = E.vecs.map((v, c) => Ic.sv[c] > 1e-9 ? A.map(row => dotv(row, v) / Ic.sv[c]) : A.map(() => 0)); } return true; }
+function icImage(M){ const c = document.createElement('canvas'); c.width = c.height = IMN; const x = c.getContext('2d'), im = x.createImageData(IMN, IMN); M.forEach((row, i) => row.forEach((v, j) => { const g = Math.round(255 * Math.max(0, Math.min(1, v))), p = 4 * (i * IMN + j); im.data[p] = im.data[p + 1] = im.data[p + 2] = g; im.data[p + 3] = 255; })); x.putImageData(im, 0, 0); return c.toDataURL(); }
+function drawIc(){ const svg = $('icSvg'); svg.innerHTML = ''; const k = eAnim(Ic) ? Math.max(1, Math.ceil(Ic.e * Ic.k)) : Ic.k, { A, sv, U, V } = Ic;
+  const R = A.map((_, i) => A[0].map((_, j) => { let s = 0; for (let c = 0; c < k; c++) s += sv[c] * U[c][i] * V[c][j]; return s; }));
+  [[A, 30, 'original'], [R, 250, `rank ${k}`]].forEach(([M, x, n]) => { mk('image', { href: icImage(M), x, y: 40, width: 200, height: 200, preserveAspectRatio: 'none', style: 'image-rendering:pixelated' }, svg); mk('rect', { x, y: 40, width: 200, height: 200, style: 'fill:none;stroke:var(--line2)' }, svg); zt(svg, x + 100, 30, n, 'font:700 13px var(--sans);fill:var(--ink)', 'middle'); });
+  // singular values, on a log scale
+  const lg = sv.map(s => Math.log10(Math.max(s, 1e-6))), top = Math.ceil(lg[0] + .05), p = zPane(svg, 500, 40, 380, 200, .5, IMN + .5, -6, top); zTicksY(svg, p, [-6, -4, -2, 0, top].filter((v, i, a) => a.indexOf(v) === i && v <= top), v => '10' + sup(v)); zTicksX(svg, p, [1, 12, 24, 36, 48], null, 'layer');
+  let d1 = '', d2 = ''; lg.forEach((v, c) => { const s = `M${p.X(c + 1).toFixed(1)},${p.Y(-6).toFixed(1)}V${p.Y(v).toFixed(1)}`; if (c < k) d1 += s; else d2 += s; }); mk('path', { d: d2, style: 'stroke:var(--st);stroke-width:4' }, svg); mk('path', { d: d1, style: 'stroke:var(--ob);stroke-width:4' }, svg);
+  zt(svg, 502, 30, 'singular values (log scale); orange = kept', 'font:700 12px var(--sans);fill:var(--ob)');
+  const tot = sv.reduce((s, v) => s + v * v, 0), kept = sv.slice(0, k).reduce((s, v) => s + v * v, 0) / tot, err = Math.sqrt(A.reduce((s, r, i) => s + r.reduce((t, v, j) => t + (v - R[i][j]) ** 2, 0), 0) / (IMN * IMN)), store = k * (2 * IMN + 1);
+  zSide(svg, 290, `numbers stored: ${store} instead of ${IMN * IMN} (${pc(store / (IMN * IMN))})`, 'font:700 13px var(--sans);fill:var(--ink)', 30); zSide(svg, 312, `“energy” kept (sum of squares): ${pc(kept)}`, null, 30); zSide(svg, 334, `typical pixel error: ${g3(err)} (pixels run 0 to 1)`, null, 30);
+  zSide(svg, 290, `rank of the picture: ${sv.filter(s => s > 1e-6 * sv[0]).length}`, 'font:13px var(--sans);fill:var(--ink)', 500);
+  $('icOut').innerHTML = eAnim(Ic) ? `Adding layers: ${k}.` : `Rank <b>${k}</b>: ${store} numbers instead of ${IMN * IMN}, keeping ${pc(kept)} of the sum of squares, with a typical pixel error of ${g3(err)}.` + (store >= IMN * IMN ? ' At this rank it takes more numbers than the picture itself!' : ''); }
+const aIc = anim(Ic, 'icPlay', drawIc, () => Math.min(5000, 250 * Ic.k + 500));
+$('icPlay').onclick = () => { if (Ic.anim){ aIc.stop(); drawIc(); } else if (readIc()) aIc.play(); };
+hookInputs(['icK'], () => { markIc(-1); aIc.stop(); if (readIc()) drawIc(); });
+
+/* =====================================================================
+   11. POWER ITERATION
+   ===================================================================== */
+const PIP = [
+  { name: 'A clear winner', S: '5, 1.5, 1.5', a0: 100, n: 10, desc: 'How do computers find the top eigenvector of a big covariance matrix? <b>Power iteration</b>: start with any arrow, multiply it by Σ, rescale to length 1, repeat. Each multiplication stretches the top direction most, so the arrow swings towards it. The angle error shrinks by the ratio λ₂/λ₁ each step.' },
+  { name: 'A close race', S: '3, 0.3, 2.6', a0: 150, n: 20, desc: 'Eigenvalues 3.16 and 2.44: a ratio of about 0.77, so each step removes less than a quarter of the error. Close eigenvalues mean slow convergence, and the direction itself is less certain.' },
+  { name: 'Negative correlation', S: '4, -1.8, 2', a0: 20, n: 10, desc: 'Any start works (almost): the arrow swings round to the top direction, here slanting down to the right.' },
+  { name: 'Trap: starting at right angles', S: '4, 0, 1', a0: 90, n: 15, desc: 'Start exactly along the second eigenvector and Σ never turns the arrow: it stays stuck. In practice rounding errors or a random start rescue it, which is why power iteration starts from a random vector.' },
+];
+const Pi = { e: 1, anim: null };
+const markPi = buttons('piPresets', PIP, i => setPi(i));
+function setPi(i){ const P = PIP[i]; markPi(i); aPi.stop(); $('piS').value = P.S; $('piA').value = P.a0; $('piN').value = P.n; $('piDesc').innerHTML = P.desc; if (readPi()) aPi.play(); }
+function readPi(){ const S = $('piS').value.split(/[\s,;]+/).filter(s => s).map(parseNum), a0 = zNum('piA', -360, 360), n = zInt('piN', 1, 40);
+  if (S.length !== 3 || !S.every(isFinite) || !(S[0] > 0 && S[2] > 0) || S[1] * S[1] > S[0] * S[2] + 1e-9 || Math.max(S[0], S[2]) > 16){ $('piErr').textContent = 'Type Σ as “var x, cov, var y”: positive variances up to 16, with cov² ≤ var x × var y.'; return false; }
+  if (isNaN(a0)){ $('piErr').textContent = 'The starting angle must be a number of degrees.'; return false; } if (isNaN(n)){ $('piErr').textContent = 'The number of steps must be a whole number from 1 to 40.'; return false; }
+  $('piErr').textContent = ''; const V = [[Math.cos(a0 * PI / 180), Math.sin(a0 * PI / 180)]]; for (let k = 0; k < n; k++){ const v = V[k], w = [S[0] * v[0] + S[1] * v[1], S[1] * v[0] + S[2] * v[1]], L = Math.hypot(...w); V.push(L > 1e-300 ? [w[0] / L, w[1] / L] : v); }
+  Object.assign(Pi, { S, V, n, E: eig2(S[0], S[1], S[2]) }); return true; }
+const angTo = (v, u) => Math.acos(Math.min(1, Math.abs(dotv(v, u)))) * 180 / PI;   // angle to a line, 0 to 90°
+function drawPi(){ const svg = $('piSvg'); svg.innerHTML = ''; const { V, E, S } = Pi, k = eAnim(Pi) ? Math.min(Pi.n, Math.floor(Pi.e * (Pi.n + .999))) : Pi.n, p = zPaneEq(svg, 40, 22, 360, 340, 0, 0, 1.5);
+  mk('circle', { cx: p.X(0), cy: p.Y(0), r: p.X(1) - p.X(0), style: 'fill:none;stroke:var(--line2)' }, svg);
+  lineThrough(svg, p, [0, 0], E.u, 'stroke:var(--ob);stroke-width:1.5;stroke-dasharray:6 4'); lineThrough(svg, p, [0, 0], E.v, 'stroke:var(--ga);stroke-width:1.5;stroke-dasharray:6 4');
+  for (let j = 0; j <= k; j++) arrow(svg, p.X(0), p.Y(0), p.X(V[j][0]), p.Y(V[j][1]), j === k ? 'var(--qb)' : 'var(--st)', j === k ? 3.5 : 1.5);
+  zt(svg, 42, 15, 'grey: earlier arrows   blue: now   dashed: the eigenvector lines', 'font:700 12px var(--sans);fill:var(--ink)');
+  const er = V.map(v => Math.max(1e-16, angTo(v, E.u))), q = zPane(svg, 470, 22, 410, 230, -.5, Pi.n + .5, -12, 2); zTicksY(svg, q, [-12, -8, -4, 0], v => '10' + sup(v) + '°'); zTicksX(svg, q, niceTicks(0, Pi.n, 5), null, 'step');
+  zCurve(svg, q, er.slice(0, k + 1).map((_, j) => j), er.slice(0, k + 1).map(Math.log10), 'stroke:var(--qb);stroke-width:2.5'); er.slice(0, k + 1).forEach((v, j) => mk('circle', { cx: q.X(j), cy: q.Y(Math.log10(v)), r: 3, style: 'fill:var(--qb)' }, zClipP(svg, q)));
+  zt(svg, 472, 15, 'angle between the arrow and the top eigenvector (log scale)', 'font:700 12px var(--sans);fill:var(--qb)');
+  zSide(svg, 290, `λ₁ = ${g3(E.l1)}, λ₂ = ${g3(E.l2)}`, null, 470); zSide(svg, 312, `ratio λ₂/λ₁ = ${g3(E.l2 / E.l1)}: the error shrinks by this each step`, 'font:12px var(--sans);fill:var(--muted)', 470); zSide(svg, 340, `after ${k} steps: ${er[k] < 1e-9 ? 'under 10⁻⁹' : er[k] < .01 ? fe(er[k]) : g3(er[k])}° off`, 'font:700 13px var(--sans);fill:var(--qb)', 470);
+  $('piOut').innerHTML = eAnim(Pi) ? `Step ${k}…` : `After ${k} steps the arrow is ${er[k] < 1e-9 ? 'within 10⁻⁹' : er[k] < .01 ? fe(er[k]) : g3(er[k])}° from the top eigenvector (${g3(E.u[0])}, ${g3(E.u[1])}), started ${g3(er[0])}° away.` + (er[k] > 89.9 ? ' It hasn’t moved: it started exactly on the other eigenvector.' : ` Each step multiplies the error by about λ₂/λ₁ = ${g3(E.l2 / E.l1)}.`); }
+const aPi = anim(Pi, 'piPlay', drawPi, () => Math.min(6000, 300 * Pi.n + 400));
+$('piPlay').onclick = () => { if (Pi.anim){ aPi.stop(); drawPi(); } else if (readPi()) aPi.play(); };
+hookInputs(['piS', 'piA', 'piN'], () => { markPi(-1); aPi.stop(); if (readPi()) drawPi(); });
+
+/* =====================================================================
+   12. WHERE PCA FAILS
+   ===================================================================== */
+const PFD = {
+  ring: () => { const z = zNoise(81); return [...Array(80)].map((_, i) => { const a = 2 * PI * i / 80; return [5 * Math.cos(a) + .3 * z(), 5 * Math.sin(a) + .3 * z(), 0]; }); },
+  outlier: () => { const z = zNoise(82); return [...Array(40)].map(() => { const a = z(); return [3 * a + .8 * z(), 1.5 * a + .8 * z(), 0]; }); },
+  clusters: () => { const z = zNoise(83); return [...Array(60)].map((_, i) => { const g = i % 2; return [5 * z(), (g ? 1.4 : -1.4) + .5 * z() + .1 * z(), g]; }); },
+  banana: () => { const z = zNoise(84); return [...Array(60)].map(() => { const t = z() * 1.2; return [2.2 * t, .9 * t * t - 3 + .3 * z(), 0]; }); },
+};
+const PFP = [
+  { name: 'Trap: a ring', d: 'ring', q: '', desc: 'Points round a circle: one number, the angle, describes each perfectly, but no straight direction does. PCA only finds flat (linear) structure; the two components here split the variance about 50–50 and mean nothing.' },
+  { name: 'Trap: an outlier', d: 'outlier', q: '9 -5', desc: 'One stray point (the square) far from the rest drags the first component towards itself, because squared distances let a single far point outweigh many near ones. Drag it in and watch the direction recover. Clean or down-weight outliers first.' },
+  { name: 'Trap: variance ≠ importance', d: 'clusters', q: '', desc: 'Two made-up groups, side by side. The biggest spread runs along the groups (left–right), so PC1 ignores the difference between them; the groups only separate on PC2 (bottom: the PC1 scores are mixed). The direction you care about need not be the one with the most variance.' },
+  { name: 'Trap: curved data', d: 'banana', q: '', desc: 'A curved band: one number (position along the curve) would describe it, but PCA can only fit a straight line, so it needs two components. Methods that follow curves (manifold learning, kernel PCA in 15.M.2) do better.' },
+];
+const Pf = { e: 1, anim: null };
+const markPf = buttons('pfPresets', PFP, i => setPf(i));
+function setPf(i){ const P = PFP[i]; markPf(i); aPf.stop(); Pf.d = P.d; Pf.base = PFD[P.d](); $('pfQ').value = P.q; $('pfDesc').innerHTML = P.desc; if (readPf()) aPf.play(); }
+function readPf(){ const s = $('pfQ').value.trim(); let q = null; if (s){ const v = s.split(/[\s,]+/).map(parseNum); if (v.length !== 2 || !v.every(x => isFinite(x) && Math.abs(x) <= 10)){ $('pfErr').textContent = 'Type the extra point as “x y” (each from −10 to 10), or leave it blank.'; return false; } q = v; }
+  $('pfErr').textContent = ''; Pf.q = q; return true; }
+function drawPf(){ const svg = $('pfSvg'); svg.innerHTML = ''; const X = Pf.base.map(r => [r[0], r[1]]).concat(Pf.q ? [Pf.q] : []), P = pca(X), u = P.vecs[0], v = P.vecs[1], t = eAnim(Pf) ? ease(Pf.e) : 1;
+  const p = zPaneEq(svg, 40, 22, 440, 250, 0, 0, 10); zTicksX(svg, p, [-10, -5, 0, 5, 10], null, 'x'); zTicksY(svg, p, [-5, 0, 5]);
+  const g = zClipP(svg, p); Pf.base.forEach(r => mk('circle', { cx: p.X(r[0]), cy: p.Y(r[1]), r: 3.5, style: `fill:${r[2] ? 'var(--pt)' : 'var(--qb)'};opacity:.85` }, g));
+  if (Pf.q) mk('rect', { x: p.X(Pf.q[0]) - 6, y: p.Y(Pf.q[1]) - 6, width: 12, height: 12, style: 'fill:var(--ink);cursor:grab' }, svg);
+  lineThrough(svg, p, P.m, u.map(x => x), `stroke:var(--ob);stroke-width:3;opacity:${t}`); lineThrough(svg, p, P.m, v, `stroke:var(--ga);stroke-width:2;stroke-dasharray:6 4;opacity:${t}`);
+  zt(svg, 42, 15, 'orange: PC1   green dashed: PC2' + (Pf.q ? '   black square: the extra point (drag it)' : ''), 'font:700 12px var(--sans);fill:var(--ink)');
+  // the PC1 scores as a strip of dots, coloured by group
+  const s1 = Pf.base.map(r => [dotv([r[0] - P.m[0], r[1] - P.m[1]], u), r[2]]), q = zPane(svg, 40, 318, 440, 44, -12, 12, -1, 1); zTicksX(svg, q, [-10, -5, 0, 5, 10], null, 'PC1 score');
+  s1.forEach(([s, gr], i) => mk('circle', { cx: q.X(s), cy: q.Y(((i * 37) % 17) / 17 * 1.4 - .7), r: 3, style: `fill:${gr ? 'var(--pt)' : 'var(--qb)'};opacity:.85` }, zClipP(svg, q)));
+  zt(svg, 42, 312, 'every point described by its PC1 score alone', 'font:700 11.5px var(--sans);fill:var(--muted)');
+  const ang = ((Math.atan2(u[1], u[0]) * 180 / PI) + 180) % 180;
+  zSide(svg, 40, `PC1: ${pc(P.vals[0] / P.tot)} of the variance`, 'font:700 14px var(--sans);fill:var(--ob)', 520); zSide(svg, 62, `direction ${g3(ang)}°`, null, 520); zSide(svg, 90, `PC2: ${pc(P.vals[1] / P.tot)}`, 'font:700 14px var(--sans);fill:var(--ga)', 520);
+  const note = { ring: 'no direction is special: a 50–50 split', outlier: Pf.q ? 'one point is steering PC1' : 'without the outlier: PC1 follows the band', clusters: 'the groups overlap on PC1 and separate on PC2', banana: 'a straight line can’t follow the curve' }[Pf.d]; zSide(svg, 124, note, 'font:12px var(--sans);fill:var(--muted)', 520);
+  $('pfOut').innerHTML = `PC1 points at ${g3(ang)}° and carries ${pc(P.vals[0] / P.tot)} of the variance; PC2 carries ${pc(P.vals[1] / P.tot)}. ` + { ring: 'Neither means anything: the real structure, the angle round the ring, isn’t a straight direction.', outlier: Pf.q ? `Without the extra point, PC1 would follow the band at about ${g3(Math.round(((v0 => (Math.atan2(v0[1], v0[0]) * 180 / PI + 180) % 180)(pca(Pf.base.map(r => [r[0], r[1]])).vecs[0]))))}°.` : 'With no outlier, PC1 follows the band.', clusters: 'The groups (blue and pink) are mixed together on PC1: the high-variance direction is not the useful one.', banana: 'The curve needs both components, though one number along it would do.' }[Pf.d]; }
+const aPf = anim(Pf, 'pfPlay', drawPf, 1500);
+$('pfPlay').onclick = () => { if (Pf.anim){ aPf.stop(); drawPf(); } else if (readPf()) aPf.play(); };
+hookInputs(['pfQ'], () => { markPf(-1); aPf.stop(); if (readPf()) drawPf(); });
+(() => { const svg = $('pfSvg'); let on = false; const toXY = ev => { const [px, py] = svgPt(svg, ev), sc = 440 / 20; return [Math.round(((px - 260) / sc) * 10) / 10, Math.round((-(py - 147) / sc) * 10) / 10]; };
+  svg.addEventListener('pointerdown', ev => { if (!Pf.q) return; const [x, y] = toXY(ev); if (Math.hypot(x - Pf.q[0], y - Pf.q[1]) < .8){ on = true; svg.setPointerCapture(ev.pointerId); } });
+  svg.addEventListener('pointermove', ev => { if (!on) return; const [x, y] = toXY(ev); Pf.q = [Math.max(-10, Math.min(10, x)), Math.max(-5.5, Math.min(5.5, y))]; $('pfQ').value = `${g3(Pf.q[0])} ${g3(Pf.q[1])}`; aPf.stop(); markPf(-1); drawPf(); });
+  svg.addEventListener('pointerup', () => { on = false; }); })();
+
+/* =====================================================================
+   13. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { ve: 'Variance explained', hk: 'How many to keep?', cm: 'Covariance matrix', pp: 'Project a point', sf: 'Scale first?', ss: 'Storage saved' };
+const qEig = () => { let v; do { v = [...Array(rint(3, 5))].map(() => rint(1, 12)).sort((a, b) => b - a); } while (new Set(v).size < v.length); return v; };
+function qVe(){ const v = qEig(), T = v.reduce((a, b) => a + b, 0), k = rint(1, 2), s = v.slice(0, k).reduce((a, b) => a + b, 0), ok = pc(s / T);
+  qMC(`A covariance matrix has eigenvalues ${v.join(', ')}. What share of the total variance do the first ${k === 1 ? 'component carries' : 'two components carry'}?`, ok, uniqBad(ok, [[pc(s / v.reduce((a, b) => a + b * b, 0)), 'Divide by the sum of the eigenvalues, not of their squares.'], [pc(s / (T - s)), 'Divide by the total of all eigenvalues, not just the dropped ones.'], [pc(v[k - 1] / T), k === 1 ? 'Recheck the sum.' : 'Add the first two eigenvalues, not just the second.'], [pc(Math.sqrt(s) / v.reduce((a, b) => a + Math.sqrt(b), 0)), 'Eigenvalues are variances already: no square roots.'], [pc(k / v.length), 'Count variance, not components: weight each by its eigenvalue.']]), `${v.slice(0, k).join(' + ')} = ${s} out of ${T}: ${ok}.`); }
+function qHk(){ let v, th, k; do { v = qEig(); th = pick([80, 90, 95]); const T = v.reduce((a, b) => a + b, 0); let c = 0; k = v.findIndex(x => (c += x) / T >= th / 100 - 1e-12) + 1; } while (k === v.length && Math.random() < .7);
+  const ok = String(k), T = v.reduce((a, b) => a + b, 0); let c = 0; const cum = v.map(x => pc((c += x) / T));
+  qMC(`Eigenvalues ${v.join(', ')}. How many components keep at least ${th}% of the variance?`, ok, uniqBad(ok, [...Array(v.length)].map((_, i) => [String(i + 1), `The running totals are ${cum.join(', ')}: the first to reach ${th}% is number ${k}.`])), `Running totals: ${cum.join(', ')}. The first to reach ${th}% is after ${k}.`); }
+const CMQ = [['[ 4  2 ; 2  9 ]', 1, 'Symmetric, positive variances, and 2² = 4 ≤ 4 × 9.'], ['[ 4  7 ; 7  9 ]', 0, '7² = 49 > 4 × 9 = 36: a correlation above 1 is impossible.'], ['[ 4  2 ; −2  9 ]', 0, 'The covariance of x with y equals that of y with x: the matrix must be symmetric.'], ['[ −1  0 ; 0  3 ]', 0, 'A variance can’t be negative.'], ['[ 1  0.5 ; 0.5  1 ]', 1, 'Variances 1 and correlation 0.5: fine.'], ['[ 4  6 ; 6  9 ]', 1, '6² = 36 = 4 × 9: allowed, the points lie exactly on a line.'], ['[ 2  −1 ; −1  2 ]', 1, 'Negative covariance is fine; (−1)² ≤ 2 × 2.']];
+function qCm(){ const [m, c, why] = pick(CMQ), O = ['yes, it can be a covariance matrix', 'no, it can’t'], ok = O[1 - c]; qMC(`Can ${m} (rows separated by ;) be a covariance matrix?`, ok, [[O[c], why], ['only if the data are centred first', 'Covariance matrices are always computed from centred data; the question is whether these numbers are possible at all.']], why, [...O, 'only if the data are centred first']); }
+function qPp(){ let u, c, s, ok, bad; do { u = pick([[.6, .8], [.8, .6], [-.6, .8], [.28, .96]]); c = [rint(-6, 6), rint(-6, 6)]; s = u[0] * c[0] + u[1] * c[1]; ok = g3(s);
+  bad = [[g3(u[1] * c[0] + u[0] * c[1]), 'Pair the coordinates in order: first with first, second with second.'], [g3(c[0] + c[1]), 'Weight each coordinate by the component’s entries.'], [g3(Math.hypot(...c)), 'That is the point’s length, not its projection.'], [g3(-s), 'Check the signs.'], [g3(s * s), 'The score is the dot product itself, not its square.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`The first component is the unit vector (${u[0]}, ${u[1]}). A centred data point is (${c[0]}, ${c[1]}). What is its score on this component?`, ok, uniqBad(ok, bad), `Score = dot product = ${u[0]}·${c[0]} + ${u[1]}·${c[1]} = ${ok}.`); }
+const SFQ = [['height in cm, weight in kg and age in years', 0, 'Different units: without standardizing, whichever has the biggest numbers dominates.'], ['the price in dollars of 20 shares on one exchange', 1, 'Same units and comparable scales: the size of a variance is meaningful, so you can work with the covariance.'], ['pixel brightnesses of grey pictures (all 0 to 255)', 1, 'All pixels share one scale; standardizing would inflate nearly-constant background pixels.'], ['blood pressure (mmHg), cholesterol (mg/dL) and heart rate (beats/min)', 0, 'Different units: standardize so each counts equally.'], ['monthly temperatures in °C at many stations', 1, 'All in °C on similar scales; covariance keeps the real sizes of the swings.'], ['a country’s population, area in km² and literacy rate in %', 0, 'Wildly different units and scales: standardize.']];
+function qSf(){ const [s, c, why] = pick(SFQ), O = ['standardize first (use correlations)', 'centre only (use the covariance)', 'neither: use the raw numbers'], ok = O[c];
+  qMC(`You run PCA on ${s}. What should you do first?`, ok, O.filter(o => o !== ok).map(o => [o, o === O[2] ? 'Always at least centre the data; otherwise the first component just points at the average.' : why]), why, O); }
+function qSs(){ const m = pick([100, 200, 400, 1000]), n = pick([100, 300, 500, 800]), k = pick([5, 10, 20, 50]), st = k * (m + n + 1), ok = st.toLocaleString('en-US');
+  qMC(`A ${m} × ${n} grey picture is stored as a rank-${k} approximation (k columns, k rows and k singular values). How many numbers is that?`, ok, uniqBad(ok, [[(m * n).toLocaleString('en-US'), 'That is the full picture.'], [(k * m * n).toLocaleString('en-US'), 'Each layer is a column times a row: store the m + n + 1 numbers, not the full m × n layer.'], [(k * (m + n)).toLocaleString('en-US'), 'Don’t forget the k singular values: k(m + n + 1).'], [(k * k).toLocaleString('en-US'), 'Each layer needs a whole column and row.']]), `k(m + n + 1) = ${k} × ${m + n + 1} = ${ok}, against ${(m * n).toLocaleString('en-US')} for the full picture.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['ve', 'hk', 'cm', 'pp', 'sf', 'ss']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ ve: qVe, hk: qHk, cm: qCm, pp: qPp, sf: qSf, ss: qSs })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   14. START
+   ===================================================================== */
+setSl(0); setCe(0); setSc(0); setPr(1); setSp(0); setD3(0); setIc(0); setPi(0); setPf(0);
+qNew();
+</script>
+
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>

@@ -124,7 +124,7 @@ window.MM_TOC = [
     { id: '7.U.8', title: 'Gram-Schmidt and QR', built: true, url: 'https://claude.ai/artifact/3VTRbYKHgqVpDU8pLYu44M' },
     { id: '7.U.9', title: 'Symmetric Matrices and the Spectral Theorem', built: true, url: 'https://claude.ai/artifact/1J2BpwN7XRrsNWH47BKV9G' },
     { id: '7.U.10', title: 'The Singular Value Decomposition', built: true, url: 'https://claude.ai/artifact/ANDxQR5WmVrLWPJcm1yDU8' },
-    { id: '7.M.1', title: 'Principal Component Analysis' },
+    { id: '7.M.1', title: 'Principal Component Analysis', built: true, url: 'https://claude.ai/artifact/Swso42ukQspuVrE6eS3ELW' },
     { id: '7.M.2', title: 'Matrix Norms and Conditioning' },
     { id: '7.M.3', title: 'Iterative Solvers' },
     { id: '7.M.4', title: 'Markov Chains and PageRank' },
