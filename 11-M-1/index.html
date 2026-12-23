@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lagrange Multipliers and Duality</title>
+<!-- Fonts: a book serif for prose, a clean sans for UI, a mono for numbers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- MathJax renders the few formulas on the page (SVG output needs no external stylesheet) -->
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<style>
+/* ===================== Theme ===================== */
+:root{
+  --bg:#f7f5ef; --paper:#ffffff; --ink:#1f1e1d; --muted:#6b6a66; --line:#e4e0d5; --line2:#c9c5b8;
+  --accent:#534AB7; --accent-bg:#EEEDFE;
+  --pos:#1D9E75; --neg:#D85A30; --pt:#7F77DD; --pt-soft:#AFA9EC; --pt-dark:#534AB7;
+  --pos-new:#9FE1CB; --neg-new:#F0997B; --ok:#3B6D11; --ok-bg:#EAF3DE; --bad:#A32D2D; --bad-bg:#FCEBEB; --note-bg:#FAF3E3; --note-line:#E7C98A;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#191817; --paper:#232220; --ink:#ecebe6; --muted:#a3a29c; --line:#383733; --line2:#55534e;
+    --accent:#AFA9EC; --accent-bg:#2c2852; --pt-dark:#CECBF6; --pt-soft:#6f68b8; --pos-new:#5DCAA5; --neg-new:#F5C4B3;
+    --ok:#C0DD97; --ok-bg:#24400d; --bad:#F7C1C1; --bad-bg:#5a1c1c; --note-bg:#2b261b; --note-line:#6b5626;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 var(--serif);-webkit-font-smoothing:antialiased}
+
+/* ===================== Layout ===================== */
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--muted)}
+.brand{color:var(--ink);font-weight:600;letter-spacing:.02em}
+.brand b{color:var(--accent)}
+.crumbs{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pid{font-family:var(--mono);color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px}
+.prose{max-width:720px;margin:0 auto;padding:0 20px}
+.wide{max-width:1000px;margin:0 auto;padding:0 20px}
+
+/* ===================== Hero ===================== */
+.hero{padding:48px 0 12px}
+.kicker{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 46px/1.1 var(--serif);margin:12px 0 14px;letter-spacing:-.01em}
+.dek{font-size:21px;color:var(--muted);margin:0 0 22px;font-style:italic}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;font:500 13px/1 var(--sans);margin-bottom:8px}
+.tier{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.tier.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tier small{opacity:.7;margin-left:4px}
+
+/* ===================== Text elements ===================== */
+h2{font:700 28px/1.25 var(--serif);margin:56px 0 10px;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 14px/1 var(--mono);color:var(--accent);min-width:28px}
+p{margin:0 0 16px}
+em.key{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-bg) 62%);padding:0 2px}
+.goals{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:22px 0 0;font:15.5px/1.6 var(--sans)}
+.goals h3{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.goals ul{margin:0;padding-left:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0;font:15.5px/1.6 var(--sans)}
+.note b{font-weight:600}
+.notice{list-style:none;padding:0;margin:8px 0 18px;counter-reset:n}
+.notice li{position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+.notice li:last-child{border-bottom:1px solid var(--line)}
+.notice li::before{counter-increment:n;content:counter(n);position:absolute;left:4px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font:600 13px/26px var(--mono);text-align:center}
+.goes{list-style:none;padding:0;margin:8px 0 18px}
+.goes li{padding:12px 0;border-top:1px solid var(--line)}
+.goes li:last-child{border-bottom:1px solid var(--line)}
+.math{overflow-x:auto;margin:12px 0 18px;padding:14px 18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.math .cap{font:14px/1.5 var(--sans);color:var(--muted);margin-top:4px}
+.mono{font-family:var(--mono);font-size:.92em;white-space:nowrap}
+.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.pt{color:var(--pt-dark);font-weight:600}
+
+/* ===================== Vocabulary ===================== */
+.vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 8px}
+.term{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:14.5px/1.5 var(--sans)}
+.term b{display:block;font:600 15px/1.3 var(--serif);margin-bottom:4px}
+
+/* ===================== Interactive cards ===================== */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;margin:26px 0;box-shadow:0 1px 0 var(--line),0 12px 32px -22px rgba(0,0,0,.25);font-family:var(--sans)}
+.card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h .tag{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);padding:5px 8px;border-radius:6px}
+.card-h h3{font:600 18px/1.3 var(--sans);margin:0}
+.card-h .sub{color:var(--muted);font-size:14.5px;flex-basis:100%}
+.panel-label{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px;display:flex;justify-content:space-between}
+.panel-label span:last-child{letter-spacing:0;text-transform:none;font-weight:500}
+svg.nl{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:manipulation}
+svg.clickable{cursor:pointer}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:500 14px/1 var(--sans);padding:9px 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.preset.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.desc{min-height:24px;color:var(--muted);font-size:14.5px;margin:2px 0 6px}
+.inputs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:12px 0 4px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field input{width:92px;font:500 18px/1 var(--mono);padding:9px 10px;border-radius:9px;border:2px solid var(--line2);background:var(--bg);color:var(--ink);text-align:center}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field i,.eq i,.sym{font:italic 600 1.15em var(--serif);text-transform:none;letter-spacing:0;color:var(--pt-dark)}
+.field.start input{border-color:var(--pt-soft)}
+.field.slide input{border-color:var(--pt)}
+.eq{font:500 20px/1 var(--mono);padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:2px 0}
+.readout{margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--line);font-size:15px;line-height:1.55;min-height:48px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
+.sw.pos{background:var(--pos)}.sw.neg{border:2.4px solid var(--neg)}
+.sw.x{position:relative;background:var(--pos);opacity:.45}.sw.x::after{content:'✕';position:absolute;inset:-1px 0 0 0;color:var(--neg);font:700 13px/1 var(--sans);text-align:center}
+.sw.posnew{background:var(--pos-new);border:1.5px solid var(--pos)}.sw.negnew{border:2.4px solid var(--neg-new)}.sw.pt{background:var(--pt)}
+.sw.mv{width:22px;height:4px;border-radius:2px;background:var(--pt-soft)}
+.sw.rl{width:22px;height:0;border-top:2px dashed var(--ink);border-radius:0;opacity:.7}
+.feedback{margin-top:10px;padding:12px 14px;border-radius:10px;font-size:15px;line-height:1.55;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:var(--bad)}
+.feedback.info{display:block;background:var(--accent-bg);color:var(--accent)}
+.score{margin-left:auto;font:600 14px/1 var(--mono);color:var(--muted)}
+
+/* ===================== Footer nav ===================== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:56px 0 18px;font-family:var(--sans)}
+.pager a,.pager div{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none}
+.pager small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pager .next{text-align:right}
+.pager .soon{opacity:.6}
+.meta{font:13px/1.6 var(--sans);color:var(--muted);text-align:center;padding:10px 0 50px}
+
+@media (max-width:720px){
+  body{font-size:17px}
+  h1{font-size:34px}
+  .dek{font-size:18px}
+  h2{font-size:24px}
+  .card{padding:14px 12px 16px;border-radius:14px}
+  .crumbs{display:none}
+  svg.nl{min-width:640px}
+}
+</style>
+<meta name="mm-site" content="1">
+<link rel="stylesheet" href="../shared/nav.css">
+</head>
+<body>
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (11.M.1) ===================== */
+/* objective gradient orange; constraint gradient green; constraint curve purple; multipliers and dual blue; the best point pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 11 · Optimization › Masters</span>
+  <span class="pid">11.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 11 · Optimization</div>
+  <h1>Lagrange Multipliers and Duality</h1>
+  <p class="dek">To find the best point when you are not free to go anywhere, look for where the hill you are climbing and the fence you must stay on point the same way. The number that links them, the multiplier, tells you what the fence is costing you.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See why, at a constrained best point, the gradient of the <b>objective</b> is a multiple of the gradient of the <b>constraint</b>, and solve ∇<i>f</i> = λ∇<i>g</i> by hand.</li>
+      <li>Read the <b>Lagrange multiplier</b> λ as a rate: how fast the best value changes when the constraint is loosened.</li>
+      <li>Handle fences you may stay inside (inequalities) with the <b>KKT conditions</b> and <b>complementary slackness</b>.</li>
+      <li>Turn a constrained problem into its <b>dual</b>, get guaranteed bounds from it, and see when the bound is exact.</li>
+      <li>Meet three famous uses: water filling, the maximum-entropy die, and the force a wire puts on a bead.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Walking along a fence</h2>
+  <p>Picture a hilly field. The height at map position (<i>x</i>, <i>y</i>) is <i>f</i>(<i>x</i>, <i>y</i>), the thing you want to make as large (or as small) as possible: the <b>objective</b>. But you must walk along a fence, a curve where some other function <i>g</i>(<i>x</i>, <i>y</i>) equals a fixed number <i>c</i>. That rule is the <b>constraint</b>. Walking along the fence, you cross the contour lines of the hill. As long as you cross a contour, you are still going up or down, so you are not yet at the best point. You reach a top (or a bottom) of your walk exactly where the fence stops crossing the contours and runs along one, touching it.</p>
+  <p>At that touching point the fence and the contour share a direction. The gradient ∇<i>f</i> is at right angles to the contour, and ∇<i>g</i> is at right angles to the fence (7.M.5), so the two gradients are <b>parallel</b>: ∇<i>f</i> = λ∇<i>g</i> for some number λ. That number is the <b>Lagrange multiplier</b>. Every point where this happens on the fence is a candidate: a <b>stationary point</b> of the walk, which can be the highest, the lowest, or neither.</p>
+</section>
+<section class="wide">
+  <div class="card" id="tg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Where the gradients line up</h3>
+      <span class="sub">Left: contours of the objective <i>f</i> (shaded light to dark from low to high) and the <span class="ken">fence</span> <i>g</i> = <i>c</i>. At the walker: the <span class="kob">gradient of f</span> and the <span class="kga">gradient of g</span>. Right: the height <i>f</i> along the fence, with every stationary point marked. Click near the fence to move the walker; Play walks the whole fence.</span></div>
+    <div class="row" id="tgPresets"></div>
+    <div class="desc" id="tgDesc"></div>
+    <div class="cin">
+      <label class="field"><span>position along the fence <i>t</i></span><input id="tgT" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="tgPlay">Play</button>
+    </div>
+    <div class="err" id="tgErr"></div>
+    <svg class="box" id="tgSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="tgOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>The multiplier is a rate</h2>
+  <p>A fence of 12 metres makes a square garden of 3 × 3 = 9 square metres, the largest rectangle it can make. Buy one more metre of fence and the best garden grows by about 1.5 square metres. That 1.5 is the multiplier λ. In general, if <i>f</i>* (<i>c</i>) is the best value when the constraint is <i>g</i> = <i>c</i>, then</p>
+  <p style="text-align:center"><i>df</i>*/<i>dc</i> = λ.</p>
+  <p>So λ measures how much the constraint is holding you back: the <b>sensitivity</b> of the best value to the constraint level. Economists call it the <b>shadow price</b> of the constraint. When λ = 0 the constraint isn’t costing anything: the best point would be there anyway.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Loosen the constraint, watch the best value move</h3>
+      <span class="sub">Left: contours of <i>f</i>, the <span class="ken">constraint at level c</span> (solid) and at <i>c</i> + Δ<i>c</i> (dashed), and the best point on each. Right: the best value <i>f</i>* against <i>c</i>; its slope at <i>c</i> is <span class="kqb">λ</span>. Play sweeps <i>c</i> across its range.</span></div>
+    <div class="row" id="lrPresets"></div>
+    <div class="desc" id="lrDesc"></div>
+    <div class="cin">
+      <label class="field"><span>level <i>c</i></span><input id="lrC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>change Δ<i>c</i></span><input id="lrD" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lrPlay">Play</button>
+    </div>
+    <div class="err" id="lrErr"></div>
+    <svg class="box" id="lrSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="lrOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Fences you can stay inside</h2>
+  <p>Many constraints are <b>inequality constraints</b>: stay inside the field, <i>g<sub>i</sub></i>(<i>x</i>) ≤ 0, rather than on its edge. A dog in a fenced field wants to get as close as it can to a ball. If the ball is inside the field, the dog just goes to it, and the fences play no part. If the ball is over one fence, the dog presses against that fence at the point nearest the ball; that fence is <b>active</b> and the others are <b>slack</b>. If the ball is beyond a corner, the dog ends up in the corner, held by two fences at once.</p>
+  <p>A fence can only push, never pull. So for a minimum, ∇<i>f</i> + Σ μ<sub><i>i</i></sub>∇<i>g<sub>i</sub></i> = 0 with every μ<sub><i>i</i></sub> ≥ 0, and a slack fence must have μ<sub><i>i</i></sub> = 0: it isn’t touching, so it can’t push. That last rule, μ<sub><i>i</i></sub> <i>g<sub>i</sub></i>(<i>x</i>) = 0 for every fence, is <b>complementary slackness</b>: for each fence, either the fence is slack or its multiplier is zero (or both). Together with staying inside (<b>primal feasibility</b>) and μ ≥ 0 (<b>dual feasibility</b>), these are the <b>KKT conditions</b>, named after Karush, Kuhn and Tucker.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kk">
+    <div class="card-h"><span class="tag">Explore</span><h3>The dog, the ball and the fences</h3>
+      <span class="sub">The field is the region inside four fences. The <span class="kpt">dog’s best spot</span> is the point of the field nearest the <span class="kob">ball</span>. Active fences are drawn thick, each with its <span class="kga">push</span> μ<sub><i>i</i></sub>∇<i>g<sub>i</sub></i>; together the pushes balance the pull −∇<i>f</i> toward the ball. Right: the KKT table. Click anywhere to throw the ball; Play throws it round a circle.</span></div>
+    <div class="row" id="kkPresets"></div>
+    <div class="desc" id="kkDesc"></div>
+    <div class="cin">
+      <label class="field"><span>ball “x y”</span><input id="kkB" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="kkPlay">Play</button>
+    </div>
+    <div class="err" id="kkErr"></div>
+    <svg class="box" id="kkSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="kkOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>One function for everything: the Lagrangian</h2>
+  <p>Lagrange’s trick is to fold the constraint into a single function, the <b>Lagrangian</b></p>
+  <p style="text-align:center"><i>L</i>(<i>x</i>, λ) = <i>f</i>(<i>x</i>) − λ(<i>g</i>(<i>x</i>) − <i>c</i>).</p>
+  <p>Setting ∂<i>L</i>/∂<i>x</i> = 0 gives ∇<i>f</i> = λ∇<i>g</i>, and setting ∂<i>L</i>/∂λ = 0 gives back the constraint <i>g</i> = <i>c</i>. So a constrained problem in <i>x</i> becomes an unconstrained hunt for a flat point of <i>L</i> in (<i>x</i>, λ). That flat point is not a bottom but a <b>saddle point</b>: for a convex minimization, <i>L</i> is lowest there along <i>x</i> and highest along λ. You can find it by walking downhill in <i>x</i> and uphill in λ at the same time. The λ step is simple: if <i>x</i> is short of the constraint, λ rises and pushes <i>x</i> toward it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Down in x, up in λ</h3>
+      <span class="sub">Left: contours of <i>L</i>(<i>x</i>, λ) for minimizing <i>f</i>(<i>x</i>) = <i>ax</i>² subject to <i>x</i> = <i>c</i>, with the <span class="kpt">saddle point</span> and the <span class="kob">path</span> of steps that go down in <i>x</i> and up in λ. Right: <i>L</i> along <i>x</i> with λ fixed (a bowl) and along λ with <i>x</i> fixed (a straight line). Play takes the steps.</span></div>
+    <div class="row" id="sdPresets"></div>
+    <div class="desc" id="sdDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i> (0.1–3)</span><input id="sdA" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>c</i> (−2 to 2)</span><input id="sdC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start “x λ”</span><input id="sdS" type="text" autocomplete="off" style="width:125px"></label>
+      <label class="field"><span>step size η</span><input id="sdE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>steps (1–300)</span><input id="sdK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="sdPlay">Play</button>
+    </div>
+    <div class="err" id="sdErr"></div>
+    <svg class="box" id="sdSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="sdOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Duality: a floor under the answer</h2>
+  <p>Now flip the point of view. Take the problem: minimize <i>f</i>(<i>x</i>) subject to <i>g</i>(<i>x</i>) ≤ 0, with best value <i>p</i>*. For any μ ≥ 0, the <b>dual function</b> <i>q</i>(μ) = min over all <i>x</i> of <i>f</i>(<i>x</i>) + μ<i>g</i>(<i>x</i>) drops the constraint and charges μ per unit of breaking it. At any allowed <i>x</i>, <i>g</i>(<i>x</i>) ≤ 0, so the charge is never positive, and <i>q</i>(μ) ≤ <i>f</i>(<i>x</i>). So every μ gives a floor: <i>q</i>(μ) ≤ <i>p</i>*. This is <b>weak duality</b>, and it holds for every problem, however wiggly.</p>
+  <p>The best floor, <i>d</i>* = max over μ ≥ 0 of <i>q</i>(μ), solves the <b>dual problem</b>. The difference <i>p</i>* − <i>d</i>* ≥ 0 is the <b>duality gap</b>. For a <b>convex problem</b> (a convex objective and convex constraints, 11.U.2) that has a strictly allowed point, the gap is zero: <b>strong duality</b>. Then the dual answer is the true answer, and the best μ is the multiplier. Picture it with the points (<i>g</i>(<i>x</i>), <i>f</i>(<i>x</i>)): each <i>q</i>(μ) is where a line of slope −μ, pushed up until it touches that set from below, crosses the vertical axis.</p>
+</section>
+<section class="wide">
+  <div class="card" id="du">
+    <div class="card-h"><span class="tag">Explore</span><h3>Every μ gives a floor</h3>
+      <span class="sub">Left: the curve of points (<i>g</i>(<i>x</i>), <i>f</i>(<i>x</i>)) for <i>x</i> from −3 to 3; allowed points (<i>g</i> ≤ 0) are drawn thick. The <span class="kqb">supporting line</span> of slope −μ crosses the axis <i>g</i> = 0 at <i>q</i>(μ). Right: the <span class="kqb">dual function</span> <i>q</i>(μ), always below the <span class="kpt">true best value</span> <i>p</i>*. Play sweeps μ.</span></div>
+    <div class="row" id="duPresets"></div>
+    <div class="desc" id="duDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>f</i>(<i>x</i>) =</span><input id="duF" type="text" autocomplete="off" style="width:170px"></label>
+      <label class="field"><span><i>g</i>(<i>x</i>) =</span><input id="duG" type="text" autocomplete="off" style="width:130px"></label>
+      <label class="field"><span>μ (0–10)</span><input id="duM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="duPlay">Play</button>
+    </div>
+    <div class="err" id="duErr"></div>
+    <svg class="box" id="duSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="duOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Water filling</h2>
+  <p>A radio has a fixed amount of power <i>P</i> to share among several channels. Channel <i>i</i> has noise level <i>N<sub>i</sub></i>, and power <i>p<sub>i</sub></i> on it carries log₂(1 + <i>p<sub>i</sub></i>/<i>N<sub>i</sub></i>) bits per use. Maximize the total subject to Σ<i>p<sub>i</sub></i> = <i>P</i> and <i>p<sub>i</sub></i> ≥ 0. The KKT conditions say: every channel that gets power must give the same extra bits per extra unit of power, and that common rate is the multiplier. Working it out, every used channel is filled up to the same total <i>N<sub>i</sub></i> + <i>p<sub>i</sub></i> = ν, and a channel whose noise is above ν gets nothing. Draw the noise levels as the uneven floor of a tank and pour in <i>P</i> units of water: it settles at one level ν. This is <b>water filling</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Pour the power in</h3>
+      <span class="sub">Each column is a channel: the grey floor is its noise level <i>N<sub>i</sub></i> (made-up numbers) and the <span class="kqb">water</span> is the power it gets. The water settles at one level ν. Right: the extra bits per extra unit of power on each channel; every used channel shares the same value, the <span class="kqb">multiplier λ</span>. Play pours the water in.</span></div>
+    <div class="row" id="wfPresets"></div>
+    <div class="desc" id="wfDesc"></div>
+    <div class="cin">
+      <label class="field"><span>noise levels “N₁, N₂, …” (2–8)</span><input id="wfN" type="text" autocomplete="off" style="width:200px"></label>
+      <label class="field"><span>total power <i>P</i></span><input id="wfP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wfPlay">Play</button>
+    </div>
+    <div class="err" id="wfErr"></div>
+    <svg class="box" id="wfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="wfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>The fairest die with a known average</h2>
+  <p>Someone tells you a die averages 4.5 per roll, and nothing else. Which odds should you assume? Not ones that favour faces for no reason. The least-committed choice is the one with the most <b>entropy</b> (14.U.1) among all odds with that average: the principle of <b>maximum entropy</b>. Maximize <i>H</i> = −Σ<i>p<sub>k</sub></i> log <i>p<sub>k</sub></i> subject to Σ<i>p<sub>k</sub></i> = 1 and Σ<i>k p<sub>k</sub></i> = 4.5. With one multiplier for each constraint, ∂/∂<i>p<sub>k</sub></i> gives −log <i>p<sub>k</sub></i> − 1 = α + β<i>k</i>, so</p>
+  <p style="text-align:center"><i>p<sub>k</sub></i> ∝ <i>e</i><sup>β<i>k</i></sup>:</p>
+  <p>the odds grow or shrink by the same factor from each face to the next, and the multiplier β is the slope of log <i>p<sub>k</sub></i>. The same calculation gives the Boltzmann distribution of physics, where β is related to temperature.</p>
+</section>
+<section class="wide">
+  <div class="card" id="me">
+    <div class="card-h"><span class="tag">Explore</span><h3>The maximum-entropy die</h3>
+      <span class="sub">Left: the <span class="kqb">maximum-entropy odds</span> for the average you choose, next to <span class="kob">another set of odds</span> with the same average (only the lowest and highest faces), which has less entropy. Right: log <i>p<sub>k</sub></i> against <i>k</i>, a straight line whose slope is the multiplier β. Play slides the average from low to high.</span></div>
+    <div class="row" id="mePresets"></div>
+    <div class="desc" id="meDesc"></div>
+    <div class="cin">
+      <label class="field"><span>faces <i>n</i> (2–12)</span><input id="meN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>average roll</span><input id="meM" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="mePlay">Play</button>
+    </div>
+    <div class="err" id="meErr"></div>
+    <svg class="box" id="meSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="meOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>The multiplier is a force</h2>
+  <p>A bead slides without friction along a bent wire. Gravity pulls it straight down, but it can only move along the wire, because the wire pushes on it. That push is always at right angles to the wire, so it is a multiple of ∇<i>g</i>, where the wire is the curve <i>g</i>(<i>x</i>, <i>y</i>) = <i>y</i> − <i>h</i>(<i>x</i>) = 0. Newton’s law with the constraint built in reads <i>m</i><b><i>a</i></b> = (gravity) + λ∇<i>g</i>, and the multiplier λ is the size of the <b>constraint force</b>. In physics this is how Lagrange’s method began: you never need to know the wire’s push in advance, the constraint decides it.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bw">
+    <div class="card-h"><span class="tag">Explore</span><h3>A bead on a wire</h3>
+      <span class="sub">The bead (mass 1, gravity 9.8) slides on the wire <i>y</i> = <i>h</i>(<i>x</i>). Arrows: <span class="kob">gravity</span>, the <span class="kga">wire’s push</span> λ∇<i>g</i> (always at right angles to the wire), and their sum, the <span class="ken">net force</span>. Right: λ over time. Play releases the bead.</span></div>
+    <div class="row" id="bwPresets"></div>
+    <div class="desc" id="bwDesc"></div>
+    <div class="cin">
+      <label class="field"><span>wire <i>h</i>(<i>x</i>) =</span><input id="bwH" type="text" autocomplete="off" style="width:170px"></label>
+      <label class="field"><span>start <i>x</i> (−3 to 3)</span><input id="bwX" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>start speed <i>ẋ</i></span><input id="bwV" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="bwPlay">Play</button>
+    </div>
+    <div class="err" id="bwErr"></div>
+    <svg class="box" id="bwSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="bwOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. A candidate is not an answer</h4><p>∇<i>f</i> = λ∇<i>g</i> holds at every stationary point of the walk: highest, lowest and in between. For <i>f</i> = <i>x</i> + <i>y</i> on the circle <i>x</i>² + <i>y</i>² = 2 it gives (1, 1) and (−1, −1). Evaluate <i>f</i> at every candidate and compare.</p></div>
+    <div class="t"><h4>2. Corners and ends</h4><p>If the allowed set has corners, or the fence has ends, the best point may sit there with no tangency at all. Check them separately, or use the KKT conditions, which handle corners.</p></div>
+    <div class="t"><h4>3. The sign of μ matters</h4><p>With equality constraints λ can have either sign. With an inequality <i>g</i> ≤ 0 in a minimization, written as ∇<i>f</i> + μ∇<i>g</i> = 0, μ must be ≥ 0. A negative μ means the fence would have to pull: drop it from the active set and solve again.</p></div>
+    <div class="t"><h4>4. A slack fence has μ = 0</h4><p>If the best point is strictly inside a fence, that fence plays no part, and its multiplier is zero. A nonzero multiplier on a slack fence breaks complementary slackness.</p></div>
+    <div class="t"><h4>5. When ∇<i>g</i> = 0 the method can miss the answer</h4><p>Minimize <i>x</i> on the cusp <i>y</i>² = <i>x</i>³. The answer is the tip, (0, 0), but there ∇<i>g</i> = (0, 0), so ∇<i>f</i> = (1, 0) is not a multiple of it. The method needs the constraint gradients to be nonzero (and, with several, independent) at the answer, a <b>constraint qualification</b>. Check points where it fails by hand.</p></div>
+    <div class="t"><h4>6. The dual gives a bound, not always the answer</h4><p>Weak duality always holds; strong duality needs convexity (or luck). For a wiggly or whole-number problem, the best dual bound can sit strictly below the true answer.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Now, in symbols</h2>
+  <p>Equality constraints <i>g<sub>j</sub></i>(<i>x</i>) = <i>c<sub>j</sub></i>: the Lagrangian, its stationary points, and the multiplier as a rate:</p>
+  <div class="math">\[ L(x, \lambda) = f(x) - \sum_j \lambda_j \big(g_j(x) - c_j\big), \qquad \nabla f(x^*) = \sum_j \lambda_j \nabla g_j(x^*), \quad g_j(x^*) = c_j, \qquad \frac{\partial f^*}{\partial c_j} = \lambda_j \]</div>
+  <p>Inequality constraints: minimize <i>f</i>(<i>x</i>) subject to <i>g<sub>i</sub></i>(<i>x</i>) ≤ 0. The KKT conditions at a best point (given a constraint qualification):</p>
+  <div class="math">\[ \nabla f(x^*) + \sum_i \mu_i \nabla g_i(x^*) = 0, \qquad g_i(x^*) \le 0, \qquad \mu_i \ge 0, \qquad \mu_i\, g_i(x^*) = 0 \]</div>
+  <p>Duality:</p>
+  <div class="math">\[ q(\mu) = \min_x \Big( f(x) + \sum_i \mu_i g_i(x) \Big), \qquad d^* = \max_{\mu \ge 0} q(\mu) \;\le\; p^* = \min_{g(x) \le 0} f(x) \]</div>
+  <p>with equality (strong duality) for convex problems that have a point with every <i>g<sub>i</sub></i> &lt; 0 (Slater’s condition). Water filling and the maximum-entropy die:</p>
+  <div class="math">\[ p_i = \max(0,\, \nu - N_i), \quad \sum_i p_i = P, \qquad\qquad p_k = \frac{e^{\beta k}}{\sum_j e^{\beta j}}, \quad \sum_k k\, p_k = m \]</div>
+  <p>Python finds the water-filling split by bisection on the level ν, checks it against a general-purpose solver, and checks that the multiplier is the extra rate per extra unit of power.</p>
+<pre class="py">import numpy as np                                        # arrays and maths
+from scipy.optimize import minimize                       # a general-purpose constrained optimizer
+
+N = np.array([1.0, 2.0, 4.0, 0.5])                        # made-up noise level (floor height) of each channel
+rate = lambda p: np.sum(np.log2(1 + p / N))               # total rate in bits: the thing to maximize
+
+def waterfill(P):                                         # best split of total power P, and the water level
+    lo, hi = 0.0, N.max() + P                             # the level lies somewhere between these
+    for _ in range(60):                                   # bisection on the level
+        nu = (lo + hi) / 2                                # try the middle
+        if np.maximum(0, nu - N).sum() > P: hi = nu       # too much water used: lower the level
+        else: lo = nu                                     # too little: raise it
+    return np.maximum(0, nu - N), nu                      # fill each channel up to the level
+
+p, nu = waterfill(3.0)                                    # share out 3 units of power
+print(round(nu, 4), np.round(p, 4), round(rate(p), 4))    # the level, the split, the rate
+
+res = minimize(lambda q: -rate(q), np.full(4, 0.75),      # ask a general solver, starting from an even split
+               bounds=[(0, None)] * 4,                    # no negative power
+               constraints={'type': 'eq', 'fun': lambda q: q.sum() - 3.0},  # use exactly 3
+               options={'ftol': 1e-12})                   # solve tightly
+print(np.round(res.x, 3), round(rate(res.x), 4))          # the same split and rate
+
+lam = 1 / (nu * np.log(2))                                # the multiplier: extra bits per extra unit of power
+gain = (rate(waterfill(3.01)[0]) - rate(p)) / 0.01        # measured: add 0.01 power, see the rate rise
+print(round(lam, 4), round(gain, 4))                      # they agree
+# 2.1667 [1.1667 0.1667 0.     1.6667] 3.3464
+# [1.167 0.167 0.    1.667] 3.3464
+# 0.6659 0.6653</pre>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> stochastic gradient methods (11.M.2), which optimize with noisy gradients when the data are too big to use all at once.</li>
+    <li><b>Later in this book:</b> channel capacity (14.M.1) uses water filling to share power across frequencies; kernels (15.M.2) come from the dual of the widest-margin classifier, where only a few data points get nonzero multipliers (the support vectors).</li>
+    <li><b>In the world:</b> designing the lightest bridge that carries a load, sharing power in Wi-Fi and phone networks, training support vector machines, planning robot motion that avoids obstacles, statistical physics, and simulating linked parts in engines and video-game physics.</li>
+  </ul>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Objective</b>The function to make as large or small as possible.</div>
+    <div class="term"><b>Constraint</b>A rule the answer must obey, such as <i>g</i>(<i>x</i>) = <i>c</i> or <i>g</i>(<i>x</i>) ≤ 0.</div>
+    <div class="term"><b>Parallel</b>Pointing along the same line: one vector is a multiple of the other.</div>
+    <div class="term"><b>Lagrange multiplier</b>λ in ∇<i>f</i> = λ∇<i>g</i> at a constrained stationary point.</div>
+    <div class="term"><b>Stationary point</b>A candidate where the objective doesn’t change to first order along the constraint.</div>
+    <div class="term"><b>Sensitivity</b>How fast the best value changes with the constraint level: <i>df</i>*/<i>dc</i> = λ.</div>
+    <div class="term"><b>Shadow price</b>Another name for the multiplier read as a rate.</div>
+    <div class="term"><b>Inequality constraint</b>A rule of the form <i>g</i>(<i>x</i>) ≤ 0: stay on one side.</div>
+    <div class="term"><b>Active</b>A constraint that holds with equality at the answer.</div>
+    <div class="term"><b>Slack</b>A constraint with room to spare at the answer; its multiplier is 0.</div>
+    <div class="term"><b>Complementary slackness</b>μ<sub><i>i</i></sub><i>g<sub>i</sub></i>(<i>x</i>*) = 0: a fence is slack or its multiplier is 0.</div>
+    <div class="term"><b>Primal feasibility</b>The answer obeys every constraint.</div>
+    <div class="term"><b>Dual feasibility</b>Inequality multipliers are ≥ 0.</div>
+    <div class="term"><b>KKT conditions</b>Stationarity, primal and dual feasibility, complementary slackness.</div>
+    <div class="term"><b>Lagrangian</b><i>L</i> = <i>f</i> − λ(<i>g</i> − <i>c</i>): objective and constraint in one function.</div>
+    <div class="term"><b>Saddle point</b>A flat point that is lowest in some directions and highest in others.</div>
+    <div class="term"><b>Dual function</b><i>q</i>(μ) = min over <i>x</i> of <i>f</i> + μ<i>g</i>.</div>
+    <div class="term"><b>Weak duality</b><i>q</i>(μ) ≤ <i>p</i>* for every μ ≥ 0, for every problem.</div>
+    <div class="term"><b>Dual problem</b>Maximize <i>q</i>(μ) over μ ≥ 0.</div>
+    <div class="term"><b>Duality gap</b><i>p</i>* − <i>d</i>*, never negative.</div>
+    <div class="term"><b>Convex problem</b>Convex objective, convex allowed set.</div>
+    <div class="term"><b>Strong duality</b><i>d</i>* = <i>p</i>*: no gap.</div>
+    <div class="term"><b>Water filling</b>Fill every used channel to one common level ν.</div>
+    <div class="term"><b>Entropy</b>−Σ<i>p</i> log <i>p</i>: how spread out, or uncommitted, a set of odds is.</div>
+    <div class="term"><b>Maximum entropy</b>Choose the odds with the most entropy that fit what you know.</div>
+    <div class="term"><b>Constraint force</b>The push that keeps a body on its constraint, λ∇<i>g</i>.</div>
+    <div class="term"><b>Constraint qualification</b>A condition, such as ∇<i>g</i> ≠ 0, that makes the multiplier rule valid.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">13</span>Check yourself</h2>
+  <p>Six kinds of questions: solving for the point and λ, predicting a change from λ, active or slack, spotting the tangency, computing a dual bound, and finding which KKT condition fails.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">11.M.1 · Prerequisites: gradients and optimization (8.U.5), convex sets and functions (11.U.2), gradient descent (11.U.3), matrix calculus (7.M.5) · Leads to: stochastic gradient methods (11.M.2), channel capacity and coding (14.M.1), kernels and embeddings (15.M.2)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. PAGE HELPERS: CONTOURS, SHADING, CLICKING
+   ===================================================================== */
+// contour lines of F over the pane, by marching squares on an N × N grid; one path per level
+function contourLines(g, p, F, N, levels, style){ const xs = [...Array(N + 1)].map((_, i) => p.x0 + (p.x1 - p.x0) * i / N), ys = [...Array(N + 1)].map((_, j) => p.y0 + (p.y1 - p.y0) * j / N), V = xs.map(x => ys.map(y => F(x, y)));
+  levels.forEach(L => { let d = '';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const c = [[xs[i], ys[j], V[i][j]], [xs[i + 1], ys[j], V[i + 1][j]], [xs[i + 1], ys[j + 1], V[i + 1][j + 1]], [xs[i], ys[j + 1], V[i][j + 1]]], pts = [];
+      for (let k = 0; k < 4; k++){ const a = c[k], b = c[(k + 1) % 4]; if ((a[2] - L) * (b[2] - L) < 0){ const t = (L - a[2]) / (b[2] - a[2]); pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }
+      for (let k = 0; k + 1 < pts.length; k += 2) d += `M${p.X(pts[k][0]).toFixed(1)},${p.Y(pts[k][1]).toFixed(1)}L${p.X(pts[k + 1][0]).toFixed(1)},${p.Y(pts[k + 1][1]).toFixed(1)}`; }
+    if (d) mk('path', { d, style: 'fill:none;' + (typeof style === 'function' ? style(L) : style) }, g); }); }
+// shade the pane by F: colour(v) gives a fill for each cell
+function shadeP(g, p, F, N, colour){ const dx = (p.x1 - p.x0) / N, dy = (p.y1 - p.y0) / N, cw = p.w / N, ch = p.h / N;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const v = F(p.x0 + (i + .5) * dx, p.y0 + (j + .5) * dy); mk('rect', { x: (p.x + i * cw).toFixed(1), y: (p.y + p.h - (j + 1) * ch).toFixed(1), width: (cw + .5).toFixed(1), height: (ch + .5).toFixed(1), style: colour(v) }, g); } }
+// the range of F over a grid on the pane
+function fRange(p, F, N){ let lo = Infinity, hi = -Infinity; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){ const v = F(p.x0 + (p.x1 - p.x0) * i / N, p.y0 + (p.y1 - p.y0) * j / N); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }
+// click on a pane → its math coordinates (or null if outside)
+function paneClick(svg, ev, p){ const [X, Y] = svgPt(svg, ev); if (X < p.x || X > p.x + p.w || Y < p.y || Y > p.y + p.h) return null; return [p.x0 + (X - p.x) / p.w * (p.x1 - p.x0), p.y0 + (p.y + p.h - Y) / p.h * (p.y1 - p.y0)]; }
+// an arrow from a to b along a gentle curve; returns the point for its label
+function curveArrow(svg, a, b, rA, rB, bend, col, w){ const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], nr = [-u[1], u[0]], C = [(a[0] + b[0]) / 2 + bend * nr[0], (a[1] + b[1]) / 2 + bend * nr[1]];
+  const un = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }, sA = un(a, C), sB = un(b, C), S = [a[0] + sA[0] * rA, a[1] + sA[1] * rA], E = [b[0] + sB[0] * (rB + 2), b[1] + sB[1] * (rB + 2)], t = un(C, E);
+  mk('path', { d: `M${S[0].toFixed(1)},${S[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${(E[0] - 7 * t[0]).toFixed(1)},${(E[1] - 7 * t[1]).toFixed(1)}`, style: `fill:none;stroke:${col};stroke-width:${w}` }, svg);
+  const h = 9 + w; mk('path', { d: `M${E[0]},${E[1]}L${E[0] - h * t[0] - .5 * h * t[1]},${E[1] - h * t[1] + .5 * h * t[0]}L${E[0] - h * t[0] + .5 * h * t[1]},${E[1] - h * t[1] - .5 * h * t[0]}Z`, style: `fill:${col}` }, svg);
+  return [.25 * S[0] + .5 * C[0] + .25 * E[0] + 8 * nr[0], .25 * S[1] + .5 * C[1] + .25 * E[1] + 8 * nr[1]]; }
+// eigenvalues of a symmetric 2 × 2 matrix, largest first (exact formula, signs kept)
+const eig2s = H => { const m = (H[0][0] + H[1][1]) / 2, d = Math.hypot((H[0][0] - H[1][1]) / 2, H[0][1]); return [m + d, m - d]; };
+const r2s = v => { const s = g3(Math.round(v * 100) / 100); return s; };
+const vec2 = v => `(${g3(v[0])}, ${g3(v[1])})`;
+// an arrow in math coordinates
+const mArrow = (svg, p, a, b, col, w) => arrow(svg, p.X(a[0]), p.Y(a[1]), p.X(b[0]), p.Y(b[1]), col, w || 2.5);
+
+/* =====================================================================
+   6. WHERE THE GRADIENTS LINE UP
+   ===================================================================== */
+// angle between two vectors in degrees (0 = same direction, 180 = opposite); null if either is zero
+const angDeg = (a, b) => { const la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]); if (la < 1e-12 || lb < 1e-12) return null; return Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)))) * 180 / PI; };
+// the multiplier that best fits ∇f ≈ λ∇g (exact when they are parallel)
+const lamFit = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (b[0] * b[0] + b[1] * b[1]);
+const TGP = [
+  { name: 'Biggest garden', goal: 'max', f: (x, y) => x * y, gf: (x, y) => [y, x], C: t => [t, 6 - t], gg: () => [2, 2], t0: 0, t1: 6, t: 1, ends: true, cx: 3, cy: 3, hw: 4, fence: '2x + 2y = 12', fs: 'area xy',
+    desc: '12 m of fence round a rectangular garden <i>x</i> by <i>y</i>: maximize the area <i>xy</i> subject to 2<i>x</i> + 2<i>y</i> = 12. The fence line crosses the area contours everywhere except at <i>x</i> = <i>y</i> = 3, where it just touches the contour <i>xy</i> = 9. There ∇<i>f</i> = (3, 3) = 1.5 × ∇<i>g</i>, so λ = 1.5 (§2). The ends (a garden of width 0) are candidates too, and they are the worst.' },
+  { name: 'Closest point on a line', goal: 'min', f: (x, y) => x * x + y * y, gf: (x, y) => [2 * x, 2 * y], C: t => [5 - 2 * t, t], gg: () => [1, 2], t0: -1, t1: 3.5, t: 0, cx: 1.5, cy: 1.5, hw: 3.5, fence: 'x + 2y = 5', fs: 'squared distance x² + y²',
+    desc: 'Which point of the line <i>x</i> + 2<i>y</i> = 5 is nearest the origin? Minimize <i>x</i>² + <i>y</i>² along the line. The circles of equal distance grow until one just touches the line, at (1, 2), where ∇<i>f</i> = (2, 4) = 2 × (1, 2): λ = 2. The radius there is at right angles to the line, as geometry says it must be.' },
+  { name: 'Hottest point on a ring', goal: 'max', f: (x, y) => x * x + 2 * y, gf: (x, y) => [2 * x, 2], C: t => [2 * Math.cos(t), 2 * Math.sin(t)], gg: (x, y) => [2 * x, 2 * y], t0: -PI, t1: PI, t: -2.5, closed: true, cx: 0, cy: 0, hw: 3.2, fence: 'x² + y² = 4', fs: 'temperature x² + 2y',
+    desc: 'A made-up temperature <i>x</i>² + 2<i>y</i> on a ring of radius 2. Walking round, the gradients line up at four points: two hottest points (temperature 5), a coolest point at the bottom (−4), and a dip at the top (4) that is lowest only among its neighbours. All four solve ∇<i>f</i> = λ∇<i>g</i>; only comparing the values tells them apart.' },
+  { name: 'Top and bottom on a circle', goal: 'max', f: (x, y) => x + y, gf: () => [1, 1], C: t => [Math.SQRT2 * Math.cos(t), Math.SQRT2 * Math.sin(t)], gg: (x, y) => [2 * x, 2 * y], t0: -PI, t1: PI, t: 0, closed: true, cx: 0, cy: 0, hw: 2.4, fence: 'x² + y² = 2', fs: 'x + y',
+    desc: 'Maximize <i>x</i> + <i>y</i> on the circle <i>x</i>² + <i>y</i>² = 2. The contours are parallel lines, and two of them touch the circle: at (1, 1), the maximum 2 (λ = 0.5), and at (−1, −1), the minimum −2 (λ = −0.5). The multiplier rule finds both; a negative λ here means the gradients point opposite ways.' },
+  { name: 'A cusp (trap)', goal: 'min', f: x => x, gf: () => [1, 0], C: t => [t * t, t * t * t], gg: (x, y) => [-3 * x * x, 2 * y], t0: -1.3, t1: 1.3, t: -1, ends: false, cx: .8, cy: 0, hw: 1.6, fence: 'y² = x³', fs: 'x',
+    desc: 'Minimize <i>x</i> along the cusp <i>y</i>² = <i>x</i>³. The answer is the tip, (0, 0), yet there the gradients never line up: ∇<i>f</i> = (1, 0) but ∇<i>g</i> = (0, 0), and no λ makes (1, 0) = λ(0, 0). The method needs ∇<i>g</i> ≠ 0 (a constraint qualification), so points where ∇<i>g</i> = 0 must be checked by hand.' },
+];
+const Tg = { e: 1, anim: null };
+const markTg = buttons('tgPresets', TGP, i => setTg(i));
+function setTg(i){ markTg(i); aTg.stop(); Tg.P = TGP[i]; $('tgT').value = g3(TGP[i].t); $('tgDesc').innerHTML = TGP[i].desc; tgCands(); if (readTg()) aTg.play(); }
+// find every stationary point of f along the fence: sign changes of the slope of f(C(t)), refined by bisection
+function tgCands(){ const P = Tg.P, F = t => { const q = P.C(t); return P.f(q[0], q[1]); }, n = 600, h = (P.t1 - P.t0) / n, M = P.closed ? n : n + 1, T = [...Array(M)].map((_, k) => P.t0 + k * h), V = T.map(F), out = [];
+  // discrete local tops and bottoms, then refined by golden-section search
+  for (let k = P.closed ? 0 : 1; k < (P.closed ? M : M - 1); k++){ const l = V[(k - 1 + M) % M], r = V[(k + 1) % M], v = V[k], top = v > l && v >= r, bot = v < l && v <= r; if (!top && !bot) continue;
+    let a = T[k] - h, b = T[k] + h; const sg = top ? -1 : 1, G = t => sg * F(t), gr = (Math.sqrt(5) - 1) / 2; for (let it = 0; it < 80; it++){ const c = b - gr * (b - a), d = a + gr * (b - a); if (G(c) < G(d)) b = d; else a = c; } let t = (a + b) / 2;
+    if (P.closed && t > P.t1) t -= 2 * PI; if (P.closed && t < P.t0) t += 2 * PI; out.push(t); }
+  if (P.ends){ out.unshift(P.t0); out.push(P.t1); }
+  const vals = out.map(F), hi = Math.max(...vals), lo = Math.min(...vals), many = out.length > 1;
+  Tg.cands = out.map((t, k) => { const v = vals[k], end = P.ends && (k === 0 || k === out.length - 1), l = end ? v : F(t - 1e-3), r = end ? v : F(t + 1e-3), isTop = !end && l < v && r < v, isBot = !end && l > v && r > v;
+    const kind = end ? (many && Math.abs(v - lo) < 1e-7 ? 'lowest, at an end' : Math.abs(v - hi) < 1e-7 ? 'highest, at an end' : 'an end') : isTop ? (Math.abs(v - hi) < 1e-7 ? 'highest' : 'a local top') : isBot ? (Math.abs(v - lo) < 1e-7 ? 'lowest' : 'a local bottom') : 'neither'; return { t, v, kind, end }; }); }
+function readTg(){ const P = Tg.P, t = zNum('tgT', P.t0, P.t1); if (isNaN(t)){ $('tgErr').textContent = `t must be a number from ${g3(P.t0)} to ${g3(P.t1)}.`; return false; } $('tgErr').textContent = ''; Tg.t = t; return true; }
+function drawTg(){ const svg = $('tgSvg'); svg.innerHTML = ''; const P = Tg.P, t = eAnim(Tg) ? P.t0 + (P.t1 - P.t0) * Tg.e : Tg.t, q = P.C(t), p = zPaneEq(svg, 40, 15, 365, 365, P.cx, P.cy, P.hw); Tg.pane = p;
+  const G = zClipP(svg, p), [lo, hi] = fRange(p, P.f, 40);
+  shadeP(G, p, P.f, 40, v => `fill:var(--st);fill-opacity:${(.03 + .32 * (v - lo) / Math.max(hi - lo, 1e-9)).toFixed(3)}`);
+  contourLines(G, p, P.f, 60, [...Array(11)].map((_, k) => lo + (hi - lo) * (k + .5) / 11), 'stroke:var(--ink);stroke-width:.8;opacity:.3');
+  const fq = P.f(q[0], q[1]); contourLines(G, p, P.f, 120, [fq], 'stroke:var(--ink);stroke-width:1.8;stroke-dasharray:5 3');   // the contour through the walker
+  let d = ''; for (let k = 0; k <= 300; k++){ const r = P.C(P.t0 + (P.t1 - P.t0) * k / 300); d += (k ? 'L' : 'M') + p.X(r[0]).toFixed(1) + ',' + p.Y(r[1]).toFixed(1); }
+  mk('path', { d, style: 'fill:none;stroke:var(--en);stroke-width:4;opacity:.85' }, G);
+  Tg.cands.forEach(c => { const r = P.C(c.t); mk('circle', { cx: p.X(r[0]), cy: p.Y(r[1]), r: 5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, G); });
+  const a = P.gf(q[0], q[1]), b = P.gg(q[0], q[1]), la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]), L = .28 * P.hw;
+  if (la > 1e-9) mArrow(G, p, q, [q[0] + L * a[0] / la, q[1] + L * a[1] / la], 'var(--ob)', 3.5);
+  if (lb > 1e-9) mArrow(G, p, q, [q[0] + L * b[0] / lb, q[1] + L * b[1] / lb], 'var(--ga)', 3.5);
+  mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 6, style: 'fill:var(--ink);stroke:var(--paper);stroke-width:2' }, G);
+  zt(svg, 45, 30, `fence: ${P.fence}`, 'font:700 12.5px var(--sans);fill:var(--en);paint-order:stroke;stroke:var(--paper);stroke-width:4px');
+  // right: f along the fence
+  const F = s => { const r = P.C(s); return P.f(r[0], r[1]); }, ts = [...Array(301)].map((_, k) => P.t0 + (P.t1 - P.t0) * k / 300), fs = ts.map(F), f0 = Math.min(...fs), f1 = Math.max(...fs), pad = .08 * (f1 - f0 || 1);
+  const R = zPane(svg, 500, 20, 370, 200, P.t0, P.t1, f0 - pad, f1 + pad); zTicksX(svg, R, niceTicks(P.t0, P.t1, 6), null, 'position t'); zTicksY(svg, R, niceTicks(f0 - pad, f1 + pad, 4), null, P.fs + ' along the fence');
+  zCurve(svg, R, ts, fs, 'stroke:var(--en);stroke-width:2.5');
+  Tg.cands.forEach(c => { mk('circle', { cx: R.X(c.t), cy: R.Y(c.v), r: 5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, svg); });
+  mk('line', { x1: R.X(t), y1: R.y, x2: R.X(t), y2: R.y + R.h, style: 'stroke:var(--ink);stroke-dasharray:3 3' }, svg); mk('circle', { cx: R.X(t), cy: R.Y(fq), r: 5.5, style: 'fill:var(--ink);stroke:var(--paper);stroke-width:2' }, svg);
+  const ang = angDeg(a, b), near = Tg.cands.find(c => Math.abs(c.t - t) < 1e-3 * (P.t1 - P.t0));
+  zSide(svg, 262, `walker at ${vec2(q)}, ${P.fs} = ${g3(fq)}`, 'font:700 13px var(--sans);fill:var(--ink)', 500);
+  zSide(svg, 285, `∇f = ${vec2(a)}    ∇g = ${vec2(b)}`, 'font:13px var(--mono);fill:var(--ink)', 500);
+  const isPar = ang !== null && (ang < .5 || ang > 179.5);
+  zSide(svg, 308, ang === null ? (lb < 1e-9 ? '∇g = 0 here: no λ can work' : '∇f = 0 here') : isPar ? `parallel: ∇f = λ∇g with λ = ${g3(lamFit(a, b))}` : `angle between the gradients: ${g3(ang)}°`, `font:700 13px var(--sans);fill:${isPar || ang === null ? 'var(--pt)' : 'var(--muted)'}`, 500);
+  zSide(svg, 331, isPar || ang === null ? 'the walk is flat here: a candidate' : `still crossing contours: ${P.fs} ${(F(t + 1e-4) > fq) ? 'rises' : 'falls'} as t grows`, null, 500);
+  const best = Tg.cands.filter(c => c.kind === (P.goal === 'max' ? 'highest' : 'lowest'));
+  zSide(svg, 360, `${Tg.cands.length} candidates (pink); the ${P.goal === 'max' ? 'highest' : 'lowest'}: ${best.map(c => vec2(P.C(c.t))).join(' and ')}`, 'font:12.5px var(--sans);fill:var(--pt)', 500);
+  $('tgOut').innerHTML = `At t = ${g3(t)} the walker is at ${vec2(q)}. ` + (ang === null ? (lb < 1e-9 ? 'Here ∇<i>g</i> = 0, so ∇<i>f</i> = λ∇<i>g</i> has no solution even though this point may be the answer.' : '∇<i>f</i> = 0 here.') : isPar ? `The gradients are parallel, λ = ${g3(lamFit(a, b))}: this is a candidate${near ? `, and it is ${near.kind}` : ''}.` : `The gradients are ${g3(ang)}° apart, so the fence still crosses the contours and ${P.fs} is still changing.`)
+    + ` Candidates: ${Tg.cands.map(c => `${vec2(P.C(c.t))} → ${g3(c.v)} (${c.kind})`).join('; ')}.`; }
+const aTg = anim(Tg, 'tgPlay', drawTg, 5000);
+$('tgPlay').onclick = () => { if (Tg.anim){ aTg.stop(); drawTg(); } else if (readTg()) aTg.play(); };
+$('tgSvg').addEventListener('click', ev => { if (!Tg.pane) return; const r = paneClick($('tgSvg'), ev, Tg.pane); if (!r) return; const P = Tg.P; let bt = Tg.t, bd = Infinity;
+  for (let k = 0; k <= 1000; k++){ const s = P.t0 + (P.t1 - P.t0) * k / 1000, c = P.C(s), d = Math.hypot(c[0] - r[0], c[1] - r[1]); if (d < bd){ bd = d; bt = s; } }
+  if (bd > .25 * P.hw) return; const snap = Tg.cands.find(c => Math.abs(c.t - bt) < .01 * (P.t1 - P.t0)); aTg.stop(); $('tgT').value = g3(snap ? snap.t : Math.round(bt * 100) / 100); if (readTg()) drawTg(); });
+hookInputs(['tgT'], () => { aTg.stop(); if (readTg()) drawTg(); });
+
+/* =====================================================================
+   7. THE MULTIPLIER IS A RATE
+   ===================================================================== */
+const LRP = [
+  { name: 'Garden fence', f: (x, y) => x * y, G: (x, y) => 2 * x + 2 * y, gf: (x, y) => [y, x], gg: () => [2, 2], xs: c => [c / 4, c / 4], fs: c => c * c / 16, lam: c => c / 8, c0: 4, c1: 20, c: 12, dc: 1, cx: 3.5, cy: 3.5, hw: 4, goal: 'largest area',
+    desc: 'Maximize the area <i>xy</i> with fence length 2<i>x</i> + 2<i>y</i> = <i>c</i>. The best garden is a square of side <i>c</i>/4 with area <i>c</i>²/16, and λ = <i>c</i>/8. At <i>c</i> = 12, one more metre of fence adds about 1.5 m²: exactly 10.5625 − 9 = 1.5625, close to the prediction.' },
+  { name: 'Closest point on a moving line', f: (x, y) => x * x + y * y, G: (x, y) => x + 2 * y, gf: (x, y) => [2 * x, 2 * y], gg: () => [1, 2], xs: c => [c / 5, 2 * c / 5], fs: c => c * c / 5, lam: c => 2 * c / 5, c0: -6, c1: 6, c: 5, dc: .5, cx: 0, cy: 0, hw: 4, goal: 'smallest squared distance',
+    desc: 'Minimize <i>x</i>² + <i>y</i>² on the line <i>x</i> + 2<i>y</i> = <i>c</i>. The best value is <i>c</i>²/5 and λ = 2<i>c</i>/5. Moving the line away from the origin makes the best distance worse at the rate λ; at <i>c</i> = 0 the line passes through the origin, the constraint costs nothing, and λ = 0.' },
+  { name: 'Hottest point on a growing ring', f: (x, y) => x + y, G: (x, y) => x * x + y * y, gf: () => [1, 1], gg: (x, y) => [2 * x, 2 * y], xs: c => [Math.sqrt(c / 2), Math.sqrt(c / 2)], fs: c => Math.sqrt(2 * c), lam: c => 1 / Math.sqrt(2 * c), c0: .25, c1: 9, c: 2, dc: 1, cx: 0, cy: 0, hw: 3.6, goal: 'highest temperature',
+    desc: 'Maximize a made-up temperature <i>x</i> + <i>y</i> on the circle <i>x</i>² + <i>y</i>² = <i>c</i>. The best value is √(2<i>c</i>), and λ = 1/√(2<i>c</i>) shrinks as the ring grows: each extra unit of <i>c</i> helps less. The prediction λΔ<i>c</i> uses the tangent line, so it overshoots a little on this curve that bends down.' },
+  { name: 'A hill that may not need the fence', f: (x, y) => -((x - 1) ** 2) - (y - 2) ** 2, G: (x, y) => x + y, gf: (x, y) => [-2 * (x - 1), -2 * (y - 2)], gg: () => [1, 1], xs: c => [1 + (c - 3) / 2, 2 + (c - 3) / 2], fs: c => -((c - 3) ** 2) / 2, lam: c => 3 - c, c0: -1, c1: 7, c: 1, dc: .5, cx: 1.5, cy: 1.5, hw: 3.5, goal: 'highest point',
+    desc: 'Climb the hill −(<i>x</i> − 1)² − (<i>y</i> − 2)², whose top is (1, 2), staying on the line <i>x</i> + <i>y</i> = <i>c</i>. λ = 3 − <i>c</i>: positive when the line is short of the top (moving it toward the top helps), negative past it, and 0 at <i>c</i> = 3, where the line passes through the top and the constraint costs nothing. Play to watch λ change sign.' },
+];
+const Lr = { e: 1, anim: null };
+const markLr = buttons('lrPresets', LRP, i => setLr(i));
+function setLr(i){ const P = LRP[i]; markLr(i); aLr.stop(); Lr.P = P; $('lrC').value = g3(P.c); $('lrD').value = g3(P.dc); $('lrDesc').innerHTML = P.desc; if (readLr()) aLr.play(); }
+function readLr(){ const P = Lr.P, c = zNum('lrC', P.c0, P.c1), dc = zNum('lrD', -3, 3); if (isNaN(c)){ $('lrErr').textContent = `c must be a number from ${g3(P.c0)} to ${g3(P.c1)}.`; return false; }
+  if (isNaN(dc) || dc === 0 || c + dc < P.c0 || c + dc > P.c1){ $('lrErr').textContent = `Δc must be a nonzero number from −3 to 3, with c + Δc from ${g3(P.c0)} to ${g3(P.c1)}.`; return false; } $('lrErr').textContent = ''; Object.assign(Lr, { c, dc }); return true; }
+function drawLr(){ const svg = $('lrSvg'); svg.innerHTML = ''; const P = Lr.P, c = eAnim(Lr) ? P.c0 + (P.c1 - P.c0 - Math.abs(Lr.dc)) * Lr.e + Math.max(0, -Lr.dc) : Lr.c, dc = Lr.dc, c2 = c + dc, p = zPaneEq(svg, 40, 15, 365, 365, P.cx, P.cy, P.hw);
+  const G = zClipP(svg, p), [lo, hi] = fRange(p, P.f, 40);
+  shadeP(G, p, P.f, 40, v => `fill:var(--st);fill-opacity:${(.03 + .32 * (v - lo) / Math.max(hi - lo, 1e-9)).toFixed(3)}`);
+  contourLines(G, p, P.f, 60, [...Array(11)].map((_, k) => lo + (hi - lo) * (k + .5) / 11), 'stroke:var(--ink);stroke-width:.8;opacity:.3');
+  contourLines(G, p, P.G, 120, [c], 'stroke:var(--en);stroke-width:3.5'); contourLines(G, p, P.G, 120, [c2], 'stroke:var(--en);stroke-width:2.5;stroke-dasharray:7 5');
+  const x1 = P.xs(c), x2 = P.xs(c2), a = P.gf(x1[0], x1[1]), b = P.gg(x1[0], x1[1]), la = Math.hypot(a[0], a[1]), lb = Math.hypot(b[0], b[1]), L = .26 * P.hw;
+  contourLines(G, p, P.f, 120, [P.fs(c)], 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:4 3');
+  if (la > 1e-9) mArrow(G, p, x1, [x1[0] + L * a[0] / la, x1[1] + L * a[1] / la], 'var(--ob)', 3.2);
+  if (lb > 1e-9) mArrow(G, p, x1, [x1[0] + L * b[0] / lb, x1[1] + L * b[1] / lb], 'var(--ga)', 3.2);
+  mk('circle', { cx: p.X(x2[0]), cy: p.Y(x2[1]), r: 5, style: 'fill:var(--paper);stroke:var(--pt);stroke-width:2.5' }, G);
+  mk('circle', { cx: p.X(x1[0]), cy: p.Y(x1[1]), r: 6, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, G);
+  zt(svg, 45, 30, `solid: g = ${g3(c)}   dashed: g = ${g3(c2)}`, 'font:700 12.5px var(--sans);fill:var(--en);paint-order:stroke;stroke:var(--paper);stroke-width:4px');
+  // right: best value against c
+  const cs = [...Array(201)].map((_, k) => P.c0 + (P.c1 - P.c0) * k / 200), fv = cs.map(P.fs), f0 = Math.min(...fv), f1 = Math.max(...fv), pad = .1 * (f1 - f0 || 1);
+  const R = zPane(svg, 500, 20, 370, 210, P.c0, P.c1, f0 - pad, f1 + pad); zTicksX(svg, R, niceTicks(P.c0, P.c1, 6), null, 'constraint level c'); zTicksY(svg, R, niceTicks(f0 - pad, f1 + pad, 4), null, 'best value f*(c)');
+  zCurve(svg, R, cs, fv, 'stroke:var(--pt);stroke-width:2.5');
+  const lam = P.lam(c), F1 = P.fs(c), F2 = P.fs(c2), pred = F1 + lam * dc, span = .22 * (P.c1 - P.c0);
+  zCurve(svg, R, [c - span, c + span], [F1 - lam * span, F1 + lam * span], 'stroke:var(--qb);stroke-width:2');
+  const RG = zClipP(svg, R);
+  mk('line', { x1: R.X(c), y1: R.Y(F1), x2: R.X(c2), y2: R.Y(F1), style: 'stroke:var(--muted);stroke-dasharray:3 3' }, RG);
+  mk('line', { x1: R.X(c2), y1: R.Y(F1), x2: R.X(c2), y2: R.Y(pred), style: 'stroke:var(--qb);stroke-width:3' }, RG);
+  mk('circle', { cx: R.X(c2), cy: R.Y(F2), r: 4.5, style: 'fill:var(--paper);stroke:var(--pt);stroke-width:2.5' }, RG);
+  mk('circle', { cx: R.X(c), cy: R.Y(F1), r: 5.5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, RG);
+  zSide(svg, 282, `at c = ${g3(c)}: best point ${vec2(x1)}, f* = ${g3(F1)}`, 'font:700 13px var(--sans);fill:var(--ink)', 500);
+  zSide(svg, 303, `λ = ${g3(lam)}  (the slope of the blue tangent)`, 'font:700 13px var(--sans);fill:var(--qb)', 500);
+  zSide(svg, 324, `predicted change λΔc = ${g3(lam)} × ${g3(dc)} = ${g3(lam * dc)}`, null, 500);
+  zSide(svg, 345, `actual change f*(${g3(c2)}) − f*(${g3(c)}) = ${g3(F2 - F1)}`, null, 500);
+  zSide(svg, 368, Math.abs(lam) < 1e-9 ? 'λ = 0: the constraint costs nothing here' : `smaller Δc makes the prediction better`, 'font:12.5px var(--sans);fill:var(--muted)', 500);
+  $('lrOut').innerHTML = `At <i>c</i> = ${g3(c)} the best point is ${vec2(x1)} with value ${g3(F1)} and λ = <b>${g3(lam)}</b>. Changing <i>c</i> by ${g3(dc)} should change the best value by about λΔ<i>c</i> = ${g3(lam * dc)}; it actually changes by ${g3(F2 - F1)}.`; }
+const aLr = anim(Lr, 'lrPlay', drawLr, 5000);
+$('lrPlay').onclick = () => { if (Lr.anim){ aLr.stop(); drawLr(); } else if (readLr()) aLr.play(); };
+hookInputs(['lrC', 'lrD'], () => { aLr.stop(); if (readLr()) drawLr(); });
+
+/* =====================================================================
+   8. THE DOG, THE BALL AND THE FENCES (KKT)
+   ===================================================================== */
+// four fences, each a·x ≤ b; the field is the quadrilateral (0,0), (5,0), (4,2), (0,4)
+const KKF = [{ a: [-1, 0], b: 0, name: 'west fence', rule: 'x ≥ 0' }, { a: [0, -1], b: 0, name: 'south fence', rule: 'y ≥ 0' }, { a: [1, 2], b: 8, name: 'top fence', rule: 'x + 2y ≤ 8' }, { a: [2, 1], b: 10, name: 'east fence', rule: '2x + y ≤ 10' }];
+const KKV = [[0, 0], [5, 0], [4, 2], [0, 4]];
+const gK = (i, x) => KKF[i].a[0] * x[0] + KKF[i].a[1] * x[1] - KKF[i].b;      // g_i(x) ≤ 0 inside
+// solve the KKT conditions for "nearest point of the field to the ball": try active sets of size 0, 1, 2
+function kktSolve(B){ const sets = [[]]; for (let i = 0; i < 4; i++) sets.push([i]); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) sets.push([i, j]);
+  for (const S of sets){ let x, mu = [0, 0, 0, 0];
+    if (S.length === 0) x = B;
+    else if (S.length === 1){ const { a, b } = KKF[S[0]], aa = a[0] * a[0] + a[1] * a[1], t = (a[0] * B[0] + a[1] * B[1] - b) / aa; x = [B[0] - t * a[0], B[1] - t * a[1]]; mu[S[0]] = 2 * t; }
+    else { const [i, j] = S, A = KKF[i].a, C = KKF[j].a, det = A[0] * C[1] - A[1] * C[0]; if (Math.abs(det) < 1e-12) continue; x = [(KKF[i].b * C[1] - A[1] * KKF[j].b) / det, (A[0] * KKF[j].b - KKF[i].b * C[0]) / det];
+      const r = [-2 * (x[0] - B[0]), -2 * (x[1] - B[1])]; mu[i] = (r[0] * C[1] - C[0] * r[1]) / det; mu[j] = (A[0] * r[1] - r[0] * A[1]) / det; }
+    if ([0, 1, 2, 3].every(k => gK(k, x) <= 1e-9) && mu.every(m => m >= -1e-9)) return { x, mu: mu.map(m => Math.abs(m) < 1e-12 ? 0 : m), S }; }
+  return null; }
+const KKP = [
+  { name: 'Ball in the field', b: '2 1.5', desc: 'The ball is inside the field, so the dog simply runs to it. No fence is touched, every fence is slack, and every multiplier is 0: complementary slackness with nothing to do. The pull toward the ball is zero at the ball itself.' },
+  { name: 'Over the top fence', b: '2 6', desc: 'The ball is over the top fence. The dog presses against it at the nearest point, (0.8, 3.6). Only the top fence is active, with μ = 2.4; its push exactly balances the pull toward the ball. The other three fences are slack, so their μ is 0.' },
+  { name: 'Over the east fence', b: '7 3', desc: 'Over the east fence: the dog stops at (4.2, 1.6), where the line from the ball meets the fence at right angles. One active fence, μ = 2.8.' },
+  { name: 'Beyond a corner', b: '6 -1.5', desc: 'The ball is past the south-east corner. Neither fence alone can stop the dog: pressing on the east fence slides it into the south fence, and the other way round. It ends in the corner (5, 0), held by two fences, μ = 4 and μ = 1. The pull toward the ball lies between the two fences’ pushes.' },
+  { name: 'Exactly on a fence', b: '3 2.5', desc: 'The ball sits on the top fence. The dog reaches it, the top fence is active (g = 0), but it doesn’t need to push: μ = 0. Complementary slackness allows both to be zero at once.' },
+];
+const Kk = { e: 1, anim: null };
+const markKk = buttons('kkPresets', KKP, i => setKk(i));
+function setKk(i){ markKk(i); aKk.stop(); $('kkB').value = KKP[i].b; $('kkDesc').innerHTML = KKP[i].desc; if (readKk()) drawKk(); }
+function readKk(){ const B = readVec('kkB', 2, 8); if (!B || B[0] < -2 || B[0] > 7 || B[1] < -2.4 || B[1] > 6.4){ $('kkErr').textContent = 'Type the ball as “x y”, with x from −2 to 7 and y from −2.4 to 6.4.'; return false; } $('kkErr').textContent = ''; Kk.B = B; return true; }
+function drawKk(){ const svg = $('kkSvg'); svg.innerHTML = ''; const B = eAnim(Kk) ? [2.3 + 4.1 * Math.cos(2 * PI * Kk.e), 2 + 4.1 * Math.sin(2 * PI * Kk.e)] : Kk.B, K = kktSolve(B), x = K.x, p = zPaneEq(svg, 40, 15, 365, 365, 2.5, 2, 4.5); Kk.pane = p;
+  const G = zClipP(svg, p);
+  mk('path', { d: KKV.map((v, k) => (k ? 'L' : 'M') + p.X(v[0]).toFixed(1) + ',' + p.Y(v[1]).toFixed(1)).join('') + 'Z', style: 'fill:var(--ga);fill-opacity:.12' }, G);
+  [1, 2, 3, 4].forEach(r => mk('circle', { cx: p.X(B[0]), cy: p.Y(B[1]), r: r * p.w / 9 * .6, style: 'fill:none;stroke:var(--ob);stroke-width:.8;opacity:.35' }, G));   // distance rings round the ball
+  const edges = [[3, 0], [0, 1], [2, 3], [1, 2]];      // fence i runs between these corners
+  const actv = [0, 1, 2, 3].filter(i => Math.abs(gK(i, x)) < 1e-9);
+  edges.forEach(([u, v], i) => { const act = actv.includes(i); mk('line', { x1: p.X(KKV[u][0]), y1: p.Y(KKV[u][1]), x2: p.X(KKV[v][0]), y2: p.Y(KKV[v][1]), style: `stroke:var(--ink);stroke-width:${act ? 5 : 2}` }, G);
+    const m = [(KKV[u][0] + KKV[v][0]) / 2, (KKV[u][1] + KKV[v][1]) / 2], a = KKF[i].a, la = Math.hypot(a[0], a[1]); zt(G, p.X(m[0] + .45 * a[0] / la), p.Y(m[1] + .45 * a[1] / la) + 4, KKF[i].name.split(' ')[0], `font:${act ? 700 : 400} 11.5px var(--sans);fill:var(--ink)`, 'middle'); });
+  const pull = [-2 * (x[0] - B[0]), -2 * (x[1] - B[1])], sc = .35;
+  mk('line', { x1: p.X(x[0]), y1: p.Y(x[1]), x2: p.X(B[0]), y2: p.Y(B[1]), style: 'stroke:var(--ob);stroke-width:1.5;stroke-dasharray:4 3' }, G);
+  if (Math.hypot(...pull) > 1e-6) mArrow(G, p, x, [x[0] + sc * pull[0], x[1] + sc * pull[1]], 'var(--ob)', 3.5);
+  K.mu.forEach((m, i) => { if (m > 1e-9){ const a = KKF[i].a; mArrow(G, p, x, [x[0] - sc * m * a[0], x[1] - sc * m * a[1]], 'var(--ga)', 3.5); } });
+  mk('circle', { cx: p.X(B[0]), cy: p.Y(B[1]), r: 6, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:2' }, G);
+  mk('circle', { cx: p.X(x[0]), cy: p.Y(x[1]), r: 7, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, G);
+  zTicksX(svg, p, [-1, 0, 1, 2, 3, 4, 5, 6], null, 'x'); zTicksY(svg, p, [-2, -1, 0, 1, 2, 3, 4, 5, 6], null);
+  // right: the KKT table
+  zSide(svg, 30, `ball ${vec2(B)}  →  dog’s best spot ${vec2(x)}`, 'font:700 13px var(--sans);fill:var(--ink)', 450);
+  zSide(svg, 54, `distance ${g3(Math.hypot(x[0] - B[0], x[1] - B[1]))};  pull −∇f = 2(ball − spot) = ${vec2(pull)}`, 'font:12.5px var(--sans);fill:var(--ob)', 450);
+  const cols = [450, 590, 690, 775], hy = 92; ['fence', 'g(x*) ≤ 0', 'μ ≥ 0', 'μ·g = 0'].forEach((h, k) => zt(svg, cols[k], hy, h, 'font:700 12.5px var(--sans);fill:var(--muted)'));
+  KKF.forEach((F, i) => { const gv = gK(i, x), act = Math.abs(gv) < 1e-9, y = hy + 26 + 26 * i;
+    zt(svg, cols[0], y, `${F.name.split(' ')[0]}: ${F.rule}`, `font:${act ? 700 : 400} 12.5px var(--sans);fill:var(--ink)`); zt(svg, cols[1], y, `${g3(act ? 0 : gv)} ${act ? '(active)' : '(slack)'}`, `font:12.5px var(--mono);fill:${act ? 'var(--ink)' : 'var(--muted)'}`);
+    zt(svg, cols[2], y, g3(K.mu[i]), `font:700 12.5px var(--mono);fill:${K.mu[i] > 0 ? 'var(--ga)' : 'var(--muted)'}`); zt(svg, cols[3], y, '0 ✓', 'font:12.5px var(--mono);fill:var(--muted)'); });
+  const st = [pull[0] - K.mu.reduce((s, m, i) => s + m * KKF[i].a[0], 0), pull[1] - K.mu.reduce((s, m, i) => s + m * KKF[i].a[1], 0)];
+  zSide(svg, 236, `stationarity: −∇f − Σ μᵢ∇gᵢ = ${vec2(st.map(v => Math.abs(v) < 1e-9 ? 0 : v))}  ✓`, 'font:12.5px var(--sans);fill:var(--ink)', 450);
+  const inside = actv.length === 0;
+  if (inside){ let bi = 0, bd = Infinity; KKF.forEach((F, i) => { const d = -gK(i, B) / Math.hypot(...F.a); if (d < bd){ bd = d; bi = i; } }); const a = KKF[bi].a, t = gK(bi, B) / (a[0] * a[0] + a[1] * a[1]);
+    zSide(svg, 270, `forcing the dog onto the ${KKF[bi].name} (as an equality)`, 'font:12.5px var(--sans);fill:var(--muted)', 450); zSide(svg, 290, `would need μ = ${g3(2 * t)} < 0: that fence would have to pull. Not allowed.`, 'font:12.5px var(--sans);fill:var(--bad)', 450); }
+  else zSide(svg, 270, `${actv.length} active fence${actv.length > 1 ? 's' : ''}; ${4 - actv.length} slack, each with μ = 0`, 'font:12.5px var(--sans);fill:var(--muted)', 450);
+  zSide(svg, 330, 'green arrows: pushes −μᵢ∇gᵢ (into the field)', 'font:12.5px var(--sans);fill:var(--ga)', 450); zSide(svg, 352, 'orange arrow: the pull toward the ball', 'font:12.5px var(--sans);fill:var(--ob)', 450);
+  $('kkOut').innerHTML = `Ball at ${vec2(B)}: the best spot is ${vec2(x)}. ` + (inside ? 'No fence is active, so every μ is 0.' : `Active: ${actv.map(i => `${KKF[i].name} (μ = ${g3(K.mu[i])})`).join(' and ')}. Slack fences have μ = 0.`) + ' All four KKT conditions hold.'; }
+const aKk = anim(Kk, 'kkPlay', drawKk, 7000);
+$('kkPlay').onclick = () => { if (Kk.anim){ aKk.stop(); drawKk(); } else if (readKk()){ markKk(-1); aKk.play(); } };
+$('kkSvg').addEventListener('click', ev => { if (!Kk.pane) return; const r = paneClick($('kkSvg'), ev, Kk.pane); if (!r) return; aKk.stop(); markKk(-1); $('kkB').value = g3(Math.round(r[0] * 10) / 10) + ' ' + g3(Math.round(r[1] * 10) / 10); if (readKk()) drawKk(); });
+hookInputs(['kkB'], () => { markKk(-1); aKk.stop(); if (readKk()) drawKk(); });
+
+/* =====================================================================
+   9. THE LAGRANGIAN SADDLE: DOWN IN x, UP IN λ
+   ===================================================================== */
+// minimize a x² subject to x = c; L(x, λ) = a x² − λ(x − c); saddle at (c, 2ac)
+const SDP = [
+  { name: 'Balanced steps', a: 1, c: 1, s: '-1.5 -1', e: .3, k: 40, desc: 'Each step goes down in <i>x</i> (∂<i>L</i>/∂<i>x</i> = 2<i>ax</i> − λ) and up in λ (∂<i>L</i>/∂λ = <i>c</i> − <i>x</i>). While <i>x</i> is short of the constraint, λ rises, and a bigger λ pulls <i>x</i> toward <i>c</i>. The path homes in on the saddle (1, 2): <i>x</i> = 1 and λ = 2, and indeed ∇<i>f</i> = 2<i>x</i> = 2 = λ × 1.' },
+  { name: 'Small steps', a: 1, c: 1, s: '-1.5 -1', e: .05, k: 300, desc: 'The same problem with a step six times smaller: the same path shape, traced slowly. It still arrives, just later.' },
+  { name: 'Flat bowl: a slow spiral', a: .2, c: 1, s: '-1.5 -1', e: .15, k: 300, desc: 'With a shallow bowl (<i>a</i> = 0.2) the pull back toward the saddle is weak, and the path circles it, shrinking only slowly. Plain descent–ascent struggles when the objective is barely convex.' },
+  { name: 'Flat bowl: spiralling out', a: .1, c: 1, s: '0.5 -0.5', e: .4, k: 120, desc: 'A flatter bowl and a bigger step: every lap is wider than the last, and the path spirals away from the saddle. Simultaneous steps on a saddle can diverge even when every step is “downhill in x, uphill in λ”. Smaller steps, or methods that add a penalty for breaking the constraint, fix it.' },
+  { name: 'Step too big', a: 1, c: 1, s: '-1.5 -1', e: 2.1, k: 30, desc: 'With η = 2.1 each step overshoots: the path jumps from side to side, farther each time. For this problem the steps settle only when η < 2.' },
+];
+const Sd = { e: 1, anim: null };
+const markSd = buttons('sdPresets', SDP, i => setSd(i));
+function setSd(i){ const P = SDP[i]; markSd(i); aSd.stop(); $('sdA').value = P.a; $('sdC').value = P.c; $('sdS').value = P.s; $('sdE').value = P.e; $('sdK').value = P.k; $('sdDesc').innerHTML = P.desc; if (readSd()) aSd.play(); }
+function readSd(){ const a = zNum('sdA', .1, 3), c = zNum('sdC', -2, 2), s = readVec('sdS', 2, 6), e = zNum('sdE', .001, 3), K = zInt('sdK', 1, 300), er = t => { $('sdErr').textContent = t; return false; };
+  if (isNaN(a)) return er('a must be a number from 0.1 to 3.'); if (isNaN(c)) return er('c must be a number from −2 to 2.'); if (!s) return er('Type the start as two numbers “x λ”, each from −6 to 6.'); if (isNaN(e)) return er('The step size η must be a number from 0.001 to 3.'); if (isNaN(K)) return er('The number of steps must be a whole number from 1 to 300.');
+  $('sdErr').textContent = ''; const W = [s]; for (let k = 0; k < K; k++){ const [x, l] = W[W.length - 1], nx = x - e * (2 * a * x - l), nl = l + e * (c - x); W.push([nx, nl]); if (Math.abs(nx) > 1e6 || Math.abs(nl) > 1e6) break; }
+  const tr = 2 - 2 * a * e, det = 1 - 2 * a * e + e * e, disc = tr * tr - 4 * det, rho = disc < 0 ? Math.sqrt(det) : Math.max(Math.abs((tr + Math.sqrt(disc)) / 2), Math.abs((tr - Math.sqrt(disc)) / 2));
+  Object.assign(Sd, { a, c, e, K, W, rho, spiral: disc < 0 }); return true; }
+function drawSd(){ const svg = $('sdSvg'); svg.innerHTML = ''; const { a, c, W, rho } = Sd, N = W.length - 1, kk = eAnim(Sd) ? Math.min(N, Math.floor(Sd.e * (N + 1))) : N, [x, l] = W[kk], ls = 2 * a * c;
+  const Lf = (u, v) => a * u * u - v * (u - c), p = zPane(svg, 50, 15, 365, 345, c - 3, c + 3, ls - 4, ls + 4), G = zClipP(svg, p), [lo, hi] = fRange(p, Lf, 40), Ls = a * c * c;
+  shadeP(G, p, Lf, 40, v => v >= Ls ? `fill:var(--ob);fill-opacity:${(.04 + .35 * Math.min(1, (v - Ls) / Math.max(hi - Ls, 1e-9))).toFixed(3)}` : `fill:var(--qb);fill-opacity:${(.04 + .35 * Math.min(1, (Ls - v) / Math.max(Ls - lo, 1e-9))).toFixed(3)}`);
+  contourLines(G, p, Lf, 60, [...Array(15)].map((_, k) => Ls + (k - 7) * Math.max(hi - Ls, Ls - lo) / 8).filter(v => Math.abs(v - Ls) > 1e-9), 'stroke:var(--ink);stroke-width:.8;opacity:.35');
+  contourLines(G, p, Lf, 120, [Ls], 'stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3');      // the level through the saddle: two crossing lines
+  mk('line', { x1: p.X(c), y1: p.y, x2: p.X(c), y2: p.y + p.h, style: 'stroke:var(--en);stroke-width:2;stroke-dasharray:6 4' }, G);
+  mk('path', { d: W.slice(0, kk + 1).map((r, i) => (i ? 'L' : 'M') + p.X(r[0]).toFixed(1) + ',' + p.Y(r[1]).toFixed(1)).join(''), style: 'fill:none;stroke:var(--ob);stroke-width:2' }, G);
+  W.slice(0, kk + 1).forEach(r => mk('circle', { cx: p.X(r[0]), cy: p.Y(r[1]), r: 2, style: 'fill:var(--ob)' }, G));
+  mk('circle', { cx: p.X(c), cy: p.Y(ls), r: 6.5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, G);
+  mk('circle', { cx: p.X(x), cy: p.Y(l), r: 5.5, style: 'fill:var(--ink);stroke:var(--paper);stroke-width:2' }, G);
+  zTicksX(svg, p, niceTicks(c - 3, c + 3, 6), null, 'x'); zTicksY(svg, p, niceTicks(ls - 4, ls + 4, 8), null, 'λ');
+  zt(svg, p.X(c) + 5, p.y + p.h - 6, 'x = c (the constraint)', 'font:11.5px var(--sans);fill:var(--en)');
+  // right: two slices
+  const xr = [c - 3, c + 3], xsl = [...Array(81)].map((_, k) => xr[0] + 6 * k / 80), A1 = xsl.map(u => Lf(u, l)), lo1 = Math.min(...A1), hi1 = Math.max(...A1);
+  const R1 = zPane(svg, 500, 15, 370, 120, xr[0], xr[1], lo1 - .05 * (hi1 - lo1 + 1e-9), hi1 + .05 * (hi1 - lo1 + 1e-9)); zTicksX(svg, R1, niceTicks(xr[0], xr[1], 6), null, 'x'); zt(svg, R1.x + 4, R1.y + 13, `L(x, λ = ${g3(l)}): a bowl, lowest at x = λ/2a = ${g3(l / (2 * a))}`, 'font:11.5px var(--sans);fill:var(--muted)');
+  zCurve(svg, R1, xsl, A1, 'stroke:var(--qb);stroke-width:2.2'); const RG1 = zClipP(svg, R1); mk('circle', { cx: R1.X(x), cy: R1.Y(Lf(x, l)), r: 5, style: 'fill:var(--ink)' }, RG1);
+  const lr = [ls - 4, ls + 4], lsl = [lr[0], lr[1]], A2 = lsl.map(v => Lf(x, v)), lo2 = Math.min(...A2), hi2 = Math.max(...A2), pd = Math.max(.5, .05 * (hi2 - lo2));
+  const R2 = zPane(svg, 500, 175, 370, 110, lr[0], lr[1], lo2 - pd, hi2 + pd); zTicksX(svg, R2, niceTicks(lr[0], lr[1], 8), null, 'λ'); zt(svg, R2.x + 4, R2.y + 13, `L(x = ${g3(x)}, λ): a line of slope c − x = ${g3(c - x)}`, 'font:11.5px var(--sans);fill:var(--muted)');
+  zCurve(svg, R2, lsl, A2, 'stroke:var(--ob);stroke-width:2.2'); const RG2 = zClipP(svg, R2); mk('circle', { cx: R2.X(l), cy: R2.Y(Lf(x, l)), r: 5, style: 'fill:var(--ink)' }, RG2);
+  const dist = Math.hypot(x - c, l - ls), ok = isFinite(dist) && dist < 1e-3, div = !isFinite(dist) || dist > 50;
+  zSide(svg, 325, `step ${kk} of ${N}: x = ${g3(x)}, λ = ${g3(l)}   (saddle (${g3(c)}, ${g3(ls)}))`, 'font:700 13px var(--sans);fill:var(--ink)', 500);
+  zSide(svg, 348, `distance to the saddle ${div ? 'huge' : g3(dist)}; × ${g3(rho)} per step`, null, 500);
+  zSide(svg, 371, rho < 1 ? (Sd.spiral ? 'below 1: it spirals in' : 'below 1: it closes in') : 'above 1: it moves away (diverges)', `font:12.5px var(--sans);fill:${rho < 1 ? 'var(--ga)' : 'var(--bad)'}`, 500);
+  $('sdOut').innerHTML = `Minimize ${g3(a)}<i>x</i>² subject to <i>x</i> = ${g3(c)}: the saddle of <i>L</i> is at <i>x</i> = ${g3(c)}, λ = 2<i>ac</i> = ${g3(ls)}. After ${kk} steps: <i>x</i> = ${g3(x)}, λ = ${g3(l)}` + (ok ? ', at the saddle.' : div ? ', running away.' : '.') + ` The steps ${rho < 1 ? 'converge' : 'diverge'} (factor ${g3(rho)} per step).`; }
+const aSd = anim(Sd, 'sdPlay', drawSd, () => Math.min(5000, 25 * (Sd.K || 40) + 800));
+$('sdPlay').onclick = () => { if (Sd.anim){ aSd.stop(); drawSd(); } else if (readSd()) aSd.play(); };
+hookInputs(['sdA', 'sdC', 'sdS', 'sdE', 'sdK'], () => { markSd(-1); aSd.stop(); if (readSd()) drawSd(); });
+
+/* =====================================================================
+   10. DUALITY: EVERY μ GIVES A FLOOR
+   ===================================================================== */
+const DUP = [
+  { name: 'Convex: no gap', f: 'x^2', g: '1 - x', m: 1, desc: 'Minimize <i>x</i>² subject to <i>x</i> ≥ 1 (written <i>g</i> = 1 − <i>x</i> ≤ 0). The true best is <i>p</i>* = 1 at <i>x</i> = 1. Here <i>q</i>(μ) = μ − μ²/4, a floor for every μ, and the best floor, at μ = 2, is exactly 1. Convex problem, no gap, and μ = 2 is the multiplier.' },
+  { name: 'Constraint not needed', f: '(x - 2)^2', g: '1 - x', m: 1, desc: 'Minimize (<i>x</i> − 2)² subject to <i>x</i> ≥ 1. The free minimum <i>x</i> = 2 is already allowed, so the constraint is slack, <i>p</i>* = 0, and the best floor is at μ = 0: complementary slackness again.' },
+  { name: 'Two valleys: a gap', f: '(x^2 - 4)^2/4 - x/2', g: 'x', m: .5, desc: 'A wiggly objective with two valleys, and the constraint <i>x</i> ≤ 0, which forbids the deeper valley. The true best is near <i>x</i> = −2. No supporting line can reach it from below: every line that touches the allowed valley also touches the forbidden one and passes under. The best floor is about 1 lower than <i>p</i>*: a duality gap.' },
+  { name: 'Whole numbers: a gap', f: '-x', g: '1.5x - 4', m: .5, ints: true, desc: 'Choose a whole number <i>x</i> from −3 to 3 to make −<i>x</i> as small as possible (take as many items as you can) with 1.5<i>x</i> ≤ 4. The best is <i>x</i> = 2, <i>p</i>* = −2. The points (<i>g</i>, <i>f</i>) are separate dots, the dual only sees the convex shape round them, and its best floor is −8/3: a gap of 2/3. Whole-number problems usually have gaps.' },
+];
+const Du = { e: 1, anim: null, mmax: 4 };
+const markDu = buttons('duPresets', DUP, i => setDu(i));
+function setDu(i){ const P = DUP[i]; markDu(i); aDu.stop(); Du.ints = !!P.ints; $('duF').value = P.f; $('duG').value = P.g; $('duM').value = P.m; $('duDesc').innerHTML = P.desc; if (readDu()) aDu.play(); }
+function readDu(){ $('duErr').textContent = ''; const f = readF('duF', 'duErr'); if (!f) return false; const g = readF('duG', 'duErr'); if (!g) return false; const m = zNum('duM', 0, 10); if (isNaN(m)){ $('duErr').textContent = 'μ must be a number from 0 to 10.'; return false; }
+  const xs = Du.ints ? [-3, -2, -1, 0, 1, 2, 3] : [...Array(1201)].map((_, k) => -3 + 6 * k / 1200), F = xs.map(f), Gv = xs.map(g);
+  if (F.some(v => !isFinite(v)) || Gv.some(v => !isFinite(v))){ $('duErr').textContent = 'f and g must give finite numbers for every x from −3 to 3.'; return false; }
+  let ps = Infinity, pi = -1; xs.forEach((x, k) => { if (Gv[k] <= 1e-12 && F[k] < ps){ ps = F[k]; pi = k; } });
+  if (pi < 0){ $('duErr').textContent = 'No x from −3 to 3 has g(x) ≤ 0, so nothing is allowed. Change g.'; return false; }
+  const q = mu => { let b = Infinity, bk = 0; for (let k = 0; k < xs.length; k++){ const v = F[k] + mu * Gv[k]; if (v < b){ b = v; bk = k; } } return [b, bk]; };
+  const mmax = Math.max(4, Math.ceil(m)), ms = [...Array(401)].map((_, k) => mmax * k / 400), qs = ms.map(mu => q(mu)[0]); let ds = -Infinity, dm = 0; qs.forEach((v, k) => { if (v > ds){ ds = v; dm = ms[k]; } });
+  Object.assign(Du, { f, g, m, xs, F, Gv, ps, pi, q, mmax, ms, qs, ds, dm }); return true; }
+function drawDu(){ const svg = $('duSvg'); svg.innerHTML = ''; const { xs, F, Gv, ps, pi, q, mmax, ms, qs, ds, dm } = Du, mu = eAnim(Du) ? mmax * Du.e : Du.m, [qv, qk] = q(mu);
+  let u0 = Math.min(...Gv), u1 = Math.max(...Gv), t0 = Math.min(...F), t1 = Math.max(...F); u0 = Math.min(u0, -.5); u1 = Math.max(u1, .5); const cut = (lo, hi, a, b) => [Math.max(lo, a), Math.min(hi, b)];
+  [t0, t1] = cut(t0, t1, Math.min(ds, ps) - 2.5 * (Math.abs(ps - ds) + 2), Math.max(ps, ds) + 6); [u0, u1] = cut(u0, u1, -8, 8); const pu = .06 * (u1 - u0), pt = .08 * (t1 - t0 || 1);
+  const p = zPane(svg, 50, 15, 365, 345, u0 - pu, u1 + pu, Math.min(t0, qv) - pt, t1 + pt), G = zClipP(svg, p);
+  mk('rect', { x: p.x, y: p.y, width: Math.max(0, p.X(0) - p.x), height: p.h, style: 'fill:var(--ga);fill-opacity:.08' }, G);
+  mk('line', { x1: p.X(0), y1: p.y, x2: p.X(0), y2: p.y + p.h, style: 'stroke:var(--ink);stroke-width:1.5' }, G);
+  if (Du.ints) xs.forEach((x, k) => { mk('circle', { cx: p.X(Gv[k]), cy: p.Y(F[k]), r: 5, style: `fill:${Gv[k] <= 1e-12 ? 'var(--ga)' : 'var(--paper)'};stroke:var(--ga);stroke-width:2` }, G); zt(G, p.X(Gv[k]) + 7, p.Y(F[k]) - 6, 'x=' + x, 'font:11px var(--sans);fill:var(--muted)'); });
+  else for (let k = 0; k < xs.length - 1; k++){ const ok = Gv[k] <= 1e-12 && Gv[k + 1] <= 1e-12; mk('line', { x1: p.X(Gv[k]).toFixed(1), y1: p.Y(F[k]).toFixed(1), x2: p.X(Gv[k + 1]).toFixed(1), y2: p.Y(F[k + 1]).toFixed(1), style: `stroke:var(--ga);stroke-width:${ok ? 4 : 1.5};stroke-linecap:round` }, G); }
+  mk('line', { x1: p.X(p.x0), y1: p.Y(qv - mu * p.x0), x2: p.X(p.x1), y2: p.Y(qv - mu * p.x1), style: 'stroke:var(--qb);stroke-width:2.5' }, G);
+  mk('circle', { cx: p.X(Gv[qk]), cy: p.Y(F[qk]), r: 5, style: 'fill:var(--qb);stroke:var(--paper);stroke-width:1.5' }, G);
+  mk('line', { x1: p.X(Gv[pi]), y1: p.Y(ps), x2: p.X(0), y2: p.Y(ps), style: 'stroke:var(--pt);stroke-width:1.5;stroke-dasharray:4 3' }, G);
+  mk('circle', { cx: p.X(Gv[pi]), cy: p.Y(ps), r: 6, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:2' }, G);
+  mk('circle', { cx: p.X(0), cy: p.Y(qv), r: 6, style: 'fill:var(--paper);stroke:var(--qb);stroke-width:3' }, G);
+  zTicksX(svg, p, niceTicks(p.x0, p.x1, 6), null, 'g(x)'); zTicksY(svg, p, niceTicks(p.y0, p.y1, 6), null, 'f(x)');
+  zt(svg, p.X(0) - 5, p.y + p.h - 6, 'allowed: g ≤ 0', 'font:11.5px var(--sans);fill:var(--ga)', 'end');
+  // right: the dual function
+  const lo = Math.min(...qs.filter(isFinite), ps) , hi = Math.max(ps, ds), pd = Math.max(.3, .15 * (hi - lo)), ylo = Math.max(lo, hi - 4 * (hi - Math.min(ds, ps) + 1)) - pd;
+  const R = zPane(svg, 500, 15, 370, 230, 0, mmax, ylo, hi + pd); zTicksX(svg, R, niceTicks(0, mmax, 8), null, 'μ'); zTicksY(svg, R, niceTicks(ylo, hi + pd, 5), null, 'q(μ)');
+  const RG = zClipP(svg, R); mk('line', { x1: R.x, y1: R.Y(ps), x2: R.x + R.w, y2: R.Y(ps), style: 'stroke:var(--pt);stroke-width:2;stroke-dasharray:6 4' }, RG);
+  zCurve(svg, R, ms, qs, 'stroke:var(--qb);stroke-width:2.5');
+  mk('circle', { cx: R.X(dm), cy: R.Y(ds), r: 5, style: 'fill:var(--qb);stroke:var(--paper);stroke-width:1.5' }, RG);
+  mk('circle', { cx: R.X(mu), cy: R.Y(qv), r: 6, style: 'fill:var(--paper);stroke:var(--qb);stroke-width:3' }, RG);
+  zt(svg, R.x + R.w - 4, R.Y(ps) - 6, 'p* (true best)', 'font:11.5px var(--sans);fill:var(--pt)', 'end');
+  const gap = ps - ds;
+  zSide(svg, 285, `μ = ${g3(mu)}:  q(μ) = ${g3(qv)}  ≤  p* = ${g3(ps)}`, 'font:700 13px var(--sans);fill:var(--qb)', 500);
+  zSide(svg, 308, `the line touches at x = ${g3(xs[qk])}${Gv[qk] > 1e-12 ? ' (not allowed)' : ''}`, null, 500);
+  zSide(svg, 331, `best floor d* = ${g3(ds)} at μ = ${g3(dm)};  true best p* = ${g3(ps)} at x = ${g3(xs[pi])}`, null, 500);
+  zSide(svg, 354, gap < 1e-3 ? 'duality gap 0: strong duality' : `duality gap p* − d* = ${g3(gap)}`, `font:700 13px var(--sans);fill:${gap < 1e-3 ? 'var(--ga)' : 'var(--bad)'}`, 500);
+  $('duOut').innerHTML = `For μ = ${g3(mu)}, the dual function is <i>q</i>(μ) = ${g3(qv)}, a floor under the true best <i>p</i>* = ${g3(ps)}. The best floor is <i>d</i>* = ${g3(ds)} (at μ = ${g3(dm)}), so the duality gap is ${gap < 1e-3 ? '0' : g3(gap)}.`; }
+const aDu = anim(Du, 'duPlay', drawDu, 5000);
+$('duPlay').onclick = () => { if (Du.anim){ aDu.stop(); drawDu(); } else if (readDu()) aDu.play(); };
+hookInputs(['duF', 'duG'], () => { markDu(-1); Du.ints = false; aDu.stop(); if (readDu()) drawDu(); });
+hookInputs(['duM'], () => { aDu.stop(); if (readDu()) drawDu(); });
+
+/* =====================================================================
+   11. WATER FILLING
+   ===================================================================== */
+// the water level ν that uses exactly P units of power over floors N
+function wLevel(N, P){ let lo = Math.min(...N), hi = Math.max(...N) + P; for (let k = 0; k < 80; k++){ const m = (lo + hi) / 2, u = N.reduce((s, n) => s + Math.max(0, m - n), 0); if (u > P) hi = m; else lo = m; } return (lo + hi) / 2; }
+const WFP = [
+  { name: 'Four channels', n: '1, 2, 4, 0.5', p: '3', desc: 'Four channels with made-up noise levels 1, 2, 4 and 0.5, and 3 units of power (the Python example below). The water settles at ν ≈ 2.17: the quietest channel gets 1.67, the next two get 1.17 and 0.17, and the noisiest (4) is above the water and gets nothing. Every used channel gives the same extra bits per extra unit of power: λ ≈ 0.666.' },
+  { name: 'Equal floors', n: '2, 2, 2, 2', p: '4', desc: 'All channels equally noisy: the fair even split is also the best one, 1 unit each.' },
+  { name: 'One bad channel', n: '0.5, 1, 6', p: '2', desc: 'One channel is very noisy (6). Even with all the power, the water never reaches its floor, so it is switched off: its μ for p ≥ 0 is active, and its extra bits per unit of power, if it got any, would be below λ.' },
+  { name: 'Very little power', n: '1, 2, 4, 0.5', p: '0.3', desc: 'With only 0.3 units, the water only covers the deepest part of the tank: all of it goes to the quietest channel. Play to watch the channels join one by one as power is added.' },
+  { name: 'Plenty of power', n: '1, 2, 4, 0.5', p: '20', desc: 'With lots of power, the water is far above every floor, and the split is nearly even (about 5 each, a little more to the quieter channels). The level ν is the same everywhere; the differences in power just make up the floors.' },
+  { name: 'Eight channels', n: '3, 1, 2.5, 0.4, 4, 1.5, 0.8, 2', p: '5', desc: 'Eight channels with made-up noise levels. The level ν picks out which channels are worth using; the rest get nothing.' },
+];
+const Wf = { e: 1, anim: null };
+const markWf = buttons('wfPresets', WFP, i => setWf(i));
+function setWf(i){ const P = WFP[i]; markWf(i); aWf.stop(); $('wfN').value = P.n; $('wfP').value = P.p; $('wfDesc').innerHTML = P.desc; if (readWf()) aWf.play(); }
+function readWf(){ const N = $('wfN').value.split(/[\s,;]+/).filter(s => s).map(parseNum), P = zNum('wfP', .01, 50); if (N.length < 2 || N.length > 8 || N.some(v => !(v > 0 && v <= 20))){ $('wfErr').textContent = 'Type 2 to 8 noise levels, each a number above 0 and up to 20, separated by commas.'; return false; }
+  if (isNaN(P)){ $('wfErr').textContent = 'The total power P must be a number from 0.01 to 50.'; return false; } $('wfErr').textContent = ''; Object.assign(Wf, { N, P }); return true; }
+function drawWf(){ const svg = $('wfSvg'); svg.innerHTML = ''; const { N } = Wf, P = eAnim(Wf) ? Wf.P * ease(Wf.e) : Wf.P, n = N.length, nu = P > 0 ? wLevel(N, P) : Math.min(...N), pw = N.map(v => Math.max(0, nu - v));
+  const top = Math.max(...N, wLevel(N, Wf.P)) * 1.12, p = zPane(svg, 50, 20, 380, 300, 0, n, 0, top), cw = p.w / n;
+  N.forEach((v, i) => { const x = p.x + i * cw + 6; mk('rect', { x, y: p.Y(v), width: cw - 12, height: p.Y(0) - p.Y(v), style: 'fill:var(--st);fill-opacity:.55' }, svg);
+    if (pw[i] > 0) mk('rect', { x, y: p.Y(v + pw[i]), width: cw - 12, height: p.Y(v) - p.Y(v + pw[i]), style: 'fill:var(--qb);fill-opacity:.55' }, svg);
+    zt(svg, x + (cw - 12) / 2, p.y + p.h + 16, `ch ${i + 1}`, 'font:11.5px var(--sans);fill:var(--muted)', 'middle'); zt(svg, x + (cw - 12) / 2, p.y + p.h + 31, 'p=' + g3(pw[i]), `font:700 11.5px var(--sans);fill:${pw[i] > 0 ? 'var(--qb)' : 'var(--muted)'}`, 'middle'); zt(svg, x + (cw - 12) / 2, p.y + p.h + 46, 'N=' + g3(v), 'font:11.5px var(--sans);fill:var(--st)', 'middle'); });
+  mk('line', { x1: p.x, y1: p.Y(nu), x2: p.x + p.w, y2: p.Y(nu), style: 'stroke:var(--qb);stroke-width:2;stroke-dasharray:6 4' }, svg);
+  zt(svg, p.x + p.w + 4, p.Y(nu) + 4, 'ν = ' + g3(nu), 'font:700 12px var(--sans);fill:var(--qb)');
+  zTicksY(svg, p, niceTicks(0, top, 5), null, 'noise + power');
+  // right: extra bits per extra unit of power on each channel, 1/((N + p) ln 2)
+  const mg = N.map((v, i) => 1 / ((v + pw[i]) * Math.LN2)), lam = 1 / (nu * Math.LN2), mx = Math.max(...mg, lam) * 1.15, R = zPane(svg, 530, 20, 340, 200, 0, n, 0, mx), rw = R.w / n;
+  mg.forEach((v, i) => { mk('rect', { x: R.x + i * rw + 5, y: R.Y(v), width: rw - 10, height: R.Y(0) - R.Y(v), style: `fill:${pw[i] > 0 ? 'var(--qb)' : 'var(--st)'};fill-opacity:.6` }, svg); zt(svg, R.x + i * rw + rw / 2, R.y + R.h + 15, String(i + 1), 'font:11.5px var(--sans);fill:var(--muted)', 'middle'); });
+  mk('line', { x1: R.x, y1: R.Y(lam), x2: R.x + R.w, y2: R.Y(lam), style: 'stroke:var(--qb);stroke-width:2' }, svg);
+  zTicksY(svg, R, niceTicks(0, mx, 4), null, 'extra bits per extra unit of power'); zt(svg, R.x + R.w, R.Y(lam) - 5, 'λ = ' + g3(lam), 'font:700 12px var(--sans);fill:var(--qb)', 'end');
+  const rate = N.reduce((s, v, i) => s + Math.log2(1 + pw[i] / v), 0), off = N.filter((v, i) => pw[i] === 0).length;
+  zSide(svg, 270, `power used ${g3(P)}, water level ν = ${g3(nu)}`, 'font:700 13px var(--sans);fill:var(--ink)', 530);
+  zSide(svg, 293, `total rate Σ log₂(1 + pᵢ/Nᵢ) = ${g3(rate)} bits`, null, 530);
+  zSide(svg, 316, `λ = 1/(ν ln 2) = ${g3(lam)} bits per extra unit`, 'font:13px var(--sans);fill:var(--qb)', 530);
+  zSide(svg, 339, off ? `${off} channel${off > 1 ? 's' : ''} off: floor above ν, value below λ` : 'every channel is in use', 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  zSide(svg, 362, 'grey: noise (made up); blue: power', 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  $('wfOut').innerHTML = `With ${g3(P)} units of power the water level is ν = ${g3(nu)}. Split: ${pw.map(v => g3(v)).join(', ')}. Total rate ${g3(rate)} bits. Each used channel gives λ = ${g3(lam)} extra bits per extra unit of power${off ? '; the unused channels would give less' : ''}.`; }
+const aWf = anim(Wf, 'wfPlay', drawWf, 4500);
+$('wfPlay').onclick = () => { if (Wf.anim){ aWf.stop(); drawWf(); } else if (readWf()) aWf.play(); };
+hookInputs(['wfN', 'wfP'], () => { markWf(-1); aWf.stop(); if (readWf()) drawWf(); });
+
+/* =====================================================================
+   12. THE MAXIMUM-ENTROPY DIE
+   ===================================================================== */
+const meOdds = (n, b) => { const w = [...Array(n)].map((_, k) => Math.exp(b * (k + 1 - (n + 1) / 2))); const s = w.reduce((a, c) => a + c, 0); return w.map(v => v / s); };
+const meMean = p => p.reduce((s, v, k) => s + (k + 1) * v, 0);
+function meBeta(n, m){ let lo = -60, hi = 60; for (let k = 0; k < 100; k++){ const b = (lo + hi) / 2; if (meMean(meOdds(n, b)) > m) hi = b; else lo = b; } return (lo + hi) / 2; }
+const MEP = [
+  { name: 'Average 3.5', n: 6, m: 3.5, desc: 'The average of a fair die. Nothing pushes the odds either way, so the maximum-entropy answer is the fair die, every face 1/6, and β = 0. Its entropy, log₂ 6 ≈ 2.585 bits, is the most any six-sided die can have.' },
+  { name: 'Average 4.5', n: 6, m: 4.5, desc: 'The classic puzzle (E. T. Jaynes’s “Brandeis dice”). The answer tilts smoothly toward high faces, each face about 1.45 times as likely as the one below: β ≈ 0.371. The orange odds, using only faces 1 and 6, also average 4.5, but with far less entropy: they claim knowledge we don’t have.' },
+  { name: 'Average 2', n: 6, m: 2, desc: 'A low average: the odds fall by the same factor from each face to the next (β < 0). Face 1 is most likely, but no face is ruled out.' },
+  { name: 'Average 5.9', n: 6, m: 5.9, desc: 'Close to the top: almost all the probability is on 6, with quickly shrinking odds below. Entropy is small because the average leaves little freedom.' },
+  { name: 'Coin, average 1.7', n: 2, m: 1.7, desc: 'With two faces, the average fixes the odds completely (0.3 and 0.7), so there is nothing to choose: the constraint alone decides, and both sets of odds are the same.' },
+  { name: '12 faces, average 9', n: 12, m: 9, desc: 'A twelve-sided die averaging 9: a smooth exponential tilt across all twelve faces. On the right the log-odds still lie on one straight line.' },
+];
+const Me = { e: 1, anim: null };
+const markMe = buttons('mePresets', MEP, i => setMe(i));
+function setMe(i){ const P = MEP[i]; markMe(i); aMe.stop(); $('meN').value = P.n; $('meM').value = P.m; $('meDesc').innerHTML = P.desc; if (readMe()) drawMe(); }
+function readMe(){ const n = zInt('meN', 2, 12); if (isNaN(n)){ $('meErr').textContent = 'The number of faces must be a whole number from 2 to 12.'; return false; } const m = zNum('meM', 1.01, n - .01);
+  if (isNaN(m)){ $('meErr').textContent = `The average must be a number strictly between 1 and ${n} (from 1.01 to ${n - .01}).`; return false; } $('meErr').textContent = ''; Object.assign(Me, { n, m }); return true; }
+function drawMe(){ const svg = $('meSvg'); svg.innerHTML = ''; const { n } = Me, m = eAnim(Me) ? 1 + (n - 1) * (.05 + .9 * Me.e) : Me.m, b = meBeta(n, m), P = meOdds(n, b), qn = (m - 1) / (n - 1), T = [...Array(n)].map((_, k) => k === 0 ? 1 - qn : k === n - 1 ? qn : 0);
+  const mx = Math.max(...P, ...T) * 1.12, p = zPane(svg, 50, 20, 380, 300, 0, n, 0, mx), cw = p.w / n;
+  for (let k = 0; k < n; k++){ const x = p.x + k * cw; mk('rect', { x: x + cw * .12, y: p.Y(P[k]), width: cw * .46, height: p.Y(0) - p.Y(P[k]), style: 'fill:var(--qb);fill-opacity:.7' }, svg);
+    if (T[k] > 0) mk('rect', { x: x + cw * .6, y: p.Y(T[k]), width: cw * .26, height: p.Y(0) - p.Y(T[k]), style: 'fill:var(--ob);fill-opacity:.7' }, svg);
+    zt(svg, x + cw / 2, p.y + p.h + 15, String(k + 1), 'font:11.5px var(--sans);fill:var(--muted)', 'middle'); if (n <= 8) zt(svg, x + cw * .35, p.Y(P[k]) - 5, g3(P[k]), 'font:11px var(--mono);fill:var(--qb)', 'middle'); }
+  zTicksY(svg, p, niceTicks(0, mx, 5), null, 'probability'); zt(svg, p.x + p.w, p.y + p.h + 29, 'face k', 'font:11px var(--sans);fill:var(--muted)', 'end');
+  // right: log p_k against k is a straight line of slope β
+  const L = P.map(Math.log), l0 = Math.min(...L), l1 = Math.max(...L), pd = Math.max(.3, .1 * (l1 - l0)), R = zPane(svg, 530, 20, 340, 190, .5, n + .5, l0 - pd, l1 + pd);
+  zTicksX(svg, R, [...Array(n)].map((_, k) => k + 1), null, 'face k'); zTicksY(svg, R, niceTicks(l0 - pd, l1 + pd, 4), null, 'log p_k (natural log)');
+  zCurve(svg, R, [1, n], [L[0], L[n - 1]], 'stroke:var(--qb);stroke-width:2;stroke-dasharray:5 3'); L.forEach((v, k) => mk('circle', { cx: R.X(k + 1), cy: R.Y(v), r: 4.5, style: 'fill:var(--qb)' }, svg));
+  const H = Hs(P), H2 = Hs(T);
+  zSide(svg, 262, `average ${g3(m)}:  β = ${g3(b)}  (slope of the line)`, 'font:700 13px var(--sans);fill:var(--qb)', 530);
+  zSide(svg, 285, `each face is e^β = ${g3(Math.exp(b))} times the one below`, null, 530);
+  zSide(svg, 308, `entropy, maximum-entropy odds: ${g3(H)} bits`, 'font:13px var(--sans);fill:var(--qb)', 530);
+  zSide(svg, 331, `entropy, faces 1 and ${n} only: ${g3(H2)} bits`, 'font:13px var(--sans);fill:var(--ob)', 530);
+  zSide(svg, 354, `both average ${g3(meMean(P))} and ${g3(meMean(T))}`, 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  $('meOut').innerHTML = `For an average of ${g3(m)} on ${n} faces, the maximum-entropy odds are ${P.map(v => g3(v)).join(', ')}, with β = ${g3(b)} and entropy ${g3(H)} bits. Using only faces 1 and ${n} gives the same average with entropy ${g3(H2)} bits${n > 2 ? ', which is less' : ''}.`; }
+const aMe = anim(Me, 'mePlay', drawMe, 5000);
+$('mePlay').onclick = () => { if (Me.anim){ aMe.stop(); drawMe(); } else if (readMe()) aMe.play(); };
+hookInputs(['meN', 'meM'], () => { markMe(-1); aMe.stop(); if (readMe()) drawMe(); });
+
+/* =====================================================================
+   13. A BEAD ON A WIRE: THE MULTIPLIER IS A FORCE
+   ===================================================================== */
+const GR = 9.8;
+const BWP = [
+  { name: 'Bowl', h: '0.4x^2', x: 2.5, v: 0, desc: 'Released on the side of a bowl, the bead swings back and forth. At the bottom the wire pushes hardest: it holds the bead up and also bends its path upward, so λ is more than the weight 9.8. High on the sides the wire is steep, takes less of the weight, and λ is smaller.' },
+  { name: 'Flat wire', h: '0', x: -2.5, v: 1, desc: 'On a flat wire the bead coasts at a steady speed. The wire just holds it up, so λ = 9.8, the weight, at every moment, and the net force is zero.' },
+  { name: 'Over a hump, fast', h: '1.5exp(-x^2)', x: -2.8, v: 6, desc: 'The bead rushes over a hump. On top, the path bends downward faster than gravity alone would bend it, so the wire must pull the bead down: λ goes negative. A roller-coaster car needs its wheels under the rail for exactly this reason.' },
+  { name: 'Over a hump, too slow', h: '1.5exp(-x^2)', x: -2.8, v: 5, desc: 'Not quite enough speed: the bead climbs most of the way, stops, and slides back. λ stays positive; near the turning point the bead is slow and the wire carries most of its weight.' },
+  { name: 'Wavy wire', h: '0.5cos(2x)', x: -2.6, v: 0, desc: 'A wavy wire: the push changes with every bend, large in the dips (curving up) and small on the crests (curving down).' },
+];
+const Bw = { e: 1, anim: null };
+const markBw = buttons('bwPresets', BWP, i => setBw(i));
+function setBw(i){ const P = BWP[i]; markBw(i); aBw.stop(); $('bwH').value = P.h; $('bwX').value = P.x; $('bwV').value = P.v; $('bwDesc').innerHTML = P.desc; if (readBw()) aBw.play(); }
+// derivatives of the wire by central differences
+const bwD = (h, x) => [(h(x + 1e-4) - h(x - 1e-4)) / 2e-4, (h(x + 1e-3) - 2 * h(x) + h(x - 1e-3)) / 1e-6];
+const bwLam = (h, x, v) => { const [d1, d2] = bwD(h, x); return (GR + d2 * v * v) / (1 + d1 * d1); };   // λ = (g + h″ẋ²)/(1 + h′²), mass 1
+function readBw(){ $('bwErr').textContent = ''; const h = readF('bwH', 'bwErr'); if (!h) return false; const x0 = zNum('bwX', -3, 3), v0 = zNum('bwV', -20, 20);
+  if (isNaN(x0)){ $('bwErr').textContent = 'The start x must be a number from −3 to 3.'; return false; } if (isNaN(v0)){ $('bwErr').textContent = 'The start speed must be a number from −20 to 20.'; return false; }
+  const xs = [...Array(161)].map((_, k) => -3.2 + 6.4 * k / 160), hs = xs.map(h); if (hs.some(v => !isFinite(v)) || Math.max(...hs) - Math.min(...hs) > 6){ $('bwErr').textContent = 'The wire must give finite heights from x = −3.2 to 3.2, varying by at most 6.'; return false; }
+  // simulate with RK4: state (x, ẋ), ẍ = −λ h′(x)
+  const acc = (x, v) => -bwLam(h, x, v) * bwD(h, x)[0], dt = .002, T = [{ t: 0, x: x0, v: v0, l: bwLam(h, x0, v0) }]; let x = x0, v = v0, off = false;
+  for (let k = 1; k <= 3000; k++){ const k1 = [v, acc(x, v)], k2 = [v + dt / 2 * k1[1], acc(x + dt / 2 * k1[0], v + dt / 2 * k1[1])], k3 = [v + dt / 2 * k2[1], acc(x + dt / 2 * k2[0], v + dt / 2 * k2[1])], k4 = [v + dt * k3[1], acc(x + dt * k3[0], v + dt * k3[1])];
+    x += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); v += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); if (Math.abs(x) > 3.2){ off = true; break; } if (k % 10 === 0) T.push({ t: k * dt, x, v, l: bwLam(h, x, v) }); }
+  const E = s => { const d1 = bwD(h, s.x)[0]; return .5 * s.v * s.v * (1 + d1 * d1) + GR * h(s.x); };
+  Object.assign(Bw, { h, xs, hs, T, off, E0: E(T[0]), E1: E(T[T.length - 1]) }); return true; }
+function drawBw(){ const svg = $('bwSvg'); svg.innerHTML = ''; const { h, xs, hs, T } = Bw, kk = eAnim(Bw) ? Math.min(T.length - 1, Math.floor(Bw.e * T.length)) : T.length - 1, s = T[kk];
+  const ym = (Math.max(...hs) + Math.min(...hs)) / 2, p = zPaneEq(svg, 40, 15, 400, 345, 0, ym, 3.4), G = zClipP(svg, p);
+  zCurve(svg, p, xs, hs, 'stroke:var(--en);stroke-width:4;opacity:.85');
+  const [d1] = bwD(h, s.x), q = [s.x, h(s.x)], sc = .09, grav = [0, -GR], push = [-s.l * d1, s.l], net = [grav[0] + push[0], grav[1] + push[1]];
+  mArrow(G, p, q, [q[0] + sc * grav[0], q[1] + sc * grav[1]], 'var(--ob)', 3); mArrow(G, p, q, [q[0] + sc * push[0], q[1] + sc * push[1]], 'var(--ga)', 3); if (Math.hypot(...net) > .2) mArrow(G, p, q, [q[0] + sc * net[0], q[1] + sc * net[1]], 'var(--en)', 2.5);
+  mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 8, style: 'fill:var(--ink);stroke:var(--paper);stroke-width:2' }, G);
+  zTicksX(svg, p, [-3, -2, -1, 0, 1, 2, 3], null, 'x');
+  // right: λ over time
+  const ts = T.map(r => r.t), ls = T.map(r => r.l), l0 = Math.min(0, ...ls), l1 = Math.max(GR * 1.2, ...ls), tmax = Math.max(.5, ts[ts.length - 1]), R = zPane(svg, 530, 15, 340, 190, 0, tmax, l0 - .05 * (l1 - l0), l1 + .05 * (l1 - l0));
+  zTicksX(svg, R, niceTicks(0, tmax, 6), null, 'time (s)'); zTicksY(svg, R, niceTicks(R.y0, R.y1, 5), null, 'λ (the wire’s push)');
+  const RG = zClipP(svg, R); mk('line', { x1: R.x, y1: R.Y(GR), x2: R.x + R.w, y2: R.Y(GR), style: 'stroke:var(--ob);stroke-dasharray:4 3' }, RG); if (l0 < 0) mk('line', { x1: R.x, y1: R.Y(0), x2: R.x + R.w, y2: R.Y(0), style: 'stroke:var(--ink);stroke-width:1' }, RG);
+  zCurve(svg, R, ts.slice(0, kk + 1), ls.slice(0, kk + 1), 'stroke:var(--ga);stroke-width:2.2'); mk('circle', { cx: R.X(s.t), cy: R.Y(s.l), r: 5, style: 'fill:var(--ga)' }, RG);
+  zt(svg, R.x + R.w - 4, R.Y(GR) - 5, 'weight 9.8', 'font:11px var(--sans);fill:var(--ob)', 'end');
+  const tang = [1, d1], dotT = push[0] * tang[0] + push[1] * tang[1];
+  zSide(svg, 250, `t = ${g3(s.t)} s: bead at x = ${g3(s.x)}, speed ẋ = ${g3(s.v)}`, 'font:700 13px var(--sans);fill:var(--ink)', 530);
+  zSide(svg, 273, `λ = ${g3(s.l)}  ${s.l < 0 ? '(negative: the wire pulls toward the inside of the bend)' : ''}`, 'font:700 13px var(--sans);fill:var(--ga)', 530);
+  zSide(svg, 296, `wire’s push λ∇g = ${vec2(push)}, size ${g3(Math.abs(s.l) * Math.hypot(d1, 1))}`, null, 530);
+  zSide(svg, 319, `push · (wire direction) = ${g3(Math.abs(dotT) < 1e-9 ? 0 : dotT)}: at right angles`, null, 530);
+  zSide(svg, 342, `energy ${g3(Bw.E0)} at the start, ${g3(Bw.E1)} at the end`, 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  zSide(svg, 365, Bw.off ? 'the bead runs off the end of the wire' : '6 seconds simulated', 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  $('bwOut').innerHTML = `At t = ${g3(s.t)} s the bead is at <i>x</i> = ${g3(s.x)} and the multiplier is λ = <b>${g3(s.l)}</b>: the wire pushes with λ∇<i>g</i> = ${vec2(push)}, at right angles to the wire. Energy stays at ${g3(Bw.E0)} (end: ${g3(Bw.E1)}), as it should with no friction.`; }
+const aBw = anim(Bw, 'bwPlay', drawBw, () => 1000 * Math.max(.5, (Bw.T || [{ t: 6 }])[(Bw.T || [0]).length - 1].t || 6));
+$('bwPlay').onclick = () => { if (Bw.anim){ aBw.stop(); drawBw(); } else if (readBw()) aBw.play(); };
+hookInputs(['bwH', 'bwX', 'bwV'], () => { markBw(-1); aBw.stop(); if (readBw()) drawBw(); });
+
+/* =====================================================================
+   14. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { sx: 'Solve for the point and λ', pc: 'Predict the change from λ', as: 'Active or slack?', st: 'Spot the tangency', db: 'A dual bound', kf: 'Which KKT condition fails?' };
+const sgq = v => String(v).replace('-', '−');
+const vq = (a, b) => `(${sgq(a)}, ${sgq(b)})`;
+function qSx(){ let a, b, k, ask, ok, bad; do { a = rint(1, 3) * pick([1, -1]); b = rint(1, 3); k = pick([1, 2, -1, 3]); ask = rint(0, 1);
+    const s = a * a + b * b; ok = ask ? sgq(2 * k) : vq(a * k, b * k);
+    bad = ask ? [[sgq(k), 'Recheck ∇f: the gradient of x² + y² is (2x, 2y), which brings a factor 2.'], [sgq(-2 * k), 'Recheck the sign: ∇f = λ∇g with ∇g = (a, b), and ∇f = (2x, 2y) points the same way as (a, b) when c > 0.'], [sgq(s * k), 'That is the level c. λ comes from comparing ∇f with ∇g.'], [sgq(2 * k * s), 'Divide by a² + b²: from x = λa/2 and y = λb/2, the constraint gives λ(a² + b²)/2 = c.']]
+      : [[vq(b * k, a * k), 'The coordinates are swapped: x is proportional to a, the coefficient of x.'], [vq(2 * a * k, 2 * b * k), 'That is ∇f at the answer, (2x, 2y), not the point.'], [vq(s * k / a, 0), 'That point is on the line but not the nearest: there the line crosses the circles of equal distance.'], [vq(a, b), 'That point is ∇g = (a, b), the right direction, but it must be scaled to land on the line.']];
+    if (ask === 0 && a === b) continue; } while (uniqBad(ok, bad).length < 3);
+  const s = a * a + b * b, c = s * k, lineTxt = `${a === 1 ? '' : a === -1 ? '−' : sgq(a)}x + ${b === 1 ? '' : b}y = ${sgq(c)}`;
+  qMC(`Minimize x² + y² subject to ${lineTxt}. ${ask ? 'What is the multiplier λ (with ∇f = λ∇g)?' : 'What is the best point?'}`, ok, uniqBad(ok, bad), `∇f = (2x, 2y) = λ(${sgq(a)}, ${b}) gives x = ${sgq(a)}λ/2, y = ${b}λ/2. Then the constraint: λ(${a * a} + ${b * b})/2 = ${sgq(c)}, so λ = ${sgq(2 * k)} and the point is ${vq(a * k, b * k)}.`); }
+const PCC = [['A fence of length c makes a best garden of area', 'm²', 'm of fence'], ['On the ring x² + y² = c the highest temperature is', 'degrees', 'units of c'], ['The cheapest box design that holds volume c uses', 'units of cardboard', 'units of volume'], ['The closest point on the line x + 2y = c is at squared distance', '', 'units of c']];
+function qPc(){ let V, L, d, ok, bad; do { V = rint(4, 20); L = pick([.5, 1.5, 2, 3, -1, -2, .25]); d = pick([.2, .4, -.2, .5, -.4]); ok = g3(V + L * d);
+    bad = [[g3(V - L * d), 'Sign: f*(c + Δc) ≈ f*(c) + λΔc, so a positive λ and a positive Δc raise the best value.'], [g3(L * d), 'That is the change λΔc. Add it to the old best value.'], [g3(V + d), 'Multiply the change in c by λ: the best value moves λ times as fast as c.'], [g3(V * (1 + d)), 'The best value doesn’t scale in proportion; use the rate λ.']]; } while (uniqBad(ok, bad).length < 3);
+  const [lead, unit, cu] = pick(PCC), c0 = rint(5, 15);
+  qMC(`${lead} ${V}${unit ? ' ' + unit : ''} when c = ${c0}, and the multiplier there is λ = ${sgq(L)}. About what is the best value when c = ${g3(c0 + d)}?`, ok, uniqBad(ok, bad), `λ is the rate df*/dc, so f* ≈ ${V} + ${par(L)} × ${par(d)} = ${ok}.`); }
+const ASN = ['μ₁', 'μ₂', 'μ₃'];
+const asLab = S => S.length === 0 ? 'none of them' : S.length === 3 ? 'all three' : S.length === 1 ? `${ASN[S[0]]} only` : `${ASN[S[0]]} and ${ASN[S[1]]}`;
+function qAs(){ const S = [0, 1, 2].filter(() => Math.random() < .5), x0 = rint(1, 4), y0 = rint(1, 4), A = x0 + (S.includes(0) ? 0 : rint(1, 3)), B = y0 + (S.includes(1) ? 0 : rint(1, 3)), C = x0 + y0 + (S.includes(2) ? 0 : rint(1, 3));
+  const gv = [x0 - A, y0 - B, x0 + y0 - C], slack = [0, 1, 2].filter(i => !S.includes(i)), ok = asLab(slack), nm = ['x ≤ ' + A, 'y ≤ ' + B, 'x + y ≤ ' + C];
+  const subsets = [[], [0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]], bad = subsets.filter(T => asLab(T) !== ok).map(T => { const i = [0, 1, 2].find(j => T.includes(j) !== slack.includes(j));
+    return [asLab(T), asLab(T) === asLab(S) && S.length ? 'Those are the active constraints. It is the slack ones whose multipliers must be 0.' : `Check constraint ${i + 1}, ${nm[i]}: at the point its value g = ${sgq(gv[i])} ${gv[i] === 0 ? 'is 0, so it is active and its μ may be positive' : 'is below 0, so it is slack and its μ must be 0'}.`]; });
+  const sh = shuffle(bad), first = sh.filter(b => b[1].startsWith('Those')), rest = sh.filter(b => !b[1].startsWith('Those'));
+  qMC(`A minimum is found at (${x0}, ${y0}) subject to x ≤ ${A} (multiplier μ₁), y ≤ ${B} (μ₂) and x + y ≤ ${C} (μ₃). By complementary slackness, which multipliers must be 0?`, ok, [...first, ...rest], `At (${x0}, ${y0}): ${nm.map((n, i) => `${n} has g = ${sgq(gv[i])} (${gv[i] === 0 ? 'active' : 'slack'})`).join('; ')}. Slack constraints have μ = 0.`); }
+const STT = [[3, 4], [4, 3], [6, 8], [8, 6], [5, 12], [12, 5]];
+function qSt(){ const [a0, b0] = pick(STT), a = a0 * pick([1, -1]), b = b0 * pick([1, -1]), r2 = a * a + b * b, r = Math.round(Math.sqrt(r2)), mx = rint(0, 1), ok = mx ? vq(a, b) : vq(-a, -b);
+  const bad = [[mx ? vq(-a, -b) : vq(a, b), `There the gradients are also parallel, but f is ${mx ? 'lowest' : 'highest'} (${mx ? sgq(-r2) : r2}). Compare the candidates.`], [vq(mx ? b : -b, mx ? a : -a), 'The coordinates are swapped: the best point lies in the direction of ∇f = (a, b), in that order.'], [vq(mx ? (a > 0 ? r : -r) : (a > 0 ? -r : r), 0), 'That point is on the circle, but the contour of f crosses the circle there, so f still changes along it.'], [vq(mx ? 0 : 0, mx ? (b > 0 ? r : -r) : (b > 0 ? -r : r)), 'On the circle, but not a tangency: the gradients there are not parallel.']];
+  qMC(`f(x, y) = ${sgq(a)}x ${b < 0 ? '−' : '+'} ${Math.abs(b)}y on the circle x² + y² = ${r2}. At which point is f ${mx ? 'largest' : 'smallest'}?`, ok, uniqBad(ok, bad), `∇f = ${vq(a, b)} must be parallel to ∇g = (2x, 2y), so (x, y) is a multiple of ${vq(a, b)}; the circle of radius ${r} gives ±${vq(a, b)}. f${vq(a, b)} = ${r2} and f${vq(-a, -b)} = ${sgq(-r2)}, so the ${mx ? 'largest' : 'smallest'} is at ${ok}.`); }
+function qDb(){ let c, m, ok, bad; do { c = rint(1, 3); m = pick([1, 2, 3, 4, 6]); ok = g3(m * c - m * m / 4);
+    bad = [[g3(c * c), 'That is p*, the true best value. q(μ) is a floor under it, found by minimizing over every x, allowed or not.'], [g3(m * c + m * m / 4), 'Sign: at x = μ/2, x² − μx = μ²/4 − μ²/2 = −μ²/4.'], [g3(m * c - m * m / 2), 'At x = μ/2, x² = μ²/4 also counts: x² − μx = −μ²/4, not −μ²/2.'], [g3(m * c), 'Minimize over x as well: x² − μx is lowest at x = μ/2, where it is −μ²/4.']]; } while (uniqBad(ok, bad).length < 3);
+  qMC(`Minimize x² subject to x ≥ ${c}, written g(x) = ${c} − x ≤ 0. What is the dual function q(μ) = min over x of x² + μ(${c} − x), at μ = ${m}?`, ok, uniqBad(ok, bad), `The minimum over x is at x = μ/2 = ${g3(m / 2)}, giving q(μ) = μ·${c} − μ²/4 = ${ok}. It is at most p* = ${c * c}${Math.abs(m * c - m * m / 4 - c * c) < 1e-9 ? ', and equal to it: μ = ' + m + ' is the best multiplier' : ''}.`); }
+const KFN = ['stationarity: f′(x) + μg′(x) = 0', 'primal feasibility: g(x) ≤ 0', 'dual feasibility: μ ≥ 0', 'complementary slackness: μ g(x) = 0'];
+function qKf(){ let a, b, x, m, w; do { w = rint(0, 3); a = rint(-3, 3); b = rint(-3, 3);
+    if (w === 0){ x = b; m = rint(0, 4); if (a <= b || m === 2 * (a - b)) continue; }   // stationary would need μ = 2(a − b)
+    else if (w === 1){ if (a <= b) continue; x = a; m = 0; }
+    else if (w === 2){ if (a >= b) continue; x = b; m = 2 * (a - b); }
+    else { m = 2 * rint(1, 2); x = a - m / 2; if (x >= b) continue; }
+    break; } while (true);
+  const st = 2 * (x - a) + m, gx = x - b, why = [`2(x − ${par(a)}) + μ = 2·${par(x - a)} + ${m < 0 ? '(' + sgq(m) + ')' : m} = ${sgq(st)}`, `g(x) = ${x} − ${par(b)} = ${sgq(gx)}`, `μ = ${sgq(m)}`, `μ·g(x) = ${sgq(m)} × ${par(gx)} = ${sgq(m * gx)}`], holds = [st === 0, gx <= 0, m >= 0, m * gx === 0];
+  const ok = KFN[w], bad = KFN.map((n, i) => [n, `That one holds: ${why[i]}.`]).filter((_, i) => i !== w);
+  qMC(`Minimize f(x) = (x − ${par(a)})² subject to g(x) = x − ${par(b)} ≤ 0. Someone proposes x = ${sgq(x)} with multiplier μ = ${sgq(m)}. Which KKT condition fails?`.replace(/− \(−(\d)\)/g, '+ $1'), ok, bad, `It fails because ${why[w]}${[', not 0', ' > 0', ' < 0', ', not 0'][w]}.`, KFN); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['sx', 'pc', 'as', 'st', 'db', 'kf']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ sx: qSx, pc: qPc, as: qAs, st: qSt, db: qDb, kf: qKf })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   15. START
+   ===================================================================== */
+setTg(0); setLr(0); setKk(3); setSd(0); setDu(0); setWf(0); setMe(1); setBw(0);
+qNew();
+</script>
+
+<script src="../shared/toc.js"></script>
+<script src="../shared/nav.js"></script>
+</body></html>
