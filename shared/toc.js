@@ -126,7 +126,7 @@ window.MM_TOC = [
     { id: '7.U.10', title: 'The Singular Value Decomposition', built: true, url: 'https://claude.ai/artifact/ANDxQR5WmVrLWPJcm1yDU8' },
     { id: '7.M.1', title: 'Principal Component Analysis', built: true, url: 'https://claude.ai/artifact/Swso42ukQspuVrE6eS3ELW' },
     { id: '7.M.2', title: 'Matrix Norms and Conditioning', built: true, url: 'https://claude.ai/artifact/84Wi4PcAYQ1cqteyhGiLQM' },
-    { id: '7.M.3', title: 'Iterative Solvers' },
+    { id: '7.M.3', title: 'Iterative Solvers', built: true, url: 'https://claude.ai/artifact/3BNFEB2WV22sFFFNV9kKPd' },
     { id: '7.M.4', title: 'Markov Chains and PageRank' },
     { id: '7.M.5', title: 'Matrix Calculus' },
   ]},

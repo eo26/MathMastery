@@ -1,0 +1,1294 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (7.M.3) ===================== */
+/* Jacobi blue; Gauss–Seidel green; SOR and conjugate gradient orange; steepest descent purple; true error red; temperatures on a cold-to-hot scale */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 7 · Linear Algebra › Masters</span>
+  <span class="pid">7.M.3</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 7 · Linear Algebra</div>
+  <h1>Iterative Solvers</h1>
+  <p class="dek">When a system has a million unknowns, elimination is too slow and too hungry for memory. Instead, start with a guess and improve it, over and over, until it is good enough. The art is in making each step cheap and the steps few.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Run the <b>Jacobi</b> and <b>Gauss–Seidel</b> methods by hand, and see their zigzag and staircase paths to the answer.</li>
+      <li>Predict whether an iteration converges, and how fast, from the <b>spectral radius</b> of its iteration matrix.</li>
+      <li>Solve for the heat in a metal plate, and see how SOR, <b>steepest descent</b> and <b>conjugate gradient</b> cut the work.</li>
+      <li>Learn why the condition number sets the pace, how <b>preconditioning</b> helps, and when it is safe to stop.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Why not just eliminate?</h2>
+  <p>Gaussian elimination is a <b>direct method</b>: a fixed recipe that ends with the exact answer (up to rounding). For <i>n</i> unknowns it costs about <i>n</i>³/3 multiplications. That is nothing for <i>n</i> = 100, but the systems that come from heat, weather, bridges and images are huge. A plate cut into a 1000 × 1000 grid has a million unknown temperatures. Elimination on a full million × million matrix would take about 3 × 10¹⁷ multiplications and 8 terabytes just to store it.</p>
+  <p>Yet each equation only links a point to its four neighbours, so the matrix is <b>sparse</b>: of its 10¹² entries, only about 5 million are not zero. Elimination spoils this, because it fills zeros in with nonzeros as it goes (<b>fill-in</b>). An <b>iterative method</b> never changes the matrix. It starts from a guess and repeatedly improves it, and each improvement (an <b>iteration</b>, or sweep) only multiplies by the matrix: about 5 million operations. If a few hundred sweeps are enough, that is far cheaper than elimination.</p>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Jacobi and Gauss–Seidel</h2>
+  <p>Take 4<i>x</i> − <i>y</i> = 7 and −<i>x</i> + 3<i>y</i> = 1. Solve the first equation for <i>x</i> and the second for <i>y</i>: <i>x</i> = (7 + <i>y</i>)/4 and <i>y</i> = (1 + <i>x</i>)/3. These can’t be used directly, since each needs the other unknown. So guess (0, 0), plug it in, and get a new guess (1.75, 0.33). Plug that in, and repeat. This is the <b>Jacobi method</b>: every unknown is updated from the old guess. The <b>Gauss–Seidel method</b> makes one change: as soon as a new value is ready, use it. Having just found <i>x</i> = 1.75, it computes <i>y</i> = (1 + 1.75)/3 = 0.92 straight away. Each sweep is the same cost, and Gauss–Seidel usually needs fewer of them.</p>
+  <p>On the picture, each equation is a line. Gauss–Seidel moves sideways onto line 1, then up or down onto line 2: a staircase between the lines. Jacobi moves both coordinates at once: a zigzag. Either way, the answer is the one point that doesn’t move when you plug it in, a <b>fixed point</b> of the update.</p>
+</section>
+<section class="wide">
+  <div class="card" id="jg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Zigzag and staircase</h3>
+      <span class="sub">The two equations are the grey lines; the answer, where they cross, is the black dot. <span class="kqb">Jacobi</span> and <span class="kga">Gauss–Seidel</span> both start from the same guess. Right: each method’s distance from the answer after every sweep, on a log scale. Play adds one sweep at a time.</span></div>
+    <div class="row" id="jgPresets"></div>
+    <div class="desc" id="jgDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix <i>A</i> “a b; c d”</span><input id="jgA" type="text" autocomplete="off" style="width:170px"></label>
+      <label class="field"><span>right side <i>b</i> “e f”</span><input id="jgB" type="text" autocomplete="off" style="width:100px"></label>
+      <label class="field"><span>start guess “x y”</span><input id="jgX" type="text" autocomplete="off" style="width:100px"></label>
+      <label class="field"><span>sweeps (1–60)</span><input id="jgN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="jgPlay">Play</button>
+    </div>
+    <div class="err" id="jgErr"></div>
+    <svg class="box" id="jgSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="jgOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Will it converge?</h2>
+  <p>Both methods split <i>A</i> into an easy part <i>M</i> and the rest: <i>A</i> = <i>M</i> − <i>N</i>. This is called a <b>splitting</b>. Jacobi uses the diagonal for <i>M</i>; Gauss–Seidel uses the diagonal and everything below it. Then <i>Ax</i> = <i>b</i> becomes <i>Mx</i> = <i>Nx</i> + <i>b</i>, and each sweep solves the easy system <i>M</i><i>x</i><sub>new</sub> = <i>N</i><i>x</i><sub>old</sub> + <i>b</i>. The error <i>e</i> = <i>x</i> − <i>x</i>* (guess minus answer) then obeys <i>e</i><sub>new</sub> = <i>T e</i><sub>old</sub>, where <i>T</i> = <i>M</i>⁻¹<i>N</i> is the <b>iteration matrix</b>. After <i>k</i> sweeps the error is <i>T</i><sup><i>k</i></sup> <i>e</i>₀.</p>
+  <p>So everything depends on the powers of <i>T</i>, and those are governed by its largest eigenvalue size, the <b>spectral radius</b> ρ(<i>T</i>). If ρ &lt; 1 the error shrinks to zero from any start, by about a factor ρ per sweep; if ρ &gt; 1 it blows up from almost every start. A handy test that guarantees convergence for both methods: <i>A</i> is <b>diagonally dominant</b>, meaning each diagonal entry is bigger in size than the rest of its row put together. That is sufficient, not necessary. Gauss–Seidel also always converges when <i>A</i> is <b>symmetric positive definite</b> (SPD), and the two methods can disagree in surprising ways.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sr">
+    <div class="card-h"><span class="tag">Explore</span><h3>The spectral radius decides</h3>
+      <span class="sub">Type a 2 × 2 or 3 × 3 matrix. Left: the diagonal-dominance test, row by row, and the spectral radius of each method’s iteration matrix. Right: the error of <span class="kqb">Jacobi</span> and <span class="kga">Gauss–Seidel</span> over 40 sweeps (log scale), with dashed lines falling or rising by exactly ρ per sweep. The true answer is all 1s and the start is all 0s. Play draws the sweeps.</span></div>
+    <div class="row" id="srPresets"></div>
+    <div class="desc" id="srDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix <i>A</i>, rows separated by “;”</span><input id="srA" type="text" autocomplete="off" style="width:300px"></label>
+      <button class="primary" id="srPlay">Play</button>
+    </div>
+    <div class="err" id="srErr"></div>
+    <svg class="box" id="srSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="srOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Heat in a metal plate</h2>
+  <p>A square metal plate has its top edge held at 100° and its other edges at 0°. Once it settles, what is the temperature inside? Cut the plate into a grid. At steady state, each point’s temperature is the average of its four neighbours, like a group of neighbours each changing their guess to the average of the guesses around them. Writing that down for every grid point gives one equation per point, a big sparse system. (The same equations describe a stretched membrane, an electric potential, and blurring an image.)</p>
+  <p>A Jacobi sweep replaces every temperature by the average of its neighbours; Gauss–Seidel does the same but uses new values as soon as they exist. Both are slow here, and they get slower as the grid gets finer: heat creeps in one grid step per sweep. <b>Successive over-relaxation</b> (<b>SOR</b>) is Gauss–Seidel with a push: it moves each value past the Gauss–Seidel update by a factor ω, the <b>relaxation parameter</b>, between 1 and 2. With the best ω, the sweeps drop from hundreds to dozens.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ht">
+    <div class="card-h"><span class="tag">Explore</span><h3>Watch the heat soak in</h3>
+      <span class="sub">Left: the plate after the current sweep, coloured from cold (0°) to hot (100°); the start guess is 0° everywhere. Right: the largest error in degrees after each sweep for <span class="kqb">Jacobi</span>, <span class="kga">Gauss–Seidel</span> and <span class="kob">SOR</span>, with the target 0.01° dashed. Play runs the chosen method.</span></div>
+    <div class="row" id="htPresets"></div>
+    <div class="desc" id="htDesc"></div>
+    <div class="cin">
+      <span class="mode" id="htMode"></span>
+      <label class="field"><span>grid size <i>n</i> (4–40)</span><input id="htN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>SOR ω (1–1.99)</span><input id="htW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="htPlay">Play</button>
+    </div>
+    <div class="err" id="htErr"></div>
+    <svg class="box" id="htSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="htOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Solving by going downhill</h2>
+  <p>When <i>A</i> is symmetric positive definite, solving <i>Ax</i> = <i>b</i> is the same as finding the bottom of a bowl. The <b>quadratic form</b> <i>f</i>(<i>x</i>) = ½ <i>x</i>ᵀ<i>Ax</i> − <i>b</i>ᵀ<i>x</i> (often called the energy) has gradient <i>Ax</i> − <i>b</i>, so its lowest point is exactly where <i>Ax</i> = <i>b</i>. Its level curves (<b>contours</b>) are ellipses, round when κ(<i>A</i>) = 1 and long and thin when κ is large (7.M.2).</p>
+  <p><b>Steepest descent</b> walks straight downhill. The downhill direction at <i>x</i> is the residual <i>r</i> = <i>b</i> − <i>Ax</i>, and the method goes along it until the ground stops falling: an exact <b>line search</b>, whose step size has a formula, α = <i>r</i>ᵀ<i>r</i> / <i>r</i>ᵀ<i>Ar</i>. Each new direction is at right angles to the last, so in a long thin valley the walk zigzags from wall to wall and makes slow progress. Each step cuts the error (measured in energy) by at least the factor (κ − 1)/(κ + 1).</p>
+</section>
+<section class="wide">
+  <div class="card" id="sd">
+    <div class="card-h"><span class="tag">Explore</span><h3>Zigzag down a valley</h3>
+      <span class="sub">Contours of the energy for a 2 × 2 SPD matrix, with the <span class="ken">steepest descent</span> path from the start (square) to the bottom (black dot). Right: the error after each step, with the guaranteed rate (κ − 1)/(κ + 1) dashed. Play takes the steps.</span></div>
+    <div class="row" id="sdPresets"></div>
+    <div class="desc" id="sdDesc"></div>
+    <div class="cin">
+      <label class="field"><span>SPD matrix <i>A</i> “a b; b d”</span><input id="sdA" type="text" autocomplete="off" style="width:170px"></label>
+      <label class="field"><span>right side <i>b</i> “e f”</span><input id="sdB" type="text" autocomplete="off" style="width:100px"></label>
+      <label class="field"><span>start “x y”</span><input id="sdX" type="text" autocomplete="off" style="width:120px"></label>
+      <button class="primary" id="sdPlay">Play</button>
+    </div>
+    <div class="err" id="sdErr"></div>
+    <svg class="box" id="sdSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="sdOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Conjugate gradient</h2>
+  <p>Steepest descent wastes effort because a later step partly undoes the progress of an earlier one. The <b>conjugate gradient</b> method (CG) fixes this. Each new direction is the residual, bent slightly so that it is <b>conjugate</b> (or <i>A</i>-orthogonal) to the previous directions: <i>p</i><sub>i</sub>ᵀ<i>A p</i><sub>j</sub> = 0. Moving along a conjugate direction never spoils the minimum already found along the old ones. In 2 dimensions, two steps land exactly on the bottom of the bowl; in <i>n</i> dimensions, at most <i>n</i> steps do (in exact arithmetic).</p>
+  <p>The real power is that CG is usually good enough long before <i>n</i> steps. After <i>k</i> steps it has found the best answer in the <b>Krylov subspace</b> spanned by <i>r</i>₀, <i>Ar</i>₀, …, <i>A</i><sup><i>k</i>−1</sup><i>r</i>₀, and each step costs one multiplication by <i>A</i> plus a few dot products. But CG relies on the bowl: it needs <i>A</i> symmetric positive definite. On other matrices it can give wrong answers (methods such as GMRES handle those).</p>
+</section>
+<section class="wide">
+  <div class="card" id="cg">
+    <div class="card-h"><span class="tag">Explore</span><h3>Two steps to the bottom</h3>
+      <span class="sub">The same bowl, now with <span class="ken">steepest descent</span> and <span class="kob">conjugate gradient</span> starting from the same point (square). Right: both errors per step, log scale. Play takes the steps side by side.</span></div>
+    <div class="row" id="cgPresets"></div>
+    <div class="desc" id="cgDesc"></div>
+    <div class="cin">
+      <label class="field"><span>matrix <i>A</i> “a b; c d”</span><input id="cgA" type="text" autocomplete="off" style="width:170px"></label>
+      <label class="field"><span>right side <i>b</i> “e f”</span><input id="cgB" type="text" autocomplete="off" style="width:100px"></label>
+      <label class="field"><span>start “x y”</span><input id="cgX" type="text" autocomplete="off" style="width:120px"></label>
+      <button class="primary" id="cgPlay">Play</button>
+    </div>
+    <div class="err" id="cgErr"></div>
+    <svg class="box" id="cgSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="cgOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>The condition number sets the pace</h2>
+  <p>How many steps are needed? To shrink the error by a factor ε, steepest descent needs about (κ/2) ln(1/ε) steps, while conjugate gradient needs at most about (√κ/2) ln(2/ε). So if κ grows 100 times, steepest descent needs 100 times more steps but CG only 10 times more. For the heat plate, κ grows like <i>n</i>², which is why fine grids are so slow. The √κ bound is a worst case: CG is much faster when the eigenvalues of <i>A</i> come in a few tight clusters, since it then finishes in about as many steps as there are clusters.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Steps against condition number</h3>
+      <span class="sub">Each dot is a real run on a 1500 × 1500 matrix with condition number κ: the steps <span class="ken">steepest descent</span> and <span class="kob">conjugate gradient</span> need to shrink the residual by the chosen tolerance. Both axes are logarithmic; the dashed guides have slopes 1 and ½. Play adds the runs one κ at a time.</span></div>
+    <div class="row" id="kcPresets"></div>
+    <div class="desc" id="kcDesc"></div>
+    <div class="cin">
+      <span class="mode" id="kcMode"></span>
+      <label class="field"><span>tolerance 10^−<i>t</i>: <i>t</i> (1–10)</span><input id="kcT" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="kcPlay">Play</button>
+    </div>
+    <div class="err" id="kcErr"></div>
+    <svg class="box" id="kcSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="kcOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Preconditioning</h2>
+  <p>If the bowl is a bad shape, change it. A <b>preconditioner</b> is a matrix <i>M</i> that is close to <i>A</i> but easy to solve with. Instead of <i>Ax</i> = <i>b</i>, solve the equivalent system <i>M</i>⁻¹<i>Ax</i> = <i>M</i>⁻¹<i>b</i>, whose condition number is hopefully far smaller. The two extremes show the trade-off: <i>M</i> = <i>I</i> changes nothing, and <i>M</i> = <i>A</i> gives κ = 1 but solving with it is the original problem. Good preconditioners sit in between.</p>
+  <p>The simplest is the <b>Jacobi preconditioner</b> <i>M</i> = diag(<i>A</i>). It rescales each unknown, which fixes a bowl stretched by mixed units (metres against millimetres) but can do nothing for a valley that runs at a slant. Stronger ones, such as incomplete factorizations and multigrid, are what make huge problems solvable in practice.</p>
+</section>
+<section class="wide">
+  <div class="card" id="pc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Round the bowl first</h3>
+      <span class="sub">Left: the original bowl. Right: the bowl after preconditioning, in rescaled coordinates. Each side shows κ and the <span class="ken">steepest descent</span> path from that bowl’s worst starting point, with its step count. Play morphs the right bowl from the original into the preconditioned one.</span></div>
+    <div class="row" id="pcPresets"></div>
+    <div class="desc" id="pcDesc"></div>
+    <div class="cin">
+      <span class="mode" id="pcMode"></span>
+      <label class="field"><span>SPD matrix <i>A</i> “a b; b d”</span><input id="pcA" type="text" autocomplete="off" style="width:150px"></label>
+      <button class="primary" id="pcPlay">Play</button>
+    </div>
+    <div class="err" id="pcErr"></div>
+    <svg class="box" id="pcSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="pcOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>When to stop</h2>
+  <p>An iterative method never announces that it is done; you decide with a <b>stopping criterion</b>. You can’t measure the true error, because you don’t know the answer. What you can measure is the <b>relative residual</b> ‖<i>b</i> − <i>Ax</i><sub>k</sub>‖ / ‖<i>b</i>‖, or how much the guess changed in the last step. You stop when it falls below a chosen <b>tolerance</b>.</p>
+  <p>Both can mislead. From 7.M.2, the true relative error can be up to κ times the relative residual, so for an ill-conditioned system a tiny residual can sit next to a large error. And when convergence is slow (ρ close to 1), each step moves the guess only a little, so a small change between steps says almost nothing about how far there is still to go: the remaining error is about ρ/(1 − ρ) times the last change. A safe rule uses the residual and keeps κ in mind.</p>
+</section>
+<section class="wide">
+  <div class="card" id="st">
+    <div class="card-h"><span class="tag">Explore</span><h3>What you can see against what is true</h3>
+      <span class="sub">For the chosen system and method: the <span class="kga">relative residual</span>, the <span class="ken">relative change between steps</span>, and the <span class="kbad">true relative error</span> (which a real solver can’t see), with the tolerance dashed. Markers show where each stopping rule would stop, and how big the true error is there. Play draws the steps.</span></div>
+    <div class="row" id="stPresets"></div>
+    <div class="desc" id="stDesc"></div>
+    <div class="cin">
+      <span class="mode" id="stMode"></span>
+      <label class="field"><span>matrix <i>A</i>, rows separated by “;”</span><input id="stA" type="text" autocomplete="off" style="width:220px"></label>
+      <label class="field"><span>tolerance 10^−<i>t</i>: <i>t</i> (1–12)</span><input id="stT" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>steps (1–400)</span><input id="stK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="stPlay">Play</button>
+    </div>
+    <div class="err" id="stErr"></div>
+    <svg class="box" id="stSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="stOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Not diagonally dominant, so it diverges?</h4><p>Diagonal dominance guarantees convergence but isn’t required. [2 1 0; 1 2 1; 0 1 2] fails the test in its middle row, yet both methods converge. The real test is ρ(<i>T</i>) &lt; 1.</p></div>
+    <div class="t"><h4>2. The order of the equations matters</h4><p>2 × 2 with rows [1 2; 3 1] diverges (ρ = 2.45 for Jacobi). Swap the two equations to [3 1; 1 2] and both methods converge. Same answer, different splitting.</p></div>
+    <div class="t"><h4>3. Gauss–Seidel doesn’t always win</h4><p>For [1 2 −2; 1 1 1; 2 2 1], Jacobi finishes in 3 sweeps (ρ = 0) while Gauss–Seidel blows up (ρ = 2). Usually Gauss–Seidel is faster, but not always.</p></div>
+    <div class="t"><h4>4. CG needs a bowl</h4><p>Conjugate gradient assumes <i>A</i> is symmetric positive definite. On a non-symmetric matrix its two “exact” steps miss the answer; use GMRES or BiCGSTAB instead, or solve the normal equations (which squares κ).</p></div>
+    <div class="t"><h4>5. A small residual is not a small error</h4><p>The relative error can be κ times the relative residual. With κ = 10⁶ and a residual tolerance of 10⁻⁸, only about 10⁻² accuracy is guaranteed.</p></div>
+    <div class="t"><h4>6. A small step is not convergence</h4><p>If ρ = 0.999, each step changes the guess by only about a thousandth of the remaining error. A tiny change can mean “stuck”, not “done”.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>Write <i>A</i> = <i>D</i> + <i>L</i> + <i>U</i> (diagonal, strictly lower, strictly upper). The three classic sweeps, for <i>i</i> = 1, …, <i>n</i>:</p>
+  <div class="math">\[ \text{Jacobi: } x_i^{(k+1)} = \frac{1}{a_{ii}}\Big(b_i - \sum_{j \ne i} a_{ij} x_j^{(k)}\Big), \qquad \text{Gauss–Seidel: } x_i^{(k+1)} = \frac{1}{a_{ii}}\Big(b_i - \sum_{j < i} a_{ij} x_j^{(k+1)} - \sum_{j > i} a_{ij} x_j^{(k)}\Big) \]</div>
+  <div class="math">\[ \text{SOR: } x_i^{(k+1)} = (1 - \omega)\, x_i^{(k)} + \omega\, x_i^{\text{GS}}, \qquad 0 &lt; \omega &lt; 2 \]</div>
+  <p>As splittings <i>A</i> = <i>M</i> − <i>N</i>, with iteration matrix <i>T</i> = <i>M</i>⁻¹<i>N</i> and error <i>e</i><sub>k</sub> = <i>T</i><sup><i>k</i></sup><i>e</i>₀:</p>
+  <div class="math">\[ T_J = -D^{-1}(L + U), \qquad T_{GS} = -(D + L)^{-1} U, \qquad x_k \to x^* \text{ for every } x_0 \iff \rho(T) &lt; 1 \]</div>
+  <p>Steps to shrink the error by a factor ε, when ρ &lt; 1:</p>
+  <div class="math">\[ k \approx \frac{\ln \varepsilon}{\ln \rho} = \frac{\log_{10}(1/\varepsilon)}{-\log_{10} \rho} \]</div>
+  <p>Steepest descent and conjugate gradient for SPD <i>A</i>, starting from <i>r</i>₀ = <i>p</i>₀ = <i>b</i> − <i>Ax</i>₀:</p>
+  <div class="math">\[ \text{SD: } x_{k+1} = x_k + \frac{r_k^{\mathsf T} r_k}{r_k^{\mathsf T} A r_k}\, r_k, \qquad \text{CG: } \alpha_k = \frac{r_k^{\mathsf T} r_k}{p_k^{\mathsf T} A p_k},\; x_{k+1} = x_k + \alpha_k p_k,\; r_{k+1} = r_k - \alpha_k A p_k,\; p_{k+1} = r_{k+1} + \frac{r_{k+1}^{\mathsf T} r_{k+1}}{r_k^{\mathsf T} r_k}\, p_k \]</div>
+  <p>Error bounds in the energy norm ‖<i>e</i>‖<sub><i>A</i></sub> = √(<i>e</i>ᵀ<i>Ae</i>), and the residual bound on the true error:</p>
+  <div class="math">\[ \|e_k\|_A \le \Big(\frac{\kappa - 1}{\kappa + 1}\Big)^k \|e_0\|_A \;\text{(SD)}, \qquad \|e_k\|_A \le 2\Big(\frac{\sqrt\kappa - 1}{\sqrt\kappa + 1}\Big)^k \|e_0\|_A \;\text{(CG)}, \qquad \frac{\|x - x_k\|}{\|x\|} \le \kappa(A)\,\frac{\|b - Ax_k\|}{\|b\|} \]</div>
+  <p>Python solves the heat plate on a 20 × 20 grid with Jacobi, Gauss–Seidel, SOR and conjugate gradient, each until the relative residual is below 10⁻⁶, and prints the number of sweeps. The matrix is built in SciPy’s sparse format, which stores only the nonzeros.</p>
+<pre class="py">import numpy as np                                        # arrays
+import scipy.sparse as sp                                 # sparse matrices: only the nonzeros are stored
+
+n = 20                                                    # a 20 × 20 grid of unknown temperatures
+I = sp.identity(n)                                        # n × n identity
+T = sp.diags([-1.0, 2.0, -1.0], [-1, 0, 1], shape=(n, n)) # 1D second difference: -1 2 -1 on three diagonals
+A = (sp.kron(I, T) + sp.kron(T, I)).tocsr()               # 2D: each point linked to its 4 neighbours (400 × 400)
+b = np.zeros(n * n); b[:n] = 100.0                        # top row touches the 100° edge; other edges are 0°
+d = A.diagonal()                                          # the diagonal (all 4s)
+tol = 1e-6 * np.linalg.norm(b)                            # stop when the residual is a millionth of b
+
+def splitting_solve(omega, jacobi=False):                 # Jacobi, Gauss–Seidel (omega = 1) or SOR
+    x = np.zeros(n * n)                                   # start guess: 0° everywhere
+    for k in range(1, 100000):                            # sweep until done
+        if jacobi:
+            x = x + (b - A @ x) / d                       # Jacobi: update every value from the old guess
+        else:
+            for i in range(n * n):                        # Gauss–Seidel / SOR: one value at a time
+                row = A.indptr[i], A.indptr[i + 1]        # where row i's nonzeros are stored
+                cols, vals = A.indices[row[0]:row[1]], A.data[row[0]:row[1]]
+                gs = (b[i] - vals @ x[cols] + d[i] * x[i]) / d[i]   # the Gauss–Seidel value, using new values so far
+                x[i] = (1 - omega) * x[i] + omega * gs    # SOR pushes past it by omega
+        if np.linalg.norm(b - A @ x) &lt; tol:               # small enough residual?
+            return k                                      # number of sweeps
+
+def cg_solve():                                           # conjugate gradient
+    x = np.zeros(n * n); r = b - A @ x; p = r.copy()      # start guess, residual, first direction
+    for k in range(1, 10000):
+        Ap = A @ p                                        # the one matrix multiplication per step
+        alpha = (r @ r) / (p @ Ap)                        # step length along p
+        x = x + alpha * p                                 # move
+        r_new = r - alpha * Ap                            # new residual, updated cheaply
+        if np.linalg.norm(r_new) &lt; tol:
+            return k
+        p = r_new + (r_new @ r_new) / (r @ r) * p         # next direction, conjugate to the old ones
+        r = r_new
+
+w = 2 / (1 + np.sin(np.pi / (n + 1)))                     # the best SOR omega for this problem (about 1.74)
+print("Jacobi", splitting_solve(1, jacobi=True))
+print("Gauss-Seidel", splitting_solve(1))
+print("SOR", round(w, 2), splitting_solve(w))
+print("CG", cg_solve())
+# Jacobi 949
+# Gauss-Seidel 471
+# SOR 1.74 47
+# CG 49</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> Markov chains and PageRank (7.M.4), where repeating one simple step, multiplying by a matrix, finds the ranking of the whole web.</li>
+    <li><b>Later in this book:</b> gradient descent and its stochastic versions (11.U.3, 11.M.2) are steepest descent on other bowls and suffer the same zigzag; stability and error analysis (12.M.1) studies rounding inside these loops; the fast Fourier transform (12.M.2) gives fast solvers for the heat plate.</li>
+    <li><b>In the world:</b> weather and climate models, car-crash and aircraft simulations, oil-reservoir and groundwater models, medical image reconstruction (CT scans), circuit simulation, and the solvers inside machine-learning libraries.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Direct method</b>A fixed recipe that ends with the answer, like elimination.</div>
+    <div class="term"><b>Iterative method</b>Start with a guess and improve it repeatedly.</div>
+    <div class="term"><b>Iteration (sweep)</b>One round of improvement.</div>
+    <div class="term"><b>Sparse matrix</b>A matrix that is mostly zeros.</div>
+    <div class="term"><b>Fill-in</b>Zeros turned into nonzeros by elimination.</div>
+    <div class="term"><b>Jacobi method</b>Update every unknown from the old guess.</div>
+    <div class="term"><b>Gauss–Seidel method</b>Use each new value as soon as it is found.</div>
+    <div class="term"><b>Fixed point</b>A point the update leaves unchanged: the answer.</div>
+    <div class="term"><b>Splitting</b><i>A</i> = <i>M</i> − <i>N</i>, with <i>M</i> easy to solve.</div>
+    <div class="term"><b>Iteration matrix</b><i>T</i> = <i>M</i>⁻¹<i>N</i>: what one sweep does to the error.</div>
+    <div class="term"><b>Spectral radius</b>ρ(<i>T</i>): the largest eigenvalue size; converge iff ρ &lt; 1.</div>
+    <div class="term"><b>Diagonally dominant</b>Each diagonal entry outweighs the rest of its row.</div>
+    <div class="term"><b>Symmetric positive definite (SPD)</b>Symmetric, with <i>x</i>ᵀ<i>Ax</i> &gt; 0 for every <i>x</i> ≠ 0: a bowl.</div>
+    <div class="term"><b>Successive over-relaxation (SOR)</b>Gauss–Seidel pushed further by a factor ω.</div>
+    <div class="term"><b>Relaxation parameter</b>ω, between 0 and 2; above 1 over-relaxes.</div>
+    <div class="term"><b>Quadratic form</b><i>f</i>(<i>x</i>) = ½<i>x</i>ᵀ<i>Ax</i> − <i>b</i>ᵀ<i>x</i>: the bowl whose bottom solves <i>Ax</i> = <i>b</i>.</div>
+    <div class="term"><b>Contour</b>A curve where the bowl has one height.</div>
+    <div class="term"><b>Steepest descent</b>Always step straight downhill.</div>
+    <div class="term"><b>Line search</b>Choosing how far to go along a direction.</div>
+    <div class="term"><b>Conjugate</b><i>A</i>-orthogonal: <i>p</i>ᵀ<i>Aq</i> = 0.</div>
+    <div class="term"><b>Conjugate gradient</b>Descent along conjugate directions; at most <i>n</i> steps.</div>
+    <div class="term"><b>Krylov subspace</b>The span of <i>r</i>₀, <i>Ar</i>₀, <i>A</i>²<i>r</i>₀, …</div>
+    <div class="term"><b>Preconditioner</b>An easy matrix <i>M</i> ≈ <i>A</i> that rounds out the bowl.</div>
+    <div class="term"><b>Jacobi preconditioner</b><i>M</i> = diag(<i>A</i>): rescales each unknown.</div>
+    <div class="term"><b>Stopping criterion</b>The rule that ends the iteration.</div>
+    <div class="term"><b>Relative residual</b>‖<i>b</i> − <i>Ax</i><sub>k</sub>‖ / ‖<i>b</i>‖.</div>
+    <div class="term"><b>Tolerance</b>The size below which you stop.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: one Jacobi step, one Gauss–Seidel step, converge or diverge, steps from the spectral radius, picking a method, and stopping rules.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">7.M.3 · Prerequisites: matrix norms and conditioning (7.M.2), eigenvalues (7.U.4), symmetric matrices (7.U.9), gradient descent (11.U.3) · Leads to: Markov chains and PageRank (7.M.4), stochastic gradient methods (11.M.2), stability and error analysis (12.M.1)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. JACOBI AND GAUSS–SEIDEL ON TWO EQUATIONS
+   ===================================================================== */
+const JGP = [
+  { name: 'Diagonally dominant', a: '4 -1; -1 3', b: '7 1', x: '0 0', n: '8', desc: '4<i>x</i> − <i>y</i> = 7 and −<i>x</i> + 3<i>y</i> = 1, the system from the text; the answer is (2, 1). Each diagonal entry (4, 3) beats the rest of its row (1, 1), so both methods home in fast. Gauss–Seidel’s staircase gets within 0.001 in 3 sweeps, Jacobi’s zigzag in 6.' },
+  { name: 'Staircase against zigzag', a: '2 -1; -1 2', b: '1 1', x: '-2 3', n: '12', desc: 'A weaker diagonal. Gauss–Seidel slides sideways onto line 1, then up or down onto line 2; Jacobi jumps diagonally. On the right, Gauss–Seidel’s error line falls twice as steeply: here its error shrinks by 1/4 per sweep, Jacobi’s by 1/2.' },
+  { name: 'Not dominant: it blows up', a: '1 2; 3 1', b: '3 4', x: '0 0', n: '6', desc: '<i>x</i> + 2<i>y</i> = 3 and 3<i>x</i> + <i>y</i> = 4, answer (1, 1). The diagonal entries are the small ones, and each sweep throws the guess further away: Jacobi’s error grows about 2.45 times per sweep, Gauss–Seidel’s 6 times.' },
+  { name: 'Same system, rows swapped', a: '3 1; 1 2', b: '4 3', x: '0 0', n: '8', desc: 'The same two equations in the other order. Now each one is solved for the unknown with the big coefficient, and both methods converge to (1, 1). The order of the equations decides which splitting you get.' },
+  { name: 'Nearly parallel: slow', a: '1 0.9; 0.9 1', b: '1.9 1.9', x: '0 0', n: '60', desc: 'Diagonal 1, off-diagonal 0.9: barely not dominant, and the lines meet at a shallow angle. Jacobi’s error shrinks by only 0.9 per sweep and needs 66 sweeps for 0.001; Gauss–Seidel (0.81 per sweep) needs 34. Small steps between nearly parallel lines.' },
+];
+const Jg = { e: 1, anim: null };
+const markJg = buttons('jgPresets', JGP, i => setJg(i));
+function setJg(i){ const P = JGP[i]; markJg(i); aJg.stop(); $('jgA').value = P.a; $('jgB').value = P.b; $('jgX').value = P.x; $('jgN').value = P.n; $('jgDesc').innerHTML = P.desc; if (readJg()) aJg.play(); }
+function readJg(){ const A = readMat('jgA', 2, 2), b = readVec('jgB', 2), x0 = readVec('jgX', 2, 50), N = zInt('jgN', 1, 60);
+  if (!A){ $('jgErr').textContent = 'Type a 2 × 2 matrix as “a b; c d”.'; return false; }
+  if (A[0][0] === 0 || A[1][1] === 0){ $('jgErr').textContent = 'A diagonal entry is 0, so that equation can’t be solved for its own unknown. Try swapping the two rows.'; return false; }
+  const xs = gelim(A, b || [0, 0]); if (!xs){ $('jgErr').textContent = 'This matrix is singular: the lines are parallel and there is no single answer.'; return false; }
+  if (!b){ $('jgErr').textContent = 'Type the right side as two numbers “e f”.'; return false; }
+  if (!x0){ $('jgErr').textContent = 'Type the start guess as “x y” (numbers from −50 to 50).'; return false; }
+  if (isNaN(N)){ $('jgErr').textContent = 'The number of sweeps must be a whole number from 1 to 60.'; return false; }
+  $('jgErr').textContent = ''; const PJ = [x0], PG = [x0], SG = [x0]; let xj = x0, xg = x0;
+  for (let k = 0; k < N; k++){ xj = sweepJ(A, b, xj); PJ.push(xj); const half = [(b[0] - A[0][1] * xg[1]) / A[0][0], xg[1]]; xg = sweepG(A, b, xg); SG.push(half, xg); PG.push(xg); }
+  const r = A[0][1] * A[1][0] / (A[0][0] * A[1][1]);
+  Object.assign(Jg, { A, b, x0, N, xs, PJ, PG, SG, rJ: Math.sqrt(Math.abs(r)), rG: Math.abs(r) }); return true; }
+function drawJg(){ const svg = $('jgSvg'); svg.innerHTML = ''; const { A, b, xs, PJ, PG, SG, N, rJ, rG } = Jg, kk = eAnim(Jg) ? Math.min(N, Math.floor(Jg.e * (N + 1))) : N;
+  // the window: centred on the answer, wide enough for the start and the first few iterates, but not for a runaway
+  const d0 = Math.max(n2(sub2(Jg.x0, xs)), 1), reach = Math.max(...[...PJ.slice(0, 4), ...PG.slice(0, 3)].map(q => Math.max(Math.abs(q[0] - xs[0]), Math.abs(q[1] - xs[1])))), hw = Math.min(Math.max(reach * 1.25, 0.6 * d0), 6 * d0) * 440 / 340;
+  const p = zPaneEq(svg, 40, 22, 440, 340, xs[0], xs[1], hw), g = zClipP(svg, p); zTicksX(svg, p, niceTicks(p.x0, p.x1, 6)); zTicksY(svg, p, niceTicks(p.y0, p.y1, 5));
+  [0, 1].forEach(i => { const L = lineOf(A[i][0], A[i][1], b[i]); lineDir(svg, p, L.o, L.u, 'stroke:var(--st);stroke-width:2'); });
+  const poly = (pts, col, w) => mk('path', { d: pts.map((q, i) => (i ? 'L' : 'M') + p.X(q[0]).toFixed(1) + ',' + p.Y(q[1]).toFixed(1)).join(''), style: `fill:none;stroke:${col};stroke-width:${w};stroke-linejoin:round` }, g);
+  poly(SG.slice(0, 2 * kk + 1), 'var(--ga)', 2.5); poly(PJ.slice(0, kk + 1), 'var(--qb)', 2.5);
+  PJ.slice(1, kk + 1).forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 3.5, style: 'fill:var(--qb)' }, g)); PG.slice(1, kk + 1).forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 3.5, style: 'fill:var(--ga)' }, g));
+  mk('rect', { x: p.X(Jg.x0[0]) - 6, y: p.Y(Jg.x0[1]) - 6, width: 12, height: 12, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g);
+  mk('circle', { cx: p.X(xs[0]), cy: p.Y(xs[1]), r: 5.5, style: 'fill:var(--ink)' }, g);
+  // label the two lines where they leave the window
+  [0, 1].forEach(i => { const L = lineOf(A[i][0], A[i][1], b[i]); let best = null; for (let s = -1e3; s <= 1e3; s += .5){ const q = [L.o[0] + s * L.u[0], L.o[1] + s * L.u[1]]; const X = p.X(q[0]), Y = p.Y(q[1]); if (X > p.x + 30 && X < p.x + p.w - 30 && Y > p.y + 16 && Y < p.y + p.h - 10 && (!best || X > best[0])) best = [X, Y]; } if (best) tx(svg, best[0] - 4, best[1] - 8, 'equation ' + (i + 1), { 'text-anchor': 'end', style: 'font:12px var(--sans);fill:var(--muted)' }); });
+  zt(svg, 42, 15, `square: start   black dot: the answer ${vstr(xs)}`, 'font:700 11.5px var(--sans);fill:var(--ink)');
+  // right: the update rules, then the error per sweep
+  const f = (c, v) => (c < 0 ? ' + ' : ' − ') + (Math.abs(c) === 1 ? '' : g3(Math.abs(c))) + v;
+  zSide(svg, 40, 'one sweep, from the two equations:', 'font:700 13px var(--sans);fill:var(--ink)', 520);
+  zSide(svg, 62, `x ← (${g3(b[0])}${f(A[0][1], 'y')}) / ${g3(A[0][0])}`, 'font:13px var(--mono);fill:var(--ink)', 520);
+  zSide(svg, 82, `y ← (${g3(b[1])}${f(A[1][0], 'x')}) / ${g3(A[1][1])}`, 'font:13px var(--mono);fill:var(--ink)', 520);
+  zSide(svg, 104, 'Jacobi: both from the old guess; Gauss–Seidel: y uses the new x', 'font:11.5px var(--sans);fill:var(--muted)', 520);
+  const eJ = PJ.map(q => n2(sub2(q, xs))), eG = PG.map(q => n2(sub2(q, xs))), all = [...eJ, ...eG].map(lg), hi = Math.min(8, Math.ceil(Math.max(...all)) + .2), lo = Math.max(-16, Math.min(hi - 2, Math.floor(Math.min(...all))));
+  const q = logPlot(svg, 560, 150, 310, 200, N, lo, hi, 'distance from the answer', 'sweep'); series(svg, q, eJ.slice(0, kk + 1), 'var(--qb)'); series(svg, q, eG.slice(0, kk + 1), 'var(--ga)');
+  const fin = (q2, k) => `(${g3(q2[k][0])}, ${g3(q2[k][1])})`, conv = r => r < 1 ? `shrinks ×${g3(r)} per sweep` : `grows ×${g3(r)} per sweep`;
+  $('jgOut').innerHTML = `After ${kk} sweep${kk === 1 ? '' : 's'}: <span class="kqb">Jacobi</span> is at ${fin(PJ, kk)}, ${fe(eJ[kk])} from the answer; <span class="kga">Gauss–Seidel</span> is at ${fin(PG, kk)}, ${fe(eG[kk])} away. Jacobi’s error ${conv(rJ)}; Gauss–Seidel’s ${conv(rG)} (for two equations, always the square of Jacobi’s).`; }
+const aJg = anim(Jg, 'jgPlay', drawJg, () => Math.min(5000, 300 * (Jg.N || 8) + 400));
+$('jgPlay').onclick = () => { if (Jg.anim){ aJg.stop(); drawJg(); } else if (readJg()) aJg.play(); };
+hookInputs(['jgA', 'jgB', 'jgX', 'jgN'], () => { markJg(-1); aJg.stop(); if (readJg()) drawJg(); });
+
+/* =====================================================================
+   6. WILL IT CONVERGE? THE SPECTRAL RADIUS
+   ===================================================================== */
+const SRP = [
+  { name: 'Diagonally dominant', a: '4 1 1; 1 5 2; 1 2 6', desc: 'Every diagonal entry beats the rest of its row (4 > 2, 5 > 3, 6 > 3), so both methods must converge. The errors fall along straight lines on the log scale, with slopes set by ρ: 0.536 for Jacobi, 0.129 for Gauss–Seidel.' },
+  { name: 'Fails the test, still converges', a: '2 1 0; 1 2 1; 0 1 2', desc: 'The middle row fails the dominance test (2 is not bigger than 1 + 1), yet ρ = 0.707 for Jacobi and 0.5 for Gauss–Seidel: both converge. Diagonal dominance is enough, not necessary. (This matrix is the heat plate in one dimension.)' },
+  { name: 'SPD: only Gauss–Seidel works', a: '1 0.9 0.9; 0.9 1 0.9; 0.9 0.9 1', desc: 'Symmetric positive definite, but far from dominant. Gauss–Seidel is guaranteed to converge on any SPD matrix (ρ = 0.854, slowly); Jacobi has ρ = 1.8 and blows up.' },
+  { name: 'Trap: Jacobi wins', a: '1 2 -2; 1 1 1; 2 2 1', desc: 'A classic surprise. Jacobi’s iteration matrix has every eigenvalue 0 (ρ = 0): after 3 sweeps the error is exactly 0. Gauss–Seidel has ρ = 2 and blows up. “Gauss–Seidel is always faster” is false.' },
+  { name: 'Gauss–Seidel wins', a: '2 -1 1; 2 2 2; -1 -1 2', desc: 'The opposite surprise: Jacobi diverges (ρ = 1.118) while Gauss–Seidel converges (ρ = 0.5). Neither method is better on every matrix; only ρ tells.' },
+  { name: '2 × 2: ρ is squared', a: '3 2; 1 2', desc: 'For two equations, ρ(Gauss–Seidel) is always ρ(Jacobi) squared: here 0.577 and 0.333. Gauss–Seidel takes half the sweeps. The same holds for the heat plate and many other matrices from grids.' },
+];
+const Sr = { e: 1, anim: null }, SRK = 40;
+const markSr = buttons('srPresets', SRP, i => setSr(i));
+function setSr(i){ const P = SRP[i]; markSr(i); aSr.stop(); $('srA').value = P.a; $('srDesc').innerHTML = P.desc; if (readSr()) aSr.play(); }
+function readSr(){ const A = readMat('srA', 2, 3);
+  if (!A){ $('srErr').textContent = 'Type a 2 × 2 or 3 × 3 matrix, rows separated by “;”, for example “4 1; 1 3”.'; return false; }
+  if (A.some((r, i) => r[i] === 0)){ $('srErr').textContent = 'Every diagonal entry must be nonzero (each equation is solved for its own unknown).'; return false; }
+  const n = A.length, xs = Array(n).fill(1), b = mv(A, xs); if (!gelim(A, b)){ $('srErr').textContent = 'This matrix is singular: there is no unique answer.'; return false; }
+  $('srErr').textContent = ''; const eJ = [], eG = []; let xj = Array(n).fill(0), xg = xj.slice();
+  for (let k = 0; k <= SRK; k++){ eJ.push(n2(sub2(xj, xs))); eG.push(n2(sub2(xg, xs))); xj = sweepJ(A, b, xj); xg = sweepG(A, b, xg); }
+  Object.assign(Sr, { A, n, eJ, eG, rJ: specRad(iterT(A, false)), rG: specRad(iterT(A, true)), spd: isSPD(A) }); return true; }
+function drawSr(){ const svg = $('srSvg'); svg.innerHTML = ''; const { A, n, eJ, eG, rJ, rG } = Sr, kk = eAnim(Sr) ? Math.floor(Sr.e * SRK) : SRK;
+  zt(svg, 30, 34, 'Diagonal dominance, row by row', 'font:700 13px var(--sans);fill:var(--ink)');
+  A.forEach((r, i) => { const d = Math.abs(r[i]), o = r.reduce((s, v, j) => j === i ? s : s + Math.abs(v), 0), ok = d > o;
+    zt(svg, 30, 64 + 26 * i, `row ${i + 1}: [${r.map(g3).join('  ')}]`, 'font:13px var(--mono);fill:var(--ink)');
+    zt(svg, 250, 64 + 26 * i, `|${g3(r[i])}| ${ok ? '>' : '≤'} ${g3(o)}  ${ok ? '✓' : '✕'}`, `font:700 13px var(--sans);fill:${ok ? 'var(--ga)' : 'var(--bad)'}`); });
+  const dom = A.every((r, i) => Math.abs(r[i]) > r.reduce((s, v, j) => j === i ? s : s + Math.abs(v), 0));
+  zt(svg, 30, 64 + 26 * n + 6, dom ? 'Dominant: both methods are sure to converge.' : 'Not dominant: the test can’t promise anything.', `font:12.5px var(--sans);fill:${dom ? 'var(--ga)' : 'var(--muted)'}`);
+  if (Sr.spd) zt(svg, 30, 64 + 26 * n + 26, 'Symmetric positive definite: Gauss–Seidel is sure to converge.', 'font:12.5px var(--sans);fill:var(--ga)');
+  // the two spectral radii on a bar from 0 to 2.5, with the line ρ = 1
+  const bx = 85, bw = 340, L = v => bx + bw * Math.min(1, v / 2.5), y0 = 245;
+  zt(svg, 30, y0 - 26, 'Spectral radius of the iteration matrix', 'font:700 13px var(--sans);fill:var(--ink)');
+  [[rJ, 'Jacobi', 'var(--qb)'], [rG, 'G–S', 'var(--ga)']].forEach(([v, nm, c], j) => { const y = y0 + 34 * j; zt(svg, 30, y + 14, nm, 'font:12px var(--sans);fill:var(--ink)'); mk('rect', { x: L(0), y, width: Math.max(2, L(v) - L(0)), height: 18, style: `fill:${c}` }, svg); zt(svg, L(v) + 6, y + 14, `ρ = ${g3(v)}${v > 2.5 ? ' (off the scale)' : ''}`, 'font:700 12px var(--mono);fill:var(--ink)'); });
+  mk('line', { x1: L(1), y1: y0 - 8, x2: L(1), y2: y0 + 62, style: 'stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4' }, svg); zt(svg, L(1), y0 + 80, 'ρ = 1: converge to the left, blow up to the right', 'font:11.5px var(--sans);fill:var(--bad)', 'middle');
+  [0, 1, 2].forEach(v => zt(svg, L(v), y0 + 100, String(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'));
+  // right: errors over the sweeps, with the pure ρ^k lines
+  const all = [...eJ, ...eG].map(lg), hi = Math.min(10, Math.ceil(Math.max(...all)) + .3), lo = Math.max(-16, Math.min(hi - 3, Math.floor(Math.min(...all))));
+  const p = logPlot(svg, 545, 40, 330, 305, SRK, lo, hi, 'error after each sweep', 'sweep');
+  [[rJ, eJ, 'var(--qb)'], [rG, eG, 'var(--ga)']].forEach(([r, e, c]) => { if (r > 1e-6) zCurve(svg, p, [0, SRK], [lgf(e[0]), lgf(e[0]) + SRK * Math.log10(r)], `stroke:${c};stroke-width:1.5;stroke-dasharray:3 4;opacity:.8`); series(svg, p, e.slice(0, kk + 1), c); });
+  const st = (r, e) => r < 1 ? (e[SRK] < 1e-15 ? 'reaches the answer to every digit' : `is down to ${fe(e[SRK] / e[0])} of its start`) : `has grown ${fe(e[SRK] / e[0])} times`;
+  $('srOut').innerHTML = `ρ(Jacobi) = <b>${g3(rJ)}</b> and ρ(Gauss–Seidel) = <b>${g3(rG)}</b>. After ${SRK} sweeps the <span class="kqb">Jacobi</span> error ${st(rJ, eJ)}, and the <span class="kga">Gauss–Seidel</span> error ${st(rG, eG)}.` + (rJ < 1e-6 ? ' Jacobi’s ρ is 0: its error vanishes completely after at most 3 sweeps.' : ''); }
+const aSr = anim(Sr, 'srPlay', drawSr, 3000);
+$('srPlay').onclick = () => { if (Sr.anim){ aSr.stop(); drawSr(); } else if (readSr()) aSr.play(); };
+hookInputs(['srA'], () => { markSr(-1); aSr.stop(); if (readSr()) drawSr(); });
+
+/* =====================================================================
+   7. HEAT IN A METAL PLATE
+   ===================================================================== */
+const HTM = ['Jacobi', 'Gauss–Seidel', 'SOR'], HTC = ['var(--qb)', 'var(--ga)', 'var(--ob)'], HTOL = 0.01, HCAP = 8000, HTOP = 100;
+const HTP = [
+  { name: 'Jacobi, 20 × 20', m: 0, n: '20', w: '1.74', desc: 'Every sweep replaces each temperature by the average of its four neighbours, all from the old values. Heat seeps down from the hot top edge one row per sweep, and Jacobi needs about 740 sweeps to get every point within 0.01° of the true temperature.' },
+  { name: 'Gauss–Seidel: half the work', m: 1, n: '20', w: '1.74', desc: 'Use each new average straight away. On the right, the green line falls exactly twice as steeply as the blue one: Gauss–Seidel needs half as many sweeps as Jacobi, at the same cost per sweep.' },
+  { name: 'SOR, best ω = 1.74', m: 2, n: '20', w: '1.74', desc: 'Over-relax: move each value 1.74 times as far as Gauss–Seidel would. The best ω for this plate is 2/(1 + sin(π/21)) ≈ 1.74, and it cuts the sweeps from hundreds to 36.' },
+  { name: 'Finer grid, 40 × 40', m: 0, n: '40', w: '1.86', desc: 'Twice as many points in each direction, four times as many unknowns, and each Jacobi sweep must still pass the heat one point at a time: nearly 4 times as many sweeps. Iterations grow like <i>n</i>² because κ does. SOR with its best ω (1.86) grows only like <i>n</i>.' },
+  { name: 'ω too big: 1.98', m: 2, n: '20', w: '1.98', desc: 'Over-relaxing too much overshoots: each value swings past its target and back. SOR still converges for any ω below 2, but here it needs several hundred sweeps, worse than ω = 1.74 by far. Choosing ω well matters.' },
+  { name: 'Coarse grid, 5 × 5', m: 0, n: '5', w: '1.33', desc: 'Only 25 unknowns: elimination would be instant. Jacobi still needs a few dozen sweeps, since nothing is free; iterative methods only pay off when the system is big and sparse.' },
+];
+const Ht = { e: 1, anim: null, m: 0, cache: {} };
+const markHt = buttons('htPresets', HTP, i => setHt(i));
+const markHtM = buttons('htMode', HTM.map(name => ({ name })), i => { Ht.m = i; markHtM(i); markHt(-1); aHt.stop(); if (readHt()) drawHt(); });
+function setHt(i){ const P = HTP[i]; markHt(i); aHt.stop(); Ht.m = P.m; markHtM(P.m); $('htN').value = P.n; $('htW').value = P.w; $('htDesc').innerHTML = P.desc; if (readHt()) aHt.play(); }
+// one sweep on the n × n interior (boundary: top 100°, the rest 0°); m = 0 Jacobi, 1 Gauss–Seidel, 2 SOR with w
+function heatSweep(G, n, m, w){ const at = (H, i, j) => i < 0 ? HTOP : (i >= n || j < 0 || j >= n) ? 0 : H[i * n + j];
+  if (m === 0){ const H = G.slice(); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) G[i * n + j] = (at(H, i - 1, j) + at(H, i + 1, j) + at(H, i, j - 1) + at(H, i, j + 1)) / 4; return; }
+  const om = m === 1 ? 1 : w; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const gs = (at(G, i - 1, j) + at(G, i + 1, j) + at(G, i, j - 1) + at(G, i, j + 1)) / 4; G[i * n + j] += om * (gs - G[i * n + j]); } }
+// the true temperatures (SOR with the best ω until nothing changes), and each method's largest error after every sweep
+function heatData(n, w){ const key = n + '|' + w; if (Ht.cache[key]) return Ht.cache[key];
+  const X = new Float64Array(n * n), wb = 2 / (1 + Math.sin(PI / (n + 1))); for (let k = 0; k < 20000; k++){ const old = X.slice(); heatSweep(X, n, 2, wb); let ch = 0; for (let i = 0; i < n * n; i++) ch = Math.max(ch, Math.abs(X[i] - old[i])); if (ch < 1e-13) break; }
+  const E = [0, 1, 2].map(m => { const G = new Float64Array(n * n), e = []; for (let k = 0; k <= HCAP; k++){ let mx = 0; for (let i = 0; i < n * n; i++) mx = Math.max(mx, Math.abs(G[i] - X[i])); e.push(mx); if (mx < HTOL * .5) break; heatSweep(G, n, m, w); } return e; });
+  const need = E.map(e => { const k = e.findIndex(v => v < HTOL); return k < 0 ? Infinity : k; });
+  return Ht.cache[key] = { X, E, need }; }
+function readHt(){ const n = zInt('htN', 4, 40), w = zNum('htW', 1, 1.99);
+  if (isNaN(n)){ $('htErr').textContent = 'The grid size n must be a whole number from 4 to 40.'; return false; }
+  if (isNaN(w)){ $('htErr').textContent = 'ω must be a number from 1 to 1.99 (SOR converges only for ω below 2).'; return false; }
+  $('htErr').textContent = ''; Object.assign(Ht, { n, w, D: heatData(n, w), G: null }); return true; }
+// cold-to-hot colour scale: 0° deep blue → pale yellow → 100° dark red
+const HSTOPS = [[0, [49, 54, 149]], [.25, [69, 117, 180]], [.5, [254, 224, 144]], [.75, [244, 109, 67]], [1, [165, 0, 38]]];
+function heatCol(T){ const t = clamp01(T / HTOP); let k = 0; while (k < HSTOPS.length - 2 && t > HSTOPS[k + 1][0]) k++; const [a, ca] = HSTOPS[k], [b, cb] = HSTOPS[k + 1], u = (t - a) / (b - a); return `rgb(${ca.map((c, i) => Math.round(c + u * (cb[i] - c))).join(',')})`; }
+function drawHt(){ const svg = $('htSvg'); svg.innerHTML = ''; const { n, w, D, m } = Ht, need = D.need[m], K = isFinite(need) ? need : D.E[m].length - 1, kk = eAnim(Ht) ? Math.round(K * Ht.e) : K;
+  // bring the live grid to sweep kk (restart if we have gone past it)
+  if (!Ht.G || Ht.Gm !== m || Ht.Gk > kk){ Ht.G = new Float64Array(n * n); Ht.Gk = 0; Ht.Gm = m; } while (Ht.Gk < kk){ heatSweep(Ht.G, n, m, w); Ht.Gk++; }
+  const S = 330, x0 = 70, y0 = 40, c = S / n; mk('rect', { x: x0 - 6, y: y0 - 6, width: S + 12, height: S + 12, style: 'fill:var(--st)' }, svg); mk('rect', { x: x0 - 6, y: y0 - 6, width: S + 12, height: 6, style: `fill:${heatCol(100)}` }, svg);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) mk('rect', { x: (x0 + j * c).toFixed(2), y: (y0 + i * c).toFixed(2), width: (c + .6).toFixed(2), height: (c + .6).toFixed(2), style: `fill:${heatCol(Ht.G[i * n + j])}` }, svg);
+  zt(svg, x0 + S / 2, y0 - 12, 'top edge 100°', 'font:12px var(--sans);fill:var(--ink)', 'middle'); zt(svg, x0 + S / 2, y0 + S + 22, 'other edges 0°', 'font:12px var(--sans);fill:var(--muted)', 'middle');
+  for (let t = 0; t <= 10; t++) mk('rect', { x: 30, y: y0 + S - (t + 1) * S / 11, width: 16, height: S / 11 + .5, style: `fill:${heatCol(t * 10)}` }, svg);
+  zt(svg, 38, y0 - 12, '100°', 'font:11px var(--sans);fill:var(--muted)', 'middle'); zt(svg, 38, y0 + S + 22, '0°', 'font:11px var(--sans);fill:var(--muted)', 'middle');
+  let mx = 0; for (let i = 0; i < n * n; i++) mx = Math.max(mx, Math.abs(Ht.G[i] - D.X[i]));
+  zt(svg, 430, 40, `${HTM[m]}${m === 2 ? ' (ω = ' + g3(w) + ')' : ''}, sweep ${kk}`, `font:700 14px var(--sans);fill:${HTC[m]}`); zt(svg, 430, 62, `largest error: ${g3(mx)}°`, 'font:13px var(--sans);fill:var(--ink)');
+  const Kx = Math.min(HCAP, Math.max(...D.E.map(e => e.length - 1))), p = logPlot(svg, 470, 110, 400, 235, Kx, -3, 2, 'largest error (degrees)', 'sweep');
+  mk('line', { x1: p.x, y1: p.Y(-2), x2: p.x + p.w, y2: p.Y(-2), style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 4' }, svg); tx(svg, p.x + 6, p.Y(-2) + 15, 'target 0.01°', { style: 'font:11px var(--sans);fill:var(--ink)' });
+  D.E.forEach((e, j) => series(svg, p, e, HTC[j], false, j === m ? 3 : 1.8));
+  mk('circle', { cx: p.X(Math.min(kk, Kx)), cy: p.Y(lgf(Math.max(mx, 1e-3))), r: 5.5, style: `fill:${HTC[m]};stroke:var(--paper);stroke-width:2` }, svg);
+  const nd = j => isFinite(D.need[j]) ? String(D.need[j]) : `more than ${HCAP}`;
+  $('htOut').innerHTML = `To get every point within 0.01° on a ${n} × ${n} grid (${n * n} unknowns): <span class="kqb">Jacobi</span> needs <b>${nd(0)}</b> sweeps, <span class="kga">Gauss–Seidel</span> <b>${nd(1)}</b>, <span class="kob">SOR</span> with ω = ${g3(w)} <b>${nd(2)}</b>. Each sweep costs about ${5 * n * n} operations. The centre of the plate settles at ${g3(D.X[Math.floor(n / 2) * n + Math.floor(n / 2)])}°.`; }
+const aHt = anim(Ht, 'htPlay', drawHt, 4000);
+$('htPlay').onclick = () => { if (Ht.anim){ aHt.stop(); drawHt(); } else if (readHt()) aHt.play(); };
+hookInputs(['htN', 'htW'], () => { markHt(-1); aHt.stop(); if (readHt()) drawHt(); });
+/* =====================================================================
+   8. BOWLS: CONTOURS, STEEPEST DESCENT, CONJUGATE GRADIENT
+   ===================================================================== */
+// contour of the bowl ½ eᵀSe = L around centre c (S symmetric positive definite 2 × 2), as an SVG path
+function ellPath(p, S, c, L){ const E = jacobi(S), [v1, v2] = E.vecs, [l1, l2] = E.vals, r = Math.sqrt(2 * L); let d = '';
+  for (let k = 0; k <= 96; k++){ const t = 2 * PI * k / 96, a = r * Math.cos(t) / Math.sqrt(l1), b = r * Math.sin(t) / Math.sqrt(l2); d += (k ? 'L' : 'M') + p.X(c[0] + a * v1[0] + b * v2[0]).toFixed(1) + ',' + p.Y(c[1] + a * v1[1] + b * v2[1]).toFixed(1); } return d + 'Z'; }
+function contours(svg, p, S, c, L0){ const g = zClipP(svg, p); [1.8, 1, .5, .25, .1, .03, .006].forEach((f, i) => mk('path', { d: ellPath(p, S, c, L0 * f), style: `fill:none;stroke:var(--line2);stroke-width:${i === 1 ? 1.8 : 1.2}` }, g)); }
+const inv2 = A => { const [[a, b], [c, d]] = A, D = a * d - b * c; return [[d / D, -b / D], [-c / D, a / D]]; };
+const energy = (S, e) => .5 * (e[0] * (S[0][0] * e[0] + S[0][1] * e[1]) + e[1] * (S[1][0] * e[0] + S[1][1] * e[1]));
+// half-widths of the box that holds the contour ½ eᵀSe = L
+const ellBox = (S, L) => { const Si = inv2(S); return [Math.sqrt(2 * L * Si[0][0]), Math.sqrt(2 * L * Si[1][1])]; };
+// steepest descent with exact line search; stops when the residual is 10⁻¹⁰ of the start, or after cap steps
+function runSD(A, b, x0, cap){ const P = [x0]; let x = x0; const r0 = n2(sub2(b, mv(A, x0)));
+  for (let k = 0; k < cap; k++){ const r = sub2(b, mv(A, x)), Ar = mv(A, r), rr = r[0] * r[0] + r[1] * r[1], rAr = r[0] * Ar[0] + r[1] * Ar[1]; if (Math.sqrt(rr) <= 1e-10 * (r0 || 1) || rAr === 0) break; x = [x[0] + rr / rAr * r[0], x[1] + rr / rAr * r[1]]; P.push(x); } return P; }
+// conjugate gradient; stops when the residual is 10⁻¹⁰ of the start, or after cap steps
+function runCG(A, b, x0, cap){ const P = [x0]; let x = x0, r = sub2(b, mv(A, x0)), p = r.slice(); const r0 = n2(r);
+  for (let k = 0; k < cap; k++){ const rr = r[0] * r[0] + r[1] * r[1]; if (Math.sqrt(rr) <= 1e-10 * (r0 || 1)) break; const Ap = mv(A, p), pAp = p[0] * Ap[0] + p[1] * Ap[1]; if (pAp === 0) break;
+    const al = rr / pAp; x = [x[0] + al * p[0], x[1] + al * p[1]]; P.push(x); const rn = [r[0] - al * Ap[0], r[1] - al * Ap[1]], be = (rn[0] * rn[0] + rn[1] * rn[1]) / rr; p = [rn[0] + be * p[0], rn[1] + be * p[1]]; r = rn; } return P; }
+const pathD = (p, P) => P.map((q, i) => (i ? 'L' : 'M') + p.X(q[0]).toFixed(1) + ',' + p.Y(q[1]).toFixed(1)).join('');
+const kap2 = S => { const E = jacobi(S).vals; return E[0] / E[1]; };
+// steps needed for the energy error to fall below 10⁻⁶ of its start
+const stepsTo = (S, P, xs, f) => { const e0 = energy(S, sub2(P[0], xs)); const k = P.findIndex(q => energy(S, sub2(q, xs)) <= (f || 1e-12) * e0); return k < 0 ? Infinity : k; };
+function readBowl(pre, sym){ const A = readMat(pre + 'A', 2, 2), b = readVec(pre + 'B', 2, 100), x0 = readVec(pre + 'X', 2, 100);
+  if (!A){ $(pre + 'Err').textContent = 'Type a 2 × 2 matrix as “a b; c d”.'; return null; }
+  if (sym && Math.abs(A[0][1] - A[1][0]) > 1e-12){ $(pre + 'Err').textContent = 'Steepest descent needs a symmetric matrix here: make the two off-diagonal entries equal.'; return null; }
+  const S = [[A[0][0], (A[0][1] + A[1][0]) / 2], [(A[0][1] + A[1][0]) / 2, A[1][1]]];
+  if (!isSPD(S)){ $(pre + 'Err').textContent = sym ? 'This matrix is not positive definite, so its graph is not a bowl (a, d and ad − b² must all be positive).' : 'The symmetric part of A is not positive definite, so there is no bowl to draw. Try another matrix.'; return null; }
+  if (!b || !x0){ $(pre + 'Err').textContent = 'Type the right side and the start as two numbers each, “x y” (from −100 to 100).'; return null; }
+  const xs = gelim(A, b); if (!xs){ $(pre + 'Err').textContent = 'This matrix is singular.'; return null; }
+  if (n2(sub2(x0, xs)) < 1e-9){ $(pre + 'Err').textContent = 'The start is already the answer: move it somewhere else.'; return null; }
+  $(pre + 'Err').textContent = ''; return { A, S, b, x0, xs, bot: mv(inv2(S), b) }; }
+// the bowl pane: centred between start and bottom, contours through the start
+function bowlPane(svg, B, x, y, w, h){ const L0 = energy(B.S, sub2(B.x0, B.bot)), bx = ellBox(B.S, L0 * 1.8), hw = 1.08 * Math.max(bx[0], bx[1] * w / h, 1e-6), p = zPaneEq(svg, x, y, w, h, B.bot[0], B.bot[1], hw);
+  zTicksX(svg, p, niceTicks(p.x0, p.x1, 6)); zTicksY(svg, p, niceTicks(p.y0, p.y1, 5)); contours(svg, p, B.S, B.bot, L0); return p; }
+
+const SDP = [
+  { name: 'Round bowl: one step', a: '2 0; 0 2', b: '2 2', x: '-3 3', desc: 'κ = 1: the contours are circles, so “straight downhill” points right at the bottom. One step, and the line search lands exactly on the answer (1, 1).' },
+  { name: 'Valley, κ = 10', a: '5.5 4.5; 4.5 5.5', b: '10 10', x: '-0.7 3.5', desc: 'Eigenvalues 10 and 1 along the diagonals: a valley 3.2 times longer than it is wide. Downhill points mostly across the valley, so the walk zigzags from wall to wall, each turn at a right angle. About 50 steps to shrink the error a millionfold.' },
+  { name: 'Valley, κ = 50', a: '25.5 24.5; 24.5 25.5', b: '50 50', x: '-1 3.2', desc: 'A valley 7 times longer than wide. The zigzags get tiny and the steps many: the error falls by only about (50 − 1)/(50 + 1) = 0.96 per step in the worst case, and from this start it takes over 180 steps.' },
+  { name: 'Lucky start on an axis', a: '5.5 4.5; 4.5 5.5', b: '10 10', x: '-2 -2', desc: 'The same κ = 10 valley, but starting exactly on its long axis. Downhill now points straight at the bottom, so one step is enough. Steepest descent is fast only for lucky starts or round bowls.' },
+  { name: 'Valley along an axis', a: '10 0; 0 1', b: '10 2', x: '1.57 4.97', desc: 'Here κ = 10 again, with the valley lying along the y-axis. Turning the bowl changes nothing: the zigzag and the step count depend only on its shape, through κ.' },
+];
+const Sd = { e: 1, anim: null };
+const markSd = buttons('sdPresets', SDP, i => setSd(i));
+function setSd(i){ const P = SDP[i]; markSd(i); aSd.stop(); $('sdA').value = P.a; $('sdB').value = P.b; $('sdX').value = P.x; $('sdDesc').innerHTML = P.desc; if (readSd()) aSd.play(); }
+function readSd(){ const B = readBowl('sd', true); if (!B) return false; B.P = runSD(B.A, B.b, B.x0, 2000); Object.assign(Sd, B); return true; }
+function drawSd(){ const svg = $('sdSvg'); svg.innerHTML = ''; const { S, P, xs } = Sd, nAll = P.length - 1, nShow = Math.min(nAll, 60), kk = eAnim(Sd) ? Math.min(nShow, Math.floor(Sd.e * (nShow + 1))) : nShow;
+  const p = bowlPane(svg, Sd, 40, 22, 440, 340), g = zClipP(svg, p);
+  mk('path', { d: pathD(p, P.slice(0, kk + 1)), style: 'fill:none;stroke:var(--en);stroke-width:2.5;stroke-linejoin:round' }, g);
+  P.slice(1, kk + 1).forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 3, style: 'fill:var(--en)' }, g));
+  mk('rect', { x: p.X(P[0][0]) - 6, y: p.Y(P[0][1]) - 6, width: 12, height: 12, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g); mk('circle', { cx: p.X(xs[0]), cy: p.Y(xs[1]), r: 5, style: 'fill:var(--ink)' }, g);
+  zt(svg, 42, 15, 'grey: contours of the energy   square: start   black dot: the bottom, where Ax = b', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  const k = kap2(S), rate = (k - 1) / (k + 1), e0 = Math.sqrt(energy(S, sub2(P[0], xs))), E = P.map(q => Math.sqrt(energy(S, sub2(q, xs))) / e0), need = stepsTo(S, P, xs);
+  const K = Math.max(2, Math.min(nAll, 60)), q = logPlot(svg, 560, 50, 310, 290, K, -8, 0, 'error in the energy norm, relative to the start');
+  if (rate > 1e-9) zCurve(svg, q, [0, K], [0, K * Math.log10(rate)], 'stroke:var(--en);stroke-width:1.5;stroke-dasharray:4 4;opacity:.8'); series(svg, q, E.slice(0, kk + 1), 'var(--en)');
+  zt(svg, 560, 388, `dashed: the guaranteed rate, ×${g3(rate)} per step`, 'font:11px var(--sans);fill:var(--muted)');
+  $('sdOut').innerHTML = `κ = <b>${g3(k)}</b>, so each step must cut the energy error by at least ×${g3(rate)}. Steepest descent needs <b>${isFinite(need) ? need : 'more than 2000'}</b> step${need === 1 ? '' : 's'} to shrink it a millionfold` + (eAnim(Sd) ? `; showing step ${kk}.` : (need > 60 ? ` (the first 60 are drawn).` : '.')); }
+const aSd = anim(Sd, 'sdPlay', drawSd, () => Math.min(5000, 120 * Math.min(60, (Sd.P || [0]).length) + 600));
+$('sdPlay').onclick = () => { if (Sd.anim){ aSd.stop(); drawSd(); } else if (readSd()) aSd.play(); };
+hookInputs(['sdA', 'sdB', 'sdX'], () => { markSd(-1); aSd.stop(); if (readSd()) drawSd(); });
+
+const CGP = [
+  { name: 'Valley, κ = 10', a: '5.5 4.5; 4.5 5.5', b: '10 10', x: '-0.7 3.5', desc: 'Steepest descent zigzags for about 50 steps. Conjugate gradient takes the same first step, then bends its second direction so it doesn’t undo the first, and lands exactly on the bottom. Two unknowns, two steps.' },
+  { name: 'Narrow valley, κ = 100', a: '50.5 49.5; 49.5 50.5', b: '100 100', x: '-1.1 3.2', desc: 'A valley 10 times longer than wide. Steepest descent needs hundreds of steps; CG still needs two. In <i>n</i> dimensions CG needs at most <i>n</i>, and usually far fewer to be good enough.' },
+  { name: 'Round bowl: both one step', a: '3 0; 0 3', b: '3 6', x: '-2 -1', desc: 'κ = 1: the first step of either method lands on the bottom. Neither method can beat one step, and on a round bowl neither needs more.' },
+  { name: 'Lopsided bowl', a: '4 1; 1 1', b: '1 2', x: '2.5 -3', desc: 'A tilted, uneven bowl (κ about 6.2). Steepest descent needs about 40 steps; CG takes two, the second one along a direction conjugate to the first.' },
+  { name: 'Trap: not symmetric', a: '3 2; -1 3', b: '5 2', x: '-2 -2', desc: 'This matrix is not symmetric, so there is no bowl whose bottom is the answer. The contours drawn belong to its symmetric part, whose bottom (hollow circle) is not the answer (black dot) at all. CG’s two “exact” steps miss the answer, and its later steps wander; methods such as GMRES are built for this case.' },
+];
+const Cg = { e: 1, anim: null };
+const markCg = buttons('cgPresets', CGP, i => setCg(i));
+function setCg(i){ const P = CGP[i]; markCg(i); aCg.stop(); $('cgA').value = P.a; $('cgB').value = P.b; $('cgX').value = P.x; $('cgDesc').innerHTML = P.desc; if (readCg()) aCg.play(); }
+function readCg(){ const B = readBowl('cg', false); if (!B) return false; B.PS = runSD(B.A, B.b, B.x0, 2000); B.PC = runCG(B.A, B.b, B.x0, 20); B.sym = Math.abs(B.A[0][1] - B.A[1][0]) < 1e-12; Object.assign(Cg, B); return true; }
+function drawCg(){ const svg = $('cgSvg'); svg.innerHTML = ''; const { S, PS, PC, xs, bot, sym } = Cg, nS = Math.min(PS.length - 1, 40), nC = PC.length - 1, N = Math.max(nS, nC), kk = eAnim(Cg) ? Math.min(N, Math.floor(Cg.e * (N + 1))) : N;
+  const p = bowlPane(svg, Cg, 40, 22, 440, 340), g = zClipP(svg, p);
+  mk('path', { d: pathD(p, PS.slice(0, Math.min(kk, nS) + 1)), style: 'fill:none;stroke:var(--en);stroke-width:2;stroke-linejoin:round;opacity:.9' }, g);
+  mk('path', { d: pathD(p, PC.slice(0, Math.min(kk, nC) + 1)), style: 'fill:none;stroke:var(--ob);stroke-width:3.5;stroke-linejoin:round' }, g);
+  PC.slice(1, Math.min(kk, nC) + 1).forEach((q, i) => { mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 4.5, style: 'fill:var(--ob)' }, g); if (i < 3) tx(g, p.X(q[0]) + 8, p.Y(q[1]) - 7, String(i + 1), { style: 'font:700 12px var(--sans);fill:var(--ob)' }); });
+  mk('rect', { x: p.X(PC[0][0]) - 6, y: p.Y(PC[0][1]) - 6, width: 12, height: 12, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g);
+  if (!sym) mk('circle', { cx: p.X(bot[0]), cy: p.Y(bot[1]), r: 6, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g);
+  mk('circle', { cx: p.X(xs[0]), cy: p.Y(xs[1]), r: 5, style: 'fill:var(--ink)' }, g);
+  zt(svg, 42, 15, sym ? 'square: start   black dot: the answer (the bottom of the bowl)' : 'square: start   black dot: the answer   hollow circle: bottom of the drawn bowl', 'font:700 11.5px var(--sans);fill:var(--ink)');
+  const e0 = n2(sub2(PC[0], xs)), ES = PS.map(q => n2(sub2(q, xs)) / e0), EC = PC.map(q => n2(sub2(q, xs)) / e0), q = logPlot(svg, 560, 50, 310, 290, Math.max(2, N), -12, 1, 'error, relative to the start');
+  series(svg, q, ES.slice(0, Math.min(kk, nS) + 1), 'var(--en)'); series(svg, q, EC.slice(0, Math.min(kk, nC) + 1), 'var(--ob)', false, 3);
+  const k = kap2(S), nSD = stepsTo(S, PS, xs, 1e-12);
+  const txt = sym ? `κ = ${g3(k)}. <span class="kob">Conjugate gradient</span> reaches the answer in <b>${nC}</b> step${nC === 1 ? '' : 's'}; <span class="ken">steepest descent</span> needs <b>${isFinite(nSD) ? nSD : 'more than 2000'}</b> to get within a millionth${PS.length - 1 > 40 ? ' (40 drawn)' : ''}.`
+    : `A is not symmetric. After 2 steps CG is at ${vstr(PC[Math.min(2, nC)])}, still ${g3(n2(sub2(PC[Math.min(2, nC)], xs)))} from the answer ${vstr(xs)}; after ${nC} steps it is ${fe(n2(sub2(PC[nC], xs)))} away. CG’s guarantee needs a symmetric positive definite matrix. (Steepest descent does creep toward the answer here, because A’s symmetric part is positive definite, but slowly.)`;
+  $('cgOut').innerHTML = txt; }
+const aCg = anim(Cg, 'cgPlay', drawCg, () => Math.min(5000, 140 * Math.min(40, Math.max((Cg.PS || [0]).length, 3)) + 800));
+$('cgPlay').onclick = () => { if (Cg.anim){ aCg.stop(); drawCg(); } else if (readCg()) aCg.play(); };
+hookInputs(['cgA', 'cgB', 'cgX'], () => { markCg(-1); aCg.stop(); if (readCg()) drawCg(); });
+
+/* =====================================================================
+   9. STEPS AGAINST CONDITION NUMBER
+   ===================================================================== */
+const KCK = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000], KCN = 1500, KCM = ['spread eigenvalues', '3 tight clusters'];
+const KCP = [
+  { name: 'Tolerance 10⁻⁶', m: 0, t: '6', desc: 'Eigenvalues spread evenly from 1 to κ. Steepest descent’s dots climb with slope 1 (10 times the κ, 10 times the steps); conjugate gradient’s with slope ½ (10 times the κ, about 3 times the steps). At κ = 10⁴ the gap is huge.' },
+  { name: 'Rough answer, 10⁻²', m: 0, t: '2', desc: 'Asking for less accuracy lowers both lines but keeps their slopes: the number of steps is proportional to ln(1/tolerance), and to κ or √κ.' },
+  { name: 'High accuracy, 10⁻¹⁰', m: 0, t: '10', desc: 'Ten digits of agreement. Steepest descent at κ = 10⁴ needs nearly a hundred thousand steps; CG needs about 1200. This is why CG, not steepest descent, is used on big SPD systems.' },
+  { name: 'Clustered eigenvalues', m: 1, t: '6', desc: 'Now the 1500 eigenvalues sit in three tight clusters, near 1, √κ and κ. CG needs fewer than 20 steps whatever κ is, since it can deal with each cluster in about one step. Steepest descent doesn’t benefit. Good preconditioners aim to cluster the eigenvalues.' },
+];
+const Kc = { e: 1, anim: null, m: 0, cache: {} };
+const markKc = buttons('kcPresets', KCP, i => setKc(i));
+const markKcM = buttons('kcMode', KCM.map(name => ({ name })), i => { Kc.m = i; markKcM(i); markKc(-1); aKc.stop(); if (readKc()) drawKc(); });
+function setKc(i){ const P = KCP[i]; markKc(i); aKc.stop(); Kc.m = P.m; markKcM(P.m); $('kcT').value = P.t; $('kcDesc').innerHTML = P.desc; if (readKc()) aKc.play(); }
+// steps for steepest descent and CG on a 1500 × 1500 diagonal matrix with condition number k (b = all equal, start 0);
+// spread mode bunches the eigenvalues toward 1 and κ (Chebyshev points), the hardest case for CG
+function kcRun(k, m, tol){ const lam = new Float64Array(KCN); for (let i = 0; i < KCN; i++){ const u = i / (KCN - 1); if (m === 0) lam[i] = (k + 1) / 2 + (k - 1) / 2 * Math.cos(PI * (i + .5) / KCN); else { const c = [1, Math.sqrt(k), k][i % 3]; lam[i] = c * (1 + .01 * (u - .5)); } }
+  const b = 1 / Math.sqrt(KCN), out = [];
+  { let x = new Float64Array(KCN), it = 0; for (; it < 400000; it++){ let rr = 0, rAr = 0; for (let i = 0; i < KCN; i++){ const r = b - lam[i] * x[i]; rr += r * r; rAr += lam[i] * r * r; } if (Math.sqrt(rr) < tol) break; const a = rr / rAr; for (let i = 0; i < KCN; i++) x[i] += a * (b - lam[i] * x[i]); } out.push(it); }
+  { const x = new Float64Array(KCN), r = new Float64Array(KCN).fill(b), p = r.slice(); let rr = 1, it = 0; for (; it < 5000; it++){ if (Math.sqrt(rr) < tol) break; let pAp = 0; for (let i = 0; i < KCN; i++) pAp += lam[i] * p[i] * p[i]; const a = rr / pAp; let rn = 0; for (let i = 0; i < KCN; i++){ x[i] += a * p[i]; r[i] -= a * lam[i] * p[i]; rn += r[i] * r[i]; } const be = rn / rr; for (let i = 0; i < KCN; i++) p[i] = r[i] + be * p[i]; rr = rn; } out.push(it); }
+  return out; }
+function readKc(){ const t = zInt('kcT', 1, 10); if (isNaN(t)){ $('kcErr').textContent = 'The tolerance exponent t must be a whole number from 1 to 10.'; return false; }
+  $('kcErr').textContent = ''; const key = Kc.m + '|' + t; if (!Kc.cache[key]) Kc.cache[key] = KCK.map(k => kcRun(k, Kc.m, Math.pow(10, -t))); Object.assign(Kc, { t, R: Kc.cache[key] }); return true; }
+function drawKc(){ const svg = $('kcSvg'); svg.innerHTML = ''; const { R, t } = Kc, kk = eAnim(Kc) ? Math.min(KCK.length, Math.floor(Kc.e * (KCK.length + 1))) : KCK.length;
+  const p = zPane(svg, 70, 30, 520, 315, 0, 4, 0, 6); zTicksX(svg, p, [0, 1, 2, 3, 4], v => v === 0 ? '1' : '10' + sup(v), 'condition number κ'); zTicksY(svg, p, [0, 1, 2, 3, 4, 5, 6], v => v === 0 ? '1' : '10' + sup(v), 'steps');
+  const L = Math.log(1 / Math.pow(10, -t)), xs = [], sdG = [], cgG = []; for (let v = 0; v <= 4.001; v += .05){ const k = Math.pow(10, v); xs.push(v); sdG.push(Math.log10(Math.max(1, k / 2 * L))); cgG.push(Math.log10(Math.max(1, Math.sqrt(k) / 2 * Math.log(2 * Math.pow(10, t))))); }
+  zCurve(svg, p, xs, sdG, 'stroke:var(--en);stroke-width:1.5;stroke-dasharray:5 4;opacity:.8'); zCurve(svg, p, xs, cgG, 'stroke:var(--ob);stroke-width:1.5;stroke-dasharray:5 4;opacity:.8');
+  const g = zClipP(svg, p); R.slice(0, kk).forEach((r, i) => { const X = p.X(Math.log10(KCK[i])); [[r[0], 'var(--en)'], [r[1], 'var(--ob)']].forEach(([s, c]) => mk('circle', { cx: X, cy: p.Y(Math.log10(Math.max(1, s))), r: 6, style: `fill:${c};stroke:var(--paper);stroke-width:1.5` }, g)); });
+  zSide(svg, 50, 'steps to reach the tolerance', 'font:700 13px var(--sans);fill:var(--ink)', 630); [['κ', 680, 'var(--muted)'], ['SD', 770, 'var(--en)'], ['CG', 840, 'var(--ob)']].forEach(([h, x, c]) => zt(svg, x, 72, h, `font:700 12px var(--sans);fill:${c}`, 'end'));
+  R.slice(0, kk).forEach((r, i) => [[KCK[i], 680], [r[0], 770], [r[1], 840]].forEach(([v, x]) => zt(svg, x, 94 + 21 * i, v.toLocaleString('en-US'), 'font:12.5px var(--mono);fill:var(--ink)', 'end')));
+  zSide(svg, 300, 'dashed: (κ/2) ln(1/ε) and (√κ/2) ln(2/ε)', 'font:11px var(--sans);fill:var(--muted)', 630);
+  const last = R[R.length - 1]; $('kcOut').innerHTML = `Tolerance 10${sup(-t)}, ${KCM[Kc.m]}. At κ = 10⁴, <span class="ken">steepest descent</span> needs <b>${last[0].toLocaleString('en-US')}</b> steps and <span class="kob">conjugate gradient</span> <b>${last[1]}</b>. From κ = 100 to 10⁴, SD’s steps grow ×${g3(last[0] / Math.max(1, R[4][0]))} and CG’s ×${g3(last[1] / Math.max(1, R[4][1]))}.`; }
+const aKc = anim(Kc, 'kcPlay', drawKc, 3200);
+$('kcPlay').onclick = () => { if (Kc.anim){ aKc.stop(); drawKc(); } else if (readKc()) aKc.play(); };
+hookInputs(['kcT'], () => { markKc(-1); aKc.stop(); if (readKc()) drawKc(); });
+
+/* =====================================================================
+   10. PRECONDITIONING
+   ===================================================================== */
+const PCM = ['Jacobi: M = diag(A)', 'perfect: M = A'];
+const PCP = [
+  { name: 'Mixed units: Jacobi fixes it', m: 0, a: '100 3; 3 1', desc: 'The first unknown is measured in units 10 times smaller than the second, so the bowl is a needle (κ ≈ 110) and steepest descent can need 761 steps. Dividing each unknown by the square root of its diagonal entry rescales it: κ drops to 1.9 and 12 steps do.' },
+  { name: 'Slanted valley: Jacobi can’t help', m: 0, a: '5.5 4.5; 4.5 5.5', desc: 'Both diagonal entries are equal, so rescaling by the diagonal changes nothing: the valley runs at a slant, not along an axis. κ stays 10. A diagonal preconditioner can only fix stretching along the axes.' },
+  { name: 'Both problems at once', m: 0, a: '100 9; 9 1', desc: 'Badly scaled and slanted. Jacobi removes the scaling (κ ≈ 535 → 19, and about 3700 steps → 132) but leaves the slant. Real preconditioners, such as incomplete factorizations, tackle both.' },
+  { name: 'Perfect preconditioner M = A', m: 1, a: '5.5 4.5; 4.5 5.5', desc: 'With <i>M</i> = <i>A</i> the new bowl is perfectly round (κ = 1) and one step finishes. The catch: each step needs <i>M</i>⁻¹, which is the original problem. Good preconditioners are cheap approximations of this.' },
+];
+const Pc = { e: 1, anim: null, m: 0 };
+const markPc = buttons('pcPresets', PCP, i => setPc(i));
+const markPcM = buttons('pcMode', PCM.map(name => ({ name })), i => { Pc.m = i; markPcM(i); markPc(-1); aPc.stop(); if (readPc()) drawPc(); });
+function setPc(i){ const P = PCP[i]; markPc(i); aPc.stop(); Pc.m = P.m; markPcM(P.m); $('pcA').value = P.a; $('pcDesc').innerHTML = P.desc; if (readPc()) aPc.play(); }
+function readPc(){ const A = readMat('pcA', 2, 2); if (!A){ $('pcErr').textContent = 'Type a 2 × 2 matrix as “a b; b d”.'; return false; }
+  if (Math.abs(A[0][1] - A[1][0]) > 1e-12 || !isSPD(A)){ $('pcErr').textContent = 'The matrix must be symmetric positive definite (equal off-diagonal entries, a > 0, d > 0, ad − b² > 0).'; return false; }
+  $('pcErr').textContent = ''; Object.assign(Pc, { A, E: jacobi(A) }); return true; }
+// the worst start for steepest descent on bowl S: mostly along the long axis, tilted by λ_small/λ_big toward the short one (energy 1)
+const worstStart = S => { const E = jacobi(S), f = E.vals[1] / E.vals[0], e = [0, 1].map(j => E.vecs[1][j] + f * E.vecs[0][j]), s = Math.sqrt(2 * energy(S, e)); return e.map(v => v / s); };
+// P_t = M^(−t/2), the matrix that turns the original bowl (t = 0) into the preconditioned one (t = 1)
+function pcP(t){ const { A, E, m } = Pc; if (m === 0) return [[Math.pow(A[0][0], -t / 2), 0], [0, Math.pow(A[1][1], -t / 2)]];
+  const [v1, v2] = E.vecs, [l1, l2] = E.vals.map(l => Math.pow(l, -t / 2)); return [0, 1].map(i => [0, 1].map(j => l1 * v1[i] * v1[j] + l2 * v2[i] * v2[j])); }
+function pcPanel(svg, x, St, title){ const y0 = worstStart(St); const B = { S: St, x0: y0, bot: [0, 0] }, p = bowlPane(svg, B, x, 40, 400, 290), g = zClipP(svg, p), P = runSD(St, [0, 0], y0, 6000), k = kap2(St), need = stepsTo(St, P, [0, 0]);
+  mk('path', { d: pathD(p, P.slice(0, 80)), style: 'fill:none;stroke:var(--en);stroke-width:2.2;stroke-linejoin:round' }, g);
+  mk('rect', { x: p.X(y0[0]) - 6, y: p.Y(y0[1]) - 6, width: 12, height: 12, style: 'fill:none;stroke:var(--ink);stroke-width:2' }, g); mk('circle', { cx: p.X(0), cy: p.Y(0), r: 5, style: 'fill:var(--ink)' }, g);
+  zt(svg, x, 28, title, 'font:700 13px var(--sans);fill:var(--ink)'); zt(svg, x, 372, `κ = ${g3(k)}   steepest descent: ${isFinite(need) ? need : '> 6000'} step${need === 1 ? '' : 's'}`, 'font:700 12.5px var(--sans);fill:var(--en)'); return { k, need }; }
+function drawPc(){ const svg = $('pcSvg'); svg.innerHTML = ''; const t = eAnim(Pc) ? ease(Pc.e) : 1, A = Pc.A;
+  const L = pcPanel(svg, 40, A, 'original bowl'), Pt = pcP(t), At = mm(mm(Pt, A), Pt);
+  const R = pcPanel(svg, 480, At, t < 1 ? `preconditioning… ${Math.round(100 * t)}%` : `after preconditioning (${Pc.m === 0 ? 'Jacobi' : 'M = A'})`);
+  $('pcOut').innerHTML = `Original: κ = ${g3(L.k)}, steepest descent needs ${isFinite(L.need) ? L.need : 'over 6000'} steps from its worst start for a millionfold drop in error. Preconditioned: κ = <b>${g3(R.k)}</b>, <b>${isFinite(R.need) ? R.need : 'over 6000'}</b> step${R.need === 1 ? '' : 's'}.` + (Pc.m === 1 && t === 1 ? ' But every step now needs a solve with A itself.' : ''); }
+const aPc = anim(Pc, 'pcPlay', drawPc, 2600);
+$('pcPlay').onclick = () => { if (Pc.anim){ aPc.stop(); drawPc(); } else if (readPc()) aPc.play(); };
+hookInputs(['pcA'], () => { markPc(-1); aPc.stop(); if (readPc()) drawPc(); });
+
+/* =====================================================================
+   11. WHEN TO STOP
+   ===================================================================== */
+const STM = ['Jacobi', 'Gauss–Seidel', 'CG'];
+const STP = [
+  { name: 'Well-conditioned: all agree', m: 0, a: '4 1; 1 3', t: '6', k: '30', desc: 'κ ≈ 1.9. The residual, the step size and the true error fall together, and both stopping rules stop at about the right time with an error close to the tolerance.' },
+  { name: 'Trap: the residual lies', m: 1, a: '1 1; 1 1.01', t: '2', k: '400', desc: 'Nearly parallel equations (κ ≈ 400). After a single Gauss–Seidel sweep the first equation balances exactly and the second almost does: relative residual 0.0035, below the tolerance 0.01. Yet the guess (2, 0.01) is wrong by 100%, and the step-size rule stops one sweep later just as wrongly. The bound κ × residual (dashed red) warns of this.' },
+  { name: 'Trap: small steps, far away', m: 1, a: '1 0.99; 0.99 1', t: '3', k: '400', desc: 'Gauss–Seidel crawls here (ρ ≈ 0.98), so each step changes the guess by only about 2% of the remaining error. The step-size rule stops when the change drops below 0.001, while the true error is still about 0.05; the residual is tiny too, and its rule stops even earlier, at an error of 0.14.' },
+  { name: 'CG: done in two steps', m: 2, a: '4 1; 1 3', t: '10', k: '10', desc: 'Conjugate gradient on a 2 × 2 SPD matrix: after two steps the residual is at rounding level and the answer is right to every digit. The residual rule stops at step 2; the step-size rule needs a third step to see that nothing changes.' },
+  { name: 'Hilbert 3 × 3 with CG', m: 2, a: '1 1/2 1/3; 1/2 1/3 1/4; 1/3 1/4 1/5', t: '6', k: '10', desc: 'κ ≈ 524 (7.M.2). CG finishes in 3 steps (up to rounding). Along the way the true error stays well above the residual, and the safe bound κ × residual sits far above both. With an ill-conditioned matrix, read a residual tolerance as “error up to κ times this”.' },
+];
+const St = { e: 1, anim: null, m: 0 };
+const markSt = buttons('stPresets', STP, i => setSt(i));
+const markStM = buttons('stMode', STM.map(name => ({ name })), i => { St.m = i; markStM(i); markSt(-1); aSt.stop(); if (readSt()) drawSt(); });
+function setSt(i){ const P = STP[i]; markSt(i); aSt.stop(); St.m = P.m; markStM(P.m); $('stA').value = P.a; $('stT').value = P.t; $('stK').value = P.k; $('stDesc').innerHTML = P.desc; if (readSt()) aSt.play(); }
+// run the chosen method from 0 toward the answer all 1s, recording residual, step size and true error after each step
+function stRun(A, m, K){ const n = A.length, xs = Array(n).fill(1), b = mv(A, xs), nb = n2(b), nx = n2(xs), rr = [1], dx = [NaN], er = [1]; let x = Array(n).fill(0), r = b.slice(), p = r.slice();
+  for (let k = 1; k <= K; k++){ let xn;
+    if (m === 0) xn = sweepJ(A, b, x); else if (m === 1) xn = sweepG(A, b, x);
+    else { const Ap = mv(A, p), pAp = dotv(p, Ap), rho = dotv(r, r); if (rho === 0 || pAp === 0) xn = x.slice(); else { const a = rho / pAp; xn = x.map((v, i) => v + a * p[i]); const rn = r.map((v, i) => v - a * Ap[i]), be = dotv(rn, rn) / rho; p = rn.map((v, i) => v + be * p[i]); r = rn; } }
+    rr.push(n2(sub2(b, mv(A, xn))) / nb); dx.push(n2(sub2(xn, x)) / Math.max(n2(xn), 1e-300)); er.push(n2(sub2(xn, xs)) / nx); x = xn; }
+  return { rr, dx, er }; }
+function readSt(){ const A = readMat('stA', 2, 3), t = zInt('stT', 1, 12), K = zInt('stK', 1, 400);
+  if (!A){ $('stErr').textContent = 'Type a 2 × 2 or 3 × 3 matrix, rows separated by “;”.'; return false; }
+  if (A.some((r, i) => r[i] === 0)){ $('stErr').textContent = 'Every diagonal entry must be nonzero.'; return false; }
+  if (!gelim(A, Array(A.length).fill(1))){ $('stErr').textContent = 'This matrix is singular.'; return false; }
+  if (isNaN(t)){ $('stErr').textContent = 'The tolerance exponent t must be a whole number from 1 to 12.'; return false; }
+  if (isNaN(K)){ $('stErr').textContent = 'The number of steps must be a whole number from 1 to 400.'; return false; }
+  $('stErr').textContent = ''; Object.assign(St, { A, t, K, kap: cond2(A), R: stRun(A, St.m, K) }); return true; }
+function drawSt(){ const svg = $('stSvg'); svg.innerHTML = ''; const { R, t, K, kap } = St, tol = Math.pow(10, -t), kk = eAnim(St) ? Math.min(K, Math.floor(St.e * (K + 1))) : K;
+  const bound = R.rr.map(v => kap * v), finite = [...R.rr, ...R.er, ...R.dx.slice(1)].filter(v => isFinite(v)), hi = Math.min(8, Math.max(1, Math.ceil(lgf(Math.max(...bound.slice(0, 3)))))), lo = Math.max(-16, Math.min(-t - 2, Math.floor(Math.min(...finite.map(lg)))));
+  const p = logPlot(svg, 70, 30, 540, 315, K, lo, hi, '');
+  mk('line', { x1: p.x, y1: p.Y(-t), x2: p.x + p.w, y2: p.Y(-t), style: 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 4' }, svg); zt(svg, p.x + 6, p.Y(-t) - 5, `tolerance 10${sup(-t)}`, 'font:11px var(--sans);fill:var(--ink)');
+  series(svg, p, bound.slice(0, kk + 1), 'var(--bad)', true, 1.5); series(svg, p, R.er.slice(0, kk + 1), 'var(--bad)', false, 3);
+  const dxs = R.dx.slice(1, kk + 1); if (dxs.length) zCurve(svg, p, dxs.map((_, k) => k + 1), dxs.map(lg), 'stroke:var(--en);stroke-width:2.2;stroke-dasharray:2 3');
+  series(svg, p, R.rr.slice(0, kk + 1), 'var(--ga)', false, 2.5);
+  const kr = R.rr.findIndex((v, k) => k >= 1 && v < tol), kd = R.dx.findIndex((v, k) => k >= 1 && v < tol), mark = (k, vals, col) => { if (k < 1 || k > kk) return; mk('line', { x1: p.X(k), y1: p.y, x2: p.X(k), y2: p.y + p.h, style: `stroke:${col};stroke-width:1.2;opacity:.6` }, svg); mk('circle', { cx: p.X(k), cy: p.Y(lgf(vals[k])), r: 5.5, style: `fill:${col};stroke:var(--paper);stroke-width:2` }, svg); mk('circle', { cx: p.X(k), cy: p.Y(lgf(R.er[k])), r: 5.5, style: 'fill:var(--bad);stroke:var(--paper);stroke-width:2' }, svg); };
+  mark(kr, R.rr, 'var(--ga)'); mark(kd, R.dx, 'var(--en)');
+  zSide(svg, 44, `κ = ${kfmt(kap)}`, 'font:700 14px var(--sans);fill:var(--ink)', 640);
+  [['relative residual', 'var(--ga)', ''], ['change between steps', 'var(--en)', '2 3'], ['true relative error', 'var(--bad)', ''], ['κ × residual (a safe bound)', 'var(--bad)', '6 4']].forEach(([s, c, d], i) => { const y = 74 + 22 * i; mk('line', { x1: 640, y1: y - 4, x2: 668, y2: y - 4, style: `stroke:${c};stroke-width:${i === 3 ? 1.5 : 2.5}` + (d ? `;stroke-dasharray:${d}` : '') }, svg); zSide(svg, y, s, 'font:12.5px var(--sans);fill:var(--ink)', 676); });
+  const say = (k, nm) => k >= 1 ? `${nm} stops at step ${k}, where the true error is <b>${fe(R.er[k])}</b>` : `${nm} doesn’t stop within ${K} steps`;
+  zSide(svg, 190, kr >= 1 ? `residual rule: step ${kr}` : 'residual rule: no stop', 'font:700 12.5px var(--sans);fill:var(--ga)', 640); if (kr >= 1) zSide(svg, 210, `true error there: ${fe(R.er[kr])}`, 'font:12.5px var(--sans);fill:var(--bad)', 640);
+  zSide(svg, 240, kd >= 1 ? `step-size rule: step ${kd}` : 'step-size rule: no stop', 'font:700 12.5px var(--sans);fill:var(--en)', 640); if (kd >= 1) zSide(svg, 260, `true error there: ${fe(R.er[kd])}`, 'font:12.5px var(--sans);fill:var(--bad)', 640);
+  $('stOut').innerHTML = eAnim(St) ? `Step ${kk} of ${K}.` : `Tolerance 10${sup(-t)}. The <span class="kga">residual rule</span> ${say(kr, '').trim()}; the <span class="ken">step-size rule</span> ${say(kd, '').trim()}. A true error up to κ × the residual is possible.`; }
+const aSt = anim(St, 'stPlay', drawSt, () => Math.min(4000, 150 * (St.K || 10) + 600));
+$('stPlay').onclick = () => { if (St.anim){ aSt.stop(); drawSt(); } else if (readSt()) aSt.play(); };
+hookInputs(['stA', 'stT', 'stK'], () => { markSt(-1); aSt.stop(); if (readSt()) drawSt(); });
+
+/* =====================================================================
+   12. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { js: 'One Jacobi step', gs: 'One Gauss–Seidel step', cd: 'Converge or diverge?', it: 'Steps from ρ', pm: 'Pick the method', sp: 'When to stop' };
+const ptS = v => `(${g3(v[0])}, ${g3(v[1])})`;
+// a random diagonally dominant 2 × 2 system with whole-number answer, and a whole-number start
+function qSys(){ const a = pick([2, 4, 5, 8]), d = pick([2, 4, 5, 8]), b = pick([-1, 1, -2, 2].filter(v => Math.abs(v) < a)), c = pick([-1, 1, -2, 2].filter(v => Math.abs(v) < d)), xs = [rint(-3, 3), rint(-3, 3)], x0 = [rint(-2, 2), rint(-2, 2)];
+  return { A: [[a, b], [c, d]], rhs: [a * xs[0] + b * xs[1], c * xs[0] + d * xs[1]], xs, x0 }; }
+const sysTxt = S => `${S.A[0][0]}x ${S.A[0][1] < 0 ? '−' : '+'} ${Math.abs(S.A[0][1]) === 1 ? '' : Math.abs(S.A[0][1])}y = ${sgS(S.rhs[0])} and ${S.A[1][0] < 0 ? '−' : ''}${Math.abs(S.A[1][0]) === 1 ? '' : Math.abs(S.A[1][0])}x ${S.A[1][1] < 0 ? '−' : '+'} ${S.A[1][1]}y = ${sgS(S.rhs[1])}`;
+function qStep(gs){ let S, J, G, ok, bad; do { S = qSys(); const { A, rhs, x0 } = S; J = sweepJ(A, rhs, x0); G = sweepG(A, rhs, x0); const noDiv = [rhs[0] - A[0][1] * x0[1], rhs[1] - A[1][0] * (gs ? G[0] : x0[0])], sign = [(rhs[0] + A[0][1] * x0[1]) / A[0][0], (rhs[1] + A[1][0] * (gs ? G[0] : x0[0])) / A[1][1]];
+    ok = ptS(gs ? G : J); bad = [[ptS(gs ? J : G), gs ? 'That is the Jacobi step: Gauss–Seidel uses the new x when it computes y.' : 'That is Gauss–Seidel: Jacobi computes y from the old x, not the new one.'], [ptS(noDiv), 'Divide by the diagonal entry: x = (e − b·y)/a.'], [ptS(sign), 'Moving b·y to the other side changes its sign: x = (e − b·y)/a.'], [ptS(S.xs), 'That is the final answer; one sweep only gets part of the way.']]; } while (ptS(J) === ptS(G) || ptS(S.x0) === ok || uniqBad(ok, bad).length < 3);
+  qMC(`Solve ${sysTxt(S)}, starting from (x, y) = ${ptS(S.x0)}. What is the guess after one <b>${gs ? 'Gauss–Seidel' : 'Jacobi'}</b> sweep?`, ok, uniqBad(ok, bad), `x = (${sgS(S.rhs[0])} − ${par(S.A[0][1])}·${par(S.x0[1])})/${S.A[0][0]} = ${g3(gs ? G[0] : J[0])}, then y = (${sgS(S.rhs[1])} − ${par(S.A[1][0])}·${par(gs ? G[0] : S.x0[0])})/${S.A[1][1]} = ${g3(gs ? G[1] : J[1])}${gs ? ', using the new x' : ', using the old x'}.`); }
+function qCd(){ let a, b, c, d, r; do { a = rint(1, 6); d = rint(1, 6); b = rint(-5, 5); c = rint(-5, 5); r = Math.abs(b * c / (a * d)); } while (b * c === 0 || Math.abs(r - 1) < .05 || a * d === b * c);
+  const gs = Math.random() < .5, rho = gs ? r : Math.sqrt(r), O = ['converges', 'diverges', 'can’t tell without running it'], ok = rho < 1 ? O[0] : O[1];
+  const why = `For two equations, ρ(Jacobi) = √|bc/(ad)| = ${g3(Math.sqrt(r))} and ρ(Gauss–Seidel) = |bc/(ad)| = ${g3(r)}. ${gs ? 'Gauss–Seidel' : 'Jacobi'} has ρ = ${g3(rho)} ${rho < 1 ? '< 1, so it converges from any start.' : '> 1, so it blows up from almost every start.'}`;
+  qMC(`Does the <b>${gs ? 'Gauss–Seidel' : 'Jacobi'}</b> method converge for the matrix [${a} ${b}; ${c} ${d}]?`, ok, [[O[rho < 1 ? 1 : 0], rho < 1 ? 'Not being diagonally dominant doesn’t mean it diverges; ρ decides.' : 'Look at ρ of the iteration matrix, not just the look of the matrix.'], [O[2], 'You can tell in advance: compute the spectral radius of the iteration matrix.']], why, O); }
+function qIt(){ const rho = pick([.1, .5, .8, .9, .99]), d = pick([3, 6, 8]), ok = String(Math.ceil(d / -Math.log10(rho) - 1e-9));
+  qMC(`An iteration’s error shrinks by a factor ρ = ${rho} per sweep. About how many sweeps reduce the error by a factor of 10${sup(d)} (${d} more correct digits)?`, ok, uniqBad(ok, [[String(Math.ceil(d * -Math.log10(rho))), 'Divide by −log₁₀ ρ, don’t multiply: each sweep gains only −log₁₀ ρ digits.'], [String(d), 'One digit per sweep happens only when ρ = 0.1.'], [String(Math.ceil(d / (1 - rho))), 'Use −log₁₀ ρ, not 1 − ρ; they differ by a factor of about 2.3.'], [String(Math.ceil(d * rho / (1 - rho))), 'That is ρ/(1 − ρ), the factor for the error left after a small step.'], [String(Math.ceil(10 ** d * (1 - rho))), 'The error falls geometrically, so the count grows with the number of digits, not with 10ᵈ.']]), `Need ρᵏ ≤ 10${sup(-d)}, so k ≥ ${d} / (−log₁₀ ${rho}) = ${g3(d / -Math.log10(rho))}: about ${ok} sweeps.`); }
+const PMO = ['Gaussian elimination', 'Jacobi or Gauss–Seidel', 'Conjugate gradient', 'GMRES'];
+const PMQ = [['a dense 200 × 200 system, solved once', 0, 'Small and dense: elimination costs about 200³/3 ≈ 2.7 million operations, a blink.'], ['a 50 × 50 system that must be solved for 10 000 different right-hand sides', 0, 'Factor once (LU), then each new right side costs only two triangular solves.'],
+  ['a sparse symmetric positive definite system with a million unknowns, from a heat problem', 2, 'Big, sparse and SPD: CG (with a preconditioner) is the standard choice.'], ['a sparse SPD system whose eigenvalues fall in 4 tight clusters', 2, 'CG finishes in about one step per cluster: about 4 steps.'],
+  ['a huge sparse system whose matrix is not symmetric', 3, 'CG needs SPD; GMRES is built for general matrices.'], ['a huge sparse non-symmetric system from fluid flow', 3, 'Not symmetric, so not CG; GMRES (or BiCGSTAB) with a preconditioner.'],
+  ['a strongly diagonally dominant sparse system, where each update must be simple enough to run on thousands of processors at once', 1, 'Jacobi updates every unknown independently from the old guess, so it runs fully in parallel, and dominance guarantees convergence.']];
+function qPm(){ const [s, c, why] = pick(PMQ), ok = PMO[c]; qMC(`Which method fits best: ${s}?`, ok, PMO.filter(o => o !== ok).map(o => [o, { 0: 'Elimination is too slow and fills in a huge sparse matrix.', 1: 'Jacobi and Gauss–Seidel are slow on big problems and may not converge.', 2: 'CG needs a symmetric positive definite matrix.', 3: 'GMRES works, but it is more expensive than needed here.' }[PMO.indexOf(o)]]), why, PMO); }
+function qSp(){ const v = rint(0, 2);
+  if (v === 0){ const k = rint(2, 8), t = rint(k + 2, 12), ok = `10${sup(k - t)}`; qMC(`κ(A) = 10${sup(k)} and you stop when the relative residual is below 10${sup(-t)}. What relative error does that guarantee?`, ok, [[`10${sup(-t)}`, 'The error can be κ times bigger than the residual.'], [`10${sup(-t - k)}`, 'Multiply by κ, don’t divide.'], [`10${sup(-Math.round(t / k))}`, 'Multiply by κ (add exponents); don’t divide the exponents.']], `Relative error ≤ κ × relative residual = 10${sup(k)} × 10${sup(-t)} = ${ok}.`); }
+  else if (v === 1){ const rho = pick([.9, .99, .5, .999]), ok = g3(rho / (1 - rho)); qMC(`An iteration has ρ = ${rho}, and the last step changed the guess by 0.001. Roughly how far is the guess from the answer, as a multiple of 0.001?`, ok, uniqBad(ok, [['1', 'The remaining error is not the last change: with ρ near 1 it is much bigger.'], [g3(1 - rho), 'That is backwards: divide by 1 − ρ.'], [g3(rho), 'The error left is ρ/(1 − ρ) times the last change.'], [g3(1 / rho), 'Divide by 1 − ρ, not by ρ.']]), `The remaining errors form a geometric series ρ + ρ² + … times the last change, which sums to ρ/(1 − ρ) = ${ok}.`); }
+  else { const T = ['The true error is at most κ times the relative residual', 'A small step is reliable only when convergence is fast (ρ well below 1)', 'For a well-conditioned system, a small residual means a small error'], F = [['A residual of 10⁻¹² means the answer has about 12 correct digits', 'Only if κ is small: the error can be κ times larger.'], ['When the guess stops changing much, it must be close to the answer', 'Slow convergence also makes the guess change little.'], ['Gauss–Seidel can stop as soon as one equation balances exactly', 'One equation balancing says little about the other unknowns.']], ok = pick(T); qMC('Which statement about stopping an iteration is true?', ok, F, `${ok}.`); } }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['js', 'gs', 'cd', 'it', 'pm', 'sp']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ js: () => qStep(false), gs: () => qStep(true), cd: qCd, it: qIt, pm: qPm, sp: qSp })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   13. START
+   ===================================================================== */
+setJg(0); setSr(0); setHt(0); setSd(1); setCg(0); setKc(0); setPc(0); setSt(1);
+qNew();
+</script>
+
+</body></html>
