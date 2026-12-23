@@ -99,7 +99,7 @@ window.MM_TOC = [
     { id: '6.U.1', title: 'Convergence Made Precise', built: true, url: 'https://claude.ai/artifact/56XRy3KYvBzPuMUsGntz3o' },
     { id: '6.U.2', title: 'Continuity', built: true, url: 'https://claude.ai/artifact/JJuxGnq3QMCZb8FX2EExzx' },
     { id: '6.U.3', title: 'Recurrence Relations', built: true, url: 'https://claude.ai/artifact/1wFTYN26sw4aszSdSvrWmo' },
-    { id: '6.M.1', title: 'Metric Spaces and Completeness' },
+    { id: '6.M.1', title: 'Metric Spaces and Completeness', built: true, url: 'https://claude.ai/artifact/Cd79CKXWsLAEP8ViJZrkiz' },
   ]},
   { ch: 7, title: 'Linear Algebra', pages: [
     { id: '7.B.1', title: 'Vectors: Arrows and Lists', url: 'https://claude.ai/artifact/VTgdf4vZNvotfwDq58B8bx', built: true },
