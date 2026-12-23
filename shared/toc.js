@@ -128,7 +128,7 @@ window.MM_TOC = [
     { id: '7.M.2', title: 'Matrix Norms and Conditioning', built: true, url: 'https://claude.ai/artifact/84Wi4PcAYQ1cqteyhGiLQM' },
     { id: '7.M.3', title: 'Iterative Solvers', built: true, url: 'https://claude.ai/artifact/3BNFEB2WV22sFFFNV9kKPd' },
     { id: '7.M.4', title: 'Markov Chains and PageRank', built: true, url: 'https://claude.ai/artifact/RKPLF2LHZFTpVgJ1t2VmN2' },
-    { id: '7.M.5', title: 'Matrix Calculus' },
+    { id: '7.M.5', title: 'Matrix Calculus', built: true, url: 'https://claude.ai/artifact/BNhCnubBosmxFsSiZfXUbu' },
   ]},
   { ch: 8, title: 'Calculus', pages: [
     { id: '8.B.1', title: 'Limits', url: 'https://claude.ai/artifact/67LjZ2erNznVxsJjiuAyZa', built: true },
