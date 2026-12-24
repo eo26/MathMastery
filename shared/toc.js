@@ -200,7 +200,7 @@ window.MM_TOC = [
     { id: '12.U.1', title: 'Root Finding', built: true, url: 'https://claude.ai/artifact/SgEaHR4eT4fEvCA7QCGKDB' },
     { id: '12.U.2', title: 'Interpolation', built: true, url: 'https://claude.ai/artifact/JoT64UoZBenE5s1dbE8jDK' },
     { id: '12.U.3', title: 'Numerical Integration', built: true, url: 'https://claude.ai/artifact/LaUfXrsBBQdCnGWWKo3t1j' },
-    { id: '12.M.1', title: 'Stability and Error Analysis' },
+    { id: '12.M.1', title: 'Stability and Error Analysis', built: true, url: 'https://claude.ai/artifact/M1zdp79b55CNScuK9XF4Yo' },
     { id: '12.M.2', title: 'The Fast Fourier Transform' },
   ]},
   { ch: 13, title: 'Complex Analysis', pages: [
