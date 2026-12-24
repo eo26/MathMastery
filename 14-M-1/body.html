@@ -1,0 +1,1513 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (14.M.1) ===================== */
+/* correct bits and signal green; flips, noise and errors orange; capacity and limits blue; parity and checks purple; current choice pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kst{color:var(--st);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 14 · Information Theory › Masters</span>
+  <span class="pid">14.M.1</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 14 · Information Theory</div>
+  <h1>Channel Capacity and Coding</h1>
+  <p class="dek">Every noisy channel, from a scratched CD to a probe beyond Pluto, has a speed limit, and below that limit messages can arrive almost perfectly, however bad the noise. This page finds the limit and builds the codes that approach it.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Model a <b>channel</b> by its <b>transition matrix</b> and find its <b>channel capacity</b> as the most <b>mutual information</b> any <b>input distribution</b> can get through.</li>
+      <li>See why the <b>repetition code</b> fails, what the <b>channel coding theorem</b> promises instead, and why <b>sphere packing</b> in many dimensions makes it work.</li>
+      <li>Build and decode the <b>Hamming code</b> with circles, then with a <b>parity-check matrix</b> and the <b>syndrome</b>, and read off what a code’s <b>minimum distance</b> can fix.</li>
+      <li>Decode an <b>LDPC code</b> by <b>message passing</b>, and use the <b>Shannon–Hartley theorem</b> and <b>water-filling</b> for real radio channels.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>A noisy channel and how much gets through</h2>
+  <p>Shout across a noisy room and some words get lost. Information theory calls anything that carries symbols from a sender to a receiver a <b>channel</b>: a phone line, a radio link, a CD read by a laser, even DNA copied from cell to cell. Noise means the symbol received isn’t always the one sent, and the channel is described by its <b>transition matrix</b>: the probability of each output for each input. The simplest is the <b>binary symmetric channel</b> (BSC), which flips each bit with probability <i>p</i>. In the <b>binary erasure channel</b> (BEC) bits are sometimes lost but never wrong: the receiver sees “?” with probability <i>e</i>. In the <b>Z-channel</b> only 1s can be damaged, turning into 0s, like a light pulse that sometimes fails to arrive.</p>
+  <p>How much does one use of the channel tell the receiver? In 14.U.1 the <b>mutual information</b> <i>I</i>(<i>X</i>; <i>Y</i>) = <i>H</i>(<i>Y</i>) − <i>H</i>(<i>Y</i> | <i>X</i>) measured what one variable says about another: the uncertainty in the output, minus the part that is pure noise. It depends on how often the sender uses each symbol, the <b>input distribution</b>. The best possible value is the <b>channel capacity</b> <i>C</i>, in bits per use. For the BSC it is <i>C</i> = 1 − <i>h</i>(<i>p</i>), where <i>h</i> is the <b>binary entropy function</b> <i>h</i>(<i>p</i>) = −<i>p</i> log₂ <i>p</i> − (1 − <i>p</i>) log₂(1 − <i>p</i>).</p>
+</section>
+<section class="wide">
+  <div class="card" id="nc">
+    <div class="card-h"><span class="tag">Explore</span><h3>A channel and its capacity</h3>
+      <span class="sub">Left: the channel, with arrows as thick as their probabilities (<span class="kga">arrived right</span>, <span class="kob">flipped</span>, <span class="kst">erased</span>), and 28 sample bits sent through it. Right: against <i>q</i>, the chance of sending a 1, the <span class="ken">output uncertainty <i>H</i>(<i>Y</i>)</span>, the <span class="kob">noise part <i>H</i>(<i>Y</i> | <i>X</i>)</span>, and the gap between them, the <span class="kqb">information <i>I</i>(<i>X</i>; <i>Y</i>)</span>; its peak is the capacity. Play sweeps <i>q</i>.</span></div>
+    <div class="row" id="ncPresets"></div>
+    <div class="desc" id="ncDesc"></div>
+    <div class="cin">
+      <span class="mode" id="ncMode"></span>
+      <label class="field"><span id="ncPl">noise</span><input id="ncP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span><i>q</i> = P(send 1) (0–1)</span><input id="ncQ" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ncPlay">Play</button>
+    </div>
+    <div class="err" id="ncErr"></div>
+    <svg class="box" id="ncSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ncOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Saying it again isn’t enough</h2>
+  <p>To protect a message, add redundancy. A <b>code</b> turns each block of <i>k</i> message bits into a longer <b>codeword</b> of <i>n</i> bits, the <b>block length</b>; its <b>code rate</b> is <i>R</i> = <i>k</i>/<i>n</i>, the message bits carried per bit sent. The obvious code is the <b>repetition code</b>: send each bit <i>n</i> times and decode by <b>majority vote</b>. It works: with <i>p</i> = 0.1, three copies cut the <b>bit error rate</b> (the fraction of decoded bits that are wrong) from 10% to 2.8%. But to push the error lower it needs more and more copies, and the rate 1/<i>n</i> sinks towards zero. Reliable this way means slow.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Repeat and vote</h3>
+      <span class="sub">Left: 20 message bits (top row), the <i>n</i> received copies of each (dark = 1, light = 0, <span class="kob">flipped</span> outlined), and the majority vote, with <span class="kob">✕</span> under wrong bits. Right: the bit error rate after voting against the rate 1/<i>n</i>, for every <i>n</i> up to 25, with the <span class="kpt">current <i>n</i></span>, and the <span class="kqb">capacity</span>: Shannon’s theorem says every rate left of it can be made as reliable as you like. Play sends the bits.</span></div>
+    <div class="row" id="rpPresets"></div>
+    <div class="desc" id="rpDesc"></div>
+    <div class="cin">
+      <label class="field"><span>copies <i>n</i> (odd, 1–25)</span><input id="rpN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>flip probability <i>p</i> (0–0.5)</span><input id="rpP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="rpPlay">Play</button>
+    </div>
+    <div class="err" id="rpErr"></div>
+    <svg class="box" id="rpSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="rpOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Shannon’s promise</h2>
+  <p>In 1948 Claude Shannon proved something that looked impossible. The <b>channel coding theorem</b> says: every rate <i>R</i> below the capacity <i>C</i> is an <b>achievable rate</b>. For any error rate you name, however tiny, there is a code with rate <i>R</i> that reaches it, provided the blocks are long enough. Errors don’t have to cost you the rate going to zero, only a long enough block. The <b>converse</b> is just as sharp: above capacity the error rate can’t be pushed to zero, and there is a floor it can never go under. The surprise was that the boundary is a single number, and that Shannon proved the codes exist without building one: he showed that a <b>random code</b>, with codewords picked by coin tosses, works on average, so some code must. Finding practical codes near the limit took another 45 years.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sl">
+    <div class="card-h"><span class="tag">Explore</span><h3>The Shannon limit</h3>
+      <span class="sub">Rate <i>R</i> across, bit error rate down (on a log scale), for a binary symmetric channel. The <span class="kob">shaded region is impossible</span> at any block length; left of the <span class="kqb">capacity line</span> every point can be reached. Dots are real codes: <span class="kst">no code</span>, <span class="kga">repetition</span>, <span class="ken">Hamming</span> and <span class="kpt">Golay</span>. Play turns the noise up to <i>p</i>.</span></div>
+    <div class="row" id="slPresets"></div>
+    <div class="desc" id="slDesc"></div>
+    <div class="cin">
+      <label class="field"><span>flip probability <i>p</i> (0.001–0.4)</span><input id="slP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="slPlay">Play</button>
+    </div>
+    <div class="err" id="slErr"></div>
+    <svg class="box" id="slSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="slOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>Why it works: noise in many dimensions</h2>
+  <p>Think of a block of <i>n</i> signal values as one point in <i>n</i>-dimensional space. Noise moves it to a nearby point, and the decoder picks the closest codeword. In two dimensions the noise is a fuzzy cloud, and crowded codewords get confused. In many dimensions something remarkable happens: the length of a random noise vector is almost always very close to σ√<i>n</i>. The noise lands on a thin shell, a sphere of a predictable size, and almost never far inside or outside it. So decoding becomes <b>sphere packing</b>: give each codeword its own noise ball, and fit as many non-overlapping balls as possible inside the region the signal power allows. The count grows exponentially in <i>n</i>, about 2<sup><i>nC</i></sup>, and that exponent is the capacity. A random code fills the space almost as well as the best packing, which is why Shannon’s coin tosses work.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Codewords, noise balls and the thin shell</h3>
+      <span class="sub">Left: codewords in two dimensions, each with its noise ball (radius 2σ) and noisy copies received around it, <span class="kga">decoded right</span> or <span class="kob">decoded to the wrong codeword</span>. Right: how long a noise vector is in <i>n</i> dimensions (as a multiple of σ√<i>n</i>), from 800 random vectors, with the <span class="kqb">middle 95%</span> marked. Play raises the dimension to <i>n</i>.</span></div>
+    <div class="row" id="spPresets"></div>
+    <div class="desc" id="spDesc"></div>
+    <div class="cin">
+      <label class="field"><span>codewords per side (2–8)</span><input id="spK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>noise σ (0.01–0.5)</span><input id="spS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>dimension <i>n</i> (1–400)</span><input id="spN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="spPlay">Play</button>
+    </div>
+    <div class="err" id="spErr"></div>
+    <svg class="box" id="spSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="spOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Hamming’s code: three circles</h2>
+  <p>Richard Hamming, tired of a 1940s computer that stopped at every error over the weekend, built a code that fixes them. A <b>parity bit</b> is an extra bit chosen so that a group of bits has an even number of 1s; one parity bit can spot a single flip but not say where it is. The <b>Hamming code</b> uses three overlapping groups. Put 4 message bits in the overlaps of three circles and add one parity bit to each circle, 7 bits in all (rate 4/7). If one bit flips, exactly the circles containing it turn odd, and every position has a different set of circles, so the odd circles point to the culprit. A code that can say where the error is and undo it is an <b>error-correcting code</b>; one that can only tell something went wrong, like the <b>check digit</b> at the end of an ISBN or a bank card number, is an <b>error-detecting code</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="hm">
+    <div class="card-h"><span class="tag">Explore</span><h3>Find the flipped bit</h3>
+      <span class="sub">Left: the three circles, with the message bits <i>d</i>₁–<i>d</i>₄ in the overlaps and the <span class="ken">parity bits</span> <i>p</i>₁–<i>p</i>₃ alone; circles with an odd count turn <span class="kob">orange</span>, and the decoder flips the bit they share, <span class="kpt">ringed</span>. Right: the 7 bits sent, received with <span class="kob">flips</span>, checked, fixed, and read off. Play runs it step by step.</span></div>
+    <div class="row" id="hmPresets"></div>
+    <div class="desc" id="hmDesc"></div>
+    <div class="cin">
+      <label class="field"><span>message <i>d</i>₁<i>d</i>₂<i>d</i>₃<i>d</i>₄ (4 bits)</span><input id="hmD" type="text" inputmode="numeric" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span>flip positions (1–7, e.g. “3, 6”; blank for none)</span><input id="hmF" type="text" autocomplete="off" style="width:140px"></label>
+      <button class="primary" id="hmPlay">Play</button>
+    </div>
+    <div class="err" id="hmErr"></div>
+    <svg class="box" id="hmSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="hmOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Syndromes and distance</h2>
+  <p>The circles are a picture of a matrix. Most useful codes are a <b>linear code</b>: the sum (bit by bit, with 1 + 1 = 0) of two codewords is another codeword. A linear code is the set of words <i>c</i> with <i>Hc</i> = 0, for a <b>parity-check matrix</b> <i>H</i> whose rows are the parity checks. For a received word <i>r</i> = <i>c</i> + <i>e</i>, the <b>syndrome</b> <i>s</i> = <i>Hr</i> = <i>He</i> depends only on the error, not the message. A single flip in position <i>j</i> gives <i>s</i> = column <i>j</i> of <i>H</i>; Hamming chose the columns to be the numbers 1 to 7 in binary, so the syndrome literally spells the position. What a code can do is set by its <b>minimum distance</b> <i>d</i>, the fewest positions in which two codewords differ (their <b>Hamming distance</b>): it can detect up to <i>d</i> − 1 flips and correct up to ⌊(<i>d</i> − 1)/2⌋. The Hamming code has <i>d</i> = 3, and its balls of radius 1 round the 16 codewords fill all 2⁷ = 128 words exactly, with nothing left over: a <b>perfect code</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sy">
+    <div class="card-h"><span class="tag">Explore</span><h3>The syndrome points at the error</h3>
+      <span class="sub">Left: the parity-check matrix <i>H</i> (dark = 1), the <span class="kob">received word</span> under its columns, and the <span class="ken">syndrome</span> <i>Hr</i>; each row counts the 1s of <i>r</i> it checks. A matching column is <span class="kpt">ringed</span>. Right: how many codewords have each number of 1s, and the <span class="kqb">minimum distance <i>d</i></span>. Play computes the syndrome row by row.</span></div>
+    <div class="row" id="syPresets"></div>
+    <div class="desc" id="syDesc"></div>
+    <div class="cin">
+      <span class="mode" id="syMode"></span>
+      <label class="field"><span>received word <i>r</i> (bits)</span><input id="syR" type="text" inputmode="numeric" autocomplete="off" style="width:120px"></label>
+      <button class="primary" id="syPlay">Play</button>
+    </div>
+    <div class="err" id="syErr"></div>
+    <svg class="box" id="sySvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="syOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Codes near the limit: message passing</h2>
+  <p>Hamming codes are short; Shannon’s promise needs long blocks, and decoding a long code by checking every codeword is hopeless. In 1962 Robert Gallager proposed the <b>LDPC code</b> (low-density parity check): a huge, sparse <i>H</i>, with each bit in only a few checks. Draw it as a <b>Tanner graph</b>, bits on one side, checks on the other, an edge wherever <i>H</i> has a 1. The decoder is <b>message passing</b>: bits and checks repeatedly tell their neighbours what they believe. It is clearest on the erasure channel, where a lost bit is an <b>erasure</b>, marked “?”. A check that sees exactly one “?” among its bits knows that bit: it is whatever makes the parity even. Fill it in, and that may free another check. This <b>peeling decoder</b> either clears every “?” or gets stuck. For a long random code of this shape there is a sharp <b>threshold</b>: below it, peeling almost surely finishes. LDPC codes sat forgotten until the 1990s and now carry Wi-Fi, 5G and satellite television, within a fraction of a decibel of capacity.</p>
+</section>
+<section class="wide">
+  <div class="card" id="mp">
+    <div class="card-h"><span class="tag">Explore</span><h3>Peeling erasures on a Tanner graph</h3>
+      <span class="sub">Left: 12 bits (circles) and 6 checks (squares) of a small LDPC code, each bit in 3 checks and each check over 6 bits. <span class="kob">Erased bits</span> show “?”; a <span class="ken">check</span> with one “?” left recovers it, and recovered bits turn <span class="kga">green</span>. Right: what a very long code of the same shape does: the fraction of bits still erased after each round, a staircase that reaches 0 only below the <span class="kqb">threshold</span>. Play runs the rounds.</span></div>
+    <div class="row" id="mpPresets"></div>
+    <div class="desc" id="mpDesc"></div>
+    <div class="cin">
+      <label class="field"><span>erasure probability <i>e</i> (0–1)</span><input id="mpE" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="mpNew">New erasures</button>
+      <button class="primary" id="mpPlay">Play</button>
+    </div>
+    <div class="err" id="mpErr"></div>
+    <svg class="box" id="mpSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="mpOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Radio channels: bandwidth and signal-to-noise</h2>
+  <p>A radio or phone line sends a continuous signal with added random noise: a <b>Gaussian channel</b>. Its quality is the <b>signal-to-noise ratio</b> <i>S</i>/<i>N</i>, the signal power over the noise power, usually quoted in <b>decibels</b>: 10 log₁₀(<i>S</i>/<i>N</i>), so 30 dB means 1000 times. The amplitude range holds about √(1 + <i>S</i>/<i>N</i>) levels that the noise can’t blur together, each sample can carry log₂ of that many bits, and a channel of <b>bandwidth</b> <i>B</i> hertz carries 2<i>B</i> independent samples a second. Together that is the <b>Shannon–Hartley theorem</b>, <i>C</i> = <i>B</i> log₂(1 + <i>S</i>/<i>N</i>) bits per second. Bandwidth multiplies; power only helps through a logarithm. At high signal-to-noise, doubling the power adds just one bit per second per hertz. And extra bandwidth lets in extra noise, so with a fixed power the capacity levels off.</p>
+</section>
+<section class="wide">
+  <div class="card" id="gc">
+    <div class="card-h"><span class="tag">Explore</span><h3>Levels, noise and the Shannon–Hartley law</h3>
+      <span class="sub">Left: a <span class="ken">signal</span> stepping between levels and what arrives with <span class="kob">noise</span> added; the number of levels shown is about √(1 + <i>S</i>/<i>N</i>), as many as the noise lets you tell apart. Right: the <span class="kqb">capacity</span> against the signal-to-noise ratio, or against the bandwidth with the power fixed, with the <span class="kpt">current channel</span>. Play raises the signal-to-noise ratio.</span></div>
+    <div class="row" id="gcPresets"></div>
+    <div class="desc" id="gcDesc"></div>
+    <div class="cin">
+      <span class="mode" id="gcMode"></span>
+      <label class="field"><span>bandwidth <i>B</i> in kHz (0.1–100000)</span><input id="gcB" type="text" inputmode="decimal" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span><i>S</i>/<i>N</i> in dB (−20 to 60)</span><input id="gcS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="gcPlay">Play</button>
+    </div>
+    <div class="err" id="gcErr"></div>
+    <svg class="box" id="gcSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="gcOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Water-filling: where to spend the power</h2>
+  <p>Wi-Fi and 5G split their band into many narrow sub-channels at once, each with its own noise level. Given a total power, how should it be shared? Picture the noise levels as the uneven floor of a tank and pour the power in as water. It settles to one level, deep over the quiet sub-channels, shallow over the noisy ones, and the worst stay dry. This is <b>water-filling</b>: give sub-channel <i>i</i> the power <i>P<sub>i</sub></i> = max(0, ν − <i>N<sub>i</sub></i>), with the water level ν set so the powers add up to the total. It maximises Σ log₂(1 + <i>P<sub>i</sub></i>/<i>N<sub>i</sub></i>), because the logarithm rewards power most where the channel is clean. With little power it pays to pour it all into the best sub-channel; with lots, the split becomes nearly even.</p>
+</section>
+<section class="wide">
+  <div class="card" id="wf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Pour in the power</h3>
+      <span class="sub">Left: each sub-channel’s <span class="kst">noise level</span> as a floor, with the <span class="kqb">water</span> (power) poured on top and the <span class="kpt">water level ν</span>. Right: the total capacity against the total power, for <span class="kqb">water-filling</span> and for an <span class="kob">even split</span>. Play pours the water.</span></div>
+    <div class="row" id="wfPresets"></div>
+    <div class="desc" id="wfDesc"></div>
+    <div class="cin">
+      <label class="field"><span>noise levels (2–12, each 0.05–10)</span><input id="wfN" type="text" autocomplete="off" style="width:230px"></label>
+      <label class="field"><span>total power <i>P</i> (0–50)</span><input id="wfP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="wfPlay">Play</button>
+    </div>
+    <div class="err" id="wfErr"></div>
+    <svg class="box" id="wfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="wfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Codes in the world</h2>
+  <p>A QR code survives a torn corner because it uses a <b>Reed–Solomon code</b>, which works on bytes instead of bits and can rebuild up to 30% of a damaged symbol. A CD uses Reed–Solomon codes too, plus <b>interleaving</b>: neighbouring bytes are stored far apart, so a scratch that wipes out a long run becomes many scattered single errors, each easy to fix. The Voyager probes sent their pictures with a Golay code and later a Reed–Solomon code, at signal powers far below the noise. Researchers storing data in DNA treat lost strands as erasures and use codes built for the erasure channel. And the check digit on a book’s ISBN only detects: it catches a single wrong digit or two swapped digits, but can’t say which.</p>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. More repetition always wins</h4><p>Repeating lowers the error but drives the rate to 0. Shannon’s theorem says longer, cleverer codes keep the rate fixed (anywhere below <i>C</i>) and still push the error down.</p></div>
+    <div class="t"><h4>2. Capacity means zero errors</h4><p>Below capacity the error can be made as small as you like, never exactly 0, and only with long enough blocks. Capacity is a limit on rate, not a guarantee for every short message.</p></div>
+    <div class="t"><h4>3. Flipping every bit is the worst</h4><p>A channel that flips every bit (<i>p</i> = 1) is perfect: flip them back. The useless channel is <i>p</i> = ½, where the output is independent of the input. <i>C</i>(<i>p</i>) = <i>C</i>(1 − <i>p</i>).</p></div>
+    <div class="t"><h4>4. Doubling the power doubles the rate</h4><p>Power enters through log₂(1 + <i>S</i>/<i>N</i>). Doubling it adds about 1 bit per second per hertz at high signal-to-noise; doubling the bandwidth (with the noise per hertz fixed) does far more.</p></div>
+    <div class="t"><h4>5. Detecting is not correcting</h4><p>A code with minimum distance <i>d</i> detects <i>d</i> − 1 errors but corrects only ⌊(<i>d</i> − 1)/2⌋. Give the Hamming code two flips and it confidently “fixes” a third bit, making things worse.</p></div>
+    <div class="t"><h4>6. Above capacity is just slower</h4><p>Above capacity no code at any length makes errors rare: the bit error rate has a hard floor. More time or more computing doesn’t help; only a lower rate or a better channel does.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Now, in symbols</h2>
+  <p>Mutual information, capacity, and the capacities of the three binary channels:</p>
+  <div class="math">\[ I(X;Y) = H(Y) - H(Y\mid X), \qquad C = \max_{p(x)} I(X;Y), \qquad C_{\text{BSC}} = 1 - h(p), \quad C_{\text{BEC}} = 1 - e, \quad h(p) = -p\log_2 p - (1-p)\log_2(1-p) \]</div>
+  <p>The channel coding theorem and its converse (for bit error rate <i>P</i><sub>b</sub>), and the repetition code:</p>
+  <div class="math">\[ R < C \;\Rightarrow\; P_{\text{error}} \to 0 \text{ as } n \to \infty, \qquad R\,\big(1 - h(P_b)\big) \le C, \qquad P_b^{\text{rep}} = \sum_{k > n/2} \binom{n}{k} p^k (1-p)^{n-k} \]</div>
+  <p>A linear code with <b>generator matrix</b> <i>G</i> (its rows span the codewords) and parity-check matrix <i>H</i>, the syndrome, and what distance buys:</p>
+  <div class="math">\[ c = mG, \quad Hc^{\mathsf T} = 0, \quad s = Hr^{\mathsf T} = He^{\mathsf T}, \qquad \text{detects } d-1, \quad \text{corrects } t = \left\lfloor \tfrac{d-1}{2} \right\rfloor, \qquad \sum_{i=0}^{t}\binom{n}{i} \le 2^{\,n-k} \]</div>
+  <p>The Gaussian channel, and water-filling over sub-channels:</p>
+  <div class="math">\[ C = B\log_2\!\Big(1 + \frac{S}{N}\Big) \text{ bits/s}, \qquad \lim_{B\to\infty} B\log_2\!\Big(1 + \frac{S}{N_0 B}\Big) = \frac{S}{N_0 \ln 2}, \qquad P_i = \max(0,\, \nu - N_i), \ \ \sum_i P_i = P \]</div>
+  <p>Python finds the Z-channel’s capacity by the Blahut–Arimoto algorithm, and checks the Hamming code’s error rate by simulation.</p>
+<pre class="py">import numpy as np                                        # arrays and random numbers
+
+W = np.array([[1.0, 0.0],                                 # Z-channel: a 0 always arrives as 0
+              [0.5, 0.5]])                                # a 1 turns into 0 half the time
+q = np.array([0.5, 0.5])                                  # start with both inputs equally likely
+for _ in range(200):                                      # Blahut–Arimoto: repeat until it settles
+    py = q @ W                                            # output distribution
+    D = np.sum(W * np.log2(np.where(W > 0, W / py, 1)), axis=1)   # each input's information, in bits
+    q = q * 2**D / np.sum(q * 2**D)                       # lean towards inputs that tell more
+print(round(np.sum(q * D), 4), round(q[1], 4))           # capacity, and how often to send 1
+
+H = np.array([[1, 0, 1, 0, 1, 0, 1],                      # Hamming (7,4) parity checks:
+              [0, 1, 1, 0, 0, 1, 1],                      # column j is j written in binary
+              [0, 0, 0, 1, 1, 1, 1]])
+rng = np.random.default_rng(1)                            # a seeded random generator
+p, trials = 0.05, 200_000                                 # flip probability and number of blocks
+E = (rng.random((trials, 7)) < p).astype(int)             # random flips; sending all 0s is fine for a linear code
+s = (E @ H.T) % 2                                         # syndromes
+pos = s @ np.array([1, 2, 4])                             # the syndrome read as a position (0 = none)
+E[np.arange(trials), pos - 1] ^= (pos > 0)                # flip the bit it points to (no change when pos = 0)
+print(np.mean(E.any(axis=1)), 1 - (1 - p)**7 - 7 * p * (1 - p)**6)   # block errors: simulated, exact
+# 0.3219 0.4
+# 0.0444 0.044380542187500316</pre>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> generalization (15.M.1), where the same counting of how many patterns a model can tell apart decides whether it has learned or memorised.</li>
+    <li><b>Later in this book:</b> kernels and embeddings (15.M.2), where data become points in high-dimensional space and distances between them do the work, just as codewords do here.</li>
+    <li><b>In the world:</b> every phone, Wi-Fi router, satellite and hard drive; QR codes and barcodes; deep-space probes; DNA data storage; and the limits on how fast any wire or radio link can ever go.</li>
+  </ul>
+</section>
+
+<!-- ===================== §14 ===================== -->
+<section class="prose">
+  <h2><span class="n">14</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Channel</b>Anything that carries symbols from a sender to a receiver, possibly with noise.</div>
+    <div class="term"><b>Transition matrix</b>The probabilities of each output for each input of a channel.</div>
+    <div class="term"><b>Binary symmetric channel</b>A channel that flips each bit with probability <i>p</i>.</div>
+    <div class="term"><b>Binary erasure channel</b>A channel that loses each bit with probability <i>e</i>, showing “?” instead.</div>
+    <div class="term"><b>Z-channel</b>A channel where only 1s can be damaged, turning into 0s.</div>
+    <div class="term"><b>Mutual information</b><i>I</i>(<i>X</i>; <i>Y</i>) = <i>H</i>(<i>Y</i>) − <i>H</i>(<i>Y</i> | <i>X</i>): what the output tells about the input (14.U.1).</div>
+    <div class="term"><b>Input distribution</b>How often the sender uses each symbol.</div>
+    <div class="term"><b>Channel capacity</b>The most mutual information per use over all input distributions; the highest reliable rate.</div>
+    <div class="term"><b>Binary entropy function</b><i>h</i>(<i>p</i>) = −<i>p</i> log₂ <i>p</i> − (1 − <i>p</i>) log₂(1 − <i>p</i>).</div>
+    <div class="term"><b>Code</b>A rule turning blocks of message bits into longer codewords.</div>
+    <div class="term"><b>Codeword</b>One of the allowed blocks a code sends.</div>
+    <div class="term"><b>Block length</b>The number of bits <i>n</i> in a codeword.</div>
+    <div class="term"><b>Code rate</b><i>R</i> = <i>k</i>/<i>n</i>: message bits carried per bit sent.</div>
+    <div class="term"><b>Repetition code</b>Send every bit <i>n</i> times.</div>
+    <div class="term"><b>Majority vote</b>Decode each bit as whichever value most of its copies show.</div>
+    <div class="term"><b>Bit error rate</b>The fraction of decoded message bits that are wrong.</div>
+    <div class="term"><b>Channel coding theorem</b>Every rate below capacity can be sent with error as small as you like, using long codes.</div>
+    <div class="term"><b>Achievable rate</b>A rate at which the error can be made arbitrarily small.</div>
+    <div class="term"><b>Converse</b>The other half of the theorem: above capacity the error can’t go to 0.</div>
+    <div class="term"><b>Random code</b>A code with codewords chosen at random; on average it nearly reaches capacity.</div>
+    <div class="term"><b>Sphere packing</b>Fitting non-overlapping balls in space; decoding as giving each codeword its own noise ball.</div>
+    <div class="term"><b>Parity bit</b>An extra bit that makes a group’s count of 1s even.</div>
+    <div class="term"><b>Hamming code</b>The (7, 4) code with 3 parity bits that corrects any single flip.</div>
+    <div class="term"><b>Error-correcting code</b>A code that can locate and undo errors.</div>
+    <div class="term"><b>Error-detecting code</b>A code that can tell an error happened but not fix it.</div>
+    <div class="term"><b>Check digit</b>A final digit (as on an ISBN) that detects typing mistakes.</div>
+    <div class="term"><b>Linear code</b>A code in which the bitwise sum of two codewords is a codeword.</div>
+    <div class="term"><b>Parity-check matrix</b>A matrix <i>H</i> with <i>Hc</i> = 0 exactly for codewords <i>c</i>.</div>
+    <div class="term"><b>Syndrome</b><i>s</i> = <i>Hr</i>: depends only on the error, and points to it.</div>
+    <div class="term"><b>Hamming distance</b>The number of positions in which two words differ.</div>
+    <div class="term"><b>Minimum distance</b>The smallest Hamming distance between two codewords.</div>
+    <div class="term"><b>Perfect code</b>A code whose correction balls fill the whole space exactly.</div>
+    <div class="term"><b>Generator matrix</b>A matrix <i>G</i> whose rows span the codewords: <i>c</i> = <i>mG</i>.</div>
+    <div class="term"><b>LDPC code</b>A low-density parity-check code: long, with a sparse <i>H</i>.</div>
+    <div class="term"><b>Tanner graph</b>A picture of <i>H</i>: bits and checks joined where <i>H</i> has a 1.</div>
+    <div class="term"><b>Message passing</b>Decoding by bits and checks repeatedly updating each other.</div>
+    <div class="term"><b>Erasure</b>A bit known to be lost, shown as “?”.</div>
+    <div class="term"><b>Peeling decoder</b>Repeatedly fill in the one missing bit of any check.</div>
+    <div class="term"><b>Threshold</b>The noise level below which a long code family’s decoder almost surely succeeds.</div>
+    <div class="term"><b>Gaussian channel</b>A channel that adds normally distributed noise to a continuous signal.</div>
+    <div class="term"><b>Signal-to-noise ratio</b><i>S</i>/<i>N</i>, signal power over noise power.</div>
+    <div class="term"><b>Decibel</b>10 log₁₀ of a power ratio: 10 dB is 10×, 30 dB is 1000×.</div>
+    <div class="term"><b>Bandwidth</b>The width of the frequency band a signal uses, in hertz.</div>
+    <div class="term"><b>Shannon–Hartley theorem</b><i>C</i> = <i>B</i> log₂(1 + <i>S</i>/<i>N</i>) for a Gaussian channel.</div>
+    <div class="term"><b>Water-filling</b>Sharing power so each sub-channel’s noise plus power reaches one common level.</div>
+    <div class="term"><b>Reed–Solomon code</b>A code on bytes that rebuilds damaged symbols; used in QR codes and CDs.</div>
+    <div class="term"><b>Interleaving</b>Spreading neighbouring symbols apart so a burst of errors becomes scattered ones.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">15</span>Check yourself</h2>
+  <p>Six kinds of questions: channel capacity, decoding a Hamming word, rate and distance, the Shannon–Hartley law, what is achievable, and mutual information.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">14.M.1 · Prerequisites: entropy and information (14.U.1), compression (14.U.2), random variables (9.U.1), vector spaces (7.U.1) · Leads to: generalization (15.M.1), kernels and embeddings (15.M.2)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. PAGE HELPERS: CONTOURS, SHADING, CLICKING
+   ===================================================================== */
+// contour lines of F over the pane, by marching squares on an N × N grid; one path per level
+function contourLines(g, p, F, N, levels, style){ const xs = [...Array(N + 1)].map((_, i) => p.x0 + (p.x1 - p.x0) * i / N), ys = [...Array(N + 1)].map((_, j) => p.y0 + (p.y1 - p.y0) * j / N), V = xs.map(x => ys.map(y => F(x, y)));
+  levels.forEach(L => { let d = '';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const c = [[xs[i], ys[j], V[i][j]], [xs[i + 1], ys[j], V[i + 1][j]], [xs[i + 1], ys[j + 1], V[i + 1][j + 1]], [xs[i], ys[j + 1], V[i][j + 1]]], pts = [];
+      for (let k = 0; k < 4; k++){ const a = c[k], b = c[(k + 1) % 4]; if ((a[2] - L) * (b[2] - L) < 0){ const t = (L - a[2]) / (b[2] - a[2]); pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }
+      for (let k = 0; k + 1 < pts.length; k += 2) d += `M${p.X(pts[k][0]).toFixed(1)},${p.Y(pts[k][1]).toFixed(1)}L${p.X(pts[k + 1][0]).toFixed(1)},${p.Y(pts[k + 1][1]).toFixed(1)}`; }
+    if (d) mk('path', { d, style: 'fill:none;' + (typeof style === 'function' ? style(L) : style) }, g); }); }
+// shade the pane by F: colour(v) gives a fill for each cell
+function shadeP(g, p, F, N, colour){ const dx = (p.x1 - p.x0) / N, dy = (p.y1 - p.y0) / N, cw = p.w / N, ch = p.h / N;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const v = F(p.x0 + (i + .5) * dx, p.y0 + (j + .5) * dy); mk('rect', { x: (p.x + i * cw).toFixed(1), y: (p.y + p.h - (j + 1) * ch).toFixed(1), width: (cw + .5).toFixed(1), height: (ch + .5).toFixed(1), style: colour(v) }, g); } }
+// the range of F over a grid on the pane
+function fRange(p, F, N){ let lo = Infinity, hi = -Infinity; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){ const v = F(p.x0 + (p.x1 - p.x0) * i / N, p.y0 + (p.y1 - p.y0) * j / N); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }
+// click on a pane → its math coordinates (or null if outside)
+function paneClick(svg, ev, p){ const [X, Y] = svgPt(svg, ev); if (X < p.x || X > p.x + p.w || Y < p.y || Y > p.y + p.h) return null; return [p.x0 + (X - p.x) / p.w * (p.x1 - p.x0), p.y0 + (p.y + p.h - Y) / p.h * (p.y1 - p.y0)]; }
+// an arrow from a to b along a gentle curve; returns the point for its label
+function curveArrow(svg, a, b, rA, rB, bend, col, w){ const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], nr = [-u[1], u[0]], C = [(a[0] + b[0]) / 2 + bend * nr[0], (a[1] + b[1]) / 2 + bend * nr[1]];
+  const un = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }, sA = un(a, C), sB = un(b, C), S = [a[0] + sA[0] * rA, a[1] + sA[1] * rA], E = [b[0] + sB[0] * (rB + 2), b[1] + sB[1] * (rB + 2)], t = un(C, E);
+  mk('path', { d: `M${S[0].toFixed(1)},${S[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${(E[0] - 7 * t[0]).toFixed(1)},${(E[1] - 7 * t[1]).toFixed(1)}`, style: `fill:none;stroke:${col};stroke-width:${w}` }, svg);
+  const h = 9 + w; mk('path', { d: `M${E[0]},${E[1]}L${E[0] - h * t[0] - .5 * h * t[1]},${E[1] - h * t[1] + .5 * h * t[0]}L${E[0] - h * t[0] + .5 * h * t[1]},${E[1] - h * t[1] - .5 * h * t[0]}Z`, style: `fill:${col}` }, svg);
+  return [.25 * S[0] + .5 * C[0] + .25 * E[0] + 8 * nr[0], .25 * S[1] + .5 * C[1] + .25 * E[1] + 8 * nr[1]]; }
+// eigenvalues of a symmetric 2 × 2 matrix, largest first (exact formula, signs kept)
+const eig2s = H => { const m = (H[0][0] + H[1][1]) / 2, d = Math.hypot((H[0][0] - H[1][1]) / 2, H[0][1]); return [m + d, m - d]; };
+const r2s = v => { const s = g3(Math.round(v * 100) / 100); return s; };
+const vec2 = v => `(${g3(v[0])}, ${g3(v[1])})`;
+// an arrow in math coordinates
+const mArrow = (svg, p, a, b, col, w) => arrow(svg, p.X(a[0]), p.Y(a[1]), p.X(b[0]), p.Y(b[1]), col, w || 2.5);
+const supS = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const ex = v => Math.log10(Math.max(v, 1e-300));
+// a pane whose vertical axis is log10 of the value, with ticks at powers of 10
+function logPane(svg, x, y, w, h, x0, x1, lo, hi, title, xt){ const p = zPane(svg, x, y, w, h, x0, x1, lo, hi); const st = Math.max(1, Math.ceil((hi - lo) / 6)), k0 = Math.ceil(lo);
+  for (let k = k0; k <= hi + 1e-9; k += st){ const Y = p.Y(k); mk('line', { x1: p.x, y1: Y, x2: p.x + p.w, y2: Y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, Y + 4, '10' + supS(k), 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); zTicksX(svg, p, niceTicks(x0, x1, 6), null, xt); return p; }
+const logCurve = (svg, p, xs, vs, style) => zCurve(svg, p, xs, vs.map(v => Math.max(p.y0, Math.min(p.y1 + 1, ex(v)))), style);
+
+/* =====================================================================
+   6. CHANNEL AND CODE HELPERS FOR THIS PAGE
+   ===================================================================== */
+const hb = p => p <= 0 || p >= 1 ? 0 : -p * lg2(p) - (1 - p) * lg2(1 - p);       // binary entropy h(p), in bits
+// the p in [0, ½] with h(p) = v (h is increasing there), by halving the interval
+const hbInv = v => { if (v <= 0) return 0; if (v >= 1) return .5; let lo = 0, hi = .5; for (let i = 0; i < 60; i++){ const m = (lo + hi) / 2; hb(m) < v ? lo = m : hi = m; } return (lo + hi) / 2; };
+const chooseK = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };   // n choose k
+const binPmf = (n, k, p) => chooseK(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);                       // P(exactly k flips in n)
+const repErr = (n, p) => { let s = 0; for (let k = (n + 1) / 2; k <= n; k++) s += binPmf(n, k, p); return s; }   // majority vote of n (odd) copies fails
+// a label with a halo, so it reads over lines; lbB is the bold version
+const lb = (g, x, y, s, col, a, sz) => zt(g, x, y, s, `font:${sz || 12}px var(--sans);fill:${col || 'var(--ink)'};paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round`, a);
+const lbB = (g, x, y, s, col, a, sz) => zt(g, x, y, s, `font:700 ${sz || 12}px var(--sans);fill:${col || 'var(--ink)'};paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round`, a);
+// small numbers as 3.2×10⁻⁵; larger ones to 3 decimals
+const sci = v => { if (!(v > 0)) return '0'; if (v >= 1e-3) return g3(v); let e = Math.floor(Math.log10(v)), m = v / 10 ** e; if (m >= 9.95){ m = 1; e++; } return `${m.toFixed(1)}×10${supS(e)}`; };
+const pc1 = v => (Math.round(v * 1000) / 10).toString() + '%';                 // 0.0284 → 2.8%
+// a square cell with a bit in it: fill and stroke styles, optional digit
+function bitCell(g, x, y, w, h, bit, o){ o = o || {};
+  mk('rect', { x, y, width: w, height: h, rx: 3, style: `fill:${o.fill || (bit ? 'var(--ink)' : 'var(--paper)')};fill-opacity:${o.op || (bit ? .72 : 1)};stroke:${o.stroke || 'var(--line2)'};stroke-width:${o.sw || 1}` }, g);
+  if (o.digit !== false && h >= 11) zt(g, x + w / 2, y + h / 2 + 4.5, o.txt !== undefined ? o.txt : String(bit), `font:700 ${Math.min(14, h - 2)}px var(--mono);fill:${o.tc || (bit ? 'var(--paper)' : 'var(--ink)')}`, 'middle'); }
+// a fixed list of uniform random numbers, so pictures stay put while the noise level changes
+const uList = (seed, n) => { const r = rng(seed); return [...Array(n)].map(() => r()); };
+const gList = (seed, n) => { const r = rng(seed); return [...Array(n)].map(() => nrm(r)); };
+const bitsOf = s => s.replace(/[\s,]/g, '');
+const xorAll = a => a.reduce((s, v) => s ^ v, 0);
+
+/* =====================================================================
+   7. A CHANNEL AND ITS CAPACITY
+   ===================================================================== */
+// each channel: its outputs and transition matrix W[x][y] for noise level p
+const CHN = [
+  { name: 'Binary symmetric', out: ['0', '1'], W: p => [[1 - p, p], [p, 1 - p]], pl: 'flip probability <i>p</i> (0–1)', sym: 'p' },
+  { name: 'Erasure', out: ['0', '?', '1'], W: p => [[1 - p, p, 0], [0, p, 1 - p]], pl: 'erasure probability <i>e</i> (0–1)', sym: 'e' },
+  { name: 'Z', out: ['0', '1'], W: p => [[1, 0], [p, 1 - p]], pl: 'chance a 1 becomes 0, <i>p</i> (0–1)', sym: 'p' },
+];
+const HY = (q, W) => Hs(W[0].map((a, j) => (1 - q) * a + q * W[1][j]));     // entropy of the output
+const HYX = (q, W) => (1 - q) * Hs(W[0]) + q * Hs(W[1]);                      // the noise part: average entropy of a row
+const MI = (q, W) => Math.max(0, HY(q, W) - HYX(q, W));                       // mutual information
+// capacity: I is concave in q, so a ternary search finds its peak
+const capOf = W => { let lo = 0, hi = 1; for (let i = 0; i < 90; i++){ const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3; MI(a, W) < MI(b, W) ? lo = a : hi = b; } const q = (lo + hi) / 2; return [MI(q, W), q]; };
+const NCP = [
+  { name: 'Clean wire', m: 0, p: 0, q: .5, desc: 'No noise: the output is the input. Sending 0s and 1s equally often makes each received bit a full bit of news, so the capacity is 1 bit per use. Any other <i>q</i> wastes some, because the receiver can partly guess.' },
+  { name: 'Noisy: p = 0.1', m: 0, p: .1, q: .3, play: 1, desc: 'One bit in ten flips. The noise costs <i>h</i>(0.1) = 0.469 bits of every use, whatever is sent (the flat orange line), leaving at most 1 − 0.469 = 0.531. The peak is at <i>q</i> = ½, by symmetry. Play sweeps <i>q</i> and comes back to 0.3.' },
+  { name: 'Coin toss: p = ½', m: 0, p: .5, q: .5, desc: 'At <i>p</i> = ½ the output is a fair coin whatever was sent: <i>H</i>(<i>Y</i>) and <i>H</i>(<i>Y</i> | <i>X</i>) are both 1 bit, the gap is 0 for every <i>q</i>, and the capacity is 0. Nothing gets through.' },
+  { name: 'Mostly wrong: p = 0.9', m: 0, p: .9, q: .5, desc: 'Nine bits in ten are flipped, and yet this channel is exactly as good as <i>p</i> = 0.1: the receiver just flips every bit back. The capacity is 0.531 again. Wrong in a predictable way is still information.' },
+  { name: 'Erasures: e = 0.25', m: 1, p: .25, q: .5, desc: 'A quarter of the bits arrive as “?”, the rest arrive right. The capacity is simply 1 − <i>e</i> = 0.75: the bits that get through are perfect. Compare a BSC with <i>p</i> = 0.25, capacity only 0.189: an error you can see is far cheaper than one you can’t.' },
+  { name: 'Z-channel: lopsided', m: 2, p: .5, q: .5, play: 1, desc: 'A 1 survives only half the time; a 0 always arrives. Now ½ is not the best mix: it pays to send fewer 1s, since they are the risky symbol. The peak is at <i>q</i> = 0.4, giving 0.322 bits per use.' },
+];
+const Nc = { e: 1, anim: null, m: 0 };
+const ncU = uList(11, 56);                                                      // 28 for the inputs, 28 for the noise
+const markNc = buttons('ncPresets', NCP, i => setNc(i));
+const markNcM = buttons('ncMode', CHN, i => { markNc(-1); aNc.stop(); Nc.m = i; markNcM(i); $('ncPl').innerHTML = CHN[i].pl; if (readNc()) drawNc(); });
+function setNc(i){ const P = NCP[i]; markNc(i); aNc.stop(); Nc.m = P.m; markNcM(P.m); $('ncPl').innerHTML = CHN[P.m].pl; $('ncP').value = P.p; $('ncQ').value = P.q; $('ncDesc').innerHTML = P.desc; if (readNc()){ if (P.play) aNc.play(); else drawNc(); } }
+function readNc(){ const p = zNum('ncP', 0, 1), q = zNum('ncQ', 0, 1);
+  if (isNaN(p) || isNaN(q)){ $('ncErr').textContent = 'Type the noise level and q as numbers from 0 to 1 (fractions like 1/4 are fine).'; return false; }
+  $('ncErr').textContent = ''; Object.assign(Nc, { p, q }); return true; }
+function drawNc(){ const svg = $('ncSvg'); svg.innerHTML = ''; const C = CHN[Nc.m], W = C.W(Nc.p), e = Nc.e, an = eAnim(Nc), no = C.out.length;
+  const q = an ? (e < .7 ? e / .7 : 1 - (e - .7) / .3 * (1 - Nc.q)) : Nc.q;      // sweep 0 → 1, then back to the chosen q
+  // ---- left: the channel diagram ----
+  const xi = 95, xo = 335, yi = [85, 235], yo = no === 3 ? [70, 160, 250] : [85, 235], px = [1 - q, q], py = W[0].map((a, j) => (1 - q) * a + q * W[1][j]);
+  lb(svg, xi, 28, 'sent X', 'var(--muted)', 'middle'); lb(svg, xo, 28, 'received Y', 'var(--muted)', 'middle');
+  const kind = (i, j) => C.out[j] === '?' ? 'var(--st)' : C.out[j] === String(i) ? 'var(--ga)' : 'var(--ob)';
+  for (let i = 0; i < 2; i++) for (let j = 0; j < no; j++){ const w = W[i][j]; if (w <= 1e-9) continue;
+    const x1 = xi + 30, y1 = yi[i], x2 = xo - 30, y2 = yo[j]; mk('line', { x1, y1, x2, y2, style: `stroke:${kind(i, j)};stroke-width:${1.5 + 12 * w};stroke-opacity:.8;stroke-linecap:round` }, svg);
+    const t = .3, lx = x1 + t * (x2 - x1), ly = y1 + t * (y2 - y1) + (y2 > y1 ? -9 : y2 < y1 ? 16 : -10); lb(svg, lx, ly, g3(w), kind(i, j), 'middle', 12); }
+  for (let i = 0; i < 2; i++){ mk('circle', { cx: xi, cy: yi[i], r: 22, style: 'fill:var(--paper);stroke:var(--ink);stroke-width:2' }, svg); lbB(svg, xi, yi[i] + 6, String(i), 'var(--ink)', 'middle', 17); lb(svg, xi - 30, yi[i] + 5, `P = ${g3(px[i])}`, 'var(--pt)', 'end'); }
+  for (let j = 0; j < no; j++){ mk('circle', { cx: xo, cy: yo[j], r: 22, style: `fill:var(--paper);stroke:${C.out[j] === '?' ? 'var(--st)' : 'var(--ink)'};stroke-width:2` }, svg); lbB(svg, xo, yo[j] + 6, C.out[j], 'var(--ink)', 'middle', 17); lb(svg, xo + 30, yo[j] + 5, `P = ${g3(py[j])}`, 'var(--muted)'); }
+  // ---- left: 28 sample bits through the channel ----
+  let flips = 0, eras = 0; lb(svg, 62, 312, 'sent', 'var(--muted)', 'end', 11); lb(svg, 62, 345, 'received', 'var(--muted)', 'end', 11);
+  for (let k = 0; k < 28; k++){ const x = 68 + k * 12.6, b = ncU[k] < q ? 1 : 0, u = ncU[28 + k]; let o = b, er = false;
+    if (Nc.m === 0 && u < Nc.p) o = 1 - b; if (Nc.m === 1 && u < Nc.p) er = true; if (Nc.m === 2 && b === 1 && u < Nc.p) o = 0;
+    if (o !== b) flips++; if (er) eras++;
+    bitCell(svg, x, 300, 11, 16, b, { digit: false });
+    if (er) bitCell(svg, x, 333, 11, 16, 0, { txt: '?', fill: 'var(--paper)', stroke: 'var(--st)', sw: 1.5, tc: 'var(--st)' });
+    else bitCell(svg, x, 333, 11, 16, o, { digit: false, stroke: o !== b ? 'var(--ob)' : 'var(--line2)', sw: o !== b ? 2.5 : 1, fill: o !== b ? 'var(--ob)' : undefined, op: o !== b ? .85 : undefined }); }
+  lb(svg, 68, 375, `${flips} flipped, ${eras} erased of 28 (dark = 1)`, 'var(--muted)', 'start', 11);
+  // ---- right: H(Y), H(Y|X) and I against q ----
+  const top = no === 3 ? 1.7 : 1.1, p = zPane(svg, 490, 22, 385, 300, 0, 1, 0, top), qs = [...Array(101)].map((_, k) => k / 100);
+  zTicksX(svg, p, [0, .25, .5, .75, 1], null, 'q = P(send 1)'); zTicksY(svg, p, niceTicks(0, top, 5), null, 'bits per use');
+  const hy = qs.map(v => HY(v, W)), hx = qs.map(v => HYX(v, W));
+  mk('path', { d: 'M' + qs.map((v, k) => `${p.X(v).toFixed(1)},${p.Y(hy[k]).toFixed(1)}`).join('L') + 'L' + qs.slice().reverse().map((v, k) => `${p.X(v).toFixed(1)},${p.Y(hx[100 - k]).toFixed(1)}`).join('L') + 'Z', style: 'fill:var(--qb);fill-opacity:.12' }, zClipP(svg, p));
+  zCurve(svg, p, qs, hy, 'stroke:var(--en);stroke-width:2.2'); zCurve(svg, p, qs, hx, 'stroke:var(--ob);stroke-width:2.2;stroke-dasharray:6 4');
+  zCurve(svg, p, qs, qs.map(v => MI(v, W)), 'stroke:var(--qb);stroke-width:3.5');
+  const [cap, qb] = capOf(W);
+  mk('line', { x1: p.x, y1: p.Y(cap), x2: p.x + p.w, y2: p.Y(cap), style: 'stroke:var(--qb);stroke-width:1.5;stroke-dasharray:3 3' }, svg);
+  if (cap > 1e-6) mk('circle', { cx: p.X(qb), cy: p.Y(cap), r: 5, style: 'fill:var(--qb)' }, svg);
+  lbB(svg, p.x + p.w - 6, p.y + 16, `capacity C = ${g3(cap)} (dotted line)`, 'var(--qb)', 'end');
+  const iq = MI(q, W); mk('line', { x1: p.X(q), y1: p.y, x2: p.X(q), y2: p.y + p.h, style: 'stroke:var(--pt);stroke-width:1.5' }, svg);
+  [[HY(q, W), 'var(--en)'], [HYX(q, W), 'var(--ob)'], [iq, 'var(--qb)']].forEach(([v, c]) => mk('circle', { cx: p.X(q), cy: p.Y(v), r: 4.5, style: `fill:${c};stroke:var(--paper);stroke-width:1.5` }, svg));
+  lbB(svg, p.X(q) + (q > .7 ? -8 : 8), p.Y(iq) + (iq < .12 ? -10 : 16), `I = ${g3(iq)}`, 'var(--qb)', q > .7 ? 'end' : 'start');
+  const best = cap < 1e-6 ? 'Every input mix gives 0: the output says nothing about the input.' : `The best mix is q = ${g3(qb)}, which gives the capacity C = ${bits(cap)} per use: about ${Math.round(1000 * cap)} message bits per 1000 uses, sent reliably with a good enough code.`;
+  $('ncOut').innerHTML = `${C.name} channel, ${C.sym} = ${g3(Nc.p)}, sending 1 with probability q = ${g3(q)}: H(Y) = ${bits(HY(q, W))}, minus the noise part H(Y | X) = ${bits(HYX(q, W))}, leaves I(X; Y) = <b>${bits(iq)}</b> per use. ${best}`; }
+const aNc = anim(Nc, 'ncPlay', drawNc, 4000);
+$('ncPlay').onclick = () => { if (Nc.anim){ aNc.stop(); drawNc(); } else if (readNc()) aNc.play(); };
+hookInputs(['ncP', 'ncQ'], () => { markNc(-1); aNc.stop(); if (readNc()) drawNc(); });
+
+/* =====================================================================
+   8. REPEAT AND VOTE
+   ===================================================================== */
+const RPM = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1];     // the 20 message bits
+const rpU = uList(23, 20 * 25);                                                // noise for up to 25 copies of each
+const RPP = [
+  { name: 'No code', n: 1, p: .1, desc: 'Each bit sent once: about one in ten arrives wrong, and nothing can tell which. Rate 1, bit error rate 0.1.' },
+  { name: 'Three copies', n: 3, p: .1, desc: 'Send every bit three times and take the majority. A bit is lost only if 2 or 3 of its copies flip: 3<i>p</i>²(1 − <i>p</i>) + <i>p</i>³ = 0.028. The error falls by a factor of 3.5, but the rate falls to 1/3.' },
+  { name: 'Nine copies', n: 9, p: .1, desc: 'Nine copies: wrong only if 5 or more flip, probability 0.00089. Each extra pair of copies buys a smaller factor, and the rate is down to 0.11, a fifth of the capacity 0.531.' },
+  { name: 'Very noisy', n: 15, p: .3, desc: 'With <i>p</i> = 0.3 even 15 copies leave about 5% wrong, at rate 1/15. The capacity is still 0.119: Shannon says rate 0.1 could do better than any repetition code at any error rate.' },
+  { name: '25 copies', n: 25, p: .1, desc: 'Twenty-five copies: the error is about 2 in 10 million, but the rate 0.04 throws away 93% of the channel. The dots slide down the left wall: repetition only reaches low error by giving up the rate.' },
+];
+const Rp = { e: 1, anim: null };
+const markRp = buttons('rpPresets', RPP, i => setRp(i));
+function setRp(i){ const P = RPP[i]; markRp(i); aRp.stop(); $('rpN').value = P.n; $('rpP').value = P.p; $('rpDesc').innerHTML = P.desc; if (readRp()) aRp.play(); }
+function readRp(){ const n = zInt('rpN', 1, 25), p = zNum('rpP', 0, .5);
+  if (isNaN(n) || n % 2 === 0){ $('rpErr').textContent = 'The number of copies n must be an odd whole number from 1 to 25 (odd, so the vote can’t tie).'; return false; }
+  if (isNaN(p)){ $('rpErr').textContent = 'The flip probability p must be a number from 0 to 0.5.'; return false; }
+  $('rpErr').textContent = ''; Object.assign(Rp, { n, p }); return true; }
+function drawRp(){ const svg = $('rpSvg'); svg.innerHTML = ''; const { n, p } = Rp, an = eAnim(Rp), shown = an ? Math.floor(Rp.e * 21) : 20;
+  // ---- left: message, copies, vote ----
+  const x0 = 72, cw = 17.5, ch = Math.min(18, 220 / n), y0 = 60; let wrong = 0, flipsAll = 0;
+  lb(svg, x0 - 8, 44, 'message', 'var(--muted)', 'end', 11); lb(svg, x0 - 8, y0 + n * ch / 2 + 4, `${n} cop${n === 1 ? 'y' : 'ies'}`, 'var(--muted)', 'end', 11); lb(svg, x0 - 8, y0 + n * ch + 30, 'vote', 'var(--muted)', 'end', 11);
+  for (let c = 0; c < 20; c++){ const x = x0 + c * cw, b = RPM[c]; bitCell(svg, x, 32, cw - 3, 16, b);
+    if (c >= shown) continue; let ones = 0;
+    for (let r = 0; r < n; r++){ const f = rpU[c * 25 + r] < p, o = f ? 1 - b : b; ones += o; if (f) flipsAll++;
+      bitCell(svg, x, y0 + r * ch, cw - 3, ch - 2, o, { digit: false, stroke: f ? 'var(--ob)' : 'var(--line2)', sw: f ? 2.2 : 1 }); }
+    const v = ones > n / 2 ? 1 : 0, bad = v !== b; if (bad) wrong++;
+    bitCell(svg, x, y0 + n * ch + 18, cw - 3, 16, v, bad ? { fill: 'var(--ob)', op: .9, tc: 'var(--paper)' } : {});
+    if (bad) lbB(svg, x + (cw - 3) / 2, y0 + n * ch + 52, '✕', 'var(--ob)', 'middle', 13); }
+  if (!an || shown >= 20) lb(svg, x0, 382, `This sample: ${flipsAll} of ${20 * n} copies flipped, ${wrong} of 20 decoded bits wrong.`, 'var(--muted)', 'start', 11);
+  // ---- right: bit error after voting against rate ----
+  const C = 1 - hb(p), P = logPane(svg, 515, 22, 360, 300, 0, 1, -12, 0, 'bit error rate after voting', 'code rate R = 1/n');
+  mk('rect', { x: P.X(0), y: P.y, width: P.X(C) - P.X(0), height: P.h, style: 'fill:var(--qb);fill-opacity:.09' }, svg);
+  mk('line', { x1: P.X(C), y1: P.y, x2: P.X(C), y2: P.y + P.h, style: 'stroke:var(--qb);stroke-width:2;stroke-dasharray:5 4' }, svg);
+  lb(svg, P.X(C) + (C > .75 ? -6 : 6), P.Y(-6), `C = ${g3(C)}`, 'var(--qb)', C > .75 ? 'end' : 'start'); lb(svg, P.X(C) + (C > .75 ? -6 : 6), P.Y(-6) + 16, C > .75 ? 'reachable left of C' : '← reachable left of C', 'var(--qb)', C > .75 ? 'end' : 'start', 11);
+  const ns = [...Array(13)].map((_, k) => 2 * k + 1), pts = ns.map(m => [1 / m, repErr(m, p)]);
+  logCurve(svg, P, pts.map(t => t[0]), pts.map(t => t[1]), 'stroke:var(--ga);stroke-width:1.2;stroke-opacity:.6');
+  pts.forEach(([r, v], k) => { const cur = ns[k] === n, y = P.Y(Math.max(-12, ex(v))); mk('circle', { cx: P.X(r), cy: y, r: cur ? 7 : 3.5, style: `fill:${cur ? 'var(--pt)' : 'var(--ga)'};stroke:var(--paper);stroke-width:1.5` }, svg);
+    if (cur) lbB(svg, P.X(r) + (r > .6 ? -11 : 11), y + 4, `n = ${n}: ${sci(v)}`, 'var(--pt)', r > .6 ? 'end' : 'start'); });
+  const pe = repErr(n, p);
+  $('rpOut').innerHTML = `${n === 1 ? `Each bit sent once, rate R = 1: a bit is wrong whenever it flips, probability <b>${sci(pe)}</b>.` : `Each bit sent n = ${n} times: rate R = 1/${n} = ${g3(1 / n)}. The vote fails when ${(n + 1) / 2} or more copies flip, probability <b>${sci(pe)}</b> (${p > 0 ? 'versus ' + g3(p) + ' with no code' : 'no noise at all'}).`} The capacity here is C = 1 − h(${g3(p)}) = ${g3(C)}: ${1 / n < C ? `this rate is below C, so a better code could reach any error rate at rate ${g3(1 / n)}, or even close to ${g3(C)}` : 'this rate is above C, so no code at this rate can make errors rare'}.`; }
+const aRp = anim(Rp, 'rpPlay', drawRp, 2600);
+$('rpPlay').onclick = () => { if (Rp.anim){ aRp.stop(); drawRp(); } else if (readRp()) aRp.play(); };
+hookInputs(['rpN', 'rpP'], () => { markRp(-1); aRp.stop(); if (readRp()) drawRp(); });
+
+/* =====================================================================
+   9. THE SHANNON LIMIT
+   ===================================================================== */
+// exact bit error rate of a Hamming code with r checks, by grouping all error patterns by weight: D[w] = total wrong message bits over patterns of weight w
+function hamTable(r){ const n = (1 << r) - 1, k = n - r, D = new Array(n + 1).fill(0), isData = j => (j & (j - 1)) !== 0;   // positions 1..n; powers of 2 are parity
+  for (let E = 0; E < (1 << n); E++){ let s = 0, w = 0; for (let j = 1; j <= n; j++) if (E >> (j - 1) & 1){ s ^= j; w++; }
+    let F = E; if (s) F ^= 1 << (s - 1);                                       // the decoder flips position s
+    let bad = 0; for (let j = 1; j <= n; j++) if ((F >> (j - 1) & 1) && isData(j)) bad++; D[w] += bad; }
+  return { n, k, pb: p => D.reduce((a, d, w) => a + d * Math.pow(p, w) * Math.pow(1 - p, n - w), 0) / k }; }
+const HAM7 = hamTable(3), HAM15 = hamTable(4);
+// the Golay (23,12) code corrects any 3 flips; standard estimate of its bit error rate
+const golayPb = p => { let s = 0; for (let k = 4; k <= 23; k++) s += (k + 3) / 23 * binPmf(23, k, p); return Math.min(s, .5); };
+const SLC = [
+  { name: 'no code', R: 1, pb: p => p, col: 'var(--st)' },
+  { name: 'repetition 3', R: 1 / 3, pb: p => repErr(3, p), col: 'var(--ga)' },
+  { name: 'repetition 5', R: 1 / 5, pb: p => repErr(5, p), col: 'var(--ga)' },
+  { name: 'repetition 9', R: 1 / 9, pb: p => repErr(9, p), col: 'var(--ga)' },
+  { name: 'Hamming (7,4)', R: 4 / 7, pb: HAM7.pb, col: 'var(--en)' },
+  { name: 'Hamming (15,11)', R: 11 / 15, pb: HAM15.pb, col: 'var(--en)' },
+  { name: 'Golay (23,12)', R: 12 / 23, pb: golayPb, col: 'var(--pt)' },
+];
+const SLP = [
+  { name: 'Quiet: p = 0.01', p: .01, desc: 'With 1 flip in 100 the capacity is 0.919. Hamming (15,11) cuts the errors five-fold at rate 0.73, and Golay brings them down to about 2 in 100,000 at rate 0.52, all well left of the line.' },
+  { name: 'p = 0.05', p: .05, desc: 'Capacity 0.714. Hamming (15,11), at rate 0.733, is now just right of the line. The others are left of it, so Shannon says their error rates can be beaten by far at the same rates: real codes trade rate against error, and the theorem says the trade is unnecessary below <i>C</i>.' },
+  { name: 'Noisy: p = 0.1', p: .1, desc: 'Capacity 0.531. Hamming (7,4) at rate 0.57 and Hamming (15,11) at rate 0.73 are right of the line, where errors can’t be made rare; Hamming (15,11) is even slightly worse than sending nothing (0.104). No code at those rates can ever get below the orange boundary.' },
+  { name: 'Very noisy: p = 0.2', p: .2, desc: 'Capacity 0.278. Both Hamming codes and Golay are above capacity, and Golay and Hamming (15,11) make things worse than sending nothing. Only the repetition codes, at very low rates, are left of the line.' },
+  { name: 'Deep space: p = 0.002', p: .002, desc: 'Very clean bits, as on a strong link. Golay, used by the Voyager probes for their pictures, brings errors down to about 4 in 100 million at rate 0.52, while the capacity 0.979 says almost no redundancy is needed.' },
+];
+const Sl = { e: 1, anim: null };
+const markSl = buttons('slPresets', SLP, i => setSl(i));
+function setSl(i){ const P = SLP[i]; markSl(i); aSl.stop(); $('slP').value = P.p; $('slDesc').innerHTML = P.desc; if (readSl()) aSl.play(); }
+function readSl(){ const p = zNum('slP', .001, .4); if (isNaN(p)){ $('slErr').textContent = 'The flip probability p must be a number from 0.001 to 0.4.'; return false; } $('slErr').textContent = ''; Sl.p = p; return true; }
+function drawSl(){ const svg = $('slSvg'); svg.innerHTML = ''; const an = eAnim(Sl), p = an ? Math.exp(Math.log(.001) + Sl.e * (Math.log(Sl.p) - Math.log(.001))) : Sl.p, C = 1 - hb(p);
+  const P = logPane(svg, 70, 22, 520, 300, 0, 1.05, -12, 0, 'bit error rate', 'code rate R');
+  // impossible region: right of C, below R(1 − h(Pb)) = C
+  const Rs = [...Array(81)].map((_, k) => C + (1.05 - C) * k / 80), bd = Rs.map(R => hbInv(Math.max(0, 1 - C / R)));
+  let d = `M${P.X(C).toFixed(1)},${(P.y + P.h).toFixed(1)}`; Rs.forEach((R, k) => d += `L${P.X(R).toFixed(1)},${P.Y(Math.max(-12, ex(bd[k]))).toFixed(1)}`); d += `L${P.X(1.05).toFixed(1)},${(P.y + P.h).toFixed(1)}Z`;
+  mk('path', { d, style: 'fill:var(--ob);fill-opacity:.16' }, zClipP(svg, P)); logCurve(svg, P, Rs, bd.map(v => Math.max(v, 1e-13)), 'stroke:var(--ob);stroke-width:2');
+  mk('line', { x1: P.X(C), y1: P.y, x2: P.X(C), y2: P.y + P.h, style: 'stroke:var(--qb);stroke-width:2;stroke-dasharray:5 4' }, svg);
+  lbB(svg, P.X(C) - 6, P.y + P.h - 10, `capacity C = ${g3(C)}`, 'var(--qb)', 'end'); lbB(svg, Math.min(P.X(C) + 10, P.X(.72)), P.y + P.h - 40, 'impossible', 'var(--ob)', 'start', 13);
+  // the codes
+  const rows = SLC.map(c => ({ c, v: c.pb(p) }));
+  rows.forEach(({ c, v }) => { const X = P.X(c.R), Y = P.Y(Math.max(-12, ex(v))); mk('circle', { cx: X, cy: Y, r: 6, style: `fill:${c.col};stroke:var(--paper);stroke-width:1.5` }, svg); });
+  // labels: place each beside its dot, nudging apart vertically when two are close
+  const lab = rows.map(({ c, v }) => ({ c, X: P.X(c.R), Y: P.Y(Math.max(-12, ex(v))) })).sort((a, b) => a.Y - b.Y);
+  lab.forEach((L, i) => { const right = L.c.R < .9; let y = L.Y + 4; lab.slice(0, i).forEach(M => { if (Math.abs(M.X - L.X) < 120 && Math.abs(M.ly - y) < 13) y = M.ly + 13; }); L.ly = y; lb(svg, L.X + (right ? 10 : -10), y, L.c.name, L.c.col, right ? 'start' : 'end', 11); });
+  // the table on the right
+  zSide(svg, 40, `p = ${g3(p)},  C = ${g3(C)}`, 'font:700 13px var(--sans);fill:var(--ink)', 625);
+  zSide(svg, 64, 'code                         rate        bit error', 'font:11px var(--sans);fill:var(--muted)', 625);
+  rows.forEach(({ c, v }, k) => { const y = 88 + 25 * k, ok = c.R < C; zt(svg, 625, y, c.name, `font:12px var(--sans);fill:${c.col}`); zt(svg, 768, y, g3(c.R), 'font:12px var(--mono);fill:var(--ink)', 'end'); zt(svg, 850, y, sci(v), 'font:12px var(--mono);fill:var(--ink)', 'end');
+    zt(svg, 860, y, ok ? '✓' : '✕', `font:700 12px var(--sans);fill:${ok ? 'var(--qb)' : 'var(--ob)'}`); });
+  zSide(svg, 280, '✓ rate below C: Shannon says any', 'font:11px var(--sans);fill:var(--muted)', 625); zSide(svg, 295, 'error rate is reachable at this rate', 'font:11px var(--sans);fill:var(--muted)', 637);
+  zSide(svg, 316, '✕ above C: the error has a floor', 'font:11px var(--sans);fill:var(--muted)', 625);
+  const fl = R => hbInv(Math.max(0, 1 - C / R));
+  $('slOut').innerHTML = `Flip probability p = ${g3(p)}, capacity C = 1 − h(p) = <b>${g3(C)}</b>. Left of the line, any error rate can be reached with long enough codes. Right of it, at rate R the bit error rate can never go below h⁻¹(1 − C/R): ${C < .8 ? `at R = 0.8 that floor is ${sci(fl(.8))}` : 'here even R = 0.8 is below C, so it has no floor'}. The best code shown at a rate below C: ${rows.filter(r => r.c.R < C).sort((a, b) => a.v - b.v).map(r => `${r.c.name}, ${sci(r.v)}`)[0] || 'none'}.`; }
+const aSl = anim(Sl, 'slPlay', drawSl, 3000);
+$('slPlay').onclick = () => { if (Sl.anim){ aSl.stop(); drawSl(); } else if (readSl()) aSl.play(); };
+hookInputs(['slP'], () => { markSl(-1); aSl.stop(); if (readSl()) drawSl(); });
+
+/* =====================================================================
+   10. CODEWORDS, NOISE BALLS AND THE THIN SHELL
+   ===================================================================== */
+const spG = gList(31, 2 * 64 * 16), spH = gList(37, 800 * 400), spSim = gList(41, 2 * 4000), spPick = uList(43, 4000);
+const SPP = [
+  { name: 'Room to spare', k: 2, s: .1, n: 2, desc: 'Four codewords far apart: the noise balls don’t touch, and every noisy copy is decoded to the right word. Two bits per use, with no mistakes in sight.' },
+  { name: 'Crowded', k: 6, s: .1, n: 2, desc: 'Thirty-six codewords in the same square, with the same noise. The balls overlap, so copies land nearer a neighbour and are decoded wrong. More codewords means more bits per use, until the noise blurs them together.' },
+  { name: 'Fewer, safer', k: 4, s: .1, n: 2, desc: 'Sixteen codewords: a few copies still cross into a neighbour’s cell. In two dimensions noise has a long tail, so packing is always a compromise.' },
+  { name: 'Shell, 2 dimensions', k: 4, s: .1, n: 2, desc: 'Right panel: in 2 dimensions a noise vector’s length is all over the place, from almost 0 to about twice its typical size. A ball of noise has no sharp edge.' },
+  { name: 'Shell, 400 dimensions', k: 4, s: .1, n: 400, desc: 'In 400 dimensions almost every noise vector has length within about 7% of σ√<i>n</i>. The noise lands on a thin shell, so each codeword’s ball has a sharp edge, and balls can be packed edge to edge with almost no confusion. This is the heart of Shannon’s proof.' },
+];
+const Sp = { e: 1, anim: null };
+const markSp = buttons('spPresets', SPP, i => setSp(i));
+function setSp(i){ const P = SPP[i]; markSp(i); aSp.stop(); $('spK').value = P.k; $('spS').value = P.s; $('spN').value = P.n; $('spDesc').innerHTML = P.desc; if (readSp()) aSp.play(); }
+function readSp(){ const k = zInt('spK', 2, 8), s = zNum('spS', .01, .5), n = zInt('spN', 1, 400);
+  if (isNaN(k)){ $('spErr').textContent = 'Codewords per side must be a whole number from 2 to 8.'; return false; }
+  if (isNaN(s)){ $('spErr').textContent = 'The noise σ must be a number from 0.01 to 0.5.'; return false; }
+  if (isNaN(n)){ $('spErr').textContent = 'The dimension n must be a whole number from 1 to 400.'; return false; }
+  $('spErr').textContent = ''; Object.assign(Sp, { k, s, n }); return true; }
+function drawSp(){ const svg = $('spSvg'); svg.innerHTML = ''; const { k, s } = Sp, an = eAnim(Sp), n = an ? Math.max(1, Math.round(Math.exp(Sp.e * Math.log(Sp.n)))) : Sp.n;
+  // ---- left: the codewords on a k × k grid in [−1, 1]² ----
+  const p = zPaneEq(svg, 20, 22, 330, 330, 0, 0, 1.15), cw = [...Array(k * k)].map((_, i) => [-1 + 2 * (i % k) / (k - 1), -1 + 2 * Math.floor(i / k) / (k - 1)]), h = 1 / (k - 1);
+  const near = (x, y) => [Math.min(k - 1, Math.max(0, Math.round((x + 1) / (2 * h)))), Math.min(k - 1, Math.max(0, Math.round((y + 1) / (2 * h))))];   // nearest grid codeword
+  for (let i = 1; i < k; i++){ const v = -1 + (2 * i - 1) * h; mk('line', { x1: p.X(v), y1: p.y, x2: p.X(v), y2: p.y + p.h, style: 'stroke:var(--line2);stroke-dasharray:2 3' }, svg); mk('line', { x1: p.x, y1: p.Y(v), x2: p.x + p.w, y2: p.Y(v), style: 'stroke:var(--line2);stroke-dasharray:2 3' }, svg); }
+  const G = zClipP(svg, p), per = k * k > 16 ? 8 : 16, sc = p.w / (p.x1 - p.x0);
+  cw.forEach(c => mk('circle', { cx: p.X(c[0]), cy: p.Y(c[1]), r: 2 * s * sc, style: 'fill:var(--qb);fill-opacity:.1;stroke:var(--qb);stroke-opacity:.5' }, G));
+  let bad = 0, tot = 0; cw.forEach((c, i) => { for (let j = 0; j < per; j++){ const t = (i * 16 + j) * 2, x = c[0] + s * spG[t], y = c[1] + s * spG[t + 1], [a, b] = near(x, y), ok = a === i % k && b === Math.floor(i / k); tot++; if (!ok) bad++;
+    mk('circle', { cx: p.X(x), cy: p.Y(y), r: ok ? 2 : 3, style: `fill:${ok ? 'var(--ga)' : 'var(--ob)'};fill-opacity:${ok ? .65 : 1}` }, G); } });
+  cw.forEach(c => mk('circle', { cx: p.X(c[0]), cy: p.Y(c[1]), r: 4, style: 'fill:var(--ink)' }, G));
+  // decoding error by simulation: 4000 sends to random codewords
+  let simBad = 0; for (let t = 0; t < 4000; t++){ const i = Math.floor(spPick[t] * k * k), c = cw[i], [a, b] = near(c[0] + s * spSim[2 * t], c[1] + s * spSim[2 * t + 1]); if (a !== i % k || b !== Math.floor(i / k)) simBad++; }
+  lb(svg, p.x + 4, p.y + p.h + 18, `${k * k} codewords: ${g3(lg2(k * k))} bits per use; ${pc1(simBad / 4000)} decoded wrong`, 'var(--muted)', 'start', 11);
+  // ---- right: lengths of noise vectors in n dimensions, scaled by σ√n ----
+  const P = zPane(svg, 420, 22, 455, 300, 0, 2.5, 0, 1), L = [];
+  for (let j = 0; j < 800; j++){ let ss = 0; for (let d = 0; d < n; d++){ const g = spH[j * 400 + d]; ss += g * g; } L.push(Math.sqrt(ss / n)); }
+  const nb = 50, cnt = new Array(nb).fill(0); L.forEach(v => { const b = Math.floor(v / 2.5 * nb); if (b >= 0 && b < nb) cnt[b]++; }); const mx = Math.max(...cnt);
+  P.y1 = mx * 1.12; const Yf = v => P.y + P.h - v / P.y1 * P.h;
+  cnt.forEach((c, b) => { if (!c) return; mk('rect', { x: P.X(b * 2.5 / nb) + .5, y: Yf(c), width: P.w / nb - 1, height: P.y + P.h - Yf(c), style: 'fill:var(--ob);fill-opacity:.7' }, svg); });
+  const so = L.slice().sort((a, b) => a - b), lo = so[20], hi = so[779];
+  [lo, hi].forEach(v => mk('line', { x1: P.X(v), y1: P.y, x2: P.X(v), y2: P.y + P.h, style: 'stroke:var(--qb);stroke-width:2;stroke-dasharray:5 4' }, svg));
+  mk('line', { x1: P.X(1), y1: P.y + 20, x2: P.X(1), y2: P.y + P.h, style: 'stroke:var(--ink);stroke-width:1.2' }, svg); lb(svg, P.X(1), P.y + 16, 'σ√n', 'var(--ink)', 'middle', 11);
+  lbB(svg, P.x + P.w - 8, P.y + 20, `n = ${n}`, 'var(--pt)', 'end', 14); lb(svg, P.x + P.w - 8, P.y + 38, `middle 95%: ${g3(lo)} to ${g3(hi)}`, 'var(--qb)', 'end', 12);
+  zTicksX(svg, P, [0, .5, 1, 1.5, 2, 2.5], null, 'length of the noise vector ÷ σ√n'); lb(svg, P.x + 4, P.y + 14, '800 random noise vectors', 'var(--muted)', 'start', 11);
+  // sphere count: (1 + S/N)^(n/2) with signal power about 1/3 per dimension for a uniform grid in [−1, 1]
+  const snr = (1 / 3) / (s * s), Cd = .5 * lg2(1 + snr);
+  $('spOut').innerHTML = `Left: ${k * k} codewords with noise σ = ${g3(s)}: ${simBad} of 4000 sends decoded to the wrong codeword (${pc1(simBad / 4000)}). Right: in n = ${n} dimension${n === 1 ? '' : 's'}, 95% of noise vectors have length between ${g3(lo)} and ${g3(hi)} times σ√n${n >= 50 ? ', a thin shell' : ''}. With signal power S = 1/3 per dimension, as here, S/N = ${g3(snr)}, and about (1 + S/N)<sup>n/2</sup> = 2<sup>${g3(Cd)}n</sup> noise balls fit: up to C = ½ log₂(1 + S/N) = <b>${g3(Cd)} bits per dimension</b> with long codes.`; }
+const aSp = anim(Sp, 'spPlay', drawSp, 3000);
+$('spPlay').onclick = () => { if (Sp.anim){ aSp.stop(); drawSp(); } else if (readSp()) aSp.play(); };
+hookInputs(['spK', 'spS', 'spN'], () => { markSp(-1); aSp.stop(); if (readSp()) drawSp(); });
+
+/* =====================================================================
+   11. HAMMING'S CODE: THREE CIRCLES
+   ===================================================================== */
+// positions 1–7; parity at 1, 2, 4; circle j holds the positions whose number has binary digit j
+const HMROLE = ['p₁', 'p₂', 'd₁', 'p₃', 'd₂', 'd₃', 'd₄'], HMDATA = [3, 5, 6, 7];
+const HMCIR = [[1, 3, 5, 7], [2, 3, 6, 7], [4, 5, 6, 7]];
+const HMPOS = { 1: [112, 128], 2: [288, 128], 3: [200, 108], 4: [200, 292], 5: [146, 220], 6: [254, 220], 7: [200, 178] };
+const hmEncode = d => { const c = new Array(8).fill(0); HMDATA.forEach((j, i) => c[j] = d[i]); c[1] = c[3] ^ c[5] ^ c[7]; c[2] = c[3] ^ c[6] ^ c[7]; c[4] = c[5] ^ c[6] ^ c[7]; return c; };   // index 1–7
+const hmSyn = r => { let s = 0; for (let j = 1; j <= 7; j++) if (r[j]) s ^= j; return s; };
+const HMP = [
+  { name: 'No error', d: '1011', f: '', desc: 'The message 1011 goes in the overlaps, and each circle’s parity bit makes its count of 1s even. Nothing flips, every circle stays even, and the message is read straight off.' },
+  { name: 'Flip a message bit', d: '1011', f: '6', desc: 'Position 6 (<i>d</i>₃) flips. It sits in circles 2 and 3 but not 1, so exactly those two turn odd. Only one position is in 2 and 3 and not 1: position 6. Flip it back.' },
+  { name: 'Flip a parity bit', d: '1011', f: '4', desc: 'Position 4 is circle 3’s own parity bit. Only circle 3 turns odd, which points at the one position in circle 3 alone. The message bits were never touched.' },
+  { name: 'Flip the middle', d: '0110', f: '7', desc: 'Position 7 (<i>d</i>₄) is in all three circles, so all three turn odd: the only position shared by all three.' },
+  { name: 'Two flips: trap', d: '1011', f: '3, 5', desc: 'Two flips, at 3 and 5. Circle 1 contains both, so it stays even; circles 2 and 3 turn odd, which points at position 6, a bit that was fine. The decoder “fixes” it and the result has three wrong bits. Distance 3 corrects one error, not two.' },
+];
+const Hm = { e: 1, anim: null };
+const markHm = buttons('hmPresets', HMP, i => setHm(i));
+function setHm(i){ const P = HMP[i]; markHm(i); aHm.stop(); $('hmD').value = P.d; $('hmF').value = P.f; $('hmDesc').innerHTML = P.desc; if (readHm()) aHm.play(); }
+function readHm(){ const ds = bitsOf($('hmD').value), fs = $('hmF').value.trim();
+  if (!/^[01]{4}$/.test(ds)){ $('hmErr').textContent = 'The message must be exactly 4 bits, like 1011.'; return false; }
+  const F = fs ? fs.split(/[\s,;]+/).filter(t => t) : [];
+  if (F.some(t => !/^[1-7]$/.test(t)) || new Set(F).size !== F.length || F.length > 3){ $('hmErr').textContent = 'Flip positions must be up to three different numbers from 1 to 7, separated by commas (or leave the box blank).'; return false; }
+  $('hmErr').textContent = ''; Object.assign(Hm, { d: [...ds].map(Number), F: F.map(Number) }); return true; }
+function drawHm(){ const svg = $('hmSvg'); svg.innerHTML = ''; const st = eAnim(Hm) ? Hm.e : 1, c = hmEncode(Hm.d), r = c.slice(); Hm.F.forEach(j => r[j] ^= 1);
+  const showR = st > .25, showC = st > .5, showF = st > .75, s = hmSyn(r), odd = HMCIR.map(C => C.reduce((a, j) => a ^ r[j], 0)), fx = r.slice(); if (s) fx[s] ^= 1;
+  const cur = showR ? r : c;
+  // ---- left: three circles ----
+  [[150, 155], [250, 155], [200, 240]].forEach(([x, y], k) => { const bad = showC && odd[k];
+    mk('circle', { cx: x, cy: y, r: 84, style: `fill:${bad ? 'var(--ob)' : 'var(--en)'};fill-opacity:${bad ? .12 : .05};stroke:${bad ? 'var(--ob)' : 'var(--en)'};stroke-width:${bad ? 3 : 1.6}` }, svg); });
+  [['circle 1', 22, 58, 'start'], ['circle 2', 300, 58, 'start'], ['circle 3', 200, 348, 'middle']].forEach(([t, x, y, a], k) => lb(svg, x, y, t + (showC ? (odd[k] ? ': odd' : ': even') : ''), showC && odd[k] ? 'var(--ob)' : 'var(--en)', a, 12));
+  for (let j = 1; j <= 7; j++){ const [x, y] = HMPOS[j], fl = showR && Hm.F.includes(j), par = !HMDATA.includes(j), v = showF ? fx[j] : cur[j];
+    if (showF && j === s) mk('circle', { cx: x, cy: y, r: 23, style: 'fill:none;stroke:var(--pt);stroke-width:3' }, svg);
+    bitCell(svg, x - 14, y - 14, 28, 28, v, { fill: fl && !(showF && j === s) ? 'var(--ob)' : undefined, op: fl && !(showF && j === s) ? .9 : undefined, stroke: par ? 'var(--en)' : 'var(--line2)', sw: par ? 2 : 1, tc: fl && !(showF && j === s) ? 'var(--paper)' : undefined });
+    lb(svg, x, y + 27, `${j} ${HMROLE[j - 1]}`, par ? 'var(--en)' : 'var(--muted)', 'middle', 10.5); }
+  // ---- right: the rows ----
+  const X0 = 545, cw = 40, rowY = { sent: 70, recv: 125, fix: 280, data: 335 };
+  for (let j = 1; j <= 7; j++){ lb(svg, X0 + (j - 1) * cw + 17, 42, `${j}`, 'var(--muted)', 'middle', 11); lb(svg, X0 + (j - 1) * cw + 17, 55, HMROLE[j - 1], HMDATA.includes(j) ? 'var(--muted)' : 'var(--en)', 'middle', 11); }
+  const row = (y, w, label, opt) => { lb(svg, X0 - 10, y + 22, label, 'var(--muted)', 'end', 12); for (let j = 1; j <= 7; j++) bitCell(svg, X0 + (j - 1) * cw, y, 34, 30, w[j], opt ? opt(j) : {}); };
+  row(rowY.sent, c, 'sent');
+  if (showR) row(rowY.recv, r, 'received', j => Hm.F.includes(j) ? { fill: 'var(--ob)', op: .9, tc: 'var(--paper)' } : {});
+  if (showC){ HMCIR.forEach((C, k) => { const y = 188 + 22 * k, cnt = C.reduce((a, j) => a + r[j], 0);
+      zt(svg, X0 - 10, y, `circle ${k + 1}: positions ${C.join(', ')} hold ${cnt} one${cnt === 1 ? '' : 's'}: ${odd[k] ? 'odd ✕' : 'even ✓'}`, `font:12px var(--sans);fill:${odd[k] ? 'var(--ob)' : 'var(--ink)'}`, 'start'); });
+    zt(svg, X0 - 10, 254, s ? `odd circles ${odd.map((o, k) => o ? k + 1 : 0).filter(v => v).join(' and ')} → position ${s}` : 'all even → no error seen', 'font:700 12px var(--sans);fill:var(--pt)', 'start'); }
+  if (showF){ row(rowY.fix, fx, 'fixed', j => j === s ? { stroke: 'var(--pt)', sw: 3 } : {});
+    const out = HMDATA.map(j => fx[j]), ok = out.every((v, i) => v === Hm.d[i]); lb(svg, X0 - 10, rowY.data + 22, 'message', 'var(--muted)', 'end', 12);
+    out.forEach((v, i) => bitCell(svg, X0 + i * cw, rowY.data, 34, 30, v, v !== Hm.d[i] ? { fill: 'var(--ob)', op: .9, tc: 'var(--paper)' } : {}));
+    lbB(svg, X0 + 4 * cw + 6, rowY.data + 21, ok ? '✓ matches' : '✕ wrong', ok ? 'var(--ga)' : 'var(--ob)', 'start', 13); }
+  const wrong = HMDATA.filter((j, i) => fx[j] !== Hm.d[i]).length, nf = Hm.F.length;
+  $('hmOut').innerHTML = `Message ${Hm.d.join('')} → codeword ${c.slice(1).join('')}; ${nf ? `flips at ${Hm.F.join(', ')} give ${r.slice(1).join('')}` : 'no flips'}. The odd circles spell the syndrome ${s} (binary ${(s >> 2) & 1}${(s >> 1) & 1}${s & 1}, circles 3, 2, 1). ${s ? `The decoder flips position ${s}` : 'Nothing to fix'}, and reads off ${HMDATA.map(j => fx[j]).join('')}: ${wrong === 0 ? '<b>correct</b>' : `<b>${wrong} message bit${wrong === 1 ? '' : 's'} wrong</b>`}${nf >= 2 ? ` (${nf} flips are more than this code can correct)` : ''}.`; }
+const aHm = anim(Hm, 'hmPlay', drawHm, 4200);
+$('hmPlay').onclick = () => { if (Hm.anim){ aHm.stop(); drawHm(); } else if (readHm()) aHm.play(); };
+hookInputs(['hmD', 'hmF'], () => { markHm(-1); aHm.stop(); if (readHm()) drawHm(); });
+
+/* =====================================================================
+   12. THE SYNDROME POINTS AT THE ERROR
+   ===================================================================== */
+const SYC = [
+  { name: 'Repetition (3,1)', H: [[1, 1, 0], [0, 1, 1]] },
+  { name: 'Parity check (4,3)', H: [[1, 1, 1, 1]] },
+  { name: 'Hamming (7,4)', H: [[1, 0, 1, 0, 1, 0, 1], [0, 1, 1, 0, 0, 1, 1], [0, 0, 0, 1, 1, 1, 1]] },
+  { name: 'Extended Hamming (8,4)', H: [[1, 0, 1, 0, 1, 0, 1, 0], [0, 1, 1, 0, 0, 1, 1, 0], [0, 0, 0, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1]] },
+];
+// all codewords: every word with H·w = 0 (n ≤ 8, so at most 256 to try)
+SYC.forEach(C => { const n = C.H[0].length; C.n = n; C.words = [];
+  for (let v = 0; v < 1 << n; v++){ const w = [...Array(n)].map((_, j) => v >> j & 1); if (C.H.every(row => row.reduce((a, h, j) => a ^ (h & w[j]), 0) === 0)) C.words.push(w); }
+  C.k = Math.round(lg2(C.words.length)); C.A = new Array(n + 1).fill(0); C.words.forEach(w => C.A[w.reduce((a, b) => a + b, 0)]++); C.d = C.A.findIndex((a, i) => i > 0 && a > 0); });
+const SYP = [
+  { name: 'One flip', m: 2, r: '1010111', desc: 'The codeword 1010101 with position 6 flipped. Row 1 checks positions 1, 3, 5, 7 (even), row 2 checks 2, 3, 6, 7 (odd), row 3 checks 4, 5, 6, 7 (odd). The syndrome 0, 1, 1 is column 6 of <i>H</i>, which is 6 in binary read upwards. Flip it back.' },
+  { name: 'Two flips', m: 2, r: '1110001', desc: '1010101 with positions 2 and 5 flipped. The syndrome is column 2 plus column 5 = column 7, so the decoder flips position 7, a third error. With minimum distance 3, two flips can land nearer another codeword.' },
+  { name: 'Parity check', m: 1, r: '1101', desc: 'One parity bit on 3 message bits (rate 3/4, distance 2). The syndrome 1 says “odd: something flipped”, but every column of <i>H</i> is 1, so it can’t say where. It detects any single flip and corrects none, like a check digit.' },
+  { name: 'Extended: two flips', m: 3, r: '11100010', desc: 'Hamming plus an overall parity bit: 8 bits, distance 4. Two flips leave the overall parity even (last syndrome bit 0) while the first three are not 0. No column matches, so the decoder reports “two errors” instead of making a third. Corrects 1, detects 2.' },
+  { name: 'Repetition', m: 0, r: '101', desc: 'Repetition of one bit, three times: two checks, “bit 1 = bit 2” and “bit 2 = bit 3”. Syndrome 1, 1 matches column 2: the middle copy is the odd one out. Distance 3, rate 1/3: the same power as Hamming (7,4), at a much lower rate.' },
+  { name: 'Clean word', m: 2, r: '0110011', desc: '0110011 passes all three checks, so the syndrome is 0: it is a codeword, and the decoder leaves it alone (an error pattern that turned one codeword into another would go unseen).' },
+];
+const Sy = { e: 1, anim: null, m: 2 };
+const markSy = buttons('syPresets', SYP, i => setSy(i));
+const markSyM = buttons('syMode', SYC, i => { markSy(-1); aSy.stop(); Sy.m = i; markSyM(i); const C = SYC[i]; if (bitsOf($('syR').value).length !== C.n) $('syR').value = C.words[1].join(''); if (readSy()) drawSy(); });
+function setSy(i){ const P = SYP[i]; markSy(i); aSy.stop(); Sy.m = P.m; markSyM(P.m); $('syR').value = P.r; $('syDesc').innerHTML = P.desc; if (readSy()) aSy.play(); }
+function readSy(){ const C = SYC[Sy.m], t = bitsOf($('syR').value);
+  if (!new RegExp(`^[01]{${C.n}}$`).test(t)){ $('syErr').textContent = `The received word must be exactly ${C.n} bits (0s and 1s) for this code.`; return false; }
+  $('syErr').textContent = ''; Sy.r = [...t].map(Number); return true; }
+function drawSy(){ const svg = $('sySvg'); svg.innerHTML = ''; const C = SYC[Sy.m], H = C.H, m = H.length, n = C.n, r = Sy.r, an = eAnim(Sy), rowsShown = an ? Math.floor(Sy.e * (m + 1.2)) : m + 1;
+  const cs = 34, X0 = 60, Y0 = 50, syn = H.map(row => row.reduce((a, h, j) => a ^ (h & r[j]), 0)), zero = syn.every(v => !v);
+  const match = zero ? [] : [...Array(n)].map((_, j) => j).filter(j => H.every((row, i) => row[j] === syn[i]));
+  lb(svg, X0 + n * cs / 2, Y0 - 12, 'parity-check matrix H', 'var(--muted)', 'middle', 11);
+  for (let j = 0; j < n; j++) lb(svg, X0 + j * cs + cs / 2, Y0 + m * cs + 16, String(j + 1), 'var(--muted)', 'middle', 11);
+  H.forEach((row, i) => row.forEach((h, j) => { const act = i < rowsShown && h && r[j];
+    mk('rect', { x: X0 + j * cs, y: Y0 + i * cs, width: cs - 3, height: cs - 3, rx: 3, style: `fill:${h ? 'var(--ink)' : 'var(--paper)'};fill-opacity:${h ? .7 : 1};stroke:${act ? 'var(--ob)' : 'var(--line2)'};stroke-width:${act ? 3 : 1}` }, svg);
+    zt(svg, X0 + j * cs + (cs - 3) / 2, Y0 + i * cs + cs / 2 + 3, String(h), `font:700 13px var(--mono);fill:${h ? 'var(--paper)' : 'var(--ink)'}`, 'middle'); }));
+  // ring the matching column(s)
+  if (rowsShown > m) match.forEach(j => mk('rect', { x: X0 + j * cs - 4, y: Y0 - 4, width: cs + 5, height: m * cs + 5, rx: 6, style: `fill:none;stroke:var(--pt);stroke-width:3;stroke-dasharray:${match.length > 1 ? '4 3' : 'none'}` }, svg));
+  // received word under the columns
+  const yr = Y0 + m * cs + 30; lb(svg, X0 - 10, yr + 21, 'r', 'var(--ob)', 'end', 14);
+  r.forEach((b, j) => bitCell(svg, X0 + j * cs, yr, cs - 3, 30, b, { stroke: 'var(--ob)', sw: 1.6 }));
+  // syndrome column
+  const xs = X0 + n * cs + 36; lb(svg, xs - 18, Y0 + m * cs / 2 + 5, '→', 'var(--muted)', 'middle', 16); lb(svg, xs + 15, Y0 - 12, 's = Hr', 'var(--en)', 'middle', 11);
+  syn.forEach((v, i) => { if (i >= rowsShown) return; bitCell(svg, xs, Y0 + i * cs, cs - 3, cs - 3, v, { stroke: 'var(--en)', sw: 2 });
+    const cnt = H[i].reduce((a, h, j) => a + (h & r[j]), 0); lb(svg, xs + cs + 4, Y0 + i * cs + cs / 2 + 3, `${cnt} one${cnt === 1 ? '' : 's'} → ${cnt % 2 ? 'odd' : 'even'}`, 'var(--muted)', 'start', 11); });
+  // decision
+  let dec, fixed = null; if (zero) dec = 'syndrome 0: accepted as a codeword';
+  else if (match.length === 1){ fixed = r.slice(); fixed[match[0]] ^= 1; dec = `matches column ${match[0] + 1}: flip bit ${match[0] + 1}`; }
+  else if (match.length > 1) dec = `matches ${match.length} columns: error detected, position unknown`;
+  else dec = 'matches no column: more than one error detected';
+  if (rowsShown > m){ lbB(svg, X0, yr + 62, dec, 'var(--pt)', 'start', 13);
+    if (fixed){ lb(svg, X0 - 10, yr + 98, 'fixed', 'var(--muted)', 'end', 11); fixed.forEach((b, j) => bitCell(svg, X0 + j * cs, yr + 78, cs - 3, 26, b, j === match[0] ? { stroke: 'var(--pt)', sw: 3 } : {})); } }
+  // ---- right: weight distribution ----
+  const P = zPane(svg, 600, 30, 275, 230, -.6, n + .6, 0, Math.max(...C.A) * 1.18), bw = P.w / (n + 1.2) * .7;
+  C.A.forEach((a, w) => { if (!a) return; mk('rect', { x: P.X(w) - bw / 2, y: P.Y(a), width: bw, height: P.y + P.h - P.Y(a), style: `fill:${w === C.d ? 'var(--qb)' : 'var(--st)'};fill-opacity:.75` }, svg); lb(svg, P.X(w), P.Y(a) - 4, String(a), 'var(--ink)', 'middle', 11); });
+  zTicksX(svg, P, [...Array(n + 1)].map((_, w) => w), null, 'number of 1s in a codeword'); lb(svg, P.x + 4, P.y + 14, `${C.words.length} codewords`, 'var(--muted)', 'start', 11);
+  const t = Math.floor((C.d - 1) / 2);
+  zSide(svg, 318, `n = ${n}, k = ${C.k}, rate ${C.k}/${n} = ${g3(C.k / n)}`, 'font:13px var(--sans);fill:var(--ink)', 600);
+  zSide(svg, 340, `minimum distance d = ${C.d}`, 'font:700 13px var(--sans);fill:var(--qb)', 600);
+  zSide(svg, 362, `detects ${C.d - 1}, corrects ${t} error${t === 1 ? '' : 's'}`, 'font:13px var(--sans);fill:var(--ink)', 600);
+  $('syOut').innerHTML = `${C.name}: received ${r.join('')}, syndrome Hr = (${syn.join(', ')}). <b>${dec[0].toUpperCase() + dec.slice(1)}</b>${fixed ? `, giving ${fixed.join('')}` : ''}. In a linear code the minimum distance is the fewest 1s in a nonzero codeword, here d = ${C.d}${C.d === 3 && n === 7 ? '; the 16 balls of radius 1 hold 16 × 8 = 128 = 2⁷ words, every word exactly once, so the code is perfect' : ''}.`; }
+const aSy = anim(Sy, 'syPlay', drawSy, 3000);
+$('syPlay').onclick = () => { if (Sy.anim){ aSy.stop(); drawSy(); } else if (readSy()) aSy.play(); };
+hookInputs(['syR'], () => { markSy(-1); aSy.stop(); if (readSy()) drawSy(); });
+
+/* =====================================================================
+   13. PEELING ERASURES ON A TANNER GRAPH
+   ===================================================================== */
+// a (3,6)-regular graph: 12 bits in 3 checks each, 6 checks over 6 bits each; sockets matched by a seeded shuffle, retried until no bit meets a check twice
+const MPG = (() => { const r = rng(5); for (;;){ const sk = []; for (let c = 0; c < 6; c++) for (let t = 0; t < 6; t++) sk.push(c);
+  for (let i = sk.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [sk[i], sk[j]] = [sk[j], sk[i]]; }
+  const V = [...Array(12)].map((_, v) => sk.slice(3 * v, 3 * v + 3)); if (V.every(a => new Set(a).size === 3)) return V; } })();     // V[v] = the checks of bit v
+const MPC = [...Array(6)].map((_, c) => [...Array(12)].map((_, v) => v).filter(v => MPG[v].includes(c)));                          // the bits of check c
+// a nonzero codeword: solve H x = 0 over bits by elimination, setting free bits at random
+const MPX = (() => { const A = MPC.map(B => [...Array(12)].map((_, v) => B.includes(v) ? 1 : 0)), piv = []; let row = 0;
+  for (let col = 0; col < 12 && row < 6; col++){ const k = A.findIndex((a, i) => i >= row && a[col]); if (k < 0) continue; [A[row], A[k]] = [A[k], A[row]];
+    for (let i = 0; i < 6; i++) if (i !== row && A[i][col]) A[i] = A[i].map((v, j) => v ^ A[row][j]); piv.push(col); row++; }
+  const x = new Array(12).fill(0), r = rng(9); for (let v = 0; v < 12; v++) if (!piv.includes(v)) x[v] = r() < .5 ? 1 : 0;
+  piv.forEach((col, i) => { x[col] = A[i].reduce((s, a, j) => j !== col && a ? s ^ x[j] : s, 0); }); return x; })();
+// peel: each round, every check with exactly one erased bit recovers it
+function peel(er){ const E = er.slice(), rounds = []; for (;;){ const got = []; MPC.forEach((B, c) => { const miss = B.filter(v => E[v]); if (miss.length === 1 && !got.some(g => g[1] === miss[0])) got.push([c, miss[0]]); });
+  if (!got.length) break; got.forEach(g => E[g[1]] = false); rounds.push(got); } return { rounds, left: E.filter(v => v).length, E }; }
+const deStep = (e, x) => e * Math.pow(1 - Math.pow(1 - x, 5), 2);                 // density evolution for this graph shape, on a very long code
+const MPT = (() => { let lo = 0, hi = 1; for (let i = 0; i < 50; i++){ const m = (lo + hi) / 2; let x = m; for (let k = 0; k < 4000; k++) x = deStep(m, x); x < 1e-6 ? lo = m : hi = m; } return lo; })();   // the threshold
+const MPP = [
+  { name: 'A few lost', e: .2, seed: 0, desc: 'A couple of bits are erased. Each sits in a check whose other five bits are known, so one round fills them all in: each is whatever makes its check even.' },
+  { name: 'Chain reaction', e: .35, seed: 4, desc: 'More erasures. Some checks see two “?” and must wait, but the bits recovered in round 1 free them, and peeling finishes in a few rounds. The long-code staircase (right) also reaches 0, since 0.35 is below the threshold.' },
+  { name: 'Stuck', e: .45, seed: 1, desc: 'Peeling recovers two bits, then every check left sees at least two “?”, so it stops with bits still missing: they form a stopping set. For a very long code, 0.45 is above the threshold 0.429, and the staircase flattens out instead of reaching 0.' },
+  { name: 'Half erased', e: .5, seed: 7, desc: 'Half the bits lost: the capacity of this channel is 1 − 0.5 = 0.5, exactly this code’s rate, so no decoder could cope. The staircase stalls far above 0.' },
+  { name: 'Just below threshold', e: .42, seed: 4, desc: 'Right panel: just under the threshold 0.429 the staircase crawls through a narrow gap for many rounds, then drops to 0. On a very long code, the decoder succeeds below the threshold and fails above it, with almost nothing in between. Better-designed (irregular) graphs push the threshold right up to capacity, 0.5.' },
+];
+const Mp = { e: 1, anim: null, seed: 0 };
+const markMp = buttons('mpPresets', MPP, i => setMp(i));
+function setMp(i){ const P = MPP[i]; markMp(i); aMp.stop(); $('mpE').value = P.e; Mp.seed = P.seed; $('mpDesc').innerHTML = P.desc; if (readMp()) aMp.play(); }
+function readMp(){ const e = zNum('mpE', 0, 1); if (isNaN(e)){ $('mpErr').textContent = 'The erasure probability e must be a number from 0 to 1.'; return false; } $('mpErr').textContent = ''; Mp.er = e; return true; }
+$('mpNew').onclick = () => { markMp(-1); aMp.stop(); Mp.seed++; if (readMp()) aMp.play(); };
+function drawMp(){ const svg = $('mpSvg'); svg.innerHTML = ''; const u = uList(100 + Mp.seed, 12), er = u.map(v => v < Mp.er), res = peel(er), R = res.rounds.length, an = eAnim(Mp);
+  const shown = an ? Math.floor(Mp.e * (R + 1.5)) : R, known = er.map(v => !v), active = new Map();
+  res.rounds.forEach((g, k) => { if (k < shown) g.forEach(([c, v]) => { known[v] = true; if (k === shown - 1) active.set(v, c); }); });
+  const vx = v => 38 + v * 33, cx = c => 60 + c * 64, vy = 80, cy = 285;
+  // edges
+  MPG.forEach((cs, v) => cs.forEach(c => { const hot = active.get(v) === c, lost = !known[v];
+    mk('line', { x1: vx(v), y1: vy + 15, x2: cx(c), y2: cy - 14, style: `stroke:${hot ? 'var(--en)' : lost ? 'var(--ob)' : 'var(--line2)'};stroke-width:${hot ? 3.5 : lost ? 1.6 : 1};stroke-opacity:${hot ? 1 : lost ? .6 : 1}` }, svg); }));
+  // checks
+  MPC.forEach((B, c) => { const miss = B.filter(v => !known[v]).length, live = [...active.values()].includes(c);
+    mk('rect', { x: cx(c) - 15, y: cy - 14, width: 30, height: 28, rx: 3, style: `fill:${live ? 'var(--en)' : 'var(--paper)'};fill-opacity:${live ? .3 : 1};stroke:var(--en);stroke-width:${live ? 3 : 1.6}` }, svg);
+    lb(svg, cx(c), cy + 5, '+', 'var(--en)', 'middle', 15); lb(svg, cx(c), cy + 32, `${miss} ?`, miss === 1 ? 'var(--en)' : 'var(--muted)', 'middle', 11); });
+  // bits
+  for (let v = 0; v < 12; v++){ const rec = er[v] && known[v];
+    mk('circle', { cx: vx(v), cy: vy, r: 14, style: `fill:${!known[v] ? 'var(--paper)' : rec ? 'var(--ga)' : 'var(--paper)'};fill-opacity:${rec ? .3 : 1};stroke:${!known[v] ? 'var(--ob)' : rec ? 'var(--ga)' : 'var(--ink)'};stroke-width:${!known[v] || rec ? 2.5 : 1.4}` }, svg);
+    lbB(svg, vx(v), vy + 5, known[v] ? String(MPX[v]) : '?', !known[v] ? 'var(--ob)' : rec ? 'var(--ga)' : 'var(--ink)', 'middle', 14); }
+  lb(svg, 18, vy - 26, 'bits', 'var(--muted)', 'start', 11); lb(svg, 18, cy + 52, 'checks (each makes its 6 bits add up to even)', 'var(--muted)', 'start', 11);
+  const left = known.filter(k => !k).length, nE = er.filter(v => v).length;
+  lbB(svg, 220, 36, shown === 0 ? `${nE} of 12 bits erased` : left ? `after round ${Math.min(shown, R)}: ${left} still erased` : `all recovered in ${R} round${R === 1 ? '' : 's'}`, left && shown >= R ? 'var(--ob)' : 'var(--ink)', 'middle', 13);
+  // ---- right: density evolution on a very long code ----
+  const P = zPane(svg, 500, 22, 375, 300, 0, 40, 0, 1); zTicksX(svg, P, [0, 10, 20, 30, 40], null, 'round'); zTicksY(svg, P, [0, .25, .5, .75, 1], null, 'fraction still erased');
+  const xs = [Mp.er]; for (let k = 0; k < 40; k++) xs.push(deStep(Mp.er, xs[k]));
+  let d = `M${P.X(0)},${P.Y(xs[0])}`; for (let k = 1; k <= 40; k++) d += `H${P.X(k).toFixed(1)}V${P.Y(xs[k]).toFixed(1)}`; mk('path', { d, style: 'fill:none;stroke:var(--ob);stroke-width:2.5' }, zClipP(svg, P));
+  const fin = xs[40]; lb(svg, P.x + P.w - 6, P.Y(fin) - 8, fin < 1e-4 ? 'reaches 0' : `stalls at ${g3(fin)}`, 'var(--ob)', 'end', 12);
+  lbB(svg, P.x + P.w - 6, P.y + 20, `e = ${g3(Mp.er)}, threshold ${g3(MPT)}`, Mp.er < MPT ? 'var(--qb)' : 'var(--ob)', 'end', 13);
+  const rs = `${R} round${R === 1 ? '' : 's'}`; $('mpOut').innerHTML = `${nE} of the 12 bits erased. ${res.left === 0 ? (R ? `Peeling recovers them all in ${rs}.` : 'Nothing to recover.') : `Peeling ${R ? `recovers ${nE - res.left} in ${rs}, then ` : ''}gets stuck with ${res.left} erased: every check left sees two or more “?”.`} For a very long code with the same shape (rate ½), the fraction erased ${fin < 1e-4 ? 'falls to 0' : `stalls at ${g3(fin)}`} because e = ${g3(Mp.er)} is ${Mp.er < MPT ? 'below' : 'above'} the threshold <b>${g3(MPT)}</b>; the capacity limit for rate ½ is e = 0.5.`; }
+const aMp = anim(Mp, 'mpPlay', drawMp, () => 900 * (peel(uList(100 + Mp.seed, 12).map(v => v < Mp.er)).rounds.length + 1.5));
+$('mpPlay').onclick = () => { if (Mp.anim){ aMp.stop(); drawMp(); } else if (readMp()) aMp.play(); };
+hookInputs(['mpE'], () => { markMp(-1); aMp.stop(); if (readMp()) drawMp(); });
+
+/* =====================================================================
+   14. LEVELS, NOISE AND THE SHANNON–HARTLEY LAW
+   ===================================================================== */
+const gcU = uList(51, 16), gcN = gList(53, 16 * 24);
+const fmtRate = v => v >= 1e9 ? `${g3(v / 1e9)} Gbit/s` : v >= 1e6 ? `${g3(v / 1e6)} Mbit/s` : v >= 1e3 ? `${g3(v / 1e3)} kbit/s` : `${g3(v)} bit/s`;
+const fmtHz = v => v >= 1e9 ? `${g3(v / 1e9)} GHz` : v >= 1e6 ? `${g3(v / 1e6)} MHz` : v >= 1e3 ? `${g3(v / 1e3)} kHz` : `${g3(v)} Hz`;
+const GCM = [{ name: 'Against S/N' }, { name: 'Against bandwidth' }];
+const GCP = [
+  { name: 'Phone line', m: 0, B: 3.1, S: 30, desc: 'An old analogue phone line: about 3.1 kHz of bandwidth at 30 dB (S/N = 1000). <i>C</i> = 3100 × log₂(1001) ≈ 31 kbit/s, close to the 33.6 kbit/s that the last dial-up modems reached.' },
+  { name: 'Wi-Fi channel', m: 0, B: 20000, S: 25, desc: 'A 20 MHz Wi-Fi channel at 25 dB: about 8.3 bits per second per hertz, so 166 Mbit/s. Real Wi-Fi gets within a few decibels of this with LDPC codes.' },
+  { name: 'Noisy room', m: 0, B: 4, S: 0, desc: 'Made-up figures for talking across a loud room: about 4 kHz of useful sound, with the voice only as loud as the noise (0 dB, S/N = 1). One bit per second per hertz: 4 kbit/s at best. Talk louder and you gain slowly; that is why you repeat yourself.' },
+  { name: 'Deep-space probe', m: 0, B: 100, S: -10, desc: 'Made-up figures for a distant probe: a signal ten times weaker than the noise (−10 dB) in 100 kHz. Capacity is still 13.8 kbit/s: below the noise is not hopeless, it just needs very strong codes and patience.' },
+  { name: 'Double the power', m: 0, B: 20000, S: 28, desc: 'The Wi-Fi channel with twice the power (+3 dB, from 25 to 28 dB). Capacity rises from 166 to 186 Mbit/s, only 12%: at high S/N, doubling power adds about 1 bit per second per hertz. Doubling the bandwidth instead would add far more.' },
+  { name: 'Unlimited bandwidth', m: 1, B: 100, S: 0, desc: 'Keep the power fixed and widen the band: more bandwidth also lets in more noise, so S/N falls. The capacity rises, but levels off at <i>S</i>/(<i>N</i>₀ ln 2), here 144 kbit/s: power, not bandwidth, becomes the limit.' },
+];
+const Gc = { e: 1, anim: null, m: 0 };
+const markGc = buttons('gcPresets', GCP, i => setGc(i));
+const markGcM = buttons('gcMode', GCM, i => { markGc(-1); aGc.stop(); Gc.m = i; markGcM(i); if (readGc()) drawGc(); });
+function setGc(i){ const P = GCP[i]; markGc(i); aGc.stop(); Gc.m = P.m; markGcM(P.m); $('gcB').value = P.B; $('gcS').value = P.S; $('gcDesc').innerHTML = P.desc; if (readGc()) aGc.play(); }
+function readGc(){ const B = zNum('gcB', .1, 100000), S = zNum('gcS', -20, 60);
+  if (isNaN(B)){ $('gcErr').textContent = 'The bandwidth must be a number of kHz from 0.1 to 100000 (100000 kHz is 100 MHz).'; return false; }
+  if (isNaN(S)){ $('gcErr').textContent = 'The signal-to-noise ratio must be a number of decibels from −20 to 60.'; return false; }
+  $('gcErr').textContent = ''; Object.assign(Gc, { B: B * 1000, S }); return true; }
+function drawGc(){ const svg = $('gcSvg'); svg.innerHTML = ''; const an = eAnim(Gc), s0 = Math.min(-10, Gc.S), dB = an ? s0 + Gc.e * (Gc.S - s0) : Gc.S, snr = 10 ** (dB / 10), B = Gc.B, C = B * lg2(1 + snr);
+  // ---- left: levels and noise ----
+  const M = Math.max(2, Math.min(16, Math.floor(Math.sqrt(1 + snr)))), sig = Math.sqrt(1 / (3 * snr)), p = zPane(svg, 20, 22, 400, 300, 0, 16, -2, 2);
+  const lv = [...Array(M)].map((_, i) => -1 + 2 * i / (M - 1)), Gl = zClipP(svg, p);
+  lv.forEach(L => { mk('rect', { x: p.x, y: p.Y(L + sig), width: p.w, height: Math.max(.5, p.Y(L - sig) - p.Y(L + sig)), style: 'fill:var(--ob);fill-opacity:.08' }, Gl); mk('line', { x1: p.x, y1: p.Y(L), x2: p.x + p.w, y2: p.Y(L), style: 'stroke:var(--en);stroke-opacity:.45;stroke-dasharray:3 3' }, Gl); });
+  const sym = gcU.map(v => lv[Math.min(M - 1, Math.floor(v * M))]); let ds = '', dr = '';
+  sym.forEach((L, k) => { ds += `${k ? 'L' : 'M'}${p.X(k).toFixed(1)},${p.Y(L).toFixed(1)}L${p.X(k + 1).toFixed(1)},${p.Y(L).toFixed(1)}`;
+    for (let j = 0; j < 24; j++){ const t = k + (j + .5) / 24, y = Math.max(-2.2, Math.min(2.2, L + sig * gcN[k * 24 + j])); dr += `${k || j ? 'L' : 'M'}${p.X(t).toFixed(1)},${p.Y(y).toFixed(1)}`; } });
+  mk('path', { d: dr, style: 'fill:none;stroke:var(--ob);stroke-width:1;stroke-opacity:.8' }, Gl); mk('path', { d: ds, style: 'fill:none;stroke:var(--en);stroke-width:2.8' }, Gl);
+  lb(svg, p.x + 6, p.y + 16, `√(1 + S/N) = ${g3(Math.sqrt(1 + snr))} levels → ½ log₂(1 + S/N) = ${g3(.5 * lg2(1 + snr))} bits per sample`, 'var(--ink)', 'start', 12); lb(svg, p.x + 6, p.y + 32, `(${M} levels drawn)`, 'var(--muted)', 'start', 11);
+  lb(svg, p.x + 6, p.y + p.h + 18, `S/N = ${g3(dB)} dB = ${snr >= 100 ? Math.round(snr) : g3(snr)} times; noise band ±σ shaded`, 'var(--muted)', 'start', 11);
+  // ---- right: capacity ----
+  if (Gc.m === 0){ const P = zPane(svg, 500, 22, 375, 300, -20, 60, 0, 21), xs = [...Array(161)].map((_, k) => -20 + k / 2);
+    zTicksX(svg, P, [-20, -10, 0, 10, 20, 30, 40, 50, 60], null, 'S/N in dB'); zTicksY(svg, P, [0, 5, 10, 15, 20], null, 'bits per second per hertz');
+    zCurve(svg, P, xs, xs.map(x => lg2(1 + 10 ** (x / 10))), 'stroke:var(--qb);stroke-width:3');
+    zCurve(svg, P, xs, xs.map(x => x / (10 * Math.log10(2))), 'stroke:var(--st);stroke-width:1.2;stroke-dasharray:4 4');
+    lb(svg, P.X(52), P.Y(52 / 3.01) - 8, '+1 bit per 3 dB', 'var(--st)', 'end', 11);
+    const y = lg2(1 + snr); mk('circle', { cx: P.X(dB), cy: P.Y(y), r: 6, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, svg);
+    lbB(svg, P.X(dB) + 10, P.Y(y) + 18, `${g3(y)} bit/s/Hz × ${fmtHz(B)}`, 'var(--pt)', dB > 30 ? 'end' : 'start', 12); lbB(svg, P.X(dB) + 10, P.Y(y) + 34, `= ${fmtRate(C)}`, 'var(--pt)', dB > 30 ? 'end' : 'start', 12); }
+  else { const S_N0 = snr * B, lim = S_N0 / Math.LN2, Bmax = 10 * B, P = zPane(svg, 500, 22, 375, 300, 0, Bmax, 0, lim * 1.15), xs = [...Array(201)].map((_, k) => Bmax * (k + .001) / 200);
+    zTicksX(svg, P, niceTicks(0, Bmax, 5), v => fmtHz(v), 'bandwidth (same signal power, noise grows with B)'); zTicksY(svg, P, niceTicks(0, lim * 1.15, 5), v => fmtRate(v).replace('bit/s', ''), 'capacity, bit/s');
+    mk('line', { x1: P.x, y1: P.Y(lim), x2: P.x + P.w, y2: P.Y(lim), style: 'stroke:var(--st);stroke-width:1.5;stroke-dasharray:5 4' }, svg); lb(svg, P.x + P.w - 6, P.Y(lim) - 7, `limit S/(N₀ ln 2) = ${fmtRate(lim)}`, 'var(--st)', 'end', 11);
+    zCurve(svg, P, xs, xs.map(b => b * lg2(1 + S_N0 / b)), 'stroke:var(--qb);stroke-width:3');
+    mk('circle', { cx: P.X(B), cy: P.Y(C), r: 6, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, svg); lbB(svg, P.X(B) + 10, P.Y(C) + 20, `${fmtHz(B)}: ${fmtRate(C)}`, 'var(--pt)', 'start', 12); }
+  $('gcOut').innerHTML = `Bandwidth B = ${fmtHz(B)}, S/N = ${g3(dB)} dB = ${snr >= 100 ? Math.round(snr) : g3(snr)}. Shannon–Hartley: C = B log₂(1 + S/N) = ${fmtHz(B)} × ${g3(lg2(1 + snr))} = <b>${fmtRate(C)}</b>. Doubling the power (+3 dB) would give ${fmtRate(B * lg2(1 + 2 * snr))}; doubling the bandwidth with the same noise per hertz would give ${fmtRate(2 * B * lg2(1 + snr / 2))}.`; }
+const aGc = anim(Gc, 'gcPlay', drawGc, 3000);
+$('gcPlay').onclick = () => { if (Gc.anim){ aGc.stop(); drawGc(); } else if (readGc()) aGc.play(); };
+hookInputs(['gcB', 'gcS'], () => { markGc(-1); aGc.stop(); if (readGc()) drawGc(); });
+
+/* =====================================================================
+   15. WATER-FILLING
+   ===================================================================== */
+// the water level ν with Σ max(0, ν − Nᵢ) = P, found by halving
+const wLevel = (N, P) => { let lo = Math.min(...N), hi = lo + P; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; N.reduce((s, n) => s + Math.max(0, m - n), 0) < P ? lo = m : hi = m; } return (lo + hi) / 2; };
+const wCap = (N, Ps) => N.reduce((s, n, i) => s + lg2(1 + Ps[i] / n), 0);
+const wFill = (N, P) => { const v = wLevel(N, P); return N.map(n => Math.max(0, v - n)); };
+const WFP = [
+  { name: 'Flat noise', N: '1, 1, 1, 1, 1, 1', P: 6, desc: 'Every sub-channel equally noisy: the water lies evenly, one unit of power each, and water-filling is just an even split.' },
+  { name: 'One bad band', N: '0.5, 0.5, 0.5, 0.5, 4, 0.5', P: 4, desc: 'One sub-channel is 8 times noisier. The water level 1.3 never reaches its floor at 4, so it gets no power at all: the power does more on the quiet ones.' },
+  { name: 'Little power', N: '0.2, 0.6, 1, 1.5, 2.5, 4', P: .3, desc: 'With very little power, the water only covers the deepest point: put everything into the single best sub-channel. Spreading it evenly would waste most of it on noisy ones.' },
+  { name: 'Lots of power', N: '0.2, 0.6, 1, 1.5, 2.5, 4', P: 40, desc: 'With plenty of power the water is deep everywhere and the floor hardly matters: the split is nearly even, and water-filling beats an even split by very little.' },
+  { name: 'Wi-Fi sub-channels', N: '0.3, 0.25, 0.3, 0.5, 1.2, 3, 6, 2.5, 0.8, 0.4, 0.3, 0.35', P: 6, desc: 'Made-up noise levels across 12 sub-channels of one Wi-Fi channel, with a fade in the middle where a reflection cancels the signal. The faded sub-channels stay nearly dry, and the clean edges get the power.' },
+];
+const Wf = { e: 1, anim: null };
+const markWf = buttons('wfPresets', WFP, i => setWf(i));
+function setWf(i){ const P = WFP[i]; markWf(i); aWf.stop(); $('wfN').value = P.N; $('wfP').value = P.P; $('wfDesc').innerHTML = P.desc; if (readWf()) aWf.play(); }
+function readWf(){ const N = $('wfN').value.trim().split(/[\s,;]+/).filter(t => t).map(parseNum), P = zNum('wfP', 0, 50);
+  if (N.length < 2 || N.length > 12 || N.some(v => !(v >= .05 && v <= 10))){ $('wfErr').textContent = 'Type 2 to 12 noise levels, each a number from 0.05 to 10, separated by commas.'; return false; }
+  if (isNaN(P)){ $('wfErr').textContent = 'The total power P must be a number from 0 to 50.'; return false; }
+  $('wfErr').textContent = ''; Object.assign(Wf, { N, P }); return true; }
+function drawWf(){ const svg = $('wfSvg'); svg.innerHTML = ''; const { N } = Wf, K = N.length, P = eAnim(Wf) ? Wf.e * Wf.P : Wf.P, Ps = wFill(N, P), nu = P > 0 ? wLevel(N, P) : Math.min(...N);
+  // ---- left: the tank ----
+  const top = Math.max(nu, ...N) * 1.15, p = zPane(svg, 50, 22, 400, 300, 0, K, 0, top), bw = p.w / K;
+  zTicksY(svg, p, niceTicks(0, top, 5), null, 'noise + power');
+  N.forEach((n, i) => { const x = p.X(i) + 3;
+    mk('rect', { x, y: p.Y(n), width: bw - 6, height: p.y + p.h - p.Y(n), style: 'fill:var(--st);fill-opacity:.55' }, svg);
+    if (Ps[i] > 1e-9) mk('rect', { x, y: p.Y(n + Ps[i]), width: bw - 6, height: p.Y(n) - p.Y(n + Ps[i]), style: 'fill:var(--qb);fill-opacity:.55' }, svg);
+    if (K <= 8 || bw > 30) lb(svg, x + (bw - 6) / 2, p.y + p.h + 15, Ps[i] > 1e-9 ? g3(Ps[i]) : 'dry', Ps[i] > 1e-9 ? 'var(--qb)' : 'var(--muted)', 'middle', 11); });
+  if (P > 0){ mk('line', { x1: p.x, y1: p.Y(nu), x2: p.x + p.w, y2: p.Y(nu), style: 'stroke:var(--pt);stroke-width:2;stroke-dasharray:6 4' }, svg); lbB(svg, p.x + p.w - 6, p.Y(nu) - 7, `water level ν = ${g3(nu)}`, 'var(--pt)', 'end', 12); }
+  lb(svg, p.x, p.y + p.h + 30, 'power given to each sub-channel', 'var(--muted)', 'start', 11);
+  // ---- right: capacity against total power ----
+  const Pm = Math.max(10, 1.5 * Wf.P), xs = [...Array(101)].map((_, k) => Pm * k / 100), cw = xs.map(v => wCap(N, wFill(N, v))), ce = xs.map(v => wCap(N, N.map(() => v / K))), Cm = Math.max(...cw);
+  const Q2 = zPane(svg, 530, 22, 345, 300, 0, Pm, 0, Cm * 1.12); zTicksX(svg, Q2, niceTicks(0, Pm, 5), null, 'total power P'); zTicksY(svg, Q2, niceTicks(0, Cm * 1.12, 5), null, 'total capacity (bits per use)');
+  zCurve(svg, Q2, xs, ce, 'stroke:var(--ob);stroke-width:2.2;stroke-dasharray:6 4'); zCurve(svg, Q2, xs, cw, 'stroke:var(--qb);stroke-width:3');
+  const c1 = wCap(N, Ps), c2 = wCap(N, N.map(() => P / K)); mk('line', { x1: Q2.X(P), y1: Q2.y, x2: Q2.X(P), y2: Q2.y + Q2.h, style: 'stroke:var(--pt);stroke-width:1.5' }, svg);
+  mk('circle', { cx: Q2.X(P), cy: Q2.Y(c1), r: 5, style: 'fill:var(--qb);stroke:var(--paper);stroke-width:1.5' }, svg); mk('circle', { cx: Q2.X(P), cy: Q2.Y(c2), r: 5, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:1.5' }, svg);
+  const dry = Ps.filter(v => v < 1e-9).length;
+  $('wfOut').innerHTML = `Total power P = ${g3(P)} over ${K} sub-channels. The water settles at ν = ${g3(nu)}${dry ? `; ${dry} sub-channel${dry === 1 ? ' stays' : 's stay'} dry` : ''}. Capacity Σ log₂(1 + Pᵢ/Nᵢ): water-filling <b>${g3(c1)}</b> bits per use, even split ${g3(c2)}${c2 > 0 ? ` (${c1 - c2 < 5e-4 ? 'the same' : `water-filling gains ${pc1((c1 - c2) / c2)}`})` : ''}.`; }
+const aWf = anim(Wf, 'wfPlay', drawWf, 2800);
+$('wfPlay').onclick = () => { if (Wf.anim){ aWf.stop(); drawWf(); } else if (readWf()) aWf.play(); };
+hookInputs(['wfN', 'wfP'], () => { markWf(-1); aWf.stop(); if (readWf()) drawWf(); });
+
+/* =====================================================================
+   16. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { cp: 'Channel capacity', hd: 'Decode a Hamming word', rd: 'Rate and distance', sh: 'Shannon–Hartley', ac: 'Achievable or not?', mi: 'Mutual information' };
+const HV = { '0.11': .5, '0.89': .5, '0.2': .722, '0.8': .722, '0.25': .811, '0.75': .811, '0.1': .469, '0.9': .469 };
+function qCp(){ if (rint(0, 2)){ const keys = ['0', '0.5', '1', ...Object.keys(HV)], ps = pick(keys), p = +ps, h = ps === '0' || ps === '1' ? 0 : ps === '0.5' ? 1 : HV[ps], ok = g3(1 - h);
+    const give = HV[ps] ? ` (h(${ps}) = ${HV[ps]})` : '';
+    qMC(`A binary symmetric channel flips each bit with probability p = ${ps}${give}. What is its capacity, in bits per use?`, ok, uniqBad(ok, [[g3(h), 'That is h(p), the part lost to noise. The capacity is what is left: 1 − h(p).'], [g3(1 - p), '1 − p is the chance a bit arrives right, not the information it carries. Use 1 − h(p).'], [g3(Math.min(p, 1 - p)), 'The capacity is 1 − h(p), not the flip probability.'], ['0.5', 'Use C = 1 − h(p): no halving.'], [p > .5 ? '0' : '0.25', p > .5 ? 'A channel that flips most bits is as good as one that flips few: flip them back. C(p) = C(1 − p).' : 'Use C = 1 − h(p).'], ['1', 'Only p = 0 or p = 1 gives a perfect channel.']]), `C = 1 − h(${ps}) = 1 − ${g3(h)} = ${ok}.${p > .5 ? ' A mostly-wrong channel is as good as a mostly-right one.' : ''}${ps === '0.5' ? ' At p = ½ the output says nothing.' : ''}`); return; }
+  const e = rint(1, 9) / 10, ok = g3(1 - e);
+  qMC(`An erasure channel loses each bit with probability e = ${e} (the receiver sees “?”) and never gets one wrong. What is its capacity, in bits per use?`, ok, uniqBad(ok, [[g3(e), 'e is the fraction lost; the capacity is the fraction that gets through, 1 − e.'], [g3(1 - hb(e)), 'That is the BSC formula 1 − h(e). Erasures are visible, so they cost only e: C = 1 − e.'], [g3((1 - e) / 2), 'No halving: every bit that arrives is perfect, so C = 1 − e.'], [g3(hb(e)), 'C = 1 − e.']]), `Every bit that arrives is right, so the capacity is the fraction that arrives: 1 − ${e} = ${ok}.`); }
+function qHd(){ const d = [0, 1, 2, 3].map(() => rint(0, 1)), c = hmEncode(d), j = rint(0, 7) && rint(1, 7), r = c.slice(); if (j) r[j] ^= 1;
+  const s = hmSyn(r), ok = s ? `position ${s}` : 'no error', rev = ((s & 1) << 2) | (s & 2) | ((s >> 2) & 1), odd = HMCIR.map(C => C.reduce((a, k) => a ^ r[k], 0));
+  const others = [1, 2, 3, 4, 5, 6, 7].filter(v => v !== s && v !== rev), alt = pick(others);
+  qMC(`A Hamming (7,4) word arrives as ${r.slice(1).join('')} (positions 1–7, parity bits at 1, 2 and 4; circle 1 checks positions 1, 3, 5, 7, circle 2 checks 2, 3, 6, 7, circle 3 checks 4, 5, 6, 7). Assuming at most one flip, where is it?`, ok,
+    uniqBad(ok, [[rev ? `position ${rev}` : 'no error', 'The odd circles 3, 2, 1 are the binary digits from left to right: circle 1 is the 1s digit, circle 3 the 4s digit.'], [s ? 'no error' : `position ${alt}`, s ? 'At least one circle has an odd count, so something flipped.' : 'Every circle has an even count: nothing flipped.'], [`position ${alt}`, 'Count the 1s in each circle: the odd circles point to the position.'], [`position ${pick(others.filter(v => v !== alt)) || 1}`, 'Add up the numbers of the odd circles’ digits: circle 1 = 1, circle 2 = 2, circle 3 = 4.']]),
+    `Circles: ${odd.map((o, k) => `${k + 1} ${o ? 'odd' : 'even'}`).join(', ')}. ${s ? `The odd circles add up to ${odd.map((o, k) => o ? 1 << k : 0).filter(v => v).join(' + ')} = ${s}: flip position ${s}.` : 'All even: no error.'}`); }
+function qRd(){ const v = rint(0, 2), codes = [[7, 4, 3], [15, 11, 3], [23, 12, 7], [8, 4, 4], [31, 26, 3], [24, 12, 8], [5, 1, 5], [9, 1, 9], [255, 223, 33]], [n, k, d] = pick(codes);
+  if (v === 0){ const g = gcd(n, k), ok = `${k / g}/${n / g}`; qMC(`A code turns each block of ${k} message bits into a codeword of ${n} bits. What is its rate?`, ok, uniqBad(ok, [[`${n / g}/${k / g}`, 'The rate is message bits over sent bits: k/n, which is at most 1.'], [`${n - k}/${n}`, 'That is the fraction spent on redundancy, 1 − R.'], [`${(n - k) / gcd(n - k, k)}/${k / gcd(n - k, k)}`, 'Divide the k message bits by all n bits sent.']]), `R = k/n = ${k}/${n}${g > 1 ? ` = ${ok}` : ''}.`); return; }
+  if (v === 1){ const t = Math.floor((d - 1) / 2), ok = String(t); qMC(`A code has minimum distance d = ${d}. How many flipped bits in a codeword can it always correct?`, ok, uniqBad(ok, [[String(d - 1), 'd − 1 is how many it can detect. Correcting needs the received word to stay nearest the true codeword: ⌊(d − 1)/2⌋.'], [String(d), 'd flips can turn one codeword into another. Correct ⌊(d − 1)/2⌋.'], [String(Math.ceil(d / 2)), 'Halfway is not enough: with d/2 flips the word may be just as near another codeword. ⌊(d − 1)/2⌋.'], [String(t + 2), '⌊(d − 1)/2⌋.']]), `Balls of radius t round the codewords stay apart when 2t < d, so t = ⌊(${d} − 1)/2⌋ = ${t}.`); return; }
+  const ok = String(d - 1); qMC(`A code has minimum distance d = ${d}. Up to how many flipped bits can it always detect (tell that something went wrong)?`, ok, uniqBad(ok, [[String(Math.floor((d - 1) / 2)), 'That is how many it can correct. Detecting only needs the word not to become another codeword: up to d − 1.'], [String(d), 'd flips can turn one codeword exactly into another, which looks error-free. Detect d − 1.'], [String(d + 1), 'More than d − 1 flips can produce another codeword.']]), `A codeword needs at least ${d} flips to become another one, so any ${d - 1} or fewer are noticed.`); }
+function qSh(){ if (rint(0, 1)){ const B = pick([1, 2, 3, 4, 5, 10, 20]), [r, b] = pick([[1, 1], [3, 2], [7, 3], [15, 4], [31, 5], [63, 6], [255, 8]]), ok = `${B * b} kbit/s`;
+    qMC(`A channel has bandwidth ${B} kHz and signal-to-noise ratio S/N = ${r}. What is its capacity?`, ok, uniqBad(ok, [[`${B * r} kbit/s`, 'S/N goes inside a logarithm: C = B log₂(1 + S/N).'], [`${2 * B * b} kbit/s`, 'The 2B samples a second and the ½ in ½ log₂(1 + S/N) per sample combine to B log₂(1 + S/N).'], [`${g3(B * lg2(r))} kbit/s`, 'Don’t forget the 1: log₂(1 + S/N).'], [`${g3(B * b / 2)} kbit/s`, 'C = B log₂(1 + S/N), with no ½ when B is the bandwidth.']]), `C = ${B} kHz × log₂(1 + ${r}) = ${B} × ${b} = ${ok}.`); return; }
+  const dBv = pick([10, 20, 30, 40]), B = pick([1, 2, 5, 10]), lin = 10 ** (dBv / 10), c = B * lg2(1 + lin), ok = `${g3(c)} Mbit/s`;
+  qMC(`A radio channel has bandwidth ${B} MHz and S/N = ${dBv} dB. What is its capacity (to 3 decimals)?`, ok, uniqBad(ok, [[`${g3(B * lg2(1 + dBv))} Mbit/s`, `Convert decibels first: ${dBv} dB is a power ratio of 10^{${dBv / 10}} = ${lin}, not ${dBv}.`], [`${g3(B * lin)} Mbit/s`, 'The ratio goes inside log₂(1 + S/N).'], [`${g3(B * dBv)} Mbit/s`, 'Decibels are already a logarithm, but of base 10 and times 10: convert to the ratio, then take log₂(1 + S/N).'], [`${g3(2 * c)} Mbit/s`, 'C = B log₂(1 + S/N), not 2B.']]), `${dBv} dB = ${lin} times. C = ${B} MHz × log₂(${lin + 1}) = ${ok}.`); }
+const ACO = ['Yes, with long enough codes', 'No, not at any block length', 'Only if the noise is removed', 'Only with a repetition code'];
+function qAc(){ if (rint(0, 3) === 0){ const ok = 'No: only as small as you like, not zero';
+    qMC('A binary symmetric channel has p = 0.11 (capacity 0.5). Can a code of rate 0.25 guarantee that a long message arrives with no errors at all, with certainty?', ok, [['Yes, since 0.25 is below capacity', 'Below capacity the error probability can be made as small as you like, but with random noise it is never exactly 0.'], ['Yes, with a repetition code', 'Even a repetition code fails if enough copies flip, which always has some chance.'], ['No, because the rate is above capacity', '0.25 is below the capacity 0.5. The point is that “arbitrarily small” is not “zero”.']], 'The theorem promises error as small as you like at any rate below C, never exactly zero: any number of flips has some small chance.'); return; }
+  const v = rint(0, 1); let txt, C, R;
+  if (v === 0){ const [ps, Cv] = pick([['0.11', .5], ['0.1', .531], ['0.2', .278], ['0.25', .189], ['0.01', .919]]); C = Cv; R = pick([.1, .15, .2, .25, .3, .4, .45, .55, .6, .7, .8, .9].filter(x => Math.abs(x - C) > .03)); txt = `A binary symmetric channel flips bits with probability ${ps} (capacity ${C}).`; }
+  else { const e = rint(1, 8) / 10; C = 1 - e; R = pick([.1, .2, .3, .4, .5, .6, .7, .8, .9].filter(x => Math.abs(x - C) > .05)); txt = `An erasure channel loses bits with probability ${e}.`; }
+  const yes = R < C, ok = yes ? ACO[0] : ACO[1];
+  qMC(`${txt} Can messages be sent at rate ${R} with a bit error rate below 10^{−9}?`, ok, ACO.filter(o => o !== ok).map(o => [o, o === ACO[0] ? `${R} is above the capacity ${g3(C)}: the converse puts a floor under the error rate at any block length.` : o === ACO[1] ? `${R} is below the capacity ${g3(C)}, so the channel coding theorem says long enough codes reach any error rate.` : o === ACO[2] ? 'The theorem works with the noise as it is: what matters is whether the rate is below capacity.' : 'Repetition codes push the rate towards 0; good long codes keep the rate fixed.']), `The capacity is ${g3(C)}${v ? ' (1 − e)' : ''}. ${R} is ${yes ? 'below' : 'above'} it, so ${yes ? 'long enough codes reach any error rate' : 'no code of any length gets the error rate near 0'}.`, ACO); }
+function qMi(){ const v = rint(0, 2);
+  if (v === 0){ const hy = rint(5, 10) / 10, hx = rint(1, Math.round(hy * 10) - 1) / 10, ok = g3(hy - hx); qMC(`For some input distribution, the output of a channel has H(Y) = ${hy} bits and H(Y | X) = ${hx} bits. What is the mutual information I(X; Y)?`, ok, uniqBad(ok, [[g3(hy + hx), 'Subtract the noise part: I = H(Y) − H(Y | X).'], [g3(hx), 'H(Y | X) is the uncertainty that comes from noise, not the information.'], [g3(hy), 'Not all of the output’s uncertainty is information: remove the noise part H(Y | X).'], [g3(hx / hy), 'I is a difference, not a ratio.']]), `I = H(Y) − H(Y | X) = ${hy} − ${hx} = ${ok} bits.`); return; }
+  if (v === 1){ const [ps, h] = pick([['0.1', .469], ['0.2', .722], ['0.25', .811], ['0.11', .5]]), ok = g3(1 - h); qMC(`A binary symmetric channel with p = ${ps} is fed fair coin flips (q = ½). Given h(${ps}) = ${h}, what is I(X; Y)?`, ok, uniqBad(ok, [[g3(h), 'h(p) is H(Y | X), the noise part. With fair inputs H(Y) = 1, so I = 1 − h(p).'], [g3(1 - +ps), '1 − p is a probability, not information. I = 1 − h(p).'], ['1', 'H(Y) = 1, but the noise takes h(p) of it away.'], [g3(.5 * (1 - h)), 'No halving: I = H(Y) − H(Y | X) = 1 − h(p).']]), `H(Y) = 1 (the output is a fair coin) and H(Y | X) = h(${ps}) = ${h}, so I = ${ok}; this is also the capacity.`); return; }
+  const e = rint(1, 5) / 10, [qs, hq] = pick([['0.11', .5], ['0.2', .722], ['0.25', .811], ['0.1', .469]]), ok = g3((1 - e) * hq);
+  qMC(`An erasure channel with e = ${e} is fed 1s with probability q = ${qs} (so the input has entropy h(${qs}) = ${hq} bits). What is I(X; Y)?`, ok, uniqBad(ok, [[g3(1 - e), 'That is the capacity, reached only with q = ½. Here the input carries only ' + hq + ' bits, and a fraction 1 − e of them arrives.'], [g3(hq), 'Erased bits carry nothing: multiply by 1 − e.'], [g3(hq - e), 'Erasures remove a fraction e of the information, so multiply by 1 − e rather than subtract e.'], [g3(e * hq), 'A fraction 1 − e arrives, not e.'], [g3(1 - hb(e)), 'That is the formula for a channel that flips bits. Here a fraction 1 − e of the input’s h(q) bits arrives.']]), `A fraction 1 − ${e} of uses deliver the input exactly, worth h(q) = ${hq} bits each: I = ${g3(1 - e)} × ${hq} = ${ok}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['cp', 'hd', 'rd', 'sh', 'ac', 'mi']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ cp: qCp, hd: qHd, rd: qRd, sh: qSh, ac: qAc, mi: qMi })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   17. START
+   ===================================================================== */
+markNcM(0); markGcM(0); markSyM(2);
+setNc(1); setRp(1); setSl(2); setSp(1); setHm(1); setSy(0); setMp(1); setGc(0); setWf(1);
+qNew();
+</script>
+
+</body></html>

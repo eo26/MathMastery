@@ -211,7 +211,7 @@ window.MM_TOC = [
   { ch: 14, title: 'Information Theory', pages: [
     { id: '14.U.1', title: 'Entropy and Information', built: true, url: 'https://claude.ai/artifact/SQ1WYctmrqCmEGVdR4wDnp' },
     { id: '14.U.2', title: 'Compression', built: true, url: 'https://claude.ai/artifact/MeSdvfpf6ymHCRtBNHRY6t' },
-    { id: '14.M.1', title: 'Channel Capacity and Coding' },
+    { id: '14.M.1', title: 'Channel Capacity and Coding', built: true, url: 'https://claude.ai/artifact/Ctf95LdcgEsgunZNeufT8B' },
   ]},
   { ch: 15, title: 'Mathematics of Machine Learning', pages: [
     { id: '15.U.1', title: 'Models as Functions: Linear and Logistic', built: true, url: 'https://claude.ai/artifact/KUv85nWcHWgg5jih4aWZPf' },
