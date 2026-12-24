@@ -217,6 +217,6 @@ window.MM_TOC = [
     { id: '15.U.1', title: 'Models as Functions: Linear and Logistic', built: true, url: 'https://claude.ai/artifact/KUv85nWcHWgg5jih4aWZPf' },
     { id: '15.U.2', title: 'Neural Networks and Backpropagation', built: true, url: 'https://claude.ai/artifact/SQZu6SCdhHrR6HDJSXCKVN' },
     { id: '15.M.1', title: 'Generalization: Bias, Variance and Regularization', built: true, url: 'https://claude.ai/artifact/ByiarYmzqq1b9VbqhKKVPW' },
-    { id: '15.M.2', title: 'Kernels and Embeddings' },
+    { id: '15.M.2', title: 'Kernels and Embeddings', built: true, url: 'https://claude.ai/artifact/Kni1qeSRzNLMv6wDTZ94dP' },
   ]},
 ];

@@ -1,0 +1,1392 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (15.M.2) ===================== */
+/* class A and good matches green; class B orange; the model and boundaries blue; kernels and bumps purple; the current choice pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kst{color:var(--st);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 15 · Mathematics of Machine Learning › Masters</span>
+  <span class="pid">15.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 15 · Mathematics of Machine Learning</div>
+  <h1>Kernels and Embeddings</h1>
+  <p class="dek">Straight lines become powerful once the data is placed in the right space. A kernel does it without ever building the space, using only how similar two points are; an embedding builds the space outright, turning words, songs or pictures into vectors whose distances carry meaning.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>Lift data with a <b>feature map</b> so a straight cut separates it, and see how a <b>kernel</b> computes inner products in that <b>feature space</b> without visiting it: the <b>kernel trick</b>.</li>
+      <li>Read a <b>Gram matrix</b>, test whether a similarity is a valid kernel, and fit curves and boundaries with <b>kernel ridge regression</b> and the <b>support vector machine</b>.</li>
+      <li>Approximate a kernel cheaply with <b>random Fourier features</b>.</li>
+      <li>Build <b>word embeddings</b> from co-occurrence counts, do <b>analogy</b> arithmetic, and search by meaning with <b>cosine similarity</b>.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Lift the data, then cut it straight</h2>
+  <p>A ring of points around a cluster can’t be split by any straight line. But add a third coordinate, <i>z</i> = <i>x</i>² + <i>y</i>², the squared distance from the centre: the inner cluster stays low, the ring rises, and a flat plane slices between them. Seen from above, that flat cut is a circle. A function φ that sends each data point to a list of new features is a <b>feature map</b>, and the space it maps into is the <b>feature space</b>. Linear methods (15.U.1) in feature space give curved answers back in the original space. The same trick handles the four-corners (XOR) pattern with the feature <i>xy</i>, positive in two opposite corners and negative in the other two.</p>
+</section>
+<section class="wide">
+  <div class="card" id="lf">
+    <div class="card-h"><span class="tag">Explore</span><h3>From a ring to a plane</h3>
+      <span class="sub">Left: the data in the plane, <span class="kga">class A</span> and <span class="kob">class B</span>, with the <span class="kqb">boundary</span> that the cut makes there. Right: the same points lifted to height <i>z</i> = φ(<i>x</i>, <i>y</i>), and the flat <span class="ken">cutting plane</span> at height <i>c</i>; points on the wrong side are ringed in <span class="kpt">pink</span>. Play lifts the points and turns the view.</span></div>
+    <div class="row" id="lfPresets"></div>
+    <div class="desc" id="lfDesc"></div>
+    <div class="cin">
+      <span class="mode" id="lfMode"></span>
+      <label class="field"><span>plane height <i>c</i> (−3 to 3)</span><input id="lfC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="lfPlay">Play</button>
+    </div>
+    <div class="err" id="lfErr"></div>
+    <svg class="box" id="lfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="lfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Kernels: similarity is all you need</h2>
+  <p>Many linear methods only ever use data through inner products φ(<i>x</i>)·φ(<i>x</i>′). A <b>kernel</b> is a function <i>k</i>(<i>x</i>, <i>x</i>′) that equals such an inner product for some feature map, so it can stand in for the map. For two numbers, (1 + <i>xx</i>′)² is the inner product of the features (1, √2<i>x</i>, <i>x</i>²): a <b>polynomial kernel</b> computes it with one multiplication instead of three. The <b>RBF kernel</b> (radial basis function, or Gaussian kernel) exp(−|<i>x</i> − <i>x</i>′|²/2<i>w</i>²) corresponds to infinitely many features, yet costs one exponential. Using <i>k</i> in place of the inner products is the <b>kernel trick</b>. The table of all <i>k</i>(<i>x<sub>i</sub></i>, <i>x<sub>j</sub></i>) for a dataset is the <b>Gram matrix</b>. Not every similarity score qualifies: a valid kernel’s Gram matrix must be <b>positive semidefinite</b> (no negative eigenvalues, 7.U.5) for every dataset, since inner products can’t produce a negative “squared length”. The <b>kernel width</b> <i>w</i> sets what counts as near.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ks">
+    <div class="card-h"><span class="tag">Explore</span><h3>The Gram matrix</h3>
+      <span class="sub">Left: 12 points on a line, and the similarity of the <span class="kpt">chosen point</span> to every other as <span class="ken">bars</span>; click a point to choose it. Middle: the Gram matrix, darker for more similar. Right: its eigenvalues, largest first: <span class="kqb">positive</span> or <span class="kob">negative</span>. Play widens the kernel.</span></div>
+    <div class="row" id="ksPresets"></div>
+    <div class="desc" id="ksDesc"></div>
+    <div class="cin">
+      <span class="mode" id="ksMode"></span>
+      <label class="field"><span>width <i>w</i> (0.05–5)</span><input id="ksW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="ksPlay">Play</button>
+    </div>
+    <div class="err" id="ksErr"></div>
+    <svg class="box" id="ksSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ksOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Kernel ridge regression: a sum of bumps</h2>
+  <p>Ridge regression (15.M.1) in a feature space looks impossible when the space is infinite. The <b>representer theorem</b> rescues it: the best fit is always a weighted sum of kernels centred on the training points, <i>f</i>(<i>x</i>) = Σ α<sub><i>i</i></sub> <i>k</i>(<i>x</i>, <i>x<sub>i</sub></i>), and the weights solve one <i>n</i> × <i>n</i> system, (<i>K</i> + λ<i>I</i>)α = <i>y</i>. This is <b>kernel ridge regression</b>. With the RBF kernel each training point contributes a bump, and the fit is their sum: a way of smoothing noisy readings, like the made-up temperatures of 15.M.1. A narrow kernel follows every reading (overfitting); a wide one flattens everything (underfitting); λ trades fit against smoothness. The cost is the catch: the system has one row per training point, so a million points means a million-by-million matrix.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kr">
+    <div class="card-h"><span class="tag">Explore</span><h3>Smoothing with bumps</h3>
+      <span class="sub">Left: 15 <span class="kga">readings</span>, the <span class="kst">true curve</span>, each reading’s weighted <span class="ken">bump</span> α<sub><i>i</i></sub><i>k</i>(<i>x</i>, <i>x<sub>i</sub></i>), and their sum, the <span class="kqb">fit</span>. Right: the <span class="kob">test error</span> against the kernel width for the current λ, with the <span class="kpt">current width</span>. Play widens the kernel.</span></div>
+    <div class="row" id="krPresets"></div>
+    <div class="desc" id="krDesc"></div>
+    <div class="cin">
+      <label class="field"><span>width <i>w</i> in months (0.1–12)</span><input id="krW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>log₁₀ λ (−6 to 2)</span><input id="krL" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="krPlay">Play</button>
+    </div>
+    <div class="err" id="krErr"></div>
+    <svg class="box" id="krSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="krOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>The support vector machine: the widest street</h2>
+  <p>Made-up measurements of apples and pears, by weight and by how elongated they are, can be split by many lines. The <b>support vector machine</b> (SVM) picks the one with the widest <b>margin</b>: the widest street, free of points, between the two classes. Only the points on the edge of the street matter; they are the <b>support vectors</b>, and moving any other point (without crossing the street) changes nothing. Real data overlap, so the <b>soft margin</b> version lets points into the street or across it at a cost: it minimises ½|<i>w</i>|² + <i>C</i> Σ max(0, 1 − <i>y<sub>i</sub></i>(<i>w</i>·<i>x<sub>i</sub></i> + <i>b</i>)), the second term being the <b>hinge loss</b>. A large <i>C</i> punishes every violation (a narrow, nervous street); a small <i>C</i> tolerates some for a wider, steadier one. Like ridge, the problem only uses inner products, so it accepts any kernel.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sv">
+    <div class="card-h"><span class="tag">Explore</span><h3>The widest street</h3>
+      <span class="sub">Made-up fruit: <span class="kga">apples</span> and <span class="kob">pears</span> by weight (standardized) and elongation. The <span class="kqb">boundary</span>, the street’s edges (dashed), and the <span class="kpt">support vectors</span> (ringed). Click to add an apple (left button) or, with Shift held, a pear. Play shows the street forming as the solver works.</span></div>
+    <div class="row" id="svPresets"></div>
+    <div class="desc" id="svDesc"></div>
+    <div class="cin">
+      <label class="field"><span>log₁₀ <i>C</i> (−2 to 3)</span><input id="svC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="svReset">Reset points</button>
+      <button class="primary" id="svPlay">Play</button>
+    </div>
+    <div class="err" id="svErr"></div>
+    <svg class="box" id="svSvg" viewBox="0 0 900 395" style="margin-top:8px;cursor:crosshair"></svg>
+    <div class="readout" id="svOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Curved boundaries with the RBF kernel</h2>
+  <p>Put the RBF kernel into the SVM and the boundary becomes <i>f</i>(<i>x</i>) = Σ α<sub><i>i</i></sub><i>y<sub>i</sub></i><i>k</i>(<i>x</i>, <i>x<sub>i</sub></i>) + <i>b</i> = 0: a sum of bumps from the support vectors only, positive for one class and negative for the other. The width decides the shapes it can draw. Too narrow, and every point gets its own little island: perfect on the training data, useless on new points. Too wide, and the bumps blur into a nearly straight boundary that can’t enclose a ring. In between, a smooth curve follows the real shape of the classes.</p>
+</section>
+<section class="wide">
+  <div class="card" id="kc">
+    <div class="card-h"><span class="tag">Explore</span><h3>An RBF support vector machine</h3>
+      <span class="sub">The plane shaded by the sign of <i>f</i> (<span class="kga">class A side</span>, <span class="kob">class B side</span>), the <span class="kqb">boundary</span> <i>f</i> = 0, the margins <i>f</i> = ±1 (dashed), and the <span class="kpt">support vectors</span>. Hollow points are 200 test points, scored but not trained on. Play narrows the kernel.</span></div>
+    <div class="row" id="kcPresets"></div>
+    <div class="desc" id="kcDesc"></div>
+    <div class="cin">
+      <span class="mode" id="kcMode"></span>
+      <label class="field"><span>width <i>w</i> (0.05–5)</span><input id="kcW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>log₁₀ <i>C</i> (−1 to 3)</span><input id="kcC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="kcPlay">Play</button>
+    </div>
+    <div class="err" id="kcErr"></div>
+    <svg class="box" id="kcSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="kcOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Random features: kernels at scale</h2>
+  <p>Kernel methods need the full <i>n</i> × <i>n</i> Gram matrix, which is hopeless for millions of points. In 2007 Ali Rahimi and Ben Recht found a way back to ordinary features. The RBF kernel is an average of waves: exp(−<i>d</i>²/2<i>w</i>²) equals the average of 2 cos(ω<i>x</i> + <i>b</i>) cos(ω<i>x</i>′ + <i>b</i>) over random frequencies ω drawn from a normal distribution with spread 1/<i>w</i> and random shifts <i>b</i>. Draw <i>D</i> of them, use the <i>D</i> waves as features, and the inner product of two feature vectors approximates the kernel, with error shrinking like 1/√<i>D</i>. These <b>random Fourier features</b> turn a kernel method back into linear regression with <i>D</i> columns, costing time proportional to <i>n</i>, not <i>n</i>³. They are the same random features whose double descent you saw in 15.M.1.</p>
+</section>
+<section class="wide">
+  <div class="card" id="rf">
+    <div class="card-h"><span class="tag">Explore</span><h3>Averaging random waves</h3>
+      <span class="sub">Left: a few of the <i>D</i> random <span class="ken">waves</span> (their products with the wave at 0). Middle: the <span class="kst">exact RBF kernel</span> <i>k</i>(0, <i>x</i>) and the <span class="kqb">random-feature estimate</span> from <i>D</i> waves. Right: the largest error against <i>D</i> (log scales), with the <span class="kob">1/√<i>D</i> trend</span> and the <span class="kpt">current <i>D</i></span>. Play adds waves.</span></div>
+    <div class="row" id="rfPresets"></div>
+    <div class="desc" id="rfDesc"></div>
+    <div class="cin">
+      <label class="field"><span>number of waves <i>D</i> (1–5000)</span><input id="rfD" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>width <i>w</i> (0.2–3)</span><input id="rfW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button id="rfNew">New draw</button>
+      <button class="primary" id="rfPlay">Play</button>
+    </div>
+    <div class="err" id="rfErr"></div>
+    <svg class="box" id="rfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="rfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Embeddings: meaning as position</h2>
+  <p>A kernel says how similar two things are; an <b>embedding</b> goes further and gives each thing coordinates, a vector, chosen so that similar things land close together. A <b>word embedding</b> gives each word a list of a few hundred numbers, learned from text. The striking discovery (Mikolov and others, 2013) was that directions carry meaning: the arrow from “man” to “woman” is nearly the same as the arrow from “king” to “queen”, so “king” − “man” + “woman” lands near “queen”. That is an <b>analogy</b> solved by vector arithmetic. Below are made-up 12-number embeddings for 24 words, built so the pattern is easy to see, and drawn in the flat slice through the three words of the analogy. Real embeddings are messier, and their analogies work less often than the famous examples suggest.</p>
+</section>
+<section class="wide">
+  <div class="card" id="we">
+    <div class="card-h"><span class="tag">Explore</span><h3>Analogies as arrows</h3>
+      <span class="sub">The words drawn in the flat slice of the 12-number space through <i>a</i>, <i>b</i> and <i>c</i>. The analogy <i>a</i> : <i>b</i> :: <i>c</i> : ? is answered by the word nearest to <i>b</i> − <i>a</i> + <i>c</i> (by cosine similarity, in all 12 numbers, excluding <i>a</i>, <i>b</i>, <i>c</i>). <span class="ken">Arrows</span> show <i>a</i> → <i>b</i> and the same arrow from <i>c</i>; the <span class="kpt">target</span> and the <span class="kqb">answer</span> are marked. Play draws the arrows.</span></div>
+    <div class="row" id="wePresets"></div>
+    <div class="desc" id="weDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>a</i></span><input id="weA" type="text" autocomplete="off" style="width:96px"></label>
+      <label class="field"><span><i>b</i></span><input id="weB" type="text" autocomplete="off" style="width:96px"></label>
+      <label class="field"><span><i>c</i></span><input id="weC" type="text" autocomplete="off" style="width:96px"></label>
+      <button class="primary" id="wePlay">Play</button>
+    </div>
+    <div class="err" id="weErr"></div>
+    <svg class="box" id="weSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="weOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Where embeddings come from: counting neighbours</h2>
+  <p>“You shall know a word by the company it keeps” (J. R. Firth, 1957). This <b>distributional hypothesis</b> says words used in similar contexts have similar meanings. Count how often each pair of words appears in the same sentence: a <b>co-occurrence matrix</b>. Raw counts are dominated by common words, so reweight each count by how much more often the pair appears than chance would predict, keeping only the positive part: <b>positive pointwise mutual information</b> (PPMI), log₂ [P(<i>a</i>, <i>b</i>)/(P(<i>a</i>)P(<i>b</i>))], a cousin of the mutual information of 14.U.1. Then compress: the <b>singular value decomposition</b> (SVD) keeps the few directions that explain most of the matrix, and each word’s coordinates along them are its embedding. Modern methods (word2vec, GloVe and the embeddings inside language models) learn the vectors differently, but they recover much the same structure.</p>
+</section>
+<section class="wide">
+  <div class="card" id="co">
+    <div class="card-h"><span class="tag">Explore</span><h3>From counts to coordinates</h3>
+      <span class="sub">A made-up corpus of 16 short sentences about kitchens, gardens and the sea. Left: the co-occurrence matrix (raw counts or PPMI), darker for larger. Right: each word placed by the top two SVD directions, with the <span class="kpt">chosen word</span> and its <span class="kqb">nearest neighbours</span> using the top <i>k</i> directions. Click a word to choose it. Play adds directions one at a time.</span></div>
+    <div class="row" id="coPresets"></div>
+    <div class="desc" id="coDesc"></div>
+    <div class="cin">
+      <span class="mode" id="coMode"></span>
+      <label class="field"><span>directions kept <i>k</i> (1–8)</span><input id="coK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="coPlay">Play</button>
+    </div>
+    <div class="err" id="coErr"></div>
+    <svg class="box" id="coSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="coOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Search by meaning: angle, not length</h2>
+  <p>Recommendation and search systems embed both the query and the items, then return the nearest items: <b>nearest-neighbour search</b>. Near can mean two things. Euclidean distance compares positions; <b>cosine similarity</b>, cos θ = <i>u</i>·<i>v</i>/(|<i>u</i>||<i>v</i>|), compares only directions. Lengths often reflect something irrelevant, such as how long a recipe is or how popular a song is, so cosine is usually what “similar” should mean: a short dessert recipe and a long one point the same way. Image search, music recommendation and the retrieval step of AI assistants all work like this, over millions of vectors, with clever indexes to avoid comparing against every one.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ns">
+    <div class="card-h"><span class="tag">Explore</span><h3>Which recipes match?</h3>
+      <span class="sub">Made-up recipe embeddings in two directions, sweet ↔ savoury and quick ↔ slow; longer arrows are longer recipes. The <span class="kpt">query</span>, and the top 3 by <span class="kqb">cosine similarity</span> or by <span class="kob">Euclidean distance</span>. Click to move the query. Play swings the query round.</span></div>
+    <div class="row" id="nsPresets"></div>
+    <div class="desc" id="nsDesc"></div>
+    <div class="cin">
+      <span class="mode" id="nsMode"></span>
+      <label class="field"><span>query “x y” (−3 to 3)</span><input id="nsQ" type="text" autocomplete="off" style="width:110px"></label>
+      <button class="primary" id="nsPlay">Play</button>
+    </div>
+    <div class="err" id="nsErr"></div>
+    <svg class="box" id="nsSvg" viewBox="0 0 900 395" style="margin-top:8px;cursor:crosshair"></svg>
+    <div class="readout" id="nsOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Any similarity is a kernel</h4><p>A similarity score is a kernel only if every Gram matrix it makes is positive semidefinite. “1 if closer than <i>w</i>, else 0” looks reasonable but fails, and plugging it in can make the optimisation meaningless.</p></div>
+    <div class="t"><h4>2. The wrong kernel width</h4><p>Too narrow memorises the training points; too wide can only draw near-straight lines. The width is a hyperparameter: choose it, with λ or <i>C</i>, by cross-validation (15.M.1).</p></div>
+    <div class="t"><h4>3. Length versus angle</h4><p>Euclidean distance between embeddings mixes meaning with length, which often tracks size or frequency. Normalise the vectors, or use cosine similarity, unless length really matters.</p></div>
+    <div class="t"><h4>4. Each dimension has a meaning</h4><p>Embedding coordinates can be rotated freely without changing any distance or angle. Individual coordinates usually mean nothing; directions and neighbourhoods carry the information.</p></div>
+    <div class="t"><h4>5. Kernel methods scale to any size</h4><p>Exact kernel methods store an <i>n</i> × <i>n</i> matrix and solve it in about <i>n</i>³ steps. Beyond tens of thousands of points, use random features or other approximations.</p></div>
+    <div class="t"><h4>6. Embeddings are neutral</h4><p>Embeddings learned from human text inherit its patterns, including stereotypes: analogies about jobs and gender can reproduce them. Check and correct before using embeddings to rank people or decide anything about them.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>A kernel is an inner product of features; three common ones; the Gram matrix must be positive semidefinite:</p>
+  <div class="math">\[ k(x, x') = \langle \varphi(x), \varphi(x')\rangle, \qquad k_{\text{lin}} = x^{\mathsf T}x', \quad k_{\text{poly}} = (1 + x^{\mathsf T}x')^d, \quad k_{\text{RBF}} = e^{-\|x - x'\|^2 / 2w^2}, \qquad c^{\mathsf T}Kc \ge 0 \ \text{ for all } c \]</div>
+  <p>Kernel ridge regression by the representer theorem, and the soft-margin SVM with its kernel form:</p>
+  <div class="math">\[ f(x) = \sum_{i=1}^n \alpha_i\, k(x, x_i), \quad (K + \lambda I)\alpha = y, \qquad \min_{w,b}\ \tfrac12\|w\|^2 + C\sum_i \max\big(0,\, 1 - y_i(w^{\mathsf T}x_i + b)\big), \quad \text{margin} = \frac{2}{\|w\|} \]</div>
+  <p>Random Fourier features for the RBF kernel (Bochner’s theorem), cosine similarity, and an analogy:</p>
+  <div class="math">\[ z(x) = \sqrt{\tfrac{2}{D}}\big(\cos(\omega_j^{\mathsf T}x + b_j)\big)_{j=1}^{D}, \ \ \omega_j \sim N(0, w^{-2}I),\ b_j \sim U[0, 2\pi], \qquad \cos\theta = \frac{u^{\mathsf T}v}{\|u\|\|v\|}, \qquad \hat d = \arg\max_{d} \cos\big(v_d,\ v_b - v_a + v_c\big) \]</div>
+  <p>PPMI and the truncated SVD that turns it into <i>k</i>-number embeddings:</p>
+  <div class="math">\[ \text{PPMI}(a, b) = \max\!\Big(0,\ \log_2 \frac{P(a, b)}{P(a)P(b)}\Big), \qquad M \approx U_k \Sigma_k V_k^{\mathsf T}, \qquad \text{embedding of word } i = \text{row } i \text{ of } U_k\Sigma_k^{1/2} \]</div>
+  <p>Python checks the kernel trick for the polynomial kernel, and how random Fourier features approach the RBF kernel.</p>
+<pre class="py">import numpy as np                                        # arrays and random numbers
+
+rng = np.random.default_rng(0)                            # seeded, so the numbers repeat
+x, y = rng.standard_normal(3), rng.standard_normal(3)     # two points in 3 dimensions
+phi = lambda v: np.concatenate(([1], np.sqrt(2) * v,      # the 10 features of (1 + x·y)²:
+        v**2, [np.sqrt(2) * v[i] * v[j] for i in range(3) for j in range(i + 1, 3)]))   # 1, √2 xᵢ, xᵢ², √2 xᵢxⱼ
+print(round((1 + x @ y)**2, 6), round(phi(x) @ phi(y), 6))   # kernel value, and the inner product of features
+
+d = np.linspace(0, 3, 61)                                 # distances between two points, from 0 to 3
+exact = np.exp(-d**2 / 2)                                 # the RBF kernel with width 1
+for D in (10, 100, 1000, 10000):                          # more and more random waves
+    om = rng.standard_normal(D)                           # random frequencies, spread 1/width
+    b = rng.uniform(0, 2 * np.pi, D)                      # random shifts
+    approx = 2 * np.mean(np.cos(om * d[:, None] + b) * np.cos(b), axis=1)   # z(d)·z(0), averaged over the waves
+    print(D, round(np.max(np.abs(approx - exact)), 4))    # the largest error over all distances
+# 1.730612 1.730612
+# 10 0.5208
+# 100 0.1079
+# 1000 0.0689
+# 10000 0.0181</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> this is the last page of the book so far. The ideas here lead straight into the theory of neural networks, which in a certain very wide limit behave exactly like kernel machines (the neural tangent kernel).</li>
+    <li><b>Later in this book:</b> Gaussian processes (kernels as covariances of random functions), attention in transformers (a learned, normalised similarity between embeddings), and graph embeddings would be natural next chapters.</li>
+    <li><b>In the world:</b> search engines, music and video recommendations, image search, translation, spam and fraud detection, the retrieval step of AI assistants, and the analysis of DNA and protein sequences with string kernels.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Feature map</b>A function φ turning a data point into a list of features.</div>
+    <div class="term"><b>Feature space</b>The space where the features live, often much bigger than the original.</div>
+    <div class="term"><b>Kernel</b>A function <i>k</i>(<i>x</i>, <i>x</i>′) equal to φ(<i>x</i>)·φ(<i>x</i>′) for some feature map.</div>
+    <div class="term"><b>Polynomial kernel</b>(1 + <i>x</i>·<i>x</i>′)<sup><i>d</i></sup>: all products of up to <i>d</i> features.</div>
+    <div class="term"><b>RBF kernel</b>exp(−|<i>x</i> − <i>x</i>′|²/2<i>w</i>²); also called the Gaussian kernel.</div>
+    <div class="term"><b>Kernel trick</b>Computing with <i>k</i> instead of building φ, so the feature space is never visited.</div>
+    <div class="term"><b>Gram matrix</b>The matrix of kernel values <i>K<sub>ij</sub></i> = <i>k</i>(<i>x<sub>i</sub></i>, <i>x<sub>j</sub></i>) for a dataset.</div>
+    <div class="term"><b>Positive semidefinite</b>A symmetric matrix with no negative eigenvalues: <i>c</i><sup>T</sup><i>Kc</i> ≥ 0 for all <i>c</i>.</div>
+    <div class="term"><b>Kernel width</b>The distance scale <i>w</i> over which a kernel treats points as similar.</div>
+    <div class="term"><b>Representer theorem</b>The best fit is a weighted sum of kernels at the training points.</div>
+    <div class="term"><b>Kernel ridge regression</b>Ridge regression done with a kernel: (<i>K</i> + λ<i>I</i>)α = <i>y</i>.</div>
+    <div class="term"><b>Support vector machine</b>A classifier choosing the boundary with the widest margin.</div>
+    <div class="term"><b>Margin</b>The width of the empty street between the classes, 2/|<i>w</i>|.</div>
+    <div class="term"><b>Support vectors</b>The training points on or inside the margin, which alone fix the boundary.</div>
+    <div class="term"><b>Soft margin</b>An SVM that allows some points inside or across the margin, at a cost <i>C</i>.</div>
+    <div class="term"><b>Hinge loss</b>max(0, 1 − <i>y f</i>(<i>x</i>)): zero for points safely on the right side.</div>
+    <div class="term"><b>Random Fourier features</b>Random cosine waves whose inner products approximate a kernel.</div>
+    <div class="term"><b>Embedding</b>A vector given to each item so that similar items are close.</div>
+    <div class="term"><b>Word embedding</b>An embedding of words learned from text.</div>
+    <div class="term"><b>Analogy</b><i>a</i> : <i>b</i> :: <i>c</i> : <i>d</i>, solved by the word nearest to <i>b</i> − <i>a</i> + <i>c</i>.</div>
+    <div class="term"><b>Distributional hypothesis</b>Words in similar contexts have similar meanings.</div>
+    <div class="term"><b>Co-occurrence matrix</b>Counts of how often pairs of words appear together.</div>
+    <div class="term"><b>Positive pointwise mutual information</b>PPMI: how much more often a pair appears than chance, floored at 0.</div>
+    <div class="term"><b>Singular value decomposition</b>SVD: writing a matrix as rotations and stretches; keeping the top <i>k</i> compresses it.</div>
+    <div class="term"><b>Nearest-neighbour search</b>Finding the stored vectors closest to a query.</div>
+    <div class="term"><b>Cosine similarity</b><i>u</i>·<i>v</i>/(|<i>u</i>||<i>v</i>|): compares directions, ignoring lengths.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: computing a kernel, the effect of the width, the feature map behind a kernel, margins and support vectors, cosine similarity, and analogy arithmetic.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">15.M.2 · Prerequisites: generalization (15.M.1), linear and logistic models (15.U.1), principal component analysis (7.M.1), diagonalization (7.U.5) · Leads to: the end of the book so far</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. PAGE HELPERS: CONTOURS, SHADING, CLICKING
+   ===================================================================== */
+// contour lines of F over the pane, by marching squares on an N × N grid; one path per level
+function contourLines(g, p, F, N, levels, style){ const xs = [...Array(N + 1)].map((_, i) => p.x0 + (p.x1 - p.x0) * i / N), ys = [...Array(N + 1)].map((_, j) => p.y0 + (p.y1 - p.y0) * j / N), V = xs.map(x => ys.map(y => F(x, y)));
+  levels.forEach(L => { let d = '';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const c = [[xs[i], ys[j], V[i][j]], [xs[i + 1], ys[j], V[i + 1][j]], [xs[i + 1], ys[j + 1], V[i + 1][j + 1]], [xs[i], ys[j + 1], V[i][j + 1]]], pts = [];
+      for (let k = 0; k < 4; k++){ const a = c[k], b = c[(k + 1) % 4]; if ((a[2] - L) * (b[2] - L) < 0){ const t = (L - a[2]) / (b[2] - a[2]); pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }
+      for (let k = 0; k + 1 < pts.length; k += 2) d += `M${p.X(pts[k][0]).toFixed(1)},${p.Y(pts[k][1]).toFixed(1)}L${p.X(pts[k + 1][0]).toFixed(1)},${p.Y(pts[k + 1][1]).toFixed(1)}`; }
+    if (d) mk('path', { d, style: 'fill:none;' + (typeof style === 'function' ? style(L) : style) }, g); }); }
+// shade the pane by F: colour(v) gives a fill for each cell
+function shadeP(g, p, F, N, colour){ const dx = (p.x1 - p.x0) / N, dy = (p.y1 - p.y0) / N, cw = p.w / N, ch = p.h / N;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const v = F(p.x0 + (i + .5) * dx, p.y0 + (j + .5) * dy); mk('rect', { x: (p.x + i * cw).toFixed(1), y: (p.y + p.h - (j + 1) * ch).toFixed(1), width: (cw + .5).toFixed(1), height: (ch + .5).toFixed(1), style: colour(v) }, g); } }
+// the range of F over a grid on the pane
+function fRange(p, F, N){ let lo = Infinity, hi = -Infinity; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){ const v = F(p.x0 + (p.x1 - p.x0) * i / N, p.y0 + (p.y1 - p.y0) * j / N); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }
+// click on a pane → its math coordinates (or null if outside)
+function paneClick(svg, ev, p){ const [X, Y] = svgPt(svg, ev); if (X < p.x || X > p.x + p.w || Y < p.y || Y > p.y + p.h) return null; return [p.x0 + (X - p.x) / p.w * (p.x1 - p.x0), p.y0 + (p.y + p.h - Y) / p.h * (p.y1 - p.y0)]; }
+// an arrow from a to b along a gentle curve; returns the point for its label
+function curveArrow(svg, a, b, rA, rB, bend, col, w){ const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], nr = [-u[1], u[0]], C = [(a[0] + b[0]) / 2 + bend * nr[0], (a[1] + b[1]) / 2 + bend * nr[1]];
+  const un = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }, sA = un(a, C), sB = un(b, C), S = [a[0] + sA[0] * rA, a[1] + sA[1] * rA], E = [b[0] + sB[0] * (rB + 2), b[1] + sB[1] * (rB + 2)], t = un(C, E);
+  mk('path', { d: `M${S[0].toFixed(1)},${S[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${(E[0] - 7 * t[0]).toFixed(1)},${(E[1] - 7 * t[1]).toFixed(1)}`, style: `fill:none;stroke:${col};stroke-width:${w}` }, svg);
+  const h = 9 + w; mk('path', { d: `M${E[0]},${E[1]}L${E[0] - h * t[0] - .5 * h * t[1]},${E[1] - h * t[1] + .5 * h * t[0]}L${E[0] - h * t[0] + .5 * h * t[1]},${E[1] - h * t[1] - .5 * h * t[0]}Z`, style: `fill:${col}` }, svg);
+  return [.25 * S[0] + .5 * C[0] + .25 * E[0] + 8 * nr[0], .25 * S[1] + .5 * C[1] + .25 * E[1] + 8 * nr[1]]; }
+// eigenvalues of a symmetric 2 × 2 matrix, largest first (exact formula, signs kept)
+const eig2s = H => { const m = (H[0][0] + H[1][1]) / 2, d = Math.hypot((H[0][0] - H[1][1]) / 2, H[0][1]); return [m + d, m - d]; };
+const r2s = v => { const s = g3(Math.round(v * 100) / 100); return s; };
+const vec2 = v => `(${g3(v[0])}, ${g3(v[1])})`;
+// an arrow in math coordinates
+const mArrow = (svg, p, a, b, col, w) => arrow(svg, p.X(a[0]), p.Y(a[1]), p.X(b[0]), p.Y(b[1]), col, w || 2.5);
+const supS = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const ex = v => Math.log10(Math.max(v, 1e-300));
+// a pane whose vertical axis is log10 of the value, with ticks at powers of 10
+function logPane(svg, x, y, w, h, x0, x1, lo, hi, title, xt){ const p = zPane(svg, x, y, w, h, x0, x1, lo, hi); const st = Math.max(1, Math.ceil((hi - lo) / 6)), k0 = Math.ceil(lo);
+  for (let k = k0; k <= hi + 1e-9; k += st){ const Y = p.Y(k); mk('line', { x1: p.x, y1: Y, x2: p.x + p.w, y2: Y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, Y + 4, '10' + supS(k), 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); zTicksX(svg, p, niceTicks(x0, x1, 6), null, xt); return p; }
+const logCurve = (svg, p, xs, vs, style) => zCurve(svg, p, xs, vs.map(v => Math.max(p.y0, Math.min(p.y1 + 1, ex(v)))), style);
+
+/* =====================================================================
+   6. HELPERS FOR THIS PAGE
+   ===================================================================== */
+const lb = (g, x, y, s, col, a, sz) => zt(g, x, y, s, `font:${sz || 12}px var(--sans);fill:${col || 'var(--ink)'};paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round`, a);
+const lbB = (g, x, y, s, col, a, sz) => zt(g, x, y, s, `font:700 ${sz || 12}px var(--sans);fill:${col || 'var(--ink)'};paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round`, a);
+// solve A x = b by elimination with row swaps
+function solveLin(A0, b0){ const n = b0.length, A = A0.map((r, i) => [...r, b0[i]]);
+  for (let c = 0; c < n; c++){ let m = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]];
+    const piv = A[c][c] || 1e-300; for (let r = c + 1; r < n; r++){ const f = A[r][c] / piv; if (f) for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } }
+  const x = new Array(n).fill(0); for (let r = n - 1; r >= 0; r--){ let s = A[r][n]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / (A[r][r] || 1e-300); } return x; }
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations, largest first, negative values kept
+function eigSym(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 100; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-22) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]); return { vals: idx.map(i => A[i][i]), vecs: idx.map(i => V.map(r => r[i])) }; }
+const rbf = (d2, w) => Math.exp(-d2 / (2 * w * w));
+// made-up "true" temperatures through a year, as in 15.M.1: x in [−1, 1] is the time of year (month = 6(x + 1))
+const truth = x => 12 - 9 * Math.cos(Math.PI * (x + 1) - .35) + 2 * Math.sin(2 * Math.PI * x);
+function dataset(seed, n, sig, strat){ const r = rng(seed), xs = [], ys = []; for (let i = 0; i < n; i++){ const x = strat ? -1 + 2 * (i + r()) / n : -1 + 2 * r(); xs.push(x); ys.push(truth(x) + sig * nrm(r)); } return { xs, ys }; }
+const XG = [...Array(161)].map((_, k) => -1 + k / 80);
+const e2 = v => v >= 1000 ? Math.round(v).toLocaleString('en-US') : g3(v);
+// two-class point clouds in the plane: labels +1 (class A) and −1 (class B)
+function cloud(kind, seed, n){ const r = rng(seed), P = [];
+  for (let i = 0; i < n; i++){ const A = i % 2 === 0; let x, y;
+    if (kind === 'ring' || kind === 'shift'){ const rad = A ? .85 * Math.sqrt(r()) : 1.35 + .6 * r(), t = 2 * PI * r(); x = rad * Math.cos(t); y = rad * Math.sin(t); if (kind === 'shift'){ x += .7; y += .35; } }
+    else if (kind === 'xor'){ const sx = r() < .5 ? -1 : 1, sy = A ? sx : -sx; x = sx * (1 + .38 * nrm(r)); y = sy * (1 + .38 * nrm(r)); }
+    else { const t = PI * r(); if (A){ x = Math.cos(t) - .5; y = Math.sin(t) - .25 + .15 * nrm(r); } else { x = .5 - Math.cos(t); y = .25 - Math.sin(t) + .15 * nrm(r); } x *= 1.3; y *= 1.3; }   // two moons
+    P.push({ x, y, c: A ? 1 : -1 }); } return P; }
+const clsCol = c => c > 0 ? 'var(--ga)' : 'var(--ob)';
+
+/* =====================================================================
+   7. FROM A RING TO A PLANE: FEATURE MAPS
+   ===================================================================== */
+const LFM = [{ name: 'z = x² + y²', f: (x, y) => x * x + y * y, aBelow: true }, { name: 'z = xy', f: (x, y) => x * y, aBelow: false }];
+const LFP = [
+  { name: 'Rings', data: 'ring', m: 0, c: 1.2, desc: 'No straight line separates the inner cluster from the ring. Lifted by <i>z</i> = <i>x</i>² + <i>y</i>², the cluster stays below height 0.75 and the ring rises above 1.8, so the flat plane at <i>c</i> = 1.2 separates them perfectly. Back in the plane, that cut is a circle of radius √1.2 ≈ 1.1.' },
+  { name: 'Plane too low', data: 'ring', m: 0, c: .3, desc: 'The same lift with the plane at 0.3: it cuts through the inner cluster, and the circle it makes is too small. The feature map makes a straight cut possible; the cut still has to be put in the right place, which is what a linear classifier learns.' },
+  { name: 'Four corners', data: 'xor', m: 1, c: 0, desc: 'The XOR pattern: class A in two opposite corners, class B in the other two. The feature <i>z</i> = <i>xy</i> is positive where the signs of <i>x</i> and <i>y</i> agree, so the plane <i>z</i> = 0 splits the classes (all but a point that strayed over an axis), and back in the plane the boundary is the two axes.' },
+  { name: 'Off-centre ring', data: 'shift', m: 0, c: 1.2, desc: 'Move the ring off the origin and <i>x</i>² + <i>y</i>² measures distance from the wrong centre: no plane separates the lifted points. The fix is more features (<i>x</i>, <i>y</i>, <i>x</i>², <i>y</i>², <i>xy</i>), so that a plane in 5 dimensions can describe any circle. Guessing the right features gets hard; kernels (next) take all of them at once.' },
+  { name: 'Wrong feature', data: 'ring', m: 1, c: 0, desc: 'The rings lifted by <i>xy</i>: both classes spread above and below 0, and no plane helps. A feature map works only if it captures what actually separates the classes.' },
+];
+const Lf = { e: 1, anim: null, m: 0, data: 'ring' };
+const markLf = buttons('lfPresets', LFP, i => setLf(i));
+const markLfM = buttons('lfMode', LFM, i => { markLf(-1); aLf.stop(); Lf.m = i; markLfM(i); if (readLf()) drawLf(); });
+function setLf(i){ const P = LFP[i]; markLf(i); aLf.stop(); Lf.m = P.m; Lf.data = P.data; markLfM(P.m); $('lfC').value = P.c; $('lfDesc').innerHTML = P.desc; if (readLf()) aLf.play(); }
+function readLf(){ const c = zNum('lfC', -3, 3); if (isNaN(c)){ $('lfErr').textContent = 'The plane height c must be a number from −3 to 3.'; return false; } $('lfErr').textContent = ''; Lf.c = c; return true; }
+function drawLf(){ const svg = $('lfSvg'); svg.innerHTML = ''; const M = LFM[Lf.m], P = cloud(Lf.data, 11, 80), e = eAnim(Lf) ? Lf.e : 1, lift = Math.min(1, e / .6), az = (-35 + 70 * Math.max(0, (e - .6) / .4)) * PI / 180;
+  const ok = q => { const z = M.f(q.x, q.y); return M.aBelow ? (z < Lf.c) === (q.c > 0) : (z > Lf.c) === (q.c > 0); };
+  // ---- left: the plane ----
+  const p = zPaneEq(svg, 20, 22, 340, 340, 0, 0, 2.7); const G = zClipP(svg, p);
+  mk('line', { x1: p.x, y1: p.Y(0), x2: p.x + p.w, y2: p.Y(0), style: 'stroke:var(--line2)' }, G); mk('line', { x1: p.X(0), y1: p.y, x2: p.X(0), y2: p.y + p.h, style: 'stroke:var(--line2)' }, G);
+  contourLines(G, p, M.f, 79, [Lf.c], 'stroke:var(--qb);stroke-width:2.5');
+  P.forEach(q => { mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 4, style: `fill:${clsCol(q.c)};stroke:var(--paper);stroke-width:1` }, G); if (!ok(q)) mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 7.5, style: 'fill:none;stroke:var(--pt);stroke-width:2' }, G); });
+  lb(svg, p.x + 6, p.y + 16, 'the original plane (x, y)', 'var(--muted)', 'start', 11);
+  // ---- right: the lifted points, seen at an angle ----
+  const zs = P.map(q => M.f(q.x, q.y)), zmax = Math.max(...zs.map(Math.abs), Math.abs(Lf.c), 1), sc = 62, zsc = 120 / zmax, cx = 640, cy = Lf.m === 0 ? 300 : 210, el = .45;
+  const prj = (x, y, z) => { const X = x * Math.cos(az) - y * Math.sin(az), Y = x * Math.sin(az) + y * Math.cos(az); return [cx + sc * X, cy + sc * Y * el - zsc * z]; };
+  const sq = (z, st) => { const C = [[-2.4, -2.4], [2.4, -2.4], [2.4, 2.4], [-2.4, 2.4]].map(([x, y]) => prj(x, y, z)); mk('path', { d: 'M' + C.map(c => c.map(v => v.toFixed(1)).join(',')).join('L') + 'Z', style: st }, svg); };
+  sq(Lf.m === 0 ? 0 : -zmax, 'fill:none;stroke:var(--line2);stroke-dasharray:3 3');
+  const pts = P.map((q, i) => ({ q, z: lift * zs[i], depth: q.x * Math.sin(az) + q.y * Math.cos(az) })), cz = Lf.c * lift + (1 - lift) * 0;
+  const dot = o => { const [X, Y] = prj(o.q.x, o.q.y, o.z); mk('circle', { cx: X, cy: Y, r: 4, style: `fill:${clsCol(o.q.c)};stroke:var(--paper);stroke-width:1` }, svg); if (!ok(o.q) && lift === 1) mk('circle', { cx: X, cy: Y, r: 7.5, style: 'fill:none;stroke:var(--pt);stroke-width:2' }, svg); };
+  pts.filter(o => o.z < cz).sort((a, b) => a.depth - b.depth).forEach(dot);
+  if (lift === 1) sq(Lf.c, 'fill:var(--en);fill-opacity:.22;stroke:var(--en);stroke-width:1.8');
+  pts.filter(o => o.z >= cz).sort((a, b) => a.depth - b.depth).forEach(dot);
+  lb(svg, 880, 40, `lifted by ${M.name}`, 'var(--muted)', 'end', 12); if (lift === 1){ const [X, Y] = prj(2.4, 2.4, Lf.c); lb(svg, X + 8, Y + 4, `plane z = ${g3(Lf.c)}`, 'var(--en)', 'start', 12); }
+  const bad = P.filter(q => !ok(q)).length, rad = Lf.m === 0 && Lf.c > 0 ? `, a circle of radius ${g3(Math.sqrt(Lf.c))}` : Lf.m === 1 ? (Lf.c === 0 ? ', the two axes' : ', a pair of curves xy = ' + g3(Lf.c)) : '';
+  $('lfOut').innerHTML = `Feature map (x, y) → (x, y, ${M.name.slice(4)}); class A is ${M.aBelow ? 'below' : 'above'} the plane z = ${g3(Lf.c)}. <b>${bad} of ${P.length}</b> points are on the wrong side${bad ? '' : ': the classes are separated perfectly'}. Back in the plane the cut is the curve ${M.name.slice(4)} = ${g3(Lf.c)}${rad}.`; }
+const aLf = anim(Lf, 'lfPlay', drawLf, 3500);
+$('lfPlay').onclick = () => { if (Lf.anim){ aLf.stop(); drawLf(); } else if (readLf()) aLf.play(); };
+hookInputs(['lfC'], () => { markLf(-1); aLf.stop(); if (readLf()) drawLf(); });
+
+/* =====================================================================
+   8. THE GRAM MATRIX
+   ===================================================================== */
+const KSX = [.4, 1.1, 1.5, 2.6, 3, 4.2, 5.1, 5.5, 6.8, 7.7, 8.1, 9.4];
+const KSM = [
+  { name: 'RBF', k: (a, b, w) => rbf((a - b) ** 2, w) },
+  { name: 'Laplacian', k: (a, b, w) => Math.exp(-Math.abs(a - b) / w) },
+  { name: 'Box: not a kernel', k: (a, b, w) => Math.abs(a - b) < w ? 1 : 0 },
+  { name: 'Polynomial', k: (a, b, w) => (1 + (a - 5) * (b - 5) / (w * w)) ** 2 },
+];
+const KSP = [
+  { name: 'RBF, width 1', m: 0, w: 1, desc: 'Each point is similar to its close neighbours and to nothing far away: the Gram matrix is a dark band along the diagonal. All eigenvalues are positive, as they must be for a kernel.' },
+  { name: 'Too narrow', m: 0, w: .1, desc: 'Width 0.1: every point is similar only to itself. The Gram matrix is the identity and all eigenvalues are 1. A model built on it can’t share anything between points: it memorises.' },
+  { name: 'Too wide', m: 0, w: 5, desc: 'Width 5: everything is similar to everything, the matrix is almost all dark, and one eigenvalue dwarfs the rest. The kernel sees only the overall average: it can draw nothing but smooth, almost flat shapes.' },
+  { name: 'Box: a trap', m: 2, w: 1.5, desc: '“1 if closer than 1.5, else 0” sounds like a fine similarity, but its Gram matrix has negative eigenvalues (orange): there is no feature map whose inner products give it. Methods that need a kernel can then fail, for example a “distance” squared coming out negative.' },
+  { name: 'Polynomial', m: 3, w: 3, desc: 'The polynomial kernel (1 + (<i>x</i> − 5)(<i>x</i>′ − 5)/<i>w</i>²)² has the 3 features 1, √2 <i>u</i>, <i>u</i>² (with <i>u</i> = (<i>x</i> − 5)/<i>w</i>), so its Gram matrix has rank 3: three positive eigenvalues and the rest exactly 0. Points far from 5 on the same side are very “similar”.' },
+];
+const Ks = { e: 1, anim: null, m: 0, sel: 5 };
+const markKs = buttons('ksPresets', KSP, i => setKs(i));
+const markKsM = buttons('ksMode', KSM, i => { markKs(-1); aKs.stop(); Ks.m = i; markKsM(i); if (readKs()) drawKs(); });
+function setKs(i){ const P = KSP[i]; markKs(i); aKs.stop(); Ks.m = P.m; markKsM(P.m); $('ksW').value = P.w; $('ksDesc').innerHTML = P.desc; if (readKs()) drawKs(); }
+function readKs(){ const w = zNum('ksW', .05, 5); if (isNaN(w)){ $('ksErr').textContent = 'The width w must be a number from 0.05 to 5.'; return false; } $('ksErr').textContent = ''; Ks.w = w; return true; }
+function drawKs(){ const svg = $('ksSvg'); svg.innerHTML = ''; const w = eAnim(Ks) ? Math.exp(Math.log(.1) + Ks.e * (Math.log(5) - Math.log(.1))) : Ks.w, kf = KSM[Ks.m].k, n = 12, K = KSX.map(a => KSX.map(b => kf(a, b, w)));
+  // ---- left: points and similarities to the chosen one ----
+  const p = zPane(svg, 20, 22, 300, 330, -.3, 10.3, 0, 1); Ks.pane = p; const yb = p.y + p.h - 30, kmax = Math.max(...K[Ks.sel].map(Math.abs)) || 1;
+  mk('line', { x1: p.x + 4, y1: yb, x2: p.x + p.w - 4, y2: yb, style: 'stroke:var(--ink);stroke-width:1.2' }, svg);
+  KSX.forEach((x, j) => { const h = 240 * K[Ks.sel][j] / kmax; mk('rect', { x: p.X(x) - 7, y: yb - Math.max(0, h), width: 14, height: Math.abs(h), style: 'fill:var(--en);fill-opacity:.55' }, svg);
+    if (K[Ks.sel][j] > .005 * kmax) lb(svg, p.X(x), yb - Math.max(0, h) - 5, g3(K[Ks.sel][j]).replace(/^0\./, '.'), 'var(--en)', 'middle', 10);
+    mk('circle', { cx: p.X(x), cy: yb, r: j === Ks.sel ? 7 : 5, style: `fill:${j === Ks.sel ? 'var(--pt)' : 'var(--ink)'};stroke:var(--paper);stroke-width:1.5;cursor:pointer` }, svg); });
+  zTicksX(svg, p, [0, 2, 4, 6, 8, 10], null, 'position x'); lb(svg, p.x + 6, p.y + 16, `similarity to point ${Ks.sel + 1}`, 'var(--pt)', 'start', 12);
+  // ---- middle: the Gram matrix ----
+  const gx = 360, gy = 40, cs = 22, kmn = Math.min(0, ...K.flat()), kmx = Math.max(...K.flat()) || 1;
+  K.forEach((row, i) => row.forEach((v, j) => mk('rect', { x: gx + j * cs, y: gy + i * cs, width: cs - 1, height: cs - 1, style: `fill:${v < 0 ? 'var(--ob)' : 'var(--en)'};fill-opacity:${(.06 + .94 * Math.abs(v) / Math.max(kmx, -kmn)).toFixed(3)};stroke:${i === Ks.sel || j === Ks.sel ? 'var(--pt)' : 'none'};stroke-width:1` }, svg)));
+  lb(svg, gx + n * cs / 2, gy - 10, `Gram matrix K (${n} × ${n})`, 'var(--muted)', 'middle', 11);
+  // ---- right: eigenvalues ----
+  const ev = eigSym(K).vals, em = Math.max(...ev.map(Math.abs)) || 1, ex0 = 650, base = 200, sch = 150 / em;
+  mk('line', { x1: ex0 - 6, y1: base, x2: ex0 + 12 * 18 + 4, y2: base, style: 'stroke:var(--ink)' }, svg);
+  ev.forEach((v, i) => { const h = v * sch, neg = v < -1e-9 * em; mk('rect', { x: ex0 + i * 18, y: h >= 0 ? base - h : base, width: 14, height: Math.max(Math.abs(h), .8), style: `fill:${neg ? 'var(--ob)' : 'var(--qb)'};fill-opacity:.8` }, svg); });
+  lb(svg, ex0 + 108, gy - 10, 'eigenvalues of K', 'var(--muted)', 'middle', 11); lb(svg, ex0 - 10, base - 150, g3(em), 'var(--muted)', 'end', 10); lb(svg, ex0 - 10, base + 4, '0', 'var(--muted)', 'end', 10);
+  const neg = ev.filter(v => v < -1e-9 * em), mn = Math.min(...ev);
+  lbB(svg, ex0 + 108, 300, neg.length ? `${neg.length} negative: not a kernel` : 'none negative: positive semidefinite', neg.length ? 'var(--ob)' : 'var(--qb)', 'middle', 12);
+  const rank = ev.filter(v => Math.abs(v) > 1e-8 * em).length;
+  $('ksOut').innerHTML = `${KSM[Ks.m].name}, width ${g3(w)}: the eigenvalues run from <b>${g3(ev[0])}</b> down to <b>${Math.abs(mn) < 1e-9 * em ? '0' : g3(mn)}</b>${rank < n ? ` (only ${rank} are nonzero: the features span ${rank} dimensions)` : ''}. ${neg.length ? `${neg.length} negative eigenvalue${neg.length === 1 ? '' : 's'}: some combination c has cᵀKc < 0, a negative “squared length”, so no feature map gives this similarity.` : 'No negative eigenvalues, as every valid kernel guarantees.'}`; }
+$('ksSvg').addEventListener('click', ev => { const p = Ks.pane; if (!p) return; const q = paneClick($('ksSvg'), ev, p); if (!q) return; Ks.sel = KSX.reduce((b, x, j) => Math.abs(x - q[0]) < Math.abs(KSX[b] - q[0]) ? j : b, 0); if (readKs()) drawKs(); });
+const aKs = anim(Ks, 'ksPlay', drawKs, 3500);
+$('ksPlay').onclick = () => { if (Ks.anim){ aKs.stop(); drawKs(); } else if (readKs()) aKs.play(); };
+hookInputs(['ksW'], () => { markKs(-1); aKs.stop(); if (readKs()) drawKs(); });
+
+/* =====================================================================
+   9. KERNEL RIDGE REGRESSION
+   ===================================================================== */
+const KRT = dataset(301, 15, 2, true), KRE = dataset(302, 200, 2), KRm = KRT.ys.reduce((a, b) => a + b, 0) / 15;
+function krFit(w, lam){ const K = KRT.xs.map(a => KRT.xs.map(b => rbf((a - b) ** 2, w) + 0)); K.forEach((r, i) => r[i] += lam); return solveLin(K, KRT.ys.map(v => v - KRm)); }
+const krPred = (al, w, x) => KRm + KRT.xs.reduce((s, xi, i) => s + al[i] * rbf((x - xi) ** 2, w), 0);
+const krTest = (w, lam) => { const al = krFit(w, lam); return KRE.xs.reduce((s, x, i) => s + (krPred(al, w, x) - KRE.ys[i]) ** 2, 0) / KRE.xs.length; };
+const KRP = [
+  { name: 'Just right', w: 1.5, L: -1, desc: 'Bumps about 1.5 months wide with a small λ: neighbouring readings share their bumps, the noise averages out, and the sum follows the seasons. The test error is near its lowest, close to the noise level 4.' },
+  { name: 'Too narrow', w: .2, L: -6, desc: 'Bumps 0.2 months wide: each reading gets its own spike, the fit drops back to the average between readings, and the test error is high. This is the narrow-kernel version of memorising.' },
+  { name: 'Too wide', w: 12, L: -1, desc: 'Bumps a whole year wide can only make a gentle curve: summer and winter are flattened. Underfitting, the wide-kernel version of a straight line.' },
+  { name: 'No penalty', w: 1.5, L: -6, desc: 'The right width but λ almost 0: the fit is forced through every reading, so the bump weights grow large and of both signs, and the curve wiggles between points.' },
+  { name: 'Heavy penalty', w: 1.5, L: 1.5, desc: 'λ ≈ 30: the weights are squeezed, the bumps are small, and the fit sags towards the average temperature everywhere.' },
+];
+const Kr = { e: 1, anim: null };
+const markKr = buttons('krPresets', KRP, i => setKr(i));
+function setKr(i){ const P = KRP[i]; markKr(i); aKr.stop(); $('krW').value = P.w; $('krL').value = P.L; $('krDesc').innerHTML = P.desc; if (readKr()) aKr.play(); }
+function readKr(){ const w = zNum('krW', .1, 12), L = zNum('krL', -6, 2);
+  if (isNaN(w)){ $('krErr').textContent = 'The width must be a number of months from 0.1 to 12.'; return false; }
+  if (isNaN(L)){ $('krErr').textContent = 'Type log₁₀ λ as a number from −6 to 2.'; return false; }
+  $('krErr').textContent = ''; Object.assign(Kr, { wm: w, L }); return true; }
+function drawKr(){ const svg = $('krSvg'); svg.innerHTML = ''; const wm = eAnim(Kr) ? Math.exp(Math.log(.1) + Kr.e * (Math.log(Kr.wm) - Math.log(.1))) : Kr.wm, w = wm / 6, lam = 10 ** Kr.L, al = krFit(w, lam);
+  const p = zPane(svg, 50, 22, 400, 300, -1, 1, -6, 30); zTicksX(svg, p, [-1, -.5, 0, .5, 1], v => String(6 * (v + 1)), 'month'); zTicksY(svg, p, [0, 10, 20, 30], null, '°C'); const G = zClipP(svg, p);
+  mk('line', { x1: p.x, y1: p.Y(KRm), x2: p.x + p.w, y2: p.Y(KRm), style: 'stroke:var(--line2);stroke-dasharray:2 3' }, G);
+  KRT.xs.forEach((xi, i) => { let d = ''; XG.forEach((x, k) => d += `${k ? 'L' : 'M'}${p.X(x).toFixed(1)},${p.Y(Math.max(-40, Math.min(70, KRm + al[i] * rbf((x - xi) ** 2, w)))).toFixed(1)}`); mk('path', { d, style: 'fill:none;stroke:var(--en);stroke-width:1.2;stroke-opacity:.6' }, G); });
+  zCurve(svg, p, XG, XG.map(truth), 'stroke:var(--st);stroke-width:2;stroke-dasharray:6 4'); zCurve(svg, p, XG, XG.map(x => Math.max(-40, Math.min(70, krPred(al, w, x)))), 'stroke:var(--qb);stroke-width:3');
+  KRT.xs.forEach((x, i) => mk('circle', { cx: p.X(x), cy: p.Y(KRT.ys[i]), r: 5, style: 'fill:var(--ga);stroke:var(--paper);stroke-width:1' }, G));
+  lbB(svg, p.x + 8, p.y + 18, `width ${g3(wm)} months, λ = ${lam >= 1 ? g3(lam) : lam.toPrecision(1)}`, 'var(--pt)', 'start', 12); lb(svg, p.x + p.w - 6, p.Y(KRm) - 6, 'average', 'var(--muted)', 'end', 10);
+  // ---- right: test error against width ----
+  const ws = [...Array(61)].map((_, k) => -1 + 2.08 * k / 60), te = ws.map(l => krTest(10 ** l / 6, lam)), lo = Math.floor(ex(Math.min(...te))), hi = Math.min(6, Math.ceil(ex(Math.max(...te))));
+  const P = zPane(svg, 540, 22, 335, 300, -1, 1.08, lo, Math.max(hi, lo + 1));
+  for (let k = lo; k <= P.y1; k++){ mk('line', { x1: P.x, y1: P.Y(k), x2: P.x + P.w, y2: P.Y(k), style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, P.x - 5, P.Y(k) + 4, '10' + supS(k), 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+  zTicksX(svg, P, [.1, .3, 1, 3, 12].map(Math.log10), v => g3(10 ** v), 'kernel width in months (log scale)'); zt(svg, P.x + 4, P.y + 13, 'test error (°C²)', 'font:11px var(--sans);fill:var(--muted)');
+  zCurve(svg, P, ws, te.map(v => Math.min(P.y1, ex(v))), 'stroke:var(--ob);stroke-width:2.8'); mk('line', { x1: P.x, y1: P.Y(ex(4)), x2: P.x + P.w, y2: P.Y(ex(4)), style: 'stroke:var(--st);stroke-dasharray:4 4' }, svg); lb(svg, P.x + 6, P.Y(ex(4)) + 14, 'noise σ² = 4', 'var(--st)', 'start', 11);
+  const cur = krTest(w, lam), bi = te.reduce((b, v, k) => v < te[b] ? k : b, 0); mk('line', { x1: P.X(Math.log10(wm)), y1: P.y, x2: P.X(Math.log10(wm)), y2: P.y + P.h, style: 'stroke:var(--pt);stroke-width:1.5' }, svg);
+  mk('circle', { cx: P.X(Math.log10(wm)), cy: P.Y(Math.min(P.y1, ex(cur))), r: 5, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:1.5' }, svg);
+  const amax = Math.max(...al.map(Math.abs));
+  $('krOut').innerHTML = `RBF width ${g3(wm)} months, λ = ${lam >= 1 ? g3(lam) : lam.toPrecision(1)}: the fit is the average plus 15 bumps with weights up to ${e2(amax)} in size. Test error <b>${e2(cur)}</b> °C² (noise σ² = 4). For this λ the best width is about ${g3(10 ** ws[bi])} months, with test error ${e2(te[bi])}.`; }
+const aKr = anim(Kr, 'krPlay', drawKr, 3000);
+$('krPlay').onclick = () => { if (Kr.anim){ aKr.stop(); drawKr(); } else if (readKr()) aKr.play(); };
+hookInputs(['krW', 'krL'], () => { markKr(-1); aKr.stop(); if (readKr()) drawKr(); });
+
+/* =====================================================================
+   10. THE SUPPORT VECTOR MACHINE, SOLVED BY SMO
+   ===================================================================== */
+// simplified SMO (Platt's sequential minimal optimisation): adjusts two weights αᵢ, αⱼ at a time; keeps a snapshot after each sweep
+function smo(K, y, C, seed){ const n = y.length, a = new Array(n).fill(0), r = rng(seed || 1), snaps = [], tol = 1e-3; let b = 0, passes = 0, it = 0;
+  const f = i => { let s = b; for (let k = 0; k < n; k++) if (a[k]) s += a[k] * y[k] * K[k][i]; return s; };
+  while (passes < 8 && it < 400){ let ch = 0;
+    for (let i = 0; i < n; i++){ const Ei = f(i) - y[i];
+      if ((y[i] * Ei < -tol && a[i] < C) || (y[i] * Ei > tol && a[i] > 0)){ let j = Math.floor(r() * (n - 1)); if (j >= i) j++; const Ej = f(j) - y[j], ai = a[i], aj = a[j];
+        const L = y[i] !== y[j] ? Math.max(0, aj - ai) : Math.max(0, ai + aj - C), H = y[i] !== y[j] ? Math.min(C, C + aj - ai) : Math.min(C, ai + aj); if (H - L < 1e-12) continue;
+        const eta = 2 * K[i][j] - K[i][i] - K[j][j]; if (eta >= 0) continue;
+        let nj = aj - y[j] * (Ei - Ej) / eta; nj = Math.min(H, Math.max(L, nj)); if (Math.abs(nj - aj) < 1e-7) continue;
+        const ni = ai + y[i] * y[j] * (aj - nj), b1 = b - Ei - y[i] * (ni - ai) * K[i][i] - y[j] * (nj - aj) * K[i][j], b2 = b - Ej - y[i] * (ni - ai) * K[i][j] - y[j] * (nj - aj) * K[j][j];
+        a[i] = ni; a[j] = nj; b = ni > 0 && ni < C ? b1 : nj > 0 && nj < C ? b2 : (b1 + b2) / 2; ch++; } }
+    passes = ch ? 0 : passes + 1; it++; snaps.push({ a: a.slice(), b }); }
+  return { a, b, snaps }; }
+// a line a·x + b·y + c = 0, clipped to a pane
+function paneLine(g, p, A, B, Cc, st){ if (Math.abs(A) < 1e-12 && Math.abs(B) < 1e-12) return; let P1, P2;
+  if (Math.abs(B) > Math.abs(A)){ P1 = [p.x0, -(A * p.x0 + Cc) / B]; P2 = [p.x1, -(A * p.x1 + Cc) / B]; } else { P1 = [-(B * p.y0 + Cc) / A, p.y0]; P2 = [-(B * p.y1 + Cc) / A, p.y1]; }
+  mk('line', { x1: p.X(P1[0]), y1: p.Y(P1[1]), x2: p.X(P2[0]), y2: p.Y(P2[1]), style: st }, g); }
+// made-up fruit: apples (+1) small and round, pears (−1) heavier and longer; both features standardized
+function fruit(kind){ const r = rng(kind === 'gap' ? 41 : 42), P = [], s = kind === 'overlap' ? .5 : .3;
+  for (let i = 0; i < 30; i++){ const A = i % 2 === 0; P.push({ x: (A ? -.8 : .8) + s * nrm(r), y: (A ? -.6 : .6) + s * nrm(r), c: A ? 1 : -1 }); }
+  if (kind === 'outlier') P.push({ x: -.55, y: -.05, c: -1 }); return P; }
+const SVP = [
+  { name: 'Clear gap', data: 'gap', C: 3, desc: 'Apples and pears don’t overlap. Of all the lines that separate them, the SVM takes the one with the widest empty street. Only a few points touch the edges of the street: the support vectors. Every other point could move (without entering the street) and nothing would change.' },
+  { name: 'Overlap, small C', data: 'overlap', C: -1.5, desc: 'The fruit overlap, so no street is empty. With a small <i>C</i>, violations are cheap: the street is wide, many points sit inside it, and all of them are support vectors. The boundary is steady, decided by many points.' },
+  { name: 'Overlap, large C', data: 'overlap', C: 3, desc: 'The same fruit with a large <i>C</i>: every violation is expensive, so the street narrows to squeeze points out of it. Fewer support vectors, more nervous boundary.' },
+  { name: 'One odd pear', data: 'outlier', C: 3, desc: 'One small, round pear sits among the apples. With a large <i>C</i> the SVM bends over backwards to keep it on the pear side: the street turns and becomes very narrow. One point has taken over the decision.' },
+  { name: 'Odd pear, softer', data: 'outlier', C: -.5, desc: 'The same data with <i>C</i> ≈ 0.3: the SVM accepts one mistake in exchange for a wide street that fits all the other fruit. Choose <i>C</i> by cross-validation, as with λ in 15.M.1.' },
+];
+const Sv = { e: 1, anim: null, data: 'gap' };
+const markSv = buttons('svPresets', SVP, i => setSv(i));
+function setSv(i){ const P = SVP[i]; markSv(i); aSv.stop(); Sv.data = P.data; Sv.pts = fruit(P.data); $('svC').value = P.C; $('svDesc').innerHTML = P.desc; if (readSv()) aSv.play(); }
+function readSv(){ const L = zNum('svC', -2, 3); if (isNaN(L)){ $('svErr').textContent = 'Type log₁₀ C as a number from −2 to 3 (so C runs from 0.01 to 1000).'; return false; } $('svErr').textContent = ''; Sv.L = L; return true; }
+$('svReset').onclick = () => { markSv(-1); aSv.stop(); Sv.pts = fruit(Sv.data); if (readSv()) drawSv(); };
+function drawSv(){ const svg = $('svSvg'); svg.innerHTML = ''; const P = Sv.pts, y = P.map(q => q.c), K = P.map(a => P.map(b => a.x * b.x + a.y * b.y)), C = 10 ** Sv.L, S = smo(K, y, C, 7);
+  const sn = eAnim(Sv) ? S.snaps[Math.min(S.snaps.length - 1, Math.floor(Sv.e * S.snaps.length))] : { a: S.a, b: S.b };
+  const w = [0, 0]; P.forEach((q, i) => { w[0] += sn.a[i] * q.c * q.x; w[1] += sn.a[i] * q.c * q.y; }); const b = sn.b, nw = Math.hypot(...w);
+  const p = zPaneEq(svg, 20, 22, 480, 330, 0, 0, 2.6); Sv.pane = p; const G = zClipP(svg, p);
+  if (nw > 1e-9){ // shade the street, then its edges and the boundary
+    const d = 1 / nw, u = [w[0] / nw, w[1] / nw], c0 = [-b * u[0] / nw, -b * u[1] / nw], t = [-u[1], u[0]], L = 6, pt = (s, o) => [c0[0] + s * t[0] + o * u[0], c0[1] + s * t[1] + o * u[1]];
+    const Q = [pt(-L, -d), pt(L, -d), pt(L, d), pt(-L, d)]; mk('path', { d: 'M' + Q.map(q => `${p.X(q[0]).toFixed(1)},${p.Y(q[1]).toFixed(1)}`).join('L') + 'Z', style: 'fill:var(--qb);fill-opacity:.1' }, G);
+    paneLine(G, p, w[0], w[1], b - 1, 'stroke:var(--qb);stroke-width:1.5;stroke-dasharray:6 4'); paneLine(G, p, w[0], w[1], b + 1, 'stroke:var(--qb);stroke-width:1.5;stroke-dasharray:6 4'); paneLine(G, p, w[0], w[1], b, 'stroke:var(--qb);stroke-width:3'); }
+  let viol = 0, hinge = 0; const sv = P.map((_, i) => sn.a[i] > 1e-6);
+  P.forEach((q, i) => { const m = q.c * (w[0] * q.x + w[1] * q.y + b); if (m < 1 - 1e-3) hinge += 1 - m; if (m < 0) viol++;
+    mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 5, style: `fill:${clsCol(q.c)};stroke:var(--paper);stroke-width:1` }, G); if (sv[i]) mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 9, style: 'fill:none;stroke:var(--pt);stroke-width:2' }, G); });
+  zTicksX(svg, p, [-2, -1, 0, 1, 2], null, 'weight (standardized)'); lb(svg, p.x + 6, p.y + 16, 'elongation (standardized) ↑', 'var(--muted)', 'start', 11);
+  // ---- right: the numbers ----
+  const X0 = 540, nsv = sv.filter(v => v).length; zSide(svg, 50, `C = ${C >= 1 ? g3(C) : C.toPrecision(2)}${eAnim(Sv) ? `, solver sweep ${Math.min(S.snaps.length, Math.floor(Sv.e * S.snaps.length) + 1)} of ${S.snaps.length}` : ''}`, 'font:700 14px var(--sans);fill:var(--ink)', X0);
+  [['boundary', `${g3(w[0])} x + ${g3(w[1])} y ${b < 0 ? '−' : '+'} ${g3(Math.abs(b))} = 0`], ['margin (street width) 2/|w|', nw > 1e-9 ? g3(2 / nw) : '—'], ['support vectors', `${nsv} of ${P.length}`], ['misclassified', String(viol)], ['total hinge loss', g3(hinge)], ['objective ½|w|² + C × hinge', g3(.5 * nw * nw + C * hinge)]]
+    .forEach(([k, v], j) => { zSide(svg, 85 + 30 * j, k, 'font:12px var(--sans);fill:var(--muted)', X0); zSide(svg, 85 + 30 * j, v, 'font:700 13px var(--mono);fill:var(--ink)', 880).setAttribute('text-anchor', 'end'); });
+  zSide(svg, 300, 'click: add an apple;  Shift-click: add a pear', 'font:12px var(--sans);fill:var(--muted)', X0);
+  $('svOut').innerHTML = `C = ${C >= 1 ? g3(C) : C.toPrecision(2)}: street width <b>${nw > 1e-9 ? g3(2 / nw) : '—'}</b>, <b>${nsv}</b> support vector${nsv === 1 ? '' : 's'} (the only points that decide the boundary), ${viol} fruit on the wrong side, ${P.filter((q, i) => q.c * (w[0] * q.x + w[1] * q.y + b) < 1 - 1e-3).length} inside the street or beyond it.`; }
+$('svSvg').addEventListener('click', ev => { const p = Sv.pane; if (!p) return; const q = paneClick($('svSvg'), ev, p); if (!q) return; markSv(-1); aSv.stop(); Sv.pts = Sv.pts.concat([{ x: q[0], y: q[1], c: ev.shiftKey ? -1 : 1 }]); if (readSv()) drawSv(); });
+const aSv = anim(Sv, 'svPlay', drawSv, 2600);
+$('svPlay').onclick = () => { if (Sv.anim){ aSv.stop(); drawSv(); } else if (readSv()) aSv.play(); };
+hookInputs(['svC'], () => { markSv(-1); aSv.stop(); if (readSv()) drawSv(); });
+
+/* =====================================================================
+   11. AN RBF SUPPORT VECTOR MACHINE
+   ===================================================================== */
+const KCM = [{ name: 'Rings', k: 'ring' }, { name: 'Two moons', k: 'moon' }, { name: 'Four corners', k: 'xor' }], kcCache = {};
+function kcSolve(kind, w, L){ const key = [kind, w.toFixed(3), L].join(); if (kcCache[key]) return kcCache[key]; const P = cloud(kind, 21, 120), y = P.map(q => q.c), K = P.map(a => P.map(b => rbf((a.x - b.x) ** 2 + (a.y - b.y) ** 2, w)));
+  const S = smo(K, y, 10 ** L, 3), sv = P.map((q, i) => ({ q, ay: S.a[i] * q.c })).filter(o => Math.abs(o.ay) > 1e-7), f = (x, yy) => sv.reduce((s, o) => s + o.ay * rbf((x - o.q.x) ** 2 + (yy - o.q.y) ** 2, w), S.b);
+  const T = cloud(kind, 22, 200), te = T.filter(q => Math.sign(f(q.x, q.y)) !== q.c).length, tr = P.filter(q => Math.sign(f(q.x, q.y)) !== q.c).length;
+  return kcCache[key] = { P, T, f, sv, te, tr, a: S.a }; }
+const KCP = [
+  { name: 'Rings, good width', m: 0, w: .7, L: 1, desc: 'Bumps about 0.7 wide: the sum of the support vectors’ bumps draws a near-circle round the inner cluster. A few test points fall near the boundary, but almost all are right.' },
+  { name: 'Too narrow', m: 0, w: .08, L: 3, desc: 'Width 0.08: each training point gets its own island and nearly every point is a support vector. Training error is 0; but new points between the islands land on the default side, and the test error is high.' },
+  { name: 'Too wide', m: 0, w: 4, L: 0, desc: 'Width 4 (with <i>C</i> = 1): the bumps are so broad that their sum bends only gently over the picture, the boundary can’t wrap tightly round the inner cluster, and a few test points on each side are lost. Every point has become a support vector. Underfitting.' },
+  { name: 'Two moons', m: 1, w: .5, L: 1, desc: 'Two interlocking crescents: the RBF boundary snakes between them, which no straight line could do.' },
+  { name: 'Four corners', m: 2, w: .6, L: 1, desc: 'The XOR pattern of §1, handled without anyone choosing the feature <i>xy</i>: the kernel’s infinitely many features already include what is needed.' },
+];
+const Kc = { e: 1, anim: null, m: 0 };
+const markKc = buttons('kcPresets', KCP, i => setKc(i));
+const markKcM = buttons('kcMode', KCM, i => { markKc(-1); aKc.stop(); Kc.m = i; markKcM(i); if (readKc()) drawKc(); });
+function setKc(i){ const P = KCP[i]; markKc(i); aKc.stop(); Kc.m = P.m; markKcM(P.m); $('kcW').value = P.w; $('kcC').value = P.L; $('kcDesc').innerHTML = P.desc; if (readKc()) aKc.play(); }
+function readKc(){ const w = zNum('kcW', .05, 5), L = zNum('kcC', -1, 3);
+  if (isNaN(w)){ $('kcErr').textContent = 'The width w must be a number from 0.05 to 5.'; return false; }
+  if (isNaN(L)){ $('kcErr').textContent = 'Type log₁₀ C as a number from −1 to 3.'; return false; }
+  $('kcErr').textContent = ''; Object.assign(Kc, { w, L }); return true; }
+function drawKc(){ const svg = $('kcSvg'); svg.innerHTML = ''; let w = Kc.w; if (eAnim(Kc)){ const k = Math.round(Kc.e * 20); w = Math.exp(Math.log(4) + k / 20 * (Math.log(Kc.w) - Math.log(4))); }
+  const S = kcSolve(KCM[Kc.m].k, w, Kc.L), p = zPaneEq(svg, 20, 22, 480, 350, 0, 0, 2.7), G = zClipP(svg, p);
+  shadeP(G, p, (x, y) => S.f(x, y), 48, v => `fill:${v > 0 ? 'var(--ga)' : 'var(--ob)'};fill-opacity:${(.08 + .22 * Math.min(1, Math.abs(v))).toFixed(2)}`);
+  contourLines(G, p, S.f, 70, [-1, 1], 'stroke:var(--qb);stroke-width:1.3;stroke-dasharray:5 4'); contourLines(G, p, S.f, 70, [0], 'stroke:var(--qb);stroke-width:2.8');
+  S.T.forEach(q => mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 3, style: `fill:var(--paper);stroke:${clsCol(q.c)};stroke-width:1.4` }, G));
+  S.P.forEach(q => mk('circle', { cx: p.X(q.x), cy: p.Y(q.y), r: 4.5, style: `fill:${clsCol(q.c)};stroke:var(--paper);stroke-width:1` }, G));
+  S.sv.forEach(o => mk('circle', { cx: p.X(o.q.x), cy: p.Y(o.q.y), r: 8, style: 'fill:none;stroke:var(--pt);stroke-width:1.6' }, G));
+  const X0 = 540; zSide(svg, 50, `${KCM[Kc.m].name}: width ${g3(w)}, C = ${g3(10 ** Kc.L)}`, 'font:700 14px var(--sans);fill:var(--ink)', X0);
+  [['support vectors', `${S.sv.length} of 120`], ['training mistakes', `${S.tr} of 120`], ['test mistakes', `${S.te} of 200 (${Math.round(S.te / 2)}%)`]].forEach(([k, v], j) => { zSide(svg, 90 + 30 * j, k, 'font:12px var(--sans);fill:var(--muted)', X0); zSide(svg, 90 + 30 * j, v, 'font:700 13px var(--mono);fill:var(--ink)', 880).setAttribute('text-anchor', 'end'); });
+  zSide(svg, 210, 'f(x) = Σ αᵢ yᵢ k(x, xᵢ) + b, over the support vectors', 'font:12px var(--sans);fill:var(--muted)', X0);
+  $('kcOut').innerHTML = `RBF width ${g3(w)}, C = ${g3(10 ** Kc.L)}: <b>${S.sv.length}</b> support vectors, ${S.tr} training mistake${S.tr === 1 ? '' : 's'}, <b>${S.te} of 200</b> test points wrong. ${S.sv.length > 90 ? (w < 1 ? 'Almost every point is a support vector: a sign of a kernel too narrow to generalize.' : 'Almost every point is a support vector: the bumps are too wide to bend sharply, so many points sit inside the margin.') : ''}`; }
+const aKc = anim(Kc, 'kcPlay', drawKc, 3500);
+$('kcPlay').onclick = () => { if (Kc.anim){ aKc.stop(); drawKc(); } else if (readKc()) aKc.play(); };
+hookInputs(['kcW', 'kcC'], () => { markKc(-1); aKc.stop(); if (readKc()) drawKc(); });
+
+/* =====================================================================
+   12. RANDOM FOURIER FEATURES
+   ===================================================================== */
+const RFX = [...Array(81)].map((_, k) => 4 * k / 80), RFDS = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000], rfCache = {};
+// running sums over the waves: S[D][k] = Σ_{j<D} 2 cos(ωⱼ xₖ + bⱼ) cos(bⱼ), so the estimate from D waves is S[D]/D
+function rfSums(seed, w){ const key = seed + ':' + w; if (rfCache[key]) return rfCache[key]; const r = rng(500 + seed), om = [], bb = [], cur = new Array(81).fill(0), S = { 0: cur.slice() };
+  for (let j = 1; j <= 5000; j++){ const o = nrm(r) / w, b = 2 * PI * r(); om.push(o); bb.push(b); for (let k = 0; k < 81; k++) cur[k] += 2 * Math.cos(o * RFX[k] + b) * Math.cos(b); S[j] = cur.slice(); }
+  return rfCache[key] = { S, om, bb }; }
+const RFP = [
+  { name: 'One wave', D: 1, w: 1, desc: 'One random wave times its value at 0: a wiggle that has little to do with the bell-shaped kernel. Random features are noisy one at a time.' },
+  { name: 'Ten waves', D: 10, w: 1, desc: 'The average of 10 waves already has the right overall shape near 0, but wobbles badly further out.' },
+  { name: 'A hundred', D: 100, w: 1, desc: '100 waves: the estimate hugs the kernel, with errors of about 0.1. The waves’ frequencies were drawn from a normal distribution, and that is exactly what makes their average the bell curve (Bochner’s theorem).' },
+  { name: 'Five thousand', D: 5000, w: 1, desc: '5000 waves: errors of a percent or so. The error falls like 1/√<i>D</i>, as for any average of independent random terms (9.U.7): 100 times more waves for 10 times less error.' },
+  { name: 'Narrow kernel', D: 300, w: .4, desc: 'A narrower kernel needs higher frequencies: the spread of ω is 1/<i>w</i>, so the waves wiggle faster, and the estimate, built from 300 of them, follows the narrower bell.' },
+];
+const Rf = { e: 1, anim: null, seed: 0 };
+const markRf = buttons('rfPresets', RFP, i => setRf(i));
+function setRf(i){ const P = RFP[i]; markRf(i); aRf.stop(); $('rfD').value = P.D; $('rfW').value = P.w; $('rfDesc').innerHTML = P.desc; if (readRf()) aRf.play(); }
+function readRf(){ const D = zInt('rfD', 1, 5000), w = zNum('rfW', .2, 3);
+  if (isNaN(D)){ $('rfErr').textContent = 'The number of waves D must be a whole number from 1 to 5000.'; return false; }
+  if (isNaN(w)){ $('rfErr').textContent = 'The width w must be a number from 0.2 to 3.'; return false; }
+  $('rfErr').textContent = ''; Object.assign(Rf, { D, w }); return true; }
+$('rfNew').onclick = () => { markRf(-1); aRf.stop(); Rf.seed++; if (readRf()) drawRf(); };
+function drawRf(){ const svg = $('rfSvg'); svg.innerHTML = ''; const { w } = Rf, D = eAnim(Rf) ? Math.max(1, Math.round(Math.exp(Rf.e * Math.log(Rf.D)))) : Rf.D, R = rfSums(Rf.seed, w), ex0 = RFX.map(x => rbf(x * x, w)), est = R.S[D].map(v => v / D);
+  // ---- left: a few waves ----
+  const p1 = zPane(svg, 40, 22, 250, 300, 0, 4, -2.2, 2.2); zTicksX(svg, p1, [0, 1, 2, 3, 4], null, 'distance x − x′'); zTicksY(svg, p1, [-2, -1, 0, 1, 2]);
+  for (let j = 0; j < Math.min(D, 6); j++) zCurve(svg, p1, RFX, RFX.map(x => 2 * Math.cos(R.om[j] * x + R.bb[j]) * Math.cos(R.bb[j])), 'stroke:var(--en);stroke-width:1.4;stroke-opacity:.75');
+  lb(svg, p1.x + 6, p1.y + 16, `${Math.min(D, 6)} of the ${D} wave${D === 1 ? '' : 's'}`, 'var(--en)', 'start', 11);
+  // ---- middle: exact kernel and the estimate ----
+  const p2 = zPane(svg, 340, 22, 250, 300, 0, 4, -.6, 1.4); zTicksX(svg, p2, [0, 1, 2, 3, 4], null, 'distance x − x′'); zTicksY(svg, p2, [-.5, 0, .5, 1]);
+  zCurve(svg, p2, RFX, ex0, 'stroke:var(--st);stroke-width:2.5;stroke-dasharray:6 4'); zCurve(svg, p2, RFX, est, 'stroke:var(--qb);stroke-width:2.8');
+  lbB(svg, p2.x + p2.w - 6, p2.y + 16, `D = ${D}`, 'var(--pt)', 'end', 13);
+  // ---- right: largest error against D ----
+  const errs = RFDS.map(d => Math.max(...R.S[d].map((v, k) => Math.abs(v / d - ex0[k])))), cur = Math.max(...est.map((v, k) => Math.abs(v - ex0[k]))), P = zPane(svg, 640, 22, 235, 300, 0, Math.log10(5000), -3, 1);
+  for (let k = -3; k <= 1; k++){ mk('line', { x1: P.x, y1: P.Y(k), x2: P.x + P.w, y2: P.Y(k), style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, P.x - 5, P.Y(k) + 4, '10' + supS(k), 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+  zTicksX(svg, P, [0, 1, 2, 3], v => '10' + supS(v), 'number of waves D'); zt(svg, P.x + 4, P.y + 13, 'largest error', 'font:11px var(--sans);fill:var(--muted)');
+  const cfit = errs.map((e, i) => e * Math.sqrt(RFDS[i])).sort((a, b) => a - b)[8];
+  zCurve(svg, P, RFDS.map(Math.log10), RFDS.map(d => ex(cfit / Math.sqrt(d))), 'stroke:var(--ob);stroke-width:1.6;stroke-dasharray:5 4');
+  zCurve(svg, P, RFDS.map(Math.log10), errs.map(ex), 'stroke:var(--qb);stroke-width:2.2'); RFDS.forEach((d, i) => mk('circle', { cx: P.X(Math.log10(d)), cy: P.Y(ex(errs[i])), r: 2.5, style: 'fill:var(--qb)' }, svg));
+  mk('circle', { cx: P.X(Math.log10(D)), cy: P.Y(Math.max(-3, ex(cur))), r: 6, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, svg); lb(svg, P.x + P.w - 4, P.Y(ex(cfit / Math.sqrt(5000))) - 8, '1/√D', 'var(--ob)', 'end', 11);
+  $('rfOut').innerHTML = `${D} random wave${D === 1 ? '' : 's'} with frequencies of spread 1/w = ${g3(1 / w)}: the estimate of the RBF kernel has largest error <b>${g3(cur)}</b> over distances 0 to 4. As features, these ${D} numbers per point turn any kernel method into ordinary linear regression with ${D} columns.`; }
+const aRf = anim(Rf, 'rfPlay', drawRf, 3200);
+$('rfPlay').onclick = () => { if (Rf.anim){ aRf.stop(); drawRf(); } else if (readRf()) aRf.play(); };
+hookInputs(['rfD', 'rfW'], () => { markRf(-1); aRf.stop(); if (readRf()) drawRf(); });
+
+/* =====================================================================
+   13. ANALOGIES AS ARROWS: MADE-UP WORD EMBEDDINGS
+   ===================================================================== */
+// 12 made-up numbers per word: person, royal, female, young, place, capital, country (2 numbers), verb, adjective, past/comparative, which verb or adjective; plus a little noise
+const WEB = (() => { const r = rng(61), W = {}, put = (w, v) => { W[w] = v.map(x => x + .05 * nrm(r)); }, z = () => new Array(12).fill(0);
+  [['man', 0, 0, 0], ['woman', 0, 1, 0], ['king', 1, 0, 0], ['queen', 1, 1, 0], ['boy', 0, 0, 1], ['girl', 0, 1, 1], ['prince', 1, 0, 1], ['princess', 1, 1, 1]].forEach(([w, ro, fe, yo]) => { const v = z(); v[0] = 1; v[1] = ro; v[2] = fe; v[3] = yo; put(w, v); });
+  [['France', 'Paris', 1, 0], ['Italy', 'Rome', 0, 1], ['Japan', 'Tokyo', -1, 0], ['Spain', 'Madrid', 0, -1]].forEach(([c, t, a, b]) => { const v = z(); v[4] = 1; v[6] = a; v[7] = b; put(c, v); const u = v.slice(); u[5] = 1; put(t, u); });
+  [['walk', 'walked', 8, 1], ['swim', 'swam', 8, -1], ['big', 'bigger', 9, 1], ['small', 'smaller', 9, -1]].forEach(([a, b, cl, id]) => { const v = z(); v[cl] = 1; v[11] = id; put(a, v); const u = v.slice(); u[10] = 1; put(b, u); });
+  return W; })();
+const WEW = Object.keys(WEB), cosv = (u, v) => { const d = u.reduce((s, x, i) => s + x * v[i], 0); return d / (Math.hypot(...u) * Math.hypot(...v) || 1); };
+const weFind = t => WEW.find(w => w.toLowerCase() === t.trim().toLowerCase());
+const WEP = [
+  { name: 'man : woman :: king : ?', a: 'man', b: 'woman', c: 'king', desc: 'The arrow from “man” to “woman” is the “female” direction. Add it to “king” and the nearest word is “queen”. The four words form a parallelogram.' },
+  { name: 'France : Paris :: Italy : ?', a: 'France', b: 'Paris', c: 'Italy', desc: 'The arrow from a country to its capital is roughly the same for every country, so “Paris” − “France” + “Italy” lands by “Rome”.' },
+  { name: 'walk : walked :: swim : ?', a: 'walk', b: 'walked', c: 'swim', desc: 'Grammar has directions too: the past-tense arrow takes “swim” to “swam”, though the two words share no letters in the right places.' },
+  { name: 'big : bigger :: small : ?', a: 'big', b: 'bigger', c: 'small', desc: 'The comparative arrow: “small” goes to “smaller”.' },
+  { name: 'boy : man :: girl : ?', a: 'boy', b: 'man', c: 'girl', desc: 'The “growing up” arrow (minus young) takes “girl” to “woman”.' },
+  { name: 'walk : walked :: Paris : ?', a: 'walk', b: 'walked', c: 'Paris', desc: 'Nonsense in, nonsense out: Paris has no past tense, so the target lands near nothing in particular, and the “answer” has a low cosine similarity. Always look at how close the answer actually is.' },
+];
+const We = { e: 1, anim: null };
+const markWe = buttons('wePresets', WEP, i => setWe(i));
+function setWe(i){ const P = WEP[i]; markWe(i); aWe.stop(); $('weA').value = P.a; $('weB').value = P.b; $('weC').value = P.c; $('weDesc').innerHTML = P.desc; if (readWe()) aWe.play(); }
+function readWe(){ const a = weFind($('weA').value), b = weFind($('weB').value), c = weFind($('weC').value);
+  if (!a || !b || !c){ $('weErr').textContent = 'Type three words from this list: ' + WEW.join(', ') + '.'; return false; }
+  if (new Set([a, b, c]).size < 3){ $('weErr').textContent = 'Use three different words.'; return false; }
+  $('weErr').textContent = ''; Object.assign(We, { a, b, c }); return true; }
+function drawWe(){ const svg = $('weSvg'); svg.innerHTML = ''; const { a, b, c } = We, A = WEB[a], B = WEB[b], Cv = WEB[c], T = B.map((v, i) => v - A[i] + Cv[i]), e = eAnim(We) ? We.e : 1;
+  const ranked = WEW.filter(w => ![a, b, c].includes(w)).map(w => ({ w, s: cosv(WEB[w], T) })).sort((u, v) => v.s - u.s), ans = ranked[0].w;
+  // the flat slice through a, b and c: axes along b − a and (c − a) made perpendicular to it
+  const d1 = B.map((v, i) => v - A[i]), n1 = Math.hypot(...d1), u1 = d1.map(v => v / n1), d2 = Cv.map((v, i) => v - A[i]), pr = d2.reduce((s, v, i) => s + v * u1[i], 0), r2 = d2.map((v, i) => v - pr * u1[i]), n2 = Math.hypot(...r2) || 1, u2 = r2.map(v => v / n2);
+  const co = v => [v.reduce((s, x, i) => s + (x - A[i]) * u1[i], 0), v.reduce((s, x, i) => s + (x - A[i]) * u2[i], 0)];
+  const pts = WEW.map(w => ({ w, q: co(WEB[w]) })), tq = co(T), xs = pts.map(o => o.q[0]).concat(tq[0]), ys = pts.map(o => o.q[1]).concat(tq[1]);
+  const cxm = (Math.min(...xs) + Math.max(...xs)) / 2, cym = (Math.min(...ys) + Math.max(...ys)) / 2, hw = Math.max((Math.max(...xs) - Math.min(...xs)) / 2 * 1.2, (Math.max(...ys) - Math.min(...ys)) / 2 * 1.2 * 820 / 350, .8);
+  const p = zPaneEq(svg, 40, 22, 820, 350, cxm, cym, hw), G = zClipP(svg, p), key = new Set([a, b, c, ans]);
+  const used = [a, b, c, ans].map(w => { const q = co(WEB[w]); return [p.X(q[0]), p.Y(q[1])]; });   // label other words only where there is room
+  pts.filter(o => !key.has(o.w)).forEach(o => { const X = p.X(o.q[0]), Y = p.Y(o.q[1]); mk('circle', { cx: X, cy: Y, r: 3, style: 'fill:var(--st)' }, G); if (used.some(u => Math.abs(u[0] - X) < 50 && Math.abs(u[1] - Y) < 13)) return; used.push([X, Y]); lb(G, X + 5, Y - 4, o.w, 'var(--muted)', 'start', 10); });
+  const P = w => co(WEB[w]), arr = (s, t, col, f) => { const E = [s[0] + f * (t[0] - s[0]), s[1] + f * (t[1] - s[1])]; if (f > .02) mArrow(G, p, s, E, col, 2.4); };
+  const ea = Math.min(1, e / .5), eb = Math.max(0, Math.min(1, (e - .5) / .5));
+  arr(P(a), P(b), 'var(--en)', ea); arr(P(c), tq, 'var(--en)', eb);
+  if (e === 1){ mk('path', { d: `M${p.X(P(a)[0])},${p.Y(P(a)[1])}L${p.X(P(c)[0])},${p.Y(P(c)[1])}M${p.X(P(b)[0])},${p.Y(P(b)[1])}L${p.X(tq[0])},${p.Y(tq[1])}`, style: 'stroke:var(--st);stroke-width:1;stroke-dasharray:3 3' }, G);
+    mk('path', { d: `M${p.X(tq[0])},${p.Y(tq[1]) - 9}l3,6l7,1l-5,5l1,7l-6,-3l-6,3l1,-7l-5,-5l7,-1z`, style: 'fill:var(--pt)' }, G); lb(G, p.X(tq[0]) + 10, p.Y(tq[1]) + 16, `${b} − ${a} + ${c}`, 'var(--pt)', 'start', 11);
+    mk('circle', { cx: p.X(P(ans)[0]), cy: p.Y(P(ans)[1]), r: 11, style: 'fill:none;stroke:var(--qb);stroke-width:2.5' }, G); }
+  [a, b, c].concat(e === 1 ? [ans] : []).forEach(w => { const q = P(w); mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 5, style: `fill:${w === ans ? 'var(--qb)' : 'var(--ink)'}` }, G); lbB(G, p.X(q[0]) + 8, p.Y(q[1]) - 7, w, w === ans ? 'var(--qb)' : 'var(--ink)', 'start', 14); });
+  lb(svg, p.x + 6, p.y + p.h - 8, `the flat slice through “${a}”, “${b}” and “${c}”; other words shown where they fall onto it`, 'var(--muted)', 'start', 11);
+  $('weOut').innerHTML = `${a} : ${b} :: ${c} : <b>${ans}</b>, cosine similarity ${g3(ranked[0].s)} with ${b} − ${a} + ${c}. Next best: ${ranked.slice(1, 3).map(o => `${o.w} (${g3(o.s)})`).join(', ')}.${ranked[0].s < .8 ? ' A low score: no word really fits this analogy.' : ''}`; }
+const aWe = anim(We, 'wePlay', drawWe, 2400);
+$('wePlay').onclick = () => { if (We.anim){ aWe.stop(); drawWe(); } else if (readWe()) aWe.play(); };
+hookInputs(['weA', 'weB', 'weC'], () => { markWe(-1); aWe.stop(); if (readWe()) drawWe(); });
+
+/* =====================================================================
+   14. FROM COUNTS TO COORDINATES: CO-OCCURRENCE, PPMI AND SVD
+   ===================================================================== */
+const COV = ['bread', 'cake', 'flour', 'oven', 'bake', 'rose', 'tulip', 'soil', 'grow', 'water', 'fish', 'swim', 'boat', 'wave', 'sea'];
+// 16 made-up sentences, keeping only the words above: e.g. “bake bread in the oven”, “the cake rose in the oven”, “water the tulip and the rose”
+const COS = [['bake', 'bread', 'oven'], ['flour', 'water', 'bread'], ['bake', 'cake', 'flour'], ['cake', 'rose', 'oven'], ['oven', 'bread'], ['bake', 'cake', 'oven', 'flour'], ['rose', 'soil'], ['water', 'tulip', 'rose'], ['tulip', 'grow', 'soil'], ['rose', 'grow', 'water'], ['soil', 'water', 'grow'],
+  ['fish', 'swim', 'sea'], ['boat', 'wave'], ['fish', 'swim', 'boat'], ['wave', 'boat', 'sea'], ['swim', 'sea', 'water'], ['fish', 'water']];
+const CON = COV.length, COC = (() => { const M = [...Array(CON)].map(() => new Array(CON).fill(0)); COS.forEach(s => s.forEach(a => s.forEach(b => { if (a !== b) M[COV.indexOf(a)][COV.indexOf(b)]++; }))); return M; })();
+const COP = (() => { const tot = COC.flat().reduce((a, b) => a + b, 0), row = COC.map(r => r.reduce((a, b) => a + b, 0)); return COC.map((r, i) => r.map((v, j) => v ? Math.max(0, lg2(v * tot / (row[i] * row[j]))) : 0)); })();
+const COE = [COC, COP].map(M => { const E = eigSym(M), ord = E.vals.map((v, i) => i).sort((a, b) => Math.abs(E.vals[b]) - Math.abs(E.vals[a])); return { vals: ord.map(i => E.vals[i]), emb: COV.map((_, w) => ord.map(i => E.vecs[i][w] * Math.sqrt(Math.abs(E.vals[i])))) }; });
+const COM = [{ name: 'Raw counts' }, { name: 'PPMI' }];
+const COPp = [
+  { name: 'Raw counts', m: 0, k: 2, w: 'water', desc: 'Raw counts: “water” appears with almost everything, so it dominates, and words that occur often end up far from the centre whatever they mean. Frequency is mixed up with meaning.' },
+  { name: 'PPMI', m: 1, k: 2, w: 'oven', desc: 'PPMI keeps a pair only when it appears together more than chance predicts. Now the three topics separate cleanly: kitchen words together, garden words together, sea words together. “oven” has “flour”, “cake” and “bake” as its nearest neighbours.' },
+  { name: 'One direction', m: 1, k: 1, w: 'fish', desc: 'With only k = 1 direction, every word is a single number: enough to split one topic from the rest, not to tell the other two apart. Neighbours become unreliable.' },
+  { name: 'An ambiguous word', m: 1, k: 3, w: 'rose', desc: '“rose” is a flower in the garden sentences and a verb in “the cake rose in the oven”. It gets one vector for both, and here the garden wins: its neighbours are all garden words, and the kitchen meaning is lost. Context-aware embeddings in modern language models give each use of a word its own vector.' },
+];
+const Co = { e: 1, anim: null, m: 1, sel: 9 };
+const markCo = buttons('coPresets', COPp, i => setCo(i));
+const markCoM = buttons('coMode', COM, i => { markCo(-1); aCo.stop(); Co.m = i; markCoM(i); if (readCo()) drawCo(); });
+function setCo(i){ const P = COPp[i]; markCo(i); aCo.stop(); Co.m = P.m; markCoM(P.m); Co.sel = COV.indexOf(P.w); $('coK').value = P.k; $('coDesc').innerHTML = P.desc; if (readCo()) aCo.play(); }
+function readCo(){ const k = zInt('coK', 1, 8); if (isNaN(k)){ $('coErr').textContent = 'The number of directions k must be a whole number from 1 to 8.'; return false; } $('coErr').textContent = ''; Co.k = k; return true; }
+const coTopic = i => i < 5 ? 'var(--ob)' : i < 10 ? 'var(--ga)' : 'var(--qb)';
+function drawCo(){ const svg = $('coSvg'); svg.innerHTML = ''; const M = [COC, COP][Co.m], E = COE[Co.m], k = eAnim(Co) ? Math.max(1, Math.ceil(Co.e * Co.k)) : Co.k;
+  // ---- left: the matrix ----
+  const gx = 78, gy = 70, cs = 19, mx = Math.max(...M.flat()) || 1;
+  M.forEach((row, i) => row.forEach((v, j) => mk('rect', { x: gx + j * cs, y: gy + i * cs, width: cs - 1, height: cs - 1, style: `fill:var(--en);fill-opacity:${(.04 + .96 * v / mx).toFixed(3)};stroke:${i === Co.sel || j === Co.sel ? 'var(--pt)' : 'none'};stroke-width:1` }, svg)));
+  COV.forEach((w, i) => { zt(svg, gx - 5, gy + i * cs + 13, w, `font:11px var(--sans);fill:${coTopic(i)}`, 'end'); const t = zt(svg, 0, 0, w, `font:11px var(--sans);fill:${coTopic(i)}`, 'start'); t.setAttribute('transform', `translate(${gx + i * cs + 13},${gy - 5}) rotate(-60)`); });
+  lb(svg, gx + CON * cs / 2, 380, Co.m ? 'PPMI (darker = more than chance)' : 'co-occurrence counts', 'var(--muted)', 'middle', 11);
+  // ---- right: words by the top two directions, and neighbours in k directions ----
+  const em = E.emb.map(v => v.slice(0, Math.max(2, k))), xs = em.map(v => v[0]), ys = em.map(v => v[1]);
+  const p = zPane(svg, 450, 22, 425, 330, Math.min(...xs) - .3, Math.max(...xs) + .45, Math.min(...ys) - .3, Math.max(...ys) + .3); Co.pane = p;
+  const ek = E.emb.map(v => v.slice(0, k)), nb = COV.map((_, j) => j).filter(j => j !== Co.sel).map(j => ({ j, s: cosv(ek[Co.sel], ek[j]) })).sort((u, v) => v.s - u.s).slice(0, 3);
+  nb.forEach(o => mk('line', { x1: p.X(xs[Co.sel]), y1: p.Y(ys[Co.sel]), x2: p.X(xs[o.j]), y2: p.Y(ys[o.j]), style: 'stroke:var(--qb);stroke-width:1.6;stroke-dasharray:4 3' }, svg));
+  const placed = [];   // labels placed so far, so that crowded words are stacked instead of overprinted
+  COV.map((w, i) => i).sort((a, b) => ys[b] - ys[a]).forEach(i => { const w = COV[i], sel = i === Co.sel, isN = nb.some(o => o.j === i), X = p.X(xs[i]), Y = p.Y(ys[i]); mk('circle', { cx: X, cy: Y, r: sel ? 7 : 4.5, style: `fill:${sel ? 'var(--pt)' : coTopic(i)};stroke:${isN ? 'var(--qb)' : 'var(--paper)'};stroke-width:${isN ? 2.5 : 1};cursor:pointer` }, svg);
+    let ly = Y + 4; placed.forEach(q => { if (Math.abs(q[0] - X) < 55 && Math.abs(q[1] - ly) < 12) ly = q[1] + 12; }); placed.push([X, ly]);
+    if (ly - Y > 6) mk('line', { x1: X + 3, y1: Y, x2: X + 8, y2: ly - 4, style: 'stroke:var(--line2)' }, svg);
+    lb(svg, X + 9, ly, w, sel ? 'var(--pt)' : coTopic(i), 'start', sel ? 13 : 11); });
+  lb(svg, p.x + 6, p.y + 16, `positions: top 2 directions; neighbours: top ${k}`, 'var(--muted)', 'start', 11);
+  $('coOut').innerHTML = `${COM[Co.m].name}, ${k} direction${k === 1 ? '' : 's'} kept: the nearest neighbours of <b>${COV[Co.sel]}</b> by cosine similarity are ${nb.map(o => `${COV[o.j]} (${g3(o.s)})`).join(', ')}. The top directions explain ${g3(100 * E.vals.slice(0, k).reduce((a, v) => a + v * v, 0) / E.vals.reduce((a, v) => a + v * v, 0))}% of the matrix (sum of squared eigenvalues).`; }
+$('coSvg').addEventListener('click', ev => { const p = Co.pane; if (!p) return; const q = paneClick($('coSvg'), ev, p); if (!q) return; const E = COE[Co.m].emb; Co.sel = COV.reduce((b, _, i) => Math.hypot(E[i][0] - q[0], E[i][1] - q[1]) < Math.hypot(E[b][0] - q[0], E[b][1] - q[1]) ? i : b, 0); if (readCo()) drawCo(); });
+const aCo = anim(Co, 'coPlay', drawCo, 3000);
+$('coPlay').onclick = () => { if (Co.anim){ aCo.stop(); drawCo(); } else if (readCo()) aCo.play(); };
+hookInputs(['coK'], () => { markCo(-1); aCo.stop(); if (readCo()) drawCo(); });
+
+/* =====================================================================
+   15. WHICH RECIPES MATCH? COSINE AGAINST EUCLIDEAN
+   ===================================================================== */
+const NSI = [['Lemon cake', 2.4, 1.2], ['Cookies', 1.1, .3], ['Fruit salad', .8, -.9], ['Pancakes', 1, -.4], ['Beef stew', -2, 2.4], ['Lentil soup', -1, .9], ['Omelette', -.6, -.6], ['Toast', -.25, -.3], ['Roast chicken', -2.6, 1.6], ['Banana bread', 2.2, 2], ['Rice pudding', 1.4, 1.5], ['Green salad', -.9, -1.4]];
+const NSM = [{ name: 'Cosine similarity' }, { name: 'Euclidean distance' }];
+const NSP = [
+  { name: 'Something sweet', m: 0, q: '0.5 0.15', desc: 'A short query that leans sweet. Cosine similarity ignores length and returns the sweet recipes, short or long. Switch to Euclidean distance: “Pancakes” and the savoury “Toast” replace the cake and the banana bread, just for being short, like the query.' },
+  { name: 'Same query, Euclidean', m: 1, q: '0.5 0.15', desc: 'Euclidean distance on the same query: the nearest vectors are the small ones near the origin, whatever direction they point. Length (here, recipe length) has swamped meaning.' },
+  { name: 'Hearty and slow', m: 0, q: '-1.4 1.4', desc: 'Savoury and slow: stews and roasts by cosine. Here the query is about as long as those recipes, so Euclidean distance agrees.' },
+  { name: 'Quick and light', m: 0, q: '-0.3 -1', desc: 'Quick and savoury: the green salad and the omelette point that way. Short dishes, short query: both measures agree again. They disagree only when lengths differ.' },
+];
+const Ns = { e: 1, anim: null, m: 0 };
+const markNs = buttons('nsPresets', NSP, i => setNs(i));
+const markNsM = buttons('nsMode', NSM, i => { markNs(-1); aNs.stop(); Ns.m = i; markNsM(i); if (readNs()) drawNs(); });
+function setNs(i){ const P = NSP[i]; markNs(i); aNs.stop(); Ns.m = P.m; markNsM(P.m); $('nsQ').value = P.q; $('nsDesc').innerHTML = P.desc; if (readNs()) drawNs(); }
+function readNs(){ const q = readVec('nsQ', 2, 3); if (!q || Math.hypot(...q) < .05){ $('nsErr').textContent = 'Type the query as two numbers from −3 to 3, not both 0, like “0.5 0.15”.'; return false; } $('nsErr').textContent = ''; Ns.q = q; return true; }
+function drawNs(){ const svg = $('nsSvg'); svg.innerHTML = ''; let q = Ns.q; if (eAnim(Ns)){ const r = Math.hypot(...q), t = Math.atan2(q[1], q[0]) - 2 * PI * (1 - Ns.e); q = [r * Math.cos(t), r * Math.sin(t)]; }
+  const p = zPaneEq(svg, 20, 22, 480, 350, 0, 0, 3.2); Ns.pane = p; const G = zClipP(svg, p);
+  mk('line', { x1: p.x, y1: p.Y(0), x2: p.x + p.w, y2: p.Y(0), style: 'stroke:var(--line2)' }, G); mk('line', { x1: p.X(0), y1: p.y, x2: p.X(0), y2: p.y + p.h, style: 'stroke:var(--line2)' }, G);
+  lb(svg, p.x + p.w - 6, p.Y(0) - 6, 'sweet →', 'var(--muted)', 'end', 11); lb(svg, p.x + 6, p.Y(0) - 6, '← savoury', 'var(--muted)', 'start', 11); lb(svg, p.X(0) + 6, p.y + 14, 'slow ↑', 'var(--muted)', 'start', 11); lb(svg, p.X(0) + 6, p.y + p.h - 6, 'quick ↓', 'var(--muted)', 'start', 11);
+  const sc = NSI.map(([n, x, y]) => ({ n, v: [x, y], cs: cosv([x, y], q), ed: Math.hypot(x - q[0], y - q[1]) })), byC = sc.slice().sort((a, b) => b.cs - a.cs), byE = sc.slice().sort((a, b) => a.ed - b.ed), top = (Ns.m === 0 ? byC : byE).slice(0, 3).map(o => o.n);
+  sc.forEach(o => { const t = top.includes(o.n), col = t ? (Ns.m === 0 ? 'var(--qb)' : 'var(--ob)') : 'var(--st)'; mArrow(G, p, [0, 0], o.v, col, t ? 2.6 : 1.4); const rt = o.v[0] > 1.2; lb(G, p.X(o.v[0]) + (o.v[0] < 0 ? -6 : rt ? -4 : 6), p.Y(o.v[1]) + (o.v[1] < 0 ? 14 : rt ? -10 : -6), o.n, t ? col : 'var(--muted)', o.v[0] < 0 || rt ? 'end' : 'start', t ? 12 : 10.5); });
+  mArrow(G, p, [0, 0], q, 'var(--pt)', 3.2); mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: 5, style: 'fill:var(--pt)' }, G);
+  // ---- right: both rankings ----
+  const X0 = 540; zSide(svg, 44, 'by cosine similarity', 'font:700 13px var(--sans);fill:var(--qb)', X0); zSide(svg, 44, 'by Euclidean distance', 'font:700 13px var(--sans);fill:var(--ob)', 720);
+  for (let i = 0; i < 6; i++){ zSide(svg, 72 + 24 * i, `${i + 1}. ${byC[i].n}`, `font:${i < 3 ? 700 : 400} 12px var(--sans);fill:var(--ink)`, X0); zSide(svg, 72 + 24 * i, g3(byC[i].cs), 'font:12px var(--mono);fill:var(--muted)', 670);
+    zSide(svg, 72 + 24 * i, `${i + 1}. ${byE[i].n}`, `font:${i < 3 ? 700 : 400} 12px var(--sans);fill:var(--ink)`, 720); zSide(svg, 72 + 24 * i, g3(byE[i].ed), 'font:12px var(--mono);fill:var(--muted)', 850); }
+  zSide(svg, 240, 'cosine: higher is closer;  distance: lower is closer', 'font:11px var(--sans);fill:var(--muted)', X0);
+  const same = byC.slice(0, 3).filter(o => byE.slice(0, 3).some(u => u.n === o.n)).length;
+  $('nsOut').innerHTML = `Query (${g3(q[0])}, ${g3(q[1])}), length ${g3(Math.hypot(...q))}. Top 3 by cosine: <b>${byC.slice(0, 3).map(o => o.n).join(', ')}</b>; by Euclidean distance: <b>${byE.slice(0, 3).map(o => o.n).join(', ')}</b>. ${same === 3 ? 'The two measures agree.' : `They share ${same} of 3: they disagree when the query and the items have different lengths.`}`; }
+$('nsSvg').addEventListener('click', ev => { const p = Ns.pane; if (!p) return; const q = paneClick($('nsSvg'), ev, p); if (!q || Math.hypot(...q) < .05) return; markNs(-1); aNs.stop(); $('nsQ').value = `${g3(q[0])} ${g3(q[1])}`.replace(/−/g, '-'); if (readNs()) drawNs(); });
+const aNs = anim(Ns, 'nsPlay', drawNs, 4000);
+$('nsPlay').onclick = () => { if (Ns.anim){ aNs.stop(); drawNs(); } else if (readNs()) aNs.play(); };
+hookInputs(['nsQ'], () => { markNs(-1); aNs.stop(); if (readNs()) drawNs(); });
+
+/* =====================================================================
+   16. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { kv: 'Compute a kernel', kw: 'The kernel width', fm: 'The feature map behind a kernel', sm: 'Margins and support vectors', cs: 'Cosine similarity', an: 'Analogy arithmetic' };
+const vs = v => `(${v.map(nm2).join(', ')})`, nm2 = v => String(v).replace('-', '−');
+function qKv(){ if (rint(0, 1)){ const d2 = pick([2, 4, 6, 8]), k = d2 / 2, ok = `e^{−${k}}`.replace('e^{−1}', 'e^{−1} ≈ 0.368');
+    const P = { 2: [[0, 0], [1, 1]], 4: [[0, 0], [2, 0]], 6: [[1, 1, 0], [0, 0, 2]], 8: [[0, 0], [2, 2]] }[d2];
+    qMC(`With the RBF kernel k(x, x′) = exp(−|x − x′|²/2) (width w = 1), what is k(${vs(P[0])}, ${vs(P[1])})?`, ok, uniqBad(ok, [[`e^{−${d2}}`, 'Divide the squared distance by 2w² = 2 first.'], [`e^{−${g3(Math.sqrt(d2))}}`.replace('e^{−1.414}', 'e^{−√2}').replace('e^{−2.449}', 'e^{−√6}').replace('e^{−2.828}', 'e^{−2√2}'), 'Use the squared distance, not the distance.'], [`e^{−${d2 * 2}}`, 'Divide by 2w², don’t multiply.'], ['1', 'k = 1 only when the points coincide.']]), `|x − x′|² = ${d2}, so k = exp(−${d2}/2) = e^{−${k}}.`); return; }
+  const x = [rint(-2, 2), rint(-2, 2)], y = [rint(-2, 2), rint(-2, 2)], dt = x[0] * y[0] + x[1] * y[1], ok = String((1 + dt) ** 2);
+  qMC(`With the polynomial kernel k(x, x′) = (1 + x·x′)², what is k(${vs(x)}, ${vs(y)})?`, ok, uniqBad(ok, [[String(dt * dt), 'Add the 1 before squaring: (1 + x·x′)².'], [String(1 + dt * dt), 'Square the whole bracket, not just the dot product.'], [String(2 * (1 + dt)), 'Squaring is not doubling.'], [String((1 + dt) ** 3), 'The power is 2.'], [String(dt), 'Start from the dot product, then add 1 and square.']]), `x·x′ = ${nm2(dt)}, so k = (1 + ${dt < 0 ? '(' + nm2(dt) + ')' : dt})² = ${ok}.`); }
+function qKw(){ const Q = [
+    ['An RBF support vector machine’s kernel width is made very small. What happens?', ['It overfits: islands round each training point', 'It underfits: a nearly straight boundary', 'Nothing: the width only changes the speed', 'It ignores the support vectors'], 0, 'A tiny width makes each point similar only to itself: islands, zero training error, poor test error.'],
+    ['An RBF support vector machine’s kernel width is made very large. What happens?', ['It overfits: islands round each training point', 'It underfits: a nearly straight boundary', 'Nothing: the width only changes the speed', 'Every point becomes a support vector'], 1, 'Very wide bumps sum to an almost linear function over the data: underfitting.'],
+    ['As the RBF kernel width shrinks towards 0, what does the Gram matrix approach?', ['The identity matrix', 'A matrix of all 1s', 'The zero matrix', 'A matrix with negative eigenvalues'], 0, 'k(x, x) = 1 always, and k between distinct points goes to 0: the identity.'],
+    ['As the RBF kernel width grows very large, what does the Gram matrix approach?', ['The identity matrix', 'A matrix of all 1s', 'The zero matrix', 'A matrix with negative eigenvalues'], 1, 'Every pair of points looks equally close, so every entry tends to 1: a rank-1 matrix.'],
+    ['How should the kernel width be chosen?', ['By cross-validation', 'As small as possible, for zero training error', 'As large as possible, for smoothness', 'It doesn’t matter if C is large'], 0, 'The width is a hyperparameter, like λ or C: choose it on held-out data.']], [q, opts, k, why] = pick(Q), ok = opts[k];
+  qMC(q, ok, opts.filter(o => o !== ok).map(o => [o, why]), why, opts); }
+function qFm(){ const v = rint(0, 2);
+  if (v === 0){ const n = pick([2, 3, 4]), d = 2, ok = String(chooseK2(n + d, d)); qMC(`The polynomial kernel (1 + x·x′)² on points with ${n} coordinates corresponds to features made of all monomials of degree up to 2 (1, each xᵢ, each xᵢxⱼ and xᵢ²). How many features is that?`, ok, uniqBad(ok, [[String(n * n), 'Count each product xᵢxⱼ once (xᵢxⱼ = xⱼxᵢ), and include 1 and the xᵢ.'], [String(2 * n + 1), 'Don’t forget the cross products xᵢxⱼ.'], [String(n + 1), 'Degree 2 adds squares and cross products.'], [String(chooseK2(n + d, d) - 1), 'Include the constant feature 1.']]), `The number of monomials of degree ≤ 2 in ${n} variables is C(${n} + 2, 2) = ${ok}. The kernel computes their weighted inner product with one dot product.`); return; }
+  if (v === 1){ const ok = '(x₁², √2 x₁x₂, x₂²)'; qMC('For points x = (x₁, x₂), which feature map φ gives the kernel k(x, x′) = (x·x′)²?', ok, [['(x₁², x₁x₂, x₂²)', 'Then φ·φ′ = x₁²x₁′² + x₁x₂x₁′x₂′ + x₂²x₂′², missing half of the cross term 2x₁x₂x₁′x₂′.'], ['(x₁, x₂, x₁x₂)', 'These features give a different kernel; (x·x′)² needs only degree-2 terms.'], ['(1, x₁, x₂)', 'That gives 1 + x·x′, not its square.']], 'Expand: (x₁x₁′ + x₂x₂′)² = x₁²x₁′² + 2x₁x₂x₁′x₂′ + x₂²x₂′², which is φ(x)·φ(x′) for φ = (x₁², √2 x₁x₂, x₂²).'); return; }
+  const ok = 'Infinitely many'; qMC('How many features does the RBF kernel exp(−|x − x′|²/2w²) correspond to?', ok, [['As many as the training points', 'The Gram matrix has one row per point, but the feature space itself is infinite.'], ['One per coordinate of x', 'That would be the linear kernel.'], ['2: one sine and one cosine', 'Random Fourier features approximate it with many waves; exactly, it needs infinitely many.']], 'Expanding the exponential gives monomials of every degree: an infinite-dimensional feature space, reached through the kernel trick.', ['As many as the training points', 'One per coordinate of x', '2: one sine and one cosine', 'Infinitely many']); }
+const chooseK2 = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+function qSm(){ const v = rint(0, 2);
+  if (v === 0){ const [a, b, c] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [0, 2, 2], [8, 6, 10], [0, 4, 4]]), ok = frc(2, c); qMC(`A linear SVM has w = (${a}, ${b}). How wide is its margin (the street between w·x + b = −1 and w·x + b = 1)?`, ok, uniqBad(ok, [[frc(1, c), 'The street runs from −1 to +1: width 2/|w|, not 1/|w|.'], [String(2 * c), 'The width is 2 divided by |w|: a larger w means a narrower street.'], [frc(2, a + b), '|w| is the length √(a² + b²), not a + b.'], [String(c), 'Width = 2/|w|.']]), `|w| = √(${a}² + ${b}²) = ${c}, so the margin is 2/${c}${c === 1 ? '' : ' = ' + ok}.`); return; }
+  if (v === 1){ const opts = ['A point outside the street, on its correct side', 'A support vector on the edge of the street', 'A point inside the street', 'A misclassified point']; qMC('Which training point can you move a little, or delete, without changing a trained SVM’s boundary at all?', opts[0], opts.slice(1).map(o => [o, 'Support vectors (on the edge, inside the street, or misclassified) have nonzero α and decide the boundary.']), 'Only support vectors have αᵢ > 0. A point safely outside the street has α = 0, so it doesn’t enter the solution.', opts); return; }
+  const opts = ['The street narrows and fewer points sit inside it', 'The street widens and more points sit inside it', 'The boundary stays the same', 'All points become support vectors']; qMC('In a soft-margin SVM on overlapping data, you increase C a lot. What happens?', opts[0], opts.slice(1).map(o => [o, 'C is the price of each violation: raising it makes violations expensive, so the SVM narrows the street to reduce them.']), 'A large C punishes points inside the street, so the solution trades width for fewer violations.', opts); }
+const frc = (p, q) => { const g = gcd(p, q) || 1; return q / g === 1 ? String(p / g) : `${p / g}/${q / g}`; };
+function qCs(){ const P = [[[1, 0], [1, 1], '1/√2 ≈ 0.707'], [[3, 4], [4, 3], '24/25 = 0.96'], [[1, 2, 2], [2, 1, 2], '8/9 ≈ 0.889'], [[1, 0], [0, 1], '0'], [[2, 0], [-1, 0], '−1'], [[1, 1], [3, 3], '1'], [[1, 2], [2, -1], '0'], [[2, 1], [-4, -2], '−1']], [u, v, ok] = pick(P), dt = u.reduce((s, x, i) => s + x * v[i], 0), nu = Math.hypot(...u), nv = Math.hypot(...v);
+  qMC(`What is the cosine similarity of u = ${vs(u)} and v = ${vs(v)}?`, ok, uniqBad(ok, [[nm2(dt), 'That is the dot product u·v. Divide by |u||v|.'], [g3(Math.hypot(...u.map((x, i) => x - v[i]))), 'That is the Euclidean distance |u − v|, a different measure.'], [g3(dt / (nu * nu)), 'Divide by both lengths, |u| and |v|.'], [ok === '1' ? '0' : '1', 'Compute u·v/(|u||v|).'], [g3(1 - dt / (nu * nv)), 'That is the cosine distance, 1 − cos θ.']]), `u·v = ${nm2(dt)}, |u| = ${g3(nu)}, |v| = ${g3(nv)}, so cos θ = ${ok}.`); }
+function qAn(){ const S = pick([['man', 'woman', 'king', ['queen', 'prince', 'princess', 'boy']], ['France', 'Paris', 'Japan', ['Tokyo', 'Rome', 'Spain', 'Italy']], ['walk', 'walked', 'swim', ['swam', 'swims', 'walking', 'run']]]);
+  const [a, b, c, cands] = S, A = [rint(-2, 2), rint(-2, 2)], d = [pick([-2, -1, 1, 2]), pick([-2, -1, 1, 2])], B = [A[0] + d[0], A[1] + d[1]], C = [rint(-2, 3), rint(-2, 3)]; if (C[0] === A[0] && C[1] === A[1]) return qAn();
+  const T = [B[0] - A[0] + C[0], B[1] - A[1] + C[1]], vecs = [T, [A[0] + B[0] - C[0], A[1] + B[1] - C[1]], [C[0] - d[0], C[1] - d[1]], [T[0] + 3, T[1] + 1]], seen = new Set(vecs.map(v => v.join())); if (seen.size < 4) return qAn();
+  const list = cands.map((w, i) => `${w} = ${vs(vecs[i])}`).join(', '), ok = cands[0];
+  qMC(`Made-up 2-number embeddings: ${a} = ${vs(A)}, ${b} = ${vs(B)}, ${c} = ${vs(C)}. Candidates: ${list}. Which candidate is the answer to ${a} : ${b} :: ${c} : ?`, ok, cands.slice(1).map((w, i) => [w, [`That is near ${a} + ${b} − ${c}; the target is ${b} − ${a} + ${c}.`, `That applies the arrow backwards (${c} − (${b} − ${a})); add it instead.`, `The target is ${b} − ${a} + ${c} = ${vs(T)}; this candidate is far from it.`][i]]), `${b} − ${a} = ${vs(d)}; adding it to ${c} gives ${vs(T)}, which is exactly ${ok}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['kv', 'kw', 'fm', 'sm', 'cs', 'an']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ kv: qKv, kw: qKw, fm: qFm, sm: qSm, cs: qCs, an: qAn })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   17. START
+   ===================================================================== */
+markLfM(0); markKsM(0); markKcM(0); markCoM(1); markNsM(0);
+setLf(0); setKs(0); setKr(0); setSv(0); setKc(0); setRf(2); setWe(0); setCo(1); setNs(0);
+qNew();
+</script>
+
+</body></html>
