@@ -206,7 +206,7 @@ window.MM_TOC = [
   { ch: 13, title: 'Complex Analysis', pages: [
     { id: '13.U.1', title: 'Complex Functions as Maps', built: true, url: 'https://claude.ai/artifact/PYETKejPmmvgf91sLo3YvF' },
     { id: '13.U.2', title: 'Contour Integrals', built: true, url: 'https://claude.ai/artifact/QpLU1TJzDuGgbBd4D4LVeb' },
-    { id: '13.M.1', title: 'Residues and Transforms' },
+    { id: '13.M.1', title: 'Residues and Transforms', built: true, url: 'https://claude.ai/artifact/Tj3WuCFffvBu4KBCVQUufs' },
   ]},
   { ch: 14, title: 'Information Theory', pages: [
     { id: '14.U.1', title: 'Entropy and Information', built: true, url: 'https://claude.ai/artifact/SQ1WYctmrqCmEGVdR4wDnp' },
