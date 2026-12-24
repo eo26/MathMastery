@@ -201,7 +201,7 @@ window.MM_TOC = [
     { id: '12.U.2', title: 'Interpolation', built: true, url: 'https://claude.ai/artifact/JoT64UoZBenE5s1dbE8jDK' },
     { id: '12.U.3', title: 'Numerical Integration', built: true, url: 'https://claude.ai/artifact/LaUfXrsBBQdCnGWWKo3t1j' },
     { id: '12.M.1', title: 'Stability and Error Analysis', built: true, url: 'https://claude.ai/artifact/M1zdp79b55CNScuK9XF4Yo' },
-    { id: '12.M.2', title: 'The Fast Fourier Transform' },
+    { id: '12.M.2', title: 'The Fast Fourier Transform', built: true, url: 'https://claude.ai/artifact/DjmTF43yro5hxL1hpT95Lu' },
   ]},
   { ch: 13, title: 'Complex Analysis', pages: [
     { id: '13.U.1', title: 'Complex Functions as Maps', built: true, url: 'https://claude.ai/artifact/PYETKejPmmvgf91sLo3YvF' },

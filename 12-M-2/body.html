@@ -1,0 +1,1409 @@
+<style>
+/* ===================== Page-specific styles (7.U.1) ===================== */
+/* u / v₁ purple, v / v₂ gold, v₃ pink; sets, spans and solution sets blue; passes green, failures red;
+   axes keep the book's x green, y orange, z blue */
+:root{ --c1:#7F77DD; --c2:#B86E00; --c3:#C2417D; --cs:#2F6FDB; --pass:#1D9E75; --fail:#D8443A; --ax:#7A8396; --ci:#1D9E75; --cj:#D85A30; --ck:#2F6FDB; --tm:#7F77DD; --lim:#B88A0E; }
+@media (prefers-color-scheme:dark){ :root{ --c1:#A9A3F0; --c2:#E8A54A; --c3:#EB7DB0; --cs:#6EA2F5; --pass:#5DCAA5; --fail:#F07B72; --ax:#8A93A6; --ci:#5DCAA5; --cj:#F0956F; --ck:#6EA2F5; --tm:#A9A3F0; --lim:#E8C15A; } }
+.k1{color:var(--c1);font-weight:700}.k2{color:var(--c2);font-weight:700}.k3{color:var(--c3);font-weight:700}.ks{color:var(--cs);font-weight:700}.kp{color:var(--pass);font-weight:700}.kf{color:var(--fail);font-weight:700}
+svg{user-select:none;-webkit-user-select:none}
+svg.box{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+svg.drag{cursor:grab;touch-action:none}
+.lab{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cin{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px;align-items:flex-end}
+.cin input{width:74px}
+.cin .grp{display:flex;gap:6px;align-items:flex-end;padding:4px 8px 4px 0;border-right:1px solid var(--line)}
+.cin .grp:last-of-type{border-right:none}
+#sp .cin input,#ss .cin input{width:56px}
+#ib .cin input{width:196px}
+.chk{display:flex;gap:5px;align-items:center;font:14px var(--sans);padding-bottom:8px}
+.traps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.traps .t{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px}
+.traps .t h4{margin:0 0 4px;font:600 15px var(--sans)}
+.traps .t p{margin:6px 0 0;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.traps svg{width:100%;height:auto;display:block;margin-top:6px}
+pre.py{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13.5px/1.55 var(--mono);overflow-x:auto}
+.qtext{font:17px/1.6 var(--serif);margin:4px 0 10px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.choice button{min-width:110px;text-align:left;white-space:normal;line-height:1.4}
+.choice button.right{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}.choice button.wrong{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.ro-line{margin:2px 0}
+.setrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font:13px var(--sans);color:var(--muted)}
+</style>
+<style>
+/* ===================== Extra styles (12.M.2) ===================== */
+/* the signal green; frequencies orange; the fast method blue; a second item purple; marked points pink */
+:root{ --ga:#1D9E75; --ob:#D85A30; --en:#7F77DD; --pt:#C2417D; --qb:#2F6FDB; --st:#7A8396; }
+@media (prefers-color-scheme:dark){ :root{ --ga:#5DCAA5; --ob:#F0997B; --en:#A9A3F0; --pt:#EB7DB0; --qb:#6EA2F5; --st:#8A93A6; } }
+.kga{color:var(--ga);font-weight:700}.kob{color:var(--ob);font-weight:700}.kqb{color:var(--qb);font-weight:700}.ken{color:var(--en);font-weight:700}.kpt{color:var(--pt);font-weight:700}.kbad{color:var(--bad);font-weight:700}
+.cin input{width:88px}
+.mode{display:flex;gap:6px;align-items:flex-end;padding-bottom:2px;flex-wrap:wrap}
+</style>
+
+<!-- ===================== Top bar ===================== -->
+<div class="topbar"><div class="topbar-in">
+  <span class="brand">Math<b>Mastery</b></span>
+  <span class="crumbs">Chapter 12 · Numerical Analysis › Masters</span>
+  <span class="pid">12.M.2</span>
+</div></div>
+
+<!-- ===================== Hero ===================== -->
+<header class="prose hero">
+  <div class="kicker">Chapter 12 · Numerical Analysis</div>
+  <h1>The Fast Fourier Transform</h1>
+  <p class="dek">Any list of samples can be written as a sum of waves. Finding those waves the obvious way takes N² steps; splitting the list in half again and again takes about N log N, and that speed-up is behind phones, music, medical scans and much of modern computing.</p>
+  <div class="tiers" aria-label="Tier">
+    <span class="tier">Basics</span>
+    <span class="tier">Undergraduate</span>
+    <span class="tier on">Masters <small>you are here</small></span>
+  </div>
+  <div class="goals">
+    <h3>On this page</h3>
+    <ul>
+      <li>See the <b>discrete Fourier transform</b> as matching a signal against arrows spinning at each <b>frequency bin</b>, built from <b>roots of unity</b>.</li>
+      <li>Follow the <b>fast Fourier transform</b>: split into even and odd samples, combine with <b>butterflies</b>, and count the work, N² against N log₂ N.</li>
+      <li>Read a <b>spectrum</b> correctly: <b>spectral leakage</b>, windows, the mirror half, the <b>Nyquist frequency</b> and <b>aliasing</b>.</li>
+      <li>Use the FFT to filter a signal, multiply polynomials and big numbers by fast <b>convolution</b>, and take apart a picture in two dimensions.</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+<!-- ===================== §1 ===================== -->
+<section class="prose">
+  <h2><span class="n">1</span>Matching against spinning arrows</h2>
+  <p>A guitar chord is a few pure notes added together; your ear separates them without trying. To do the same with numbers, take <i>N</i> samples <i>x</i>₀, …, <i>x</i><sub><i>N</i>−1</sub> and test them against a wave that makes <i>k</i> full turns over the samples: multiply each sample by an arrow of length 1 pointing at angle −2π<i>kn</i>/<i>N</i>, and add up the arrows. If the signal contains that wave, the products line up and the sum is big; if not, they point every which way and cancel. The sum, <i>X<sub>k</sub></i>, is the <b>discrete Fourier transform</b> (DFT) at <b>frequency bin</b> <i>k</i>. Its size, the <b>magnitude</b>, says how much of that wave is present, and its angle, the <b>phase</b>, says where the wave’s peaks fall. The list of magnitudes is the <b>spectrum</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="df">
+    <div class="card-h"><span class="tag">Explore</span><h3>The DFT as a matching game</h3>
+      <span class="sub">Top left: the <span class="kga">samples</span> and the <span class="kob">test wave</span> cos(2π<i>kn</i>/<i>N</i>). Bottom left: the spectrum |<i>X<sub>k</sub></i>| for every bin, with the current bin highlighted. Right: each sample times its spinning arrow, drawn as a dot in the complex plane, and their sum <span class="kpt"><i>X<sub>k</sub></i></span> (scaled by 1/<i>N</i>). Play steps <i>k</i> through every bin.</span></div>
+    <div class="row" id="dfPresets"></div>
+    <div class="desc" id="dfDesc"></div>
+    <div class="cin">
+      <span class="mode" id="dfMode"></span>
+      <label class="field"><span>samples <i>N</i> (8–64)</span><input id="dfN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>bin <i>k</i> (0 to <i>N</i> − 1)</span><input id="dfK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="dfPlay">Play</button>
+    </div>
+    <div class="err" id="dfErr"></div>
+    <svg class="box" id="dfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="dfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §2 ===================== -->
+<section class="prose">
+  <h2><span class="n">2</span>Roots of unity</h2>
+  <p>The arrows all come from one number, <i>w</i> = e<sup>−2π<i>i</i>/<i>N</i></sup>, a turn of 1/<i>N</i> of a circle clockwise. Its powers 1, <i>w</i>, <i>w</i>², … land on <i>N</i> equally spaced points of the unit circle, and <i>w<sup>N</sup></i> = 1: they are the <i>N</i>th <b>roots of unity</b>. Three facts make the fast method work. Going half way round flips the sign, <i>w</i><sup><i>N</i>/2</sup> = −1. Squaring <i>w</i> gives the root for a circle of <i>N</i>/2 points, so every second point of the <i>N</i>-circle is the whole <i>N</i>/2-circle. And the arrows <i>w<sup>kn</sup></i> for a fixed <i>k</i> add up to zero unless <i>k</i> is a multiple of <i>N</i>, which is why different frequencies don’t interfere. In the FFT the powers of <i>w</i> are called <b>twiddle factors</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="ru">
+    <div class="card-h"><span class="tag">Explore</span><h3>Powers of w around the circle</h3>
+      <span class="sub">The <i>N</i>th roots of unity, with the arrows <span class="kob"><i>w</i><sup><i>kn</i></sup></span> for <i>n</i> = 0, 1, 2, … and their average <span class="kpt">(1/<i>N</i>)Σ<i>w</i><sup><i>kn</i></sup></span>. The <span class="kqb">even-numbered points</span> form the circle of <i>N</i>/2 points. Play takes the steps <i>n</i> one at a time.</span></div>
+    <div class="row" id="ruPresets"></div>
+    <div class="desc" id="ruDesc"></div>
+    <div class="cin">
+      <label class="field"><span>points <i>N</i> (2–32)</span><input id="ruN" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>frequency <i>k</i> (0–64)</span><input id="ruK" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="ruPlay">Play</button>
+    </div>
+    <div class="err" id="ruErr"></div>
+    <svg class="box" id="ruSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ruOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §3 ===================== -->
+<section class="prose">
+  <h2><span class="n">3</span>Split in half, again and again</h2>
+  <p>Computing every <i>X<sub>k</sub></i> directly takes <i>N</i> multiplications each, <i>N</i>² in all. In 1965 James Cooley and John Tukey published the trick (Gauss had used it in 1805): split the samples into the even-numbered ones and the odd-numbered ones. Each half is a signal of length <i>N</i>/2 with its own DFT, <i>E<sub>k</sub></i> and <i>O<sub>k</sub></i>, and because <i>w</i>² is the root for <i>N</i>/2,</p>
+  <p style="text-align:center"><i>X<sub>k</sub></i> = <i>E<sub>k</sub></i> + <i>w<sup>k</sup> O<sub>k</sub></i>, &nbsp;&nbsp; <i>X</i><sub><i>k</i>+<i>N</i>/2</sub> = <i>E<sub>k</sub></i> − <i>w<sup>k</sup> O<sub>k</sub></i>.</p>
+  <p>One multiplication gives two outputs: that pair of lines crossing in a diagram is a <b>butterfly</b>. This is <b>divide and conquer</b>: split each half again, down to single samples, whose DFT is the sample itself. With <i>N</i> = 2<sup><i>m</i></sup> there are <i>m</i> = log₂ <i>N</i> stages of <i>N</i>/2 butterflies. Doing the splits in advance puts the samples in <b>bit-reversal</b> order: sample 6 = 110₂ goes to place 011₂ = 3. This is the <b>Cooley–Tukey algorithm</b>, the most common <b>fast Fourier transform</b> (FFT). It gives exactly the same numbers as the direct sum; only the work is different.</p>
+</section>
+<section class="wide">
+  <div class="card" id="bf">
+    <div class="card-h"><span class="tag">Explore</span><h3>The butterfly diagram</h3>
+      <span class="sub">The samples enter on the left in bit-reversed order; each stage combines pairs with a butterfly, <span class="kga">top = <i>a</i> + <i>w<sup>j</sup>b</i></span> and <span class="kob">bottom = <i>a</i> − <i>w<sup>j</sup>b</i></span>; the outputs on the right are <i>X</i>₀ … <i>X</i><sub><i>N</i>−1</sub> in order. The <span class="kpt">highlighted butterfly</span> is spelled out below. Play runs the stages.</span></div>
+    <div class="row" id="bfPresets"></div>
+    <div class="desc" id="bfDesc"></div>
+    <div class="cin">
+      <label class="field"><span>samples (4 or 8 numbers)</span><input id="bfX" type="text" autocomplete="off" style="width:220px"></label>
+      <label class="field"><span>spell out stage (1 to log₂ <i>N</i>)</span><input id="bfS" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span>butterfly (1 to <i>N</i>/2)</span><input id="bfB" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="bfPlay">Play</button>
+    </div>
+    <div class="err" id="bfErr"></div>
+    <svg class="box" id="bfSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="bfOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §4 ===================== -->
+<section class="prose">
+  <h2><span class="n">4</span>How fast is fast?</h2>
+  <p>For <i>N</i> = 1024 the direct sum needs about a million complex multiplications; the FFT needs (<i>N</i>/2) log₂ <i>N</i> = 5120, two hundred times fewer. For a million samples the ratio is about 100 000: a calculation that would take a computer doing a billion multiplications a second about 17 minutes takes 0.01 seconds instead. The speed-up grows with <i>N</i>, because <i>N</i>² / (<i>N</i> log₂ <i>N</i>) = <i>N</i> / log₂ <i>N</i>. When the length isn’t a power of 2, the same idea works with other factors (3, 5, 7, …), and libraries handle any <i>N</i>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="oc">
+    <div class="card-h"><span class="tag">Explore</span><h3>N² against N log N</h3>
+      <span class="sub">Left: the number of complex multiplications for the <span class="kob">direct DFT</span> (<i>N</i>²) and the <span class="kqb">FFT</span> ((<i>N</i>/2) log₂ <i>N</i>), on log scales, with <span class="kpt">times measured in this browser</span> for both. Right: how long each would take at a billion multiplications per second. Play grows <i>N</i>.</span></div>
+    <div class="row" id="ocPresets"></div>
+    <div class="desc" id="ocDesc"></div>
+    <div class="cin">
+      <label class="field"><span><i>N</i> = 2<sup><i>p</i></sup>, <i>p</i> (1–30)</span><input id="ocP" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="ocPlay">Play</button>
+    </div>
+    <div class="err" id="ocErr"></div>
+    <svg class="box" id="ocSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="ocOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §5 ===================== -->
+<section class="prose">
+  <h2><span class="n">5</span>Reading a spectrum</h2>
+  <p>With samples taken <i>f</i><sub>s</sub> times a second (the <b>sampling rate</b>), bin <i>k</i> stands for the frequency <i>k f</i><sub>s</sub>/<i>N</i>: the bins are <i>f</i><sub>s</sub>/<i>N</i> apart. A phone’s keypad tones are each two notes, one for the row and one for the column (the 5 key is 770 Hz with 1336 Hz), and an FFT reads the key back. Two cautions. For a real signal the bins above <i>N</i>/2 are a mirror image of those below, so only the first half carries information. And a tone that doesn’t fit a whole number of cycles into the <i>N</i> samples doesn’t land on one bin: its energy smears over its neighbours, <b>spectral leakage</b>. Tapering the ends of the samples with a <b>window</b> such as the <b>Hann window</b>, ½(1 − cos(2π<i>n</i>/<i>N</i>)), keeps the smear close to the peak.</p>
+</section>
+<section class="wide">
+  <div class="card" id="sp">
+    <div class="card-h"><span class="tag">Explore</span><h3>The spectrum of a signal</h3>
+      <span class="sub">Left: the start of the <span class="kga">samples</span> (with the window, if one is used). Right: the spectrum in decibels (20 log₁₀ of the magnitude, relative to the biggest), with the <span class="kpt">true frequencies</span> marked. Play slides every frequency up by one bin width, so it passes between bins.</span></div>
+    <div class="row" id="spPresets"></div>
+    <div class="desc" id="spDesc"></div>
+    <div class="cin">
+      <span class="mode" id="spMode"></span>
+      <span class="mode" id="spWin"></span>
+      <span class="mode" id="spHalf"></span>
+      <label class="field"><span id="spFl">tone frequency</span><input id="spF" type="text" inputmode="decimal" autocomplete="off" style="width:110px"></label>
+      <label class="field"><span>noise σ (0–5)</span><input id="spS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="spPlay">Play</button>
+    </div>
+    <div class="err" id="spErr"></div>
+    <svg class="box" id="spSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="spOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §6 ===================== -->
+<section class="prose">
+  <h2><span class="n">6</span>Sampling and aliasing</h2>
+  <p>In films, wagon wheels sometimes seem to turn slowly backwards. The camera takes 24 pictures a second, and a spoke that moves almost one full spoke-gap between pictures looks as if it moved a little the other way. Samples can’t tell apart frequencies that differ by a multiple of the sampling rate: a sine at <i>f</i> and one at <i>f</i> − <i>f</i><sub>s</sub> pass through exactly the same sample points. Every frequency is seen as its <b>alias</b> between −<i>f</i><sub>s</sub>/2 and <i>f</i><sub>s</sub>/2. So sampling captures a signal faithfully only if it contains nothing above the <b>Nyquist frequency</b> <i>f</i><sub>s</sub>/2. That is why CDs sample at 44 100 Hz: just over twice the highest pitch people hear, about 20 000 Hz. Frequencies above the limit must be filtered out before sampling, because afterwards they are indistinguishable from real low ones: this is <b>aliasing</b>.</p>
+</section>
+<section class="wide">
+  <div class="card" id="al">
+    <div class="card-h"><span class="tag">Explore</span><h3>Fooled by the samples</h3>
+      <span class="sub">Left: the <span class="kga">true wave</span> at frequency <i>f</i>, its <span class="kob">samples</span> taken <i>f</i><sub>s</sub> times a second, and the <span class="kqb">slowest wave through the same samples</span> (the alias). Right: a wheel turning <i>f</i> times a second, seen only at the sample times, with how far it seems to turn between pictures. Play runs the clock.</span></div>
+    <div class="row" id="alPresets"></div>
+    <div class="desc" id="alDesc"></div>
+    <div class="cin">
+      <label class="field"><span>true frequency <i>f</i> (0–40)</span><input id="alF" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>sampling rate <i>f</i><sub>s</sub> (2–40)</span><input id="alS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="alPlay">Play</button>
+    </div>
+    <div class="err" id="alErr"></div>
+    <svg class="box" id="alSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="alOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §7 ===================== -->
+<section class="prose">
+  <h2><span class="n">7</span>Filtering in the spectrum</h2>
+  <p>Mains electricity alternates 60 times a second (50 in Europe), and cheap equipment often picks up a hum at that frequency and its multiples. In the time domain the hum is tangled up with everything else; in the spectrum it is a few sharp spikes. A <b>filter</b> done the FFT way is: transform, set the unwanted bins to zero, and transform back with the <b>inverse DFT</b>, which uses the same fast algorithm with the arrows spinning the other way and a factor 1/<i>N</i>. Removing everything above a cutoff (a low-pass filter) strips hiss; removing narrow bands (a notch filter) strips hum.</p>
+</section>
+<section class="wide">
+  <div class="card" id="fl">
+    <div class="card-h"><span class="tag">Explore</span><h3>Edit the spectrum, then transform back</h3>
+      <span class="sub">A made-up sensor signal: two slow waves, plus mains hum at 60 and 180 Hz, plus hiss, sampled 1024 times a second for one second. Left: the <span class="kob">recorded signal</span>, the <span class="kqb">filtered signal</span> and the <span class="kga">clean slow waves</span>, over the first half second. Right: the spectrum, with the bins that are <span class="kpt">kept</span> shaded. Play blends from recorded to filtered.</span></div>
+    <div class="row" id="flPresets"></div>
+    <div class="desc" id="flDesc"></div>
+    <div class="cin">
+      <label class="field"><span>keep below (Hz, 1–512)</span><input id="flC" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>notch half-width at 60, 120, 180 Hz (0–20)</span><input id="flW" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>hiss σ (0–3)</span><input id="flS" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="flPlay">Play</button>
+    </div>
+    <div class="err" id="flErr"></div>
+    <svg class="box" id="flSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="flOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §8 ===================== -->
+<section class="prose">
+  <h2><span class="n">8</span>Fast convolution: multiplying polynomials and big numbers</h2>
+  <p>Multiplying (1 + 2<i>x</i>)(3 + <i>x</i> + 4<i>x</i>²) means every coefficient meets every other: the result’s coefficients are the <b>convolution</b> of the two lists, <i>c<sub>j</sub></i> = Σ <i>a<sub>i</sub> b</i><sub><i>j</i>−<i>i</i></sub>, which takes <i>n</i>·<i>m</i> multiplications. The DFT turns convolution into plain multiplication, bin by bin: transform both lists, multiply the spectra, transform back. With FFTs the cost drops from <i>n</i>² to about <i>n</i> log <i>n</i>. Whole numbers are polynomials in 10 (1234 = 4 + 3·10 + 2·10² + 1·10³), so the same method multiplies numbers with millions of digits, followed by carrying. One catch: the DFT treats the list as a loop, so it computes a <b>circular convolution</b>, where terms past the end wrap round to the start. <b>Zero-padding</b> both lists to length at least <i>n</i> + <i>m</i> − 1 leaves room so that nothing wraps.</p>
+</section>
+<section class="wide">
+  <div class="card" id="cv">
+    <div class="card-h"><span class="tag">Explore</span><h3>Multiply by transforming</h3>
+      <span class="sub">Rows, top to bottom: the coefficients <span class="kga"><i>a</i></span> and <span class="kob"><i>b</i></span> padded with zeros to length <i>L</i>; the sizes of their DFTs; the product of the spectra; and the inverse DFT, the <span class="kqb">result</span>, against the <span class="kpt">true product</span> (outlined). Play runs the four stages.</span></div>
+    <div class="row" id="cvPresets"></div>
+    <div class="desc" id="cvDesc"></div>
+    <div class="cin">
+      <span class="mode" id="cvMode"></span>
+      <label class="field"><span id="cvAl"><i>a</i></span><input id="cvA" type="text" autocomplete="off" style="width:150px"></label>
+      <label class="field"><span id="cvBl"><i>b</i></span><input id="cvB" type="text" autocomplete="off" style="width:150px"></label>
+      <label class="field"><span>padded length <i>L</i> (power of 2, 2–32)</span><input id="cvL" type="text" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" id="cvPlay">Play</button>
+    </div>
+    <div class="err" id="cvErr"></div>
+    <svg class="box" id="cvSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="cvOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §9 ===================== -->
+<section class="prose">
+  <h2><span class="n">9</span>Pictures in two dimensions</h2>
+  <p>A picture is a grid of numbers, and its <b>2D Fourier transform</b> is an FFT along every row and then along every column. Each frequency is now a pattern of stripes, with a direction and a spacing. Stripes in the picture show up as two bright dots in the spectrum, on a line at right angles to the stripes, further from the centre for finer stripes. Most of a natural picture’s energy sits near the centre, at low frequencies, so keeping only the strongest coefficients and dropping the rest loses little: that is the idea behind JPEG compression, which uses a close cousin, the discrete cosine transform, on 8 × 8 blocks. Keeping only a disk of low frequencies blurs the picture.</p>
+</section>
+<section class="wide">
+  <div class="card" id="im">
+    <div class="card-h"><span class="tag">Explore</span><h3>A picture and its spectrum</h3>
+      <span class="sub">Left: a 64 × 64 made-up picture. Middle: its spectrum (log of the magnitude, zero frequency in the centre), with the <span class="kpt">kept coefficients</span> outlined. Right: the picture rebuilt from only the kept coefficients. Play grows the number kept.</span></div>
+    <div class="row" id="imPresets"></div>
+    <div class="desc" id="imDesc"></div>
+    <div class="cin">
+      <span class="mode" id="imMode"></span>
+      <span class="mode" id="imKeep"></span>
+      <label class="field"><span>keep (% of coefficients, 0.1–100)</span><input id="imP" type="text" inputmode="decimal" autocomplete="off"></label>
+      <button class="primary" id="imPlay">Play</button>
+    </div>
+    <div class="err" id="imErr"></div>
+    <svg class="box" id="imSvg" viewBox="0 0 900 395" style="margin-top:8px"></svg>
+    <div class="readout" id="imOut"></div>
+  </div>
+</section>
+
+<!-- ===================== §10 ===================== -->
+<section class="prose">
+  <h2><span class="n">10</span>Traps</h2>
+  <div class="traps">
+    <div class="t"><h4>1. Spectral leakage</h4><p>A tone that doesn’t fit a whole number of cycles into the samples spreads over many bins, and a weak tone nearby can drown in the smear. Use a window (Hann is a good default) or a longer record.</p></div>
+    <div class="t"><h4>2. Sampling too slowly</h4><p>A frequency above <i>f</i><sub>s</sub>/2 doesn’t disappear: it shows up disguised as a lower one, and nothing afterwards can tell. Filter out high frequencies before sampling, or sample faster.</p></div>
+    <div class="t"><h4>3. Reading the mirror half</h4><p>For real samples, bin <i>N</i> − <i>k</i> is the mirror image of bin <i>k</i>. A peak at bin 1000 of 1024 is the same wave as the one at bin 24, not a high frequency.</p></div>
+    <div class="t"><h4>4. Circular wrap-around</h4><p>Multiplying spectra gives a circular convolution. Without zero-padding to at least <i>n</i> + <i>m</i> − 1, the end of the product wraps round and adds onto its start.</p></div>
+    <div class="t"><h4>5. Scaling conventions</h4><p>Some books and libraries put 1/<i>N</i> on the forward transform, some on the inverse, some 1/√<i>N</i> on both. NumPy puts 1/<i>N</i> on the inverse, so a pure tone of amplitude <i>A</i> gives a peak of <i>AN</i>/2. Check before comparing numbers.</p></div>
+    <div class="t"><h4>6. “The FFT is an approximation”</h4><p>It isn’t: it computes exactly the same sums as the DFT, just in a different order, and in floating point it is usually <i>more</i> accurate, because each output passes through only log₂ <i>N</i> additions in sequence.</p></div>
+  </div>
+</section>
+
+<!-- ===================== §11 ===================== -->
+<section class="prose">
+  <h2><span class="n">11</span>Now, in symbols</h2>
+  <p>The DFT, its inverse, and the roots of unity:</p>
+  <div class="math">\[ X_k = \sum_{n=0}^{N-1} x_n\, w^{kn}, \qquad x_n = \frac{1}{N}\sum_{k=0}^{N-1} X_k\, w^{-kn}, \qquad w = e^{-2\pi i/N}, \qquad \sum_{n=0}^{N-1} w^{kn} = \begin{cases} N & N \mid k \\ 0 & \text{otherwise} \end{cases} \]</div>
+  <p>The Cooley–Tukey split, its cost, and the frequency of bin <i>k</i>:</p>
+  <div class="math">\[ X_k = E_k + w^k O_k, \quad X_{k+N/2} = E_k - w^k O_k \ \ (0 \le k < N/2), \qquad T(N) = 2T(N/2) + \tfrac{N}{2} \Rightarrow T(N) = \tfrac{N}{2}\log_2 N, \qquad f_k = \frac{k f_s}{N} \]</div>
+  <p>Aliasing, the Nyquist limit, and the convolution theorem (with ⊛ for circular convolution):</p>
+  <div class="math">\[ f_{\text{alias}} = f - f_s \cdot \operatorname{round}(f/f_s), \qquad f_{\max} < \frac{f_s}{2}, \qquad (a \circledast b)_j = \sum_{i=0}^{N-1} a_i\, b_{(j-i) \bmod N}, \qquad \operatorname{DFT}(a \circledast b) = \operatorname{DFT}(a)\cdot \operatorname{DFT}(b) \]</div>
+  <p>Python finds the notes of a chord, checks the FFT against the direct sum, and multiplies two polynomials and two numbers by fast convolution.</p>
+<pre class="py">import numpy as np                                        # arrays and the FFT
+
+fs, N = 4096, 1024                                        # 4096 samples a second, 1024 samples (bins 4 Hz apart)
+t = np.arange(N) / fs                                     # the sample times
+x = sum(np.sin(2 * np.pi * f * t) for f in (440, 552, 660))   # three notes (frequencies on whole bins)
+X = np.fft.rfft(x)                                        # FFT of real samples: bins 0 … N/2 only
+freqs = np.fft.rfftfreq(N, 1 / fs)                        # the frequency of each bin, k·fs/N
+print(np.sort(freqs[np.argsort(np.abs(X))[-3:]]))         # the three biggest peaks
+print(round(np.abs(X).max(), 3), N / 2)                   # a sine of amplitude 1 peaks at N/2
+
+n = np.arange(64)                                         # a short signal to check the FFT by brute force
+y = np.random.default_rng(0).normal(size=64)              # 64 made-up random samples
+D = np.exp(-2j * np.pi * np.outer(n, n) / 64) @ y         # the direct sum: a 64 × 64 matrix times a vector
+print(np.abs(D - np.fft.fft(y)).max())                    # same numbers, up to rounding
+
+a, b = [1, 2], [3, 1, 4]                                  # (1 + 2x)(3 + x + 4x²), lowest power first
+L = 4                                                     # pad to at least 2 + 3 − 1 = 4
+c = np.fft.ifft(np.fft.fft(a, L) * np.fft.fft(b, L)).real # transform, multiply, transform back
+print(np.round(c).astype(int))                            # coefficients of the product
+
+d1, d2 = [4, 3, 2, 1], [8, 7, 6, 5]                       # 1234 and 5678 as digits, lowest first
+c = np.round(np.fft.ifft(np.fft.fft(d1, 8) * np.fft.fft(d2, 8)).real).astype(int)
+print(sum(int(v) * 10**k for k, v in enumerate(c)), 1234 * 5678)   # carrying done by Python’s whole numbers
+# [440. 552. 660.]
+# 512.0 512.0
+# 2.0250662744195385e-13
+# [3 7 6 8]
+# 7006652 7006652</pre>
+</section>
+
+<!-- ===================== §12 ===================== -->
+<section class="prose">
+  <h2><span class="n">12</span>Where this goes</h2>
+  <ul class="goes">
+    <li><b>Next:</b> residues and transforms (13.M.1), where the continuous Fourier and Laplace transforms are computed with complex integrals, the parents of the DFT.</li>
+    <li><b>Later in this book:</b> channel capacity and coding (14.M.1), where signals are packed into frequency bands, and kernels and embeddings (15.M.2), where random Fourier features speed up kernel methods.</li>
+    <li><b>In the world:</b> mobile phones and Wi-Fi (which send data on hundreds of frequencies at once), MP3 and JPEG compression, MRI scanners (which measure the Fourier transform of the body directly), noise-cancelling headphones, song recognition apps, earthquake analysis, and record-setting calculations of π.</li>
+  </ul>
+</section>
+
+<!-- ===================== §13 ===================== -->
+<section class="prose">
+  <h2><span class="n">13</span>Words to know</h2>
+  <div class="vocab">
+    <div class="term"><b>Discrete Fourier transform</b>The sums <i>X<sub>k</sub></i> = Σ <i>x<sub>n</sub></i> e<sup>−2π<i>ikn</i>/<i>N</i></sup>: how much of each wave a list of samples contains.</div>
+    <div class="term"><b>Frequency bin</b>One of the <i>N</i> frequencies the DFT tests, <i>k</i> turns over the samples.</div>
+    <div class="term"><b>Magnitude</b>|<i>X<sub>k</sub></i>|: how strong a frequency is.</div>
+    <div class="term"><b>Phase</b>The angle of <i>X<sub>k</sub></i>: where that wave’s peaks fall.</div>
+    <div class="term"><b>Spectrum</b>The magnitudes of all the bins, as a picture of which frequencies are present.</div>
+    <div class="term"><b>Roots of unity</b>The <i>N</i> complex numbers with <i>z<sup>N</sup></i> = 1, equally spaced round the unit circle.</div>
+    <div class="term"><b>Twiddle factor</b>A power of <i>w</i> = e<sup>−2π<i>i</i>/<i>N</i></sup> used inside the FFT.</div>
+    <div class="term"><b>Butterfly</b>The step turning <i>a</i>, <i>b</i> into <i>a</i> + <i>w<sup>j</sup>b</i> and <i>a</i> − <i>w<sup>j</sup>b</i>.</div>
+    <div class="term"><b>Divide and conquer</b>Solving a problem by splitting it into smaller copies of itself.</div>
+    <div class="term"><b>Bit reversal</b>Reordering the samples by reading each index’s binary digits backwards.</div>
+    <div class="term"><b>Cooley–Tukey algorithm</b>The FFT that splits into even and odd samples, stage after stage.</div>
+    <div class="term"><b>Fast Fourier transform</b>Any algorithm computing the DFT in about <i>N</i> log <i>N</i> steps.</div>
+    <div class="term"><b>Inverse DFT</b>Rebuilding the samples from the <i>X<sub>k</sub></i>: arrows spinning the other way, times 1/<i>N</i>.</div>
+    <div class="term"><b>Sampling rate</b><i>f</i><sub>s</sub>: samples per second.</div>
+    <div class="term"><b>Nyquist frequency</b><i>f</i><sub>s</sub>/2: the highest frequency the samples can represent.</div>
+    <div class="term"><b>Alias</b>The lower frequency that a too-high frequency appears as after sampling.</div>
+    <div class="term"><b>Aliasing</b>Frequencies above <i>f</i><sub>s</sub>/2 masquerading as lower ones.</div>
+    <div class="term"><b>Spectral leakage</b>A tone’s energy spreading into neighbouring bins when it doesn’t fit a whole number of cycles.</div>
+    <div class="term"><b>Window</b>A taper applied to the samples before the FFT to reduce leakage.</div>
+    <div class="term"><b>Hann window</b>The taper ½(1 − cos(2π<i>n</i>/<i>N</i>)).</div>
+    <div class="term"><b>Filter</b>A process that keeps some frequencies and removes others.</div>
+    <div class="term"><b>Convolution</b><i>c<sub>j</sub></i> = Σ <i>a<sub>i</sub>b</i><sub><i>j</i>−<i>i</i></sub>: how polynomial (and whole-number) multiplication combines coefficients.</div>
+    <div class="term"><b>Circular convolution</b>Convolution where indices wrap round modulo <i>N</i>; what multiplying DFTs gives.</div>
+    <div class="term"><b>Zero-padding</b>Adding zeros to the end of a list, here to stop wrap-around.</div>
+    <div class="term"><b>2D Fourier transform</b>FFTs along every row and every column of a grid, such as a picture.</div>
+  </div>
+</section>
+
+<!-- ===================== Quiz ===================== -->
+<section class="prose"><h2><span class="n">14</span>Check yourself</h2>
+  <p>Six kinds of questions: a small DFT by hand, the frequency of a bin, operation counts, alias frequencies, one butterfly step, and the padding length for fast multiplication.</p>
+</section>
+<section class="wide">
+  <div class="card" id="quiz">
+    <div class="card-h"><span class="tag">Quiz</span><h3 id="qTitle"></h3><span class="score" id="score">Score: 0 / 0</span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="choice" id="qChoice"></div>
+    <div class="row" style="margin:10px 0 0"><button id="qShow">Show answer</button><button id="qNew">New question</button></div>
+    <div class="feedback" id="qFb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== Pager (filled in by the shared navigation) ===================== -->
+<nav class="wide">
+  <div class="pager"></div>
+  <div class="meta">12.M.2 · Prerequisites: Euler’s formula (5.U.1), the Fourier transform and signal processing (5.M.1), algorithms and complexity (2.M.2), stability and error analysis (12.M.1) · Leads to: residues and transforms (13.M.1), channel capacity and coding (14.M.1)</div>
+</nav>
+</main>
+
+<script>
+/* =====================================================================
+   1. HELPERS (shared with 8.U.4)
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+function mk(tag, attrs, parent){                           // create an SVG element with attributes
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tx(parent, x, y, s, attrs){                       // SVG text with the halo label style
+  const t = mk('text', Object.assign({ x, y, class: 'lab' }, attrs || {}), parent);
+  t.textContent = s; return t;
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buttons(boxId, list, onPick){                    // a row of preset buttons; returns a function that marks one as on
+  $(boxId).innerHTML = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.className = 'preset'; b.textContent = p.name; b.onclick = () => onPick(i); $(boxId).appendChild(b); });
+  return i => [...$(boxId).children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+function parseNum(s){                                     // integers, decimals, a leading minus, or simple fractions
+  s = String(s).trim().replace(/−/g, '-');
+  if (/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return parseFloat(s);
+  const m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (m && +m[2] !== 0) return +m[1] / +m[2];
+  return NaN;
+}
+const isInt = v => Math.abs(v - Math.round(v)) < 1e-9;
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = k => String(k).replace(/\d/g, d => SUB[d]);                    // 12 → ₁₂ (for a₁₂)
+const sup = k => String(k).replace(/\d/g, d => SUP[d]).replace('-', '⁻');  // 19 → ¹⁹ (for powers of 10)
+function num(v){                                          // a term for display: whole numbers as is, decimals to 3 places, huge ones as ×10ⁿ
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v); let s;
+  if (a >= 1e7){ const e = Math.floor(Math.log10(a)); s = `${(v / 10 ** e).toFixed(2)}×10${sup(e)}`; }
+  else if (isInt(v)) s = String(Math.round(v));
+  else if (a < 0.001) s = v.toPrecision(3);
+  else s = String(Math.round(v * 1000) / 1000);
+  if (s === '-0') s = '0';
+  return s.replace(/^-/, '−');
+}
+const par = v => v < 0 ? `(${num(v)})` : num(v);           // a number in brackets if negative
+const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));    // a change written with its sign: +3, −7
+const ease = e => e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// anim's clock is clamped to 0..1: the first frame's timestamp can come slightly before t0
+function anim(state, btn, draw, ms){                        // a reusable Play animation: state.e goes 0 → 1
+  const stop = () => { if (state.anim) cancelAnimationFrame(state.anim); state.anim = null; $(btn).textContent = 'Play'; };
+  const play = () => { stop(); state.e = 0; const t0 = performance.now(); $(btn).textContent = 'Pause';
+    const step = t => { state.e = clamp01((t - t0) / (typeof ms === 'function' ? ms() : (ms || 2200))); draw(); if (state.e < 1) state.anim = requestAnimationFrame(step); else stop(); }; state.anim = requestAnimationFrame(step); };
+  return { stop, play };
+}
+function hookInputs(ids, onEdit){ ids.forEach(id => { $(id).addEventListener('focus', e => e.target.select()); $(id).addEventListener('input', onEdit); }); }
+const dif = r => r.slice(1).map((v, i) => v - r[i]);                                         // first differences of a list
+const eqRow = r => r.length >= 2 && r.every(v => Math.abs(v - r[0]) < 1e-9 * (1 + Math.abs(r[0])));   // every entry the same (needs at least 2)
+// --- polynomials in n, stored as coefficient lists [c0, c1, c2, ...] meaning c0 + c1·n + c2·n² + ... ---
+const pmul = (A, B) => { const C = new Array(A.length + B.length - 1).fill(0); A.forEach((a, i) => B.forEach((b, j) => C[i + j] += a * b)); return C; };
+const padd = (A, B) => { const C = new Array(Math.max(A.length, B.length)).fill(0); A.forEach((a, i) => C[i] += a); B.forEach((b, i) => C[i] += b); return C; };
+function newtonPoly(c){                                   // c[k] = k-th difference at n = 1 → the polynomial a(n) = Σ c[k]·C(n−1, k)
+  let P = [0];
+  c.forEach((ck, k) => { let B = [1], f = 1;
+    for (let j = 0; j < k; j++){ B = pmul(B, [-(1 + j), 1]); f *= j + 1; }   // (n − 1)(n − 2)…(n − k) and k!
+    P = padd(P, B.map(x => x * ck / f)); });
+  return P;
+}
+function toFrac(x){ for (let q = 1; q <= 24; q++){ const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) return [p, q]; } return null; }
+function polyStr(P){                                      // [1, 3] → "3n + 1";  [0, 0.5, 0.5] → "n²/2 + n/2"
+  let s = '';
+  for (let j = P.length - 1; j >= 0; j--){
+    let c = P[j]; if (Math.abs(c) < 1e-9) continue;
+    const neg = c < 0; c = Math.abs(c);
+    const v = j === 0 ? '' : j === 1 ? 'n' : 'n' + sup(j), fr = toFrac(c);
+    let body;
+    if (!fr) body = num(c) + v;
+    else { const [p, q] = fr; body = j === 0 ? (q === 1 ? `${p}` : `${p}/${q}`) : (p === 1 ? '' : p) + v + (q === 1 ? '' : `/${q}`); }
+    s += s === '' ? (neg ? '−' : '') + body : (neg ? ' − ' : ' + ') + body;
+  }
+  return s || '0';
+}
+const lin = (d, c) => polyStr([c, d]);                     // the explicit rule dn + c as text
+function geoStr(a1, r){ const rr = r < 0 || !isInt(r) ? `(${num(r)})` : num(r); return `${a1 === 1 ? '' : num(a1) + ' · '}${rr}ⁿ⁻¹`; }
+function niceStep(raw){ const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }   // a round tick spacing near raw
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const gn = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const dec = (v, d) => v.toFixed(d).replace('-', '−');                                   // fixed decimals with a real minus
+function lgam(x){ const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, .1208650973866179e-2, -.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const v of c){ y++; s += v / y; } return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x){                                  // continued fraction for the incomplete beta function
+  const F = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < F) d = F; d = 1 / d; let h = d;
+  for (let m = 1; m <= 300; m++){ const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < F) d = F; c = 1 + aa / c; if (Math.abs(c) < F) c = F; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+  return h;
+}
+function ibeta(a, b, x){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgam(a + b) - lgam(a) - lgam(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const tsf = (t, df) => t > 0 ? .5 * ibeta(df / 2, .5, df / (df + t * t)) : 1 - .5 * ibeta(df / 2, .5, df / (df + t * t));   // P(T > t)
+const TQ = {};
+function tcrit(df){ if (TQ[df]) return TQ[df]; let lo = 0, hi = 200; for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; tsf(m, df) > .025 ? lo = m : hi = m; } return TQ[df] = (lo + hi) / 2; }   // 95% two-sided t*
+function rng(seed){ let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }   // seeded random numbers, so data sets stay the same
+const nrm = r => { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function fit(P){                                           // least squares for points [[x, y], ...]
+  const n = P.length; let sx = 0, sy = 0; for (const [x, y] of P){ sx += x; sy += y; } const xb = sx / n, yb = sy / n;
+  let Sxx = 0, Sxy = 0, Syy = 0; for (const [x, y] of P){ Sxx += (x - xb) ** 2; Sxy += (x - xb) * (y - yb); Syy += (y - yb) ** 2; }
+  const b = Sxy / Sxx, a = yb - b * xb; let SSE = 0; for (const [x, y] of P) SSE += (y - a - b * x) ** 2;
+  return { n, xb, yb, Sxx, Syy, a, b, SSE, R2: Syy ? 1 - SSE / Syy : 0, r: Sxy / Math.sqrt(Sxx * Syy), s: Math.sqrt(SSE / Math.max(1, n - 2)) };
+}
+const sig = (v, d) => num(Number(v.toPrecision(d || 4)));
+function frame(svg, o){                                    // axes with round ticks; returns the x and y mappers
+  const { x, y, w, h, x0, x1, y0, y1, xl, yl } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sx = niceStep((x1 - x0) / 7), sy = niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sx) * sx; v <= x1 + 1e-9; v += sx){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / sy) * sy; v <= y1 + 1e-9; v += sy){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (xl) tx(svg, x + w, y + h + 30, xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  if (yl) tx(svg, x + 4, y - 6, yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y };
+}
+const pad = (lo, hi, f) => { const d = (hi - lo) * (f || .08) || 1; return [lo - d, hi + d]; };
+const f3 = v => num(Math.round(v * 1000) / 1000), f2 = v => num(Math.round(v * 100) / 100);
+const sg = v => !isFinite(v) ? '∞' : String(Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(3))).replace('-', '−');
+function clipG(svg, id, x, y, w, h){ const c = mk('clipPath', { id }, mk('defs', {}, svg)); mk('rect', { x, y, width: w, height: h }, c); return mk('g', { 'clip-path': `url(#${id})` }, svg); }
+function poly(F, pts){ let d = ''; pts.forEach(([x, y], i) => d += (i ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + F.Y(y).toFixed(1)); return d; }
+function arrowHead(svg, x1, y1, x2, y2, col, w){ const a = Math.atan2(y2 - y1, x2 - x1), s = 8; mk('line', { x1, y1, x2, y2, style: `stroke:${col};stroke-width:${w || 2.4}` }, svg); mk('path', { d: `M${x2} ${y2}L${x2 - s * Math.cos(a - .45)} ${y2 - s * Math.sin(a - .45)}L${x2 - s * Math.cos(a + .45)} ${y2 - s * Math.sin(a + .45)}Z`, style: `fill:${col}` }, svg); }
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹', pow10 = v => { const r = Math.round(v); return Math.abs(v - r) > 1e-6 ? '' : r === 0 ? '1' : '10' + String(r).replace('-', '⁻').replace(/\d/g, d => SUPD[d]); };
+const pm = v => v < 0 ? `(${sg(v)})` : sg(v), sterm = (v, t) => `${v < 0 ? '−' : '+'} ${sg(Math.abs(v))}${t}`;   // a number safe to multiply by, and a signed term
+const lg = v => Math.log10(Math.max(v, 1e-16));
+const dark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const shade = t => dark() ? `hsl(${215 - 185 * t},45%,${22 + 34 * t}%)` : `hsl(${215 - 185 * t},55%,${88 - 40 * t}%)`;   // light-to-dark height shading that reads in both modes
+const sfc = t => `hsl(${215 - 185 * t},55%,${dark() ? 40 + 18 * t : 62 - 14 * t}%)`;                                   // surface colour by height
+function contour(F, fun, L, x0, x1, y0, y1, n){   // marching squares: line segments where fun = L
+  const dx = (x1 - x0) / n, dy = (y1 - y0) / n, V = []; let d = '';
+  for (let i = 0; i <= n; i++){ V.push([]); for (let j = 0; j <= n; j++) V[i].push(fun(x0 + i * dx, y0 + j * dy) - L); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => V[a][b]), pts = [];
+    if (v.some(w => !isFinite(w))) continue;
+    for (let k = 0; k < 4; k++){ const a = v[k], b = v[(k + 1) % 4]; if ((a < 0) !== (b < 0)){ const t = a / (a - b), p = c[k], q = c[(k + 1) % 4]; pts.push([x0 + (p[0] + t * (q[0] - p[0])) * dx, y0 + (p[1] + t * (q[1] - p[1])) * dy]); } }
+    for (let k = 0; k + 1 < pts.length; k += 2) d += `M${F.X(pts[k][0]).toFixed(1)} ${F.Y(pts[k][1]).toFixed(1)}L${F.X(pts[k + 1][0]).toFixed(1)} ${F.Y(pts[k + 1][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+/* =====================================================================
+   2. THE FUNCTIONS (shared by every explorer)
+   ===================================================================== */
+const FN = {
+  hill: { name: 'hill heights', f: (x, y) => 3 * Math.exp(-((x - 1) ** 2 + (y - 1) ** 2) / 1.5) + 2 * Math.exp(-((x + 1.5) ** 2 + (y + 1) ** 2)), X: [-3, 3], Y: [-3, 3], xl: 'x (km east)', yl: 'y (km north)', zl: 'height (100 m)', xs: 'x', ys: 'y', zu: '× 100 m', fxU: '× 100 m per km', fyU: '× 100 m per km' },
+  plate: { name: 'temperature on a heated plate', f: (x, y) => 20 + 80 * Math.exp(-((x - .5) ** 2 + y * y) / 2), X: [-3, 3], Y: [-3, 3], xl: 'x (cm)', yl: 'y (cm)', zl: 'temperature (°C)', xs: 'x', ys: 'y', zu: '°C', fxU: '°C per cm', fyU: '°C per cm' },
+  sad: { name: 'a saddle, x² − y²', f: (x, y) => x * x - y * y, X: [-2, 2], Y: [-2, 2], xl: 'x', yl: 'y', zl: 'f', xs: 'x', ys: 'y', zu: '', fxU: '', fyU: '' },
+  box: { name: 'box volume V = l·w·h with h = 2 cm', f: (l, w) => 2 * l * w, X: [0, 4], Y: [0, 4], xl: 'length l (cm)', yl: 'width w (cm)', zl: 'volume (cm³)', xs: 'l', ys: 'w', zu: 'cm³', fxU: 'cm³ per cm of length', fyU: 'cm³ per cm of width' },
+  wind: { name: 'wind chill W(T, v)', f: (T, v) => 13.12 + .6215 * T - 11.37 * v ** .16 + .3965 * T * v ** .16, X: [-30, 10], Y: [5, 60], xl: 'air temperature T (°C)', yl: 'wind speed v (km/h)', zl: 'feels like (°C)', xs: 'T', ys: 'v', zu: '°C', fxU: '°C felt per °C of air', fyU: '°C felt per km/h of wind' },
+  gas: { name: 'ideal gas pressure P = nRT/V for 1 mol', f: (V, T) => 8.314 * T / V, X: [5, 30], Y: [200, 400], xl: 'volume V (L)', yl: 'temperature T (K)', zl: 'pressure (kPa)', xs: 'V', ys: 'T', zu: 'kPa', fxU: 'kPa per litre', fyU: 'kPa per kelvin' }
+};
+const pfx = (D, a, b) => { const h = 1e-5 * (D.X[1] - D.X[0]); return (D.f(a + h, b) - D.f(a - h, b)) / (2 * h); };   // ∂f/∂x by a central difference
+const pfy = (D, a, b) => { const h = 1e-5 * (D.Y[1] - D.Y[0]); return (D.f(a, b + h) - D.f(a, b - h)) / (2 * h); };   // ∂f/∂y
+function zRange(D){ if (D.zr) return D.zr; let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++){ const z = D.f(D.X[0] + (D.X[1] - D.X[0]) * i / 60, D.Y[0] + (D.Y[1] - D.Y[0]) * j / 60); lo = Math.min(lo, z); hi = Math.max(hi, z); } return D.zr = [lo, hi]; }
+function readPt(D, ia, ib, ie){   // read and check a point typed into two boxes
+  const a = parseNum($(ia).value), b = parseNum($(ib).value); let e = '';
+  if (isNaN(a) || isNaN(b)) e = 'Fill in every box with a number.'; else if (a < D.X[0] || a > D.X[1] || b < D.Y[0] || b > D.Y[1]) e = `Keep ${D.xs} between ${num(D.X[0])} and ${num(D.X[1])}, and ${D.ys} between ${num(D.Y[0])} and ${num(D.Y[1])}.`;
+  $(ie).textContent = e; return e ? null : [a, b];
+}
+function labelPt(D, ia, ib){ $(ia).innerHTML = `<i>${D.xs}</i>`; $(ib).innerHTML = `<i>${D.ys}</i>`; }
+
+/* ---- the contour map, cached as markup so animations stay quick ---- */
+const mapCache = {};
+function drawMap(svg, D, box, key){   // box = {x, y, w, h}; returns the mapper F
+  const F = frame(svg, { ...box, x0: D.X[0], x1: D.X[1], y0: D.Y[0], y1: D.Y[1], xl: D.xl, yl: D.yl, xf: v => num(v) });
+  const k = key + (dark() ? 'd' : 'l');
+  if (!mapCache[k]){
+    const g = mk('g', {}), [lo, hi] = zRange(D), n = 50, cw = box.w / n, chh = box.h / n;
+    let s = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){ const x = D.X[0] + (D.X[1] - D.X[0]) * (i + .5) / n, y = D.Y[0] + (D.Y[1] - D.Y[0]) * (j + .5) / n; s += `<rect x="${(box.x + i * cw).toFixed(1)}" y="${(box.y + box.h - (j + 1) * chh).toFixed(1)}" width="${(cw + .4).toFixed(1)}" height="${(chh + .4).toFixed(1)}" style="fill:${shade((D.f(x, y) - lo) / (hi - lo))};shape-rendering:crispEdges"/>`; }
+    const levs = []; const st = niceStep((hi - lo) / 10); for (let c = Math.ceil(lo / st) * st; c <= hi; c += st) levs.push(c);
+    levs.forEach(c => { s += `<path d="${contour(F, D.f, c, D.X[0], D.X[1], D.Y[0], D.Y[1], 70)}" style="fill:none;stroke:var(--lev);stroke-width:1;stroke-opacity:.8"/>`; });
+    mapCache[k] = { s, levs };
+  }
+  const g = clipG(svg, 'm' + key, box.x, box.y, box.w, box.h); g.insertAdjacentHTML('beforeend', mapCache[k].s);
+  F.levs = mapCache[k].levs; F.g = g; return F;
+}
+function labelContours(svg, F, D, box){   // a few height labels along the right edge of the map
+  F.levs.forEach((c, i) => { if (i % 2) return; for (let j = 0; j <= 80; j++){ const y = D.Y[0] + (D.Y[1] - D.Y[0]) * j / 80, x = D.X[1] - (D.X[1] - D.X[0]) * .03; const z0 = D.f(x, y) - c, z1 = D.f(x, y + (D.Y[1] - D.Y[0]) / 80) - c; if ((z0 < 0) !== (z1 < 0)){ tx(svg, box.x + box.w + 4, F.Y(y) + 4, sg(c), { style: 'font-size:10.5px;fill:var(--muted)' }); break; } } });
+}
+
+/* ---- the 3-D surface ---- */
+function surface(svg, D, o){   // o: {x, y, w, h, az, el}; returns P(x, y, z) → screen point
+  const [lo, hi] = zRange(D), cx = o.x + o.w / 2, cy = o.y + o.h * .5, s = Math.min(o.w, o.h) * .32, ca = Math.cos(o.az), sa = Math.sin(o.az), ce = Math.cos(o.el), se = Math.sin(o.el);
+  const nrm = (x, y, z) => [2 * (x - D.X[0]) / (D.X[1] - D.X[0]) - 1, 2 * (y - D.Y[0]) / (D.Y[1] - D.Y[0]) - 1, 1.3 * ((z - lo) / (hi - lo) - .5)];
+  const P = (x, y, z) => { const [u, v, w] = nrm(x, y, z), X = u * ca - v * sa, Yd = u * sa + v * ca; return [cx + s * X, cy - s * (w * ce + Yd * se), Yd]; };
+  const n = 22, q = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const xs = [i, i + 1, i + 1, i].map(k => D.X[0] + (D.X[1] - D.X[0]) * k / n), ys = [j, j, j + 1, j + 1].map(k => D.Y[0] + (D.Y[1] - D.Y[0]) * k / n), zs = xs.map((x, k) => D.f(x, ys[k])), pts = xs.map((x, k) => P(x, ys[k], zs[k]));
+    q.push({ d: pts.reduce((a, p) => a + p[2], 0) / 4, pts, t: (zs.reduce((a, b) => a + b, 0) / 4 - lo) / (hi - lo) });
+  }
+  // base box edges and axis names
+  const base = [[D.X[0], D.Y[0]], [D.X[1], D.Y[0]], [D.X[1], D.Y[1]], [D.X[0], D.Y[1]]].map(([x, y]) => P(x, y, lo));
+  mk('path', { d: 'M' + base.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, svg);
+  q.sort((A, B) => B.d - A.d).forEach(Q => mk('path', { d: 'M' + Q.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z', style: `fill:${sfc(Q.t)};stroke:var(--bg);stroke-width:.5;fill-opacity:.95` }, svg));
+  const ex = P(D.X[1], D.Y[0], lo), ey = P(D.X[0], D.Y[1], lo);
+  tx(svg, ex[0] + 10, ex[1] + 4, D.xs + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' }); tx(svg, ey[0] - 10, ey[1] + 4, D.ys + ' →', { 'text-anchor': 'middle', style: 'font-size:12px;font-weight:600' });
+  return P;
+}
+function slice3(svg, P, pts, col, w){ mk('path', { d: 'M' + pts.map(p => P(...p)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), style: `fill:none;stroke:${col};stroke-width:${w || 3}` }, svg); }
+
+/* =====================================================================
+   2. PAGE HELPERS (as in 6.U.3, 12.U.1 and 12.U.2)
+   ===================================================================== */
+const PI = Math.PI, E = Math.E, NMAX = 100000;
+const sx = s => String(s).replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+const ro = R => R.map(r => `<div class="ro-line">${sx(r)}</div>`).join('');
+const R3 = v => num(Math.round(v * 1000) / 1000), R2 = v => num(Math.round(v * 100) / 100);
+// numbers of any size, readably: 0.0123, 1.414, 2.1×10⁻⁶
+function fe(v){ if (!isFinite(v)) return '—'; if (v === 0) return '0'; const a = Math.abs(v); if (a >= 1e-3 && a < 1e6) return String(+v.toPrecision(5)).replace('-', '−'); const e = Math.floor(Math.log10(a)); return `${String(+(v / 10 ** e).toPrecision(3)).replace('-', '−')}×10${sup(e)}`; }
+// read a tolerance or number: decimals, fractions, 1e-6, 10^-6, e, pi, sqrt(2)
+function readV(s){ s = String(s).trim().toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/π/g, 'pi');
+  let m = s.match(/^(-?\d*\.?\d+)e(-?\d+)$/); if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2]);
+  m = s.match(/^10\^\(?(-?\d+)\)?$/); if (m) return 10 ** parseInt(m[1]);
+  if (s === 'e') return E; if (s === '-e') return -E; if (s === 'pi') return PI;
+  m = s.match(/^(-?)sqrt\(?(\d+\.?\d*)\)?$/); if (m) return (m[1] ? -1 : 1) * Math.sqrt(parseFloat(m[2]));
+  m = s.match(/^(-?)pi\^2\/6$/); if (m) return (m[1] ? -1 : 1) * PI * PI / 6;
+  m = s.match(/^ln\(?2\)?$/); if (m) return Math.LN2;
+  return parseNum(s); }
+const isN = (v, lo, hi) => !isNaN(v) && isInt(v) && v >= lo && v <= hi;
+
+// axes with plain-number ticks; returns X, Y and a clipped group
+let clipN = 0;
+function pframe(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h;
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 8), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let v = Math.ceil(x0 / sxp - 1e-9) * sxp; v <= x1 + 1e-9; v += sxp){ mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : num(Math.round(v * 1000) / 1000), { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }); }
+  for (let v = Math.ceil(y0 / syp - 1e-9) * syp; v <= y1 + 1e-9; v += syp){ mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, num(Math.round(v * 10000) / 10000), { 'text-anchor': 'end', style: 'font-size:11px;fill:var(--muted)' }); }
+  if (y0 < 0 && y1 > 0) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.1' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'clp' + (++clipN), x, y, w, h), x, y, w, h };
+}
+const hline = (F, v, style) => mk('line', { x1: F.x, y1: F.Y(v), x2: F.x + F.w, y2: F.Y(v), style }, F.g);
+const vline = (F, v, style) => mk('line', { x1: F.X(v), y1: F.y, x2: F.X(v), y2: F.y + F.h, style }, F.g);
+const dot = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 3.2, style: `fill:${col}` }, F.g);
+const band = (F, lo, hi, col, op) => mk('rect', { x: F.x, y: F.Y(hi), width: F.w, height: Math.max(0, F.Y(lo) - F.Y(hi)), style: `fill:${col};fill-opacity:${op || .14};stroke:none` }, F.g);
+// plot terms 1..nMax as dots (thinned when there are many), coloured by a rule
+function plotTerms(F, A, nMax, colOf, r){ const step = Math.max(1, Math.floor(nMax / 400)); for (let n = 1; n <= nMax; n += (n < 60 ? 1 : step)) dot(F, n, A[n], colOf(n), nMax > 200 ? 2.2 : r || 3.4); }
+function yr(vals, extra, padF){ let a = Math.min(...vals, ...(extra || [])), b = Math.max(...vals, ...(extra || [])); const p = (b - a || 1) * (padF || .1); return [a - p, b + p]; }
+function sample(A, nMax){ const out = []; const st = Math.max(1, Math.floor(nMax / 500)); for (let n = 1; n <= nMax; n += st) out.push(A[n]); return out; }
+// Formulas typed by the reader: numbers, t, pi, + − * / ^, sin cos tan exp ln sqrt abs sgn (as in 4.U.2)
+const FUN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sgn: Math.sign, sign: Math.sign, cbrt: Math.cbrt, arctan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, atan: Math.atan };
+function parseExpr(src, vars){
+  const s = String(src).replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/π/g, ' pi ').trim();
+  if (!s) return { err: 'is empty.' };
+  const toks = [], re = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z]+|[-+*/^()])/y;
+  while (re.lastIndex < s.length){ const at = re.lastIndex, m = re.exec(s); if (!m) return { err: `has something I can’t read near “${s.slice(at, at + 6).trim()}”.` }; toks.push(m[1]); }
+  let p = 0; const peek = () => toks[p], next = () => toks[p++];
+  const starts = tk => tk !== undefined && (/^[\d.a-zA-Z]/.test(tk) || tk === '(');
+  function expr(){ let a = term(); while (peek() === '+' || peek() === '-'){ const op = next(), b = term(), A = a; a = op === '+' ? v => A(v) + b(v) : v => A(v) - b(v); } return a; }
+  function term(){ let a = unary(); for (;;){ const tk = peek();
+      if (tk === '*' || tk === '/'){ next(); const b = unary(), A = a; a = tk === '*' ? v => A(v) * b(v) : v => A(v) / b(v); }
+      else if (starts(tk)){ const b = power(), A = a; a = v => A(v) * b(v); }     // implicit multiplication: 2t, 3cos t
+      else break; }
+    return a; }
+  function unary(){ if (peek() === '-'){ next(); const a = unary(); return v => -a(v); } if (peek() === '+'){ next(); return unary(); } return power(); }
+  function power(){ const a = atom(); if (peek() === '^'){ next(); const b = unary(); return v => Math.pow(a(v), b(v)); } return a; }
+  function atom(){ const tk = next(); if (tk === undefined) throw 'ends too early.';
+    if (/^[\d.]/.test(tk)){ const c = parseFloat(tk); return () => c; }
+    if (tk === '('){ const a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; return a; }
+    const w = tk.toLowerCase();
+    if (w === 'pi') return () => PI; if (w === 'e') return () => Math.E;
+    if (vars.includes(w)) return v => v;
+    if (FUN[w]){ const f = FUN[w]; let a;
+      if (peek() === '('){ next(); a = expr(); if (next() !== ')') throw 'is missing a closing bracket.'; }
+      else { if (!starts(peek())) throw `needs something after ${w}.`; a = power(); while (starts(peek()) && !FUN[String(peek()).toLowerCase()] && peek() !== '('){ const b = power(), A = a; a = v => A(v) * b(v); } }
+      return v => f(a(v)); }
+    throw `uses “${tk}”, which I don’t know. Use x, numbers, pi, + − * / ^ and sin, cos, exp, sqrt, abs, cbrt, atan.`; }
+  try { const f = expr(); if (p < toks.length) return { err: `has something extra: “${toks.slice(p).join(' ')}”.` }; return { f }; } catch (e){ return { err: String(e) }; }
+}
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', sb = k => String(k).replace(/\d/g, d => SUBD[d]);
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2;
+const sd = v => String(+(+v).toPrecision(6)).replace('-', '−');                   // a number to 6 significant figures
+// symmetric log scale for values that explode: sign(v)·log10(1 + |v|)
+const slog = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const g3 = v => !isFinite(v) ? '—' : Math.abs(v) < 5e-10 ? '0' : num(Math.round(v * 1000) / 1000);          // 3 decimals, no −0
+const g6 = v => !isFinite(v) ? '—' : v === 0 ? '0' : Math.abs(v) < 1e-4 || Math.abs(v) >= 1e9 ? fe(v) : String(+v.toPrecision(10)).replace('-', '−');   // up to 10 significant figures
+const zf = (v, step) => v.toFixed(Math.min(12, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)))).replace('-', '−');   // tick labels with just enough decimals
+const uniqBad = (ok, bad) => { const seen = new Set([ok]); return bad.filter(([t]) => !seen.has(t) && seen.add(t)); };   // drop repeated wrong answers
+// a plot frame with optional tick formatters xf, yf and tick steps; it remembers its ranges
+function fr2(svg, o){
+  const { x, y, w, h, x0, x1, y0, y1 } = o, X = v => x + (v - x0) / (x1 - x0) * w, Y = v => y + h - (v - y0) / (y1 - y0) * h, lab = 'font-size:11px;fill:var(--muted)';
+  mk('rect', { x, y, width: w, height: h, fill: 'none', stroke: 'var(--line2)' }, svg);
+  const sxp = o.xstep || niceStep((x1 - x0) / 7), syp = o.ystep || niceStep((y1 - y0) / 5);
+  for (let i = Math.ceil(x0 / sxp - 1e-9), n = 0; i * sxp <= x1 + 1e-9 * sxp && n < 40; i++, n++){ const v = i * sxp; mk('line', { x1: X(v), y1: y, x2: X(v), y2: y + h, stroke: 'var(--line)' }, svg); tx(svg, X(v), y + h + 15, o.xf ? o.xf(v) : g3(v), { 'text-anchor': 'middle', style: lab }); }
+  for (let i = Math.ceil(y0 / syp - 1e-9), n = 0; i * syp <= y1 + 1e-9 * syp && n < 40; i++, n++){ const v = i * syp; mk('line', { x1: x, y1: Y(v), x2: x + w, y2: Y(v), stroke: 'var(--line)' }, svg); tx(svg, x - 5, Y(v) + 4, o.yf ? o.yf(v) : g3(v), { 'text-anchor': 'end', style: lab }); }
+  if (y0 < 0 && y1 > 0 && !o.noAxis) mk('line', { x1: x, y1: Y(0), x2: x + w, y2: Y(0), style: 'stroke:var(--ax);stroke-width:1.2' }, svg);
+  if (o.yl) tx(svg, x + 4, y - 6, o.yl, { style: 'font-size:11.5px;fill:var(--muted)' });
+  if (o.xl) tx(svg, x + w, y + h + 30, o.xl, { 'text-anchor': 'end', style: 'font-size:11.5px;fill:var(--muted)' });
+  return { X, Y, g: clipG(svg, svg.id + 'c' + (++clipN), x, y, w, h), x, y, w, h, x0, x1, y0, y1 };
+}
+// draw y = f(x) across a frame, lifting the pen where f is undefined or jumps (at a pole)
+function curve(F, f, style){ let d = '', pen = false, py = 0; const n = 500;
+  for (let k = 0; k <= n; k++){ const x = F.x0 + (F.x1 - F.x0) * k / n, y = f(x), Y = F.Y(y);
+    if (!isFinite(y) || Math.abs(Y) > 1e5){ pen = false; continue; }
+    d += (pen && Math.abs(Y - py) < 2 * F.h ? 'L' : 'M') + F.X(x).toFixed(1) + ' ' + Y.toFixed(1); pen = true; py = Y; }
+  return mk('path', { d, style: 'fill:none;' + style }, F.g); }
+// a y-range that shows most of the curve and the axis, ignoring spikes near poles
+function yAuto(f, x0, x1){ const v = []; for (let k = 0; k <= 300; k++){ const y = f(x0 + (x1 - x0) * k / 300); if (isFinite(y)) v.push(y); }
+  if (!v.length) return [-1, 1]; v.sort((a, b) => a - b); const lo = Math.min(v[Math.floor(v.length * .03)], 0), hi = Math.max(v[Math.ceil(v.length * .97) - 1], 0), p = (hi - lo || 1) * .12; return [lo - p, hi + p]; }
+// the slope f′(x) by a five-point difference (exact for cubics, accurate to about 12 digits otherwise)
+const dfx = (f, x) => { const h = 1e-3 * (1 + Math.abs(x)); return (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h); };
+function readF(id, errId, v){ const r = parseExpr($(id).value, [v || 'x']); if (r.err){ $(errId).textContent = 'The formula ' + r.err; return null; } return r.f; }
+const seg = (F, x1, y1, x2, y2, style) => mk('line', { x1: F.X(x1), y1: F.Y(y1), x2: F.X(x2), y2: F.Y(y2), style }, F.g);
+const sgnCol = y => y > 0 ? 'var(--pos)' : y < 0 ? 'var(--neg)' : 'var(--br)';
+const dotC = (F, x, y, col, r) => mk('circle', { cx: F.X(x), cy: F.Y(y), r: r || 4.5, style: `fill:${col};stroke:var(--bg);stroke-width:1.2` }, F.g);
+const tab = (head, rows, cur) => `<table class="itab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr${i === cur ? ' class="cur"' : ''}>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+// labels under the axis that skip any spot already taken
+function axisLabels(F, list){ const used = []; const y0 = Math.min(F.y + F.h - 6, Math.max(F.y + 14, F.Y(0) + 16));
+  list.forEach(([x, s, col]) => { if (!isFinite(x) || x < F.x0 || x > F.x1) return; const px = F.X(x); if (used.some(u => Math.abs(u - px) < 18)) return; used.push(px); tx(F.g, px, y0, s, { 'text-anchor': 'middle', style: `font:600 12.5px var(--sans);fill:${col || 'var(--ink)'}` }); }); }
+// approximate number of correct decimal digits of x as an estimate of r
+const cdig = (x, r) => { const d = Math.round(digits(x, r)); return `${d} correct digit${d === 1 ? '' : 's'}`; };
+const digits = (x, r) => { const e = Math.abs(x - r); return e === 0 ? 16 : Math.max(0, Math.min(16, -Math.log10(e))); };
+// read points typed as "x, y; x, y; …", sorted by x; a repeated x is reported (and remembered in readPts.dup)
+function readPts(id, errId, lo, hi, keepOrder, anyX){ readPts.dup = null; const s = $(id).value.trim(), P = s.split(';').map(u => u.trim()).filter(u => u).map(u => u.split(/[,\s]+/).filter(w => w).map(readV)); let e = '';
+  if (P.some(p => p.length !== 2 || p.some(v => isNaN(v)))) e = 'Type the points as pairs x, y separated by semicolons.'; else if (P.length < lo) e = `Type at least ${lo} points.`; else if (P.length > hi) e = `Use at most ${hi} points.`;
+  if (e){ $(errId).textContent = e; return null; }
+  const S = P.slice().sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length && !anyX; i++) if (S[i][0] === S[i - 1][0]){ readPts.dup = { x: S[i][0], P: S }; $(errId).textContent = `Two points share x = ${g3(S[i][0])}: no function can pass through both, because it would need two heights at once.`; return null; }
+  $(errId).textContent = ''; return keepOrder ? P : S; }
+const ptsStr = P => P.map(p => `${g3(p[0])}, ${g3(p[1])}`.replace(/−/g, '-')).join('; ');
+// the polynomial through P, evaluated stably (barycentric form of Lagrange’s formula)
+function bary(P){ const n = P.length, w = P.map((p, j) => 1 / P.reduce((s, q, k) => k === j ? s : s * (p[0] - q[0]), 1));
+  return x => { let a = 0, b = 0; for (let j = 0; j < n; j++){ const d = x - P[j][0]; if (d === 0) return P[j][1]; const t = w[j] / d; a += t * P[j][1]; b += t; } return a / b; }; }
+const lagL = (P, i) => x => P.reduce((s, q, k) => k === i ? s : s * (x - q[0]) / (P[i][0] - q[0]), 1);   // the Lagrange basis polynomial Lᵢ
+// the divided-difference triangle: D[k][i] = f[xᵢ, …, xᵢ₊ₖ]
+function divdiff(P){ const n = P.length, D = [P.map(p => p[1])]; for (let k = 1; k < n; k++) D.push(D[k - 1].slice(0, n - k).map((v, i) => (D[k - 1][i + 1] - v) / (P[i + k][0] - P[i][0]))); return D; }
+const newtonTerm = (P, k) => x => { let s = 1; for (let i = 0; i < k; i++) s *= x - P[i][0]; return s; };   // (x − x₀)(x − x₁)…(x − xₖ₋₁)
+function monomial(P){ const D = divdiff(P); let poly = [0], term = [1]; P.forEach((p, k) => { poly = padd(poly, term.map(v => v * D[k][0])); term = pmul(term, [-p[0], 1]); }); return poly; }   // coefficients c₀ + c₁x + c₂x² + …
+function polyX(c){ let s = ''; for (let p = c.length - 1; p >= 0; p--){ const a = c[p]; if (Math.abs(a) < 1e-9) continue; const m = Math.abs(a), t = (Math.abs(m - 1) < 1e-9 && p > 0 ? '' : sg(m)) + (p === 0 ? '' : p === 1 ? 'x' : 'x' + sup(p)); s += s === '' ? (a < 0 ? '−' : '') + t : (a < 0 ? ' − ' : ' + ') + t; } return s || '0'; }
+// a natural cubic spline through P (sorted by x): value S(x) and bending S″(x)
+function spline(P){ const n = P.length - 1, x = P.map(p => p[0]), a = P.map(p => p[1]), h = [...Array(n)].map((_, i) => x[i + 1] - x[i]), l = [1], mu = [0], z = [0], c = new Array(n + 1).fill(0), b = [], d = [];
+  for (let i = 1; i < n; i++){ const al = 3 / h[i] * (a[i + 1] - a[i]) - 3 / h[i - 1] * (a[i] - a[i - 1]); l[i] = 2 * (x[i + 1] - x[i - 1]) - h[i - 1] * mu[i - 1]; mu[i] = h[i] / l[i]; z[i] = (al - h[i - 1] * z[i - 1]) / l[i]; }
+  for (let j = n - 1; j >= 0; j--){ c[j] = (j > 0 ? z[j] : 0) - (j > 0 ? mu[j] : 0) * c[j + 1]; b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3; d[j] = (c[j + 1] - c[j]) / (3 * h[j]); }
+  const seg = t => { let j = 0; while (j < n - 1 && t > x[j + 1]) j++; return j; };
+  return { S: t => { const j = seg(t), u = t - x[j]; return a[j] + b[j] * u + c[j] * u * u + d[j] * u * u * u; }, S2: t => { const j = seg(t), u = t - x[j]; return 2 * c[j] + 6 * d[j] * u; } }; }
+const linI = P => t => { let j = 0; while (j < P.length - 2 && t > P[j + 1][0]) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1]; return y0 + (t - x0) / (x1 - x0) * (y1 - y0); };   // connect the dots (straight on beyond the ends)
+// solve A c = b by Gaussian elimination with row swaps
+function gauss(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < n; i++){ const f = M[i][k] / M[k][k]; for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+  const c = new Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * c[j]; c[i] = s / M[i][i]; } return c; }
+// least-squares polynomial of degree d through P (x rescaled to [−1, 1] to keep the arithmetic healthy)
+function lsq(P, d){ const lo = Math.min(...P.map(p => p[0])), hi = Math.max(...P.map(p => p[0])), m = (lo + hi) / 2, r = (hi - lo) / 2 || 1, U = P.map(p => (p[0] - m) / r);
+  const A = [...Array(d + 1)].map((_, i) => [...Array(d + 1)].map((_, j) => U.reduce((s, u) => s + u ** (i + j), 0))), b = [...Array(d + 1)].map((_, i) => U.reduce((s, u, k) => s + u ** i * P[k][1], 0)), c = gauss(A, b);
+  return x => { const u = (x - m) / r; let s = 0; for (let i = d; i >= 0; i--) s = s * u + c[i]; return s; }; }
+// drag data points in an SVG: getF() gives the frame, getP() the points, onMove(i, x, y) applies a move
+function svgPt(svg, ev){ const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(ev.clientX - R.left) * vb.width / R.width, (ev.clientY - R.top) * vb.height / R.height]; }
+function dragPts(svg, getF, getP, onMove){ let idx = -1;
+  svg.addEventListener('pointerdown', ev => { const F = getF(), P = getP(); if (!F || !P) return; const [px, py] = svgPt(svg, ev); let best = 16; idx = -1; P.forEach((p, i) => { const d = Math.hypot(F.X(p[0]) - px, F.Y(p[1]) - py); if (d < best){ best = d; idx = i; } }); if (idx >= 0){ svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+  svg.addEventListener('pointermove', ev => { if (idx < 0) return; const F = getF(), [px, py] = svgPt(svg, ev); onMove(idx, F.x0 + (px - F.x) / F.w * (F.x1 - F.x0), F.y0 + (F.y + F.h - py) / F.h * (F.y1 - F.y0)); });
+  const up = () => { idx = -1; }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); }
+// move point i to (x, y), keeping it inside the frame and strictly between its neighbours, rounded for typing
+function movePt(P, F, i, x, y){ const gap = (F.x1 - F.x0) / 100, lo = i > 0 ? P[i - 1][0] + gap : F.x0, hi = i < P.length - 1 ? P[i + 1][0] - gap : F.x1, rd = v => Math.round(v * 100) / 100;
+  P[i] = [rd(Math.max(lo, Math.min(hi, x))), rd(Math.max(F.y0, Math.min(F.y1, y)))]; }
+const ptDots = (F, P, col) => P.forEach(p => mk('circle', { cx: F.X(p[0]), cy: F.Y(p[1]), r: 6, style: `fill:${col || 'var(--ink)'};stroke:var(--bg);stroke-width:1.6` }, F.g));
+const view = (P, extra, padX) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]).concat(extra || []), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0 || 1) * (padX || .08), py = (y1 - y0 || 1) * .18; return { xr: [x0 - px, x1 + px], yr: [y0 - py, y1 + py] }; };
+// ---- entropy toolkit (all in bits) ----
+const lg2 = Math.log2;
+const Hs = ps => ps.reduce((s, p) => p > 0 ? s - p * lg2(p) : s, 0);                       // entropy, with 0·log 0 = 0
+const KLd = (P, Q) => { let s = 0; for (let k = 0; k < P.length; k++){ if (P[k] <= 0) continue; if (Q[k] <= 0) return Infinity; s += P[k] * lg2(P[k] / Q[k]); } return s; };
+const norm = w => { const s = w.reduce((a, b) => a + b, 0); return w.map(v => v / s); };
+const b3 = v => !isFinite(v) ? '∞' : g3(v);
+const bits = v => `${b3(v)} bit${Math.abs(v - 1) < 5e-4 ? '' : 's'}`;
+// read a list of weights such as "1, 2, 1/2": returns the probabilities, or null with an error shown
+function readW(id, errId, kmin, kmax, label){ const parts = $(id).value.trim().split(/[\s,;]+/).filter(t => t !== ''), w = parts.map(parseNum);
+  if (w.length < kmin || w.length > kmax || w.some(v => !(v >= 0)) || !(w.reduce((a, b) => a + b, 0) > 0)){ $(errId).textContent = `Type ${kmin} to ${kmax} weights${label ? ' for ' + label : ''}, separated by commas: numbers or fractions ≥ 0, not all 0.`; return null; }
+  return norm(w); }
+const eAnim = S => S.anim && S.e < 1;   // still animating (the last frame is drawn before anim is cleared)
+const f3s = v => String(Math.round(v * 1000) / 1000);
+const PAL = ['var(--ga)', 'var(--ob)', 'var(--qb)', 'var(--en)', 'var(--pt)', 'var(--st)', '#B8860B', '#3A9FB0'];   // outcome colours
+/* =====================================================================
+   3. PAGE HELPERS: panes, made-up data, covariance and eigenvectors
+   ===================================================================== */
+function zPane(svg, x, y, w, h, x0, x1, y0, y1){ mk('rect', { x, y, width: w, height: h, style: 'fill:var(--paper);stroke:var(--line2)' }, svg);
+  return { x, y, w, h, x0, x1, y0, y1, X: v => x + (v - x0) / (x1 - x0) * w, Y: v => y + h - (v - y0) / (y1 - y0) * h }; }
+// a pane with the same scale on both axes, centred on (cx, cy), half as wide as hw (so right angles look right)
+const zPaneEq = (svg, x, y, w, h, cx, cy, hw) => zPane(svg, x, y, w, h, cx - hw, cx + hw, cy - hw * h / w, cy + hw * h / w);
+const zt = (g, x, y, s, st, a) => { const t = mk('text', { x, y, 'text-anchor': a || 'start', style: st || 'font:12px var(--sans);fill:var(--muted)' }, g); t.textContent = s; return t; };
+const zClipP = (svg, p) => clipG(svg, 'zc' + (++clipN), p.x, p.y, p.w, p.h);
+function zCurve(svg, p, xs, ys, style){ let d = ''; for (let i = 0; i < xs.length; i++) d += (i ? 'L' : 'M') + p.X(xs[i]).toFixed(1) + ',' + p.Y(ys[i]).toFixed(1); return mk('path', { d, style: 'fill:none;' + style }, zClipP(svg, p)); }
+function zTicksX(svg, p, vals, fmt, title){ vals.forEach(v => { const x = p.X(v); mk('line', { x1: x, y1: p.y + p.h, x2: x, y2: p.y + p.h + 4, style: 'stroke:var(--line2)' }, svg); zt(svg, x, p.y + p.h + 15, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'middle'); });
+  if (title) zt(svg, p.x + p.w, p.y + p.h + 29, title, 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+function zTicksY(svg, p, vals, fmt, title){ vals.forEach(v => { const y = p.Y(v); mk('line', { x1: p.x, y1: y, x2: p.x + p.w, y2: y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, y + 4, fmt ? fmt(v) : g3(v), 'font:11px var(--sans);fill:var(--muted)', 'end'); });
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); }
+const zSide = (svg, y, s, st, x) => zt(svg, x || 650, y, s, st || 'font:13px var(--sans);fill:var(--ink)');
+const zNum = (id, lo, hi) => { const v = parseNum($(id).value); return v >= lo && v <= hi ? v : NaN; };
+const zInt = (id, lo, hi) => { const v = parseNum($(id).value); return isInt(v) && v >= lo && v <= hi ? v : NaN; };
+const niceTicks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9 * m; v += m) out.push(Math.abs(v) < 1e-12 * m ? 0 : v); return out; };
+const pc = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const zNoise = seed => { const r = rng(seed); return () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * PI * r()); };   // seeded bell-curve noise
+const mean = X => X[0].map((_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+const center = (X, m) => X.map(r => r.map((v, j) => v - m[j]));
+const covM = X => { const m = mean(X), C = center(X, m), d = m.length; return [...Array(d)].map((_, i) => [...Array(d)].map((_, j) => C.reduce((s, r) => s + r[i] * r[j], 0) / (X.length - 1))); };   // covariance matrix (divides by n − 1)
+const dotv = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+// eigenvalues and eigenvectors of a symmetric matrix by Jacobi rotations; sorted largest first; each vector signed so its components sum to ≥ 0
+function jacobi(A0){ const n = A0.length, A = A0.map(r => r.slice()), V = [...Array(n)].map((_, i) => [...Array(n)].map((_, j) => +(i === j)));
+  for (let sw = 0; sw < 80; sw++){ let off = 0; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] ** 2; if (off < 1e-24) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){ if (Math.abs(A[p][q]) < 1e-300) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < n; k++){ const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; } } }
+  const idx = [...Array(n)].map((_, i) => i).sort((a, b) => A[b][b] - A[a][a]);
+  return { vals: idx.map(i => Math.max(0, A[i][i])), vecs: idx.map(i => { const v = V.map(r => r[i]); return v.reduce((s, x) => s + x, 0) < -1e-12 ? v.map(x => -x) : v; }) }; }
+const pca = X => { const m = mean(X), E = jacobi(covM(X)); return { m, vals: E.vals, vecs: E.vecs, tot: E.vals.reduce((a, b) => a + b, 0) }; };
+const dots = (svg, p, X, col, r, op) => { const g = zClipP(svg, p); X.forEach(q => mk('circle', { cx: p.X(q[0]), cy: p.Y(q[1]), r: r || 3.5, style: `fill:${col};opacity:${op || .85}` }, g)); return g; };
+const lineThrough = (svg, p, m, u, style, L) => { L = L || 1e4; mk('line', { x1: p.X(m[0] - L * u[0]), y1: p.Y(m[1] - L * u[1]), x2: p.X(m[0] + L * u[0]), y2: p.Y(m[1] + L * u[1]), style }, zClipP(svg, p)); };
+const arrow = (svg, x1, y1, x2, y2, col, w) => { const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; mk('line', { x1, y1, x2: x2 - 9 * Math.cos(a), y2: y2 - 9 * Math.sin(a), style: `stroke:${col};stroke-width:${w || 3}` }, svg);
+  mk('path', { d: `M${x2},${y2}L${x2 - 13 * Math.cos(a - .4)},${y2 - 13 * Math.sin(a - .4)}L${x2 - 13 * Math.cos(a + .4)},${y2 - 13 * Math.sin(a + .4)}Z`, style: `fill:${col}` }, svg); };
+/* =====================================================================
+   4. LINEAR ALGEBRA HELPERS FOR THIS PAGE
+   ===================================================================== */
+// read a matrix typed as "a b; c d" with r0..r1 rows, square, every entry a number
+function readMat(id, r0, r1){ const rows = $(id).value.split(';').map(s => s.trim()).filter(s => s).map(s => s.split(/[\s,]+/).map(parseNum)), n = rows.length;
+  return n >= r0 && n <= r1 && rows.every(r => r.length === n && r.every(v => isFinite(v) && Math.abs(v) <= 1e6)) ? rows : null; }
+// read a vector typed as "x y" with exactly n numbers
+function readVec(id, n, lim){ const v = $(id).value.trim().split(/[\s,]+/).map(parseNum); return v.length === n && v.every(x => isFinite(x) && Math.abs(x) <= (lim || 1e6)) ? v : null; }
+const mv = (A, v) => A.map(r => r.reduce((s, x, j) => s + x * v[j], 0));              // matrix times vector
+const mm = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));   // matrix times matrix
+const sub2 = (a, b) => a.map((v, i) => v - b[i]);                                     // a − b
+const n2 = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));                           // 2-norm of a vector
+const vstr = v => '(' + v.map(g3).join(', ') + ')';                                    // a vector for display
+const matStr = M => M.map(r => r.map(g3).join(' ')).join('; ');
+// Gaussian elimination with partial pivoting (the direct method, used here to find the true answer)
+function gelim(A0, b0){ const n = b0.length, A = A0.map(r => r.slice()), b = b0.slice();
+  for (let k = 0; k < n; k++){ let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i; [A[k], A[p]] = [A[p], A[k]]; [b[k], b[p]] = [b[p], b[k]];
+    if (Math.abs(A[k][k]) < 1e-14) return null;                                        // singular: no unique answer
+    for (let i = k + 1; i < n; i++){ const m = A[i][k] / A[k][k]; for (let j = k; j < n; j++) A[i][j] -= m * A[k][j]; b[i] -= m * b[k]; } }
+  const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; } return x; }
+// one Jacobi sweep: every unknown from the old guess
+const sweepJ = (A, b, x) => x.map((_, i) => (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]);
+// one Gauss–Seidel sweep (SOR when w ≠ 1): new values are used as soon as they exist
+function sweepG(A, b, x0, w){ const x = x0.slice(); w = w || 1; for (let i = 0; i < x.length; i++){ const gs = (b[i] - A[i].reduce((s, a, j) => j === i ? s : s + a * x[j], 0)) / A[i][i]; x[i] = (1 - w) * x[i] + w * gs; } return x; }
+// iteration matrices T = M⁻¹N, built column by column from what one sweep does to each unit error (with b = 0)
+const iterT = (A, gs) => { const n = A.length, z = Array(n).fill(0), cols = [...Array(n)].map((_, j) => { const e = z.slice(); e[j] = 1; return gs ? sweepG(A, z, e) : sweepJ(A, z, e); }); return z.map((_, i) => cols.map(c => c[i])); };
+// polynomial roots by the Durand–Kerner method (complex numbers as [re, im]); coefficients highest power first, leading 1
+function polyRoots(c){ const n = c.length - 1, cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  let z = [...Array(n)].map((_, k) => { const r = 1 + Math.max(...c.map(Math.abs)), t = 2 * PI * k / n + .4; return [r * Math.cos(t), r * Math.sin(t)]; });
+  for (let it = 0; it < 500; it++){ z = z.map((zi, i) => { let p = [1, 0]; for (let k = 1; k <= n; k++) p = [cm(p, zi)[0] + c[k], cm(p, zi)[1]]; let q = [1, 0]; z.forEach((zj, j) => { if (j !== i) q = cm(q, [zi[0] - zj[0], zi[1] - zj[1]]); }); const d = cd(p, q); return [zi[0] - d[0], zi[1] - d[1]]; }); }
+  return z; }
+// spectral radius of a 2 × 2 or 3 × 3 matrix: exact characteristic polynomial, then its roots
+function specRad(T){ const n = T.length;
+  if (n === 2){ const tr = T[0][0] + T[1][1], det = T[0][0] * T[1][1] - T[0][1] * T[1][0], disc = tr * tr / 4 - det; return disc >= 0 ? Math.max(Math.abs(tr / 2 + Math.sqrt(disc)), Math.abs(tr / 2 - Math.sqrt(disc))) : Math.sqrt(Math.max(0, det)); }
+  const T3 = mm(mm(T, T), T); if (Math.max(...T3.flat().map(Math.abs)) < 1e-12) return 0;   // T³ = 0: every eigenvalue is 0
+  const tr = T[0][0] + T[1][1] + T[2][2], c2 = T[0][0] * T[1][1] - T[0][1] * T[1][0] + T[0][0] * T[2][2] - T[0][2] * T[2][0] + T[1][1] * T[2][2] - T[1][2] * T[2][1];
+  const det = T[0][0] * (T[1][1] * T[2][2] - T[1][2] * T[2][1]) - T[0][1] * (T[1][0] * T[2][2] - T[1][2] * T[2][0]) + T[0][2] * (T[1][0] * T[2][1] - T[1][1] * T[2][0]);
+  return Math.max(...polyRoots([1, -tr, c2, -det]).map(z => Math.hypot(z[0], z[1]))); }
+// is a symmetric matrix positive definite? (Cholesky succeeds)
+function isSPD(A){ const n = A.length; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-12) return false;
+  const L = A.map(r => r.map(() => 0)); for (let j = 0; j < n; j++){ let s = A[j][j]; for (let k = 0; k < j; k++) s -= L[j][k] ** 2; if (s <= 1e-14) return false; L[j][j] = Math.sqrt(s);
+    for (let i = j + 1; i < n; i++){ let t = A[i][j]; for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k]; L[i][j] = t / L[j][j]; } } return true; }
+// 2-norm condition number from the eigenvalues of AᵀA (jacobi() is the symmetric eigen-solver in the helpers)
+const cond2 = A => { const At = A[0].map((_, j) => A.map(r => r[j])), E = jacobi(mm(At, A)).vals; return E[E.length - 1] > 0 ? Math.sqrt(E[0] / E[E.length - 1]) : Infinity; };
+const kfmt = k => !isFinite(k) ? '∞' : k < 1e4 ? g3(k) : fe(k);
+// a log-scale plot of one or more series against step number
+function logPlot(svg, x, y, w, h, K, lo, hi, title, xl){ const p = zPane(svg, x, y, w, h, 0, Math.max(1, K), lo, hi);
+  zTicksX(svg, p, niceTicks(0, Math.max(1, K), 6), v => g3(v), xl || 'step'); const ys = []; for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) ys.push(k); const st = Math.max(1, Math.ceil(ys.length / 7));
+  zTicksY(svg, p, ys.filter(k => k % st === 0), k => k === 0 ? '1' : k === 1 ? '10' : '10' + sup(k)); if (title) zt(svg, x, y - 8, title, 'font:700 12px var(--sans);fill:var(--ink)'); return p; }
+const lgf = v => Math.log10(Math.max(v, 1e-16));                                         // log₁₀ with a floor at 10⁻¹⁶ (exact zeros)
+function series(svg, p, vals, col, dash, wd){ const xs = vals.map((_, k) => k), ys = vals.map(lg); return zCurve(svg, p, xs, ys, `stroke:${col};stroke-width:${wd || 2.5}` + (dash ? ';stroke-dasharray:6 4' : '')); }
+// a straight line through a point (o) along a direction (u), clipped to the pane
+const lineDir = (svg, p, o, u, style) => lineThrough(svg, p, o, u, style, 1e4);
+const lineOf = (a, b, c) => { const n = a * a + b * b; return { o: [a * c / n, b * c / n], u: [-b / Math.sqrt(n), a / Math.sqrt(n)] }; };   // the line a·x + b·y = c
+
+/* =====================================================================
+   5. PAGE HELPERS: CONTOURS, SHADING, CLICKING
+   ===================================================================== */
+// contour lines of F over the pane, by marching squares on an N × N grid; one path per level
+function contourLines(g, p, F, N, levels, style){ const xs = [...Array(N + 1)].map((_, i) => p.x0 + (p.x1 - p.x0) * i / N), ys = [...Array(N + 1)].map((_, j) => p.y0 + (p.y1 - p.y0) * j / N), V = xs.map(x => ys.map(y => F(x, y)));
+  levels.forEach(L => { let d = '';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const c = [[xs[i], ys[j], V[i][j]], [xs[i + 1], ys[j], V[i + 1][j]], [xs[i + 1], ys[j + 1], V[i + 1][j + 1]], [xs[i], ys[j + 1], V[i][j + 1]]], pts = [];
+      for (let k = 0; k < 4; k++){ const a = c[k], b = c[(k + 1) % 4]; if ((a[2] - L) * (b[2] - L) < 0){ const t = (L - a[2]) / (b[2] - a[2]); pts.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]); } }
+      for (let k = 0; k + 1 < pts.length; k += 2) d += `M${p.X(pts[k][0]).toFixed(1)},${p.Y(pts[k][1]).toFixed(1)}L${p.X(pts[k + 1][0]).toFixed(1)},${p.Y(pts[k + 1][1]).toFixed(1)}`; }
+    if (d) mk('path', { d, style: 'fill:none;' + (typeof style === 'function' ? style(L) : style) }, g); }); }
+// shade the pane by F: colour(v) gives a fill for each cell
+function shadeP(g, p, F, N, colour){ const dx = (p.x1 - p.x0) / N, dy = (p.y1 - p.y0) / N, cw = p.w / N, ch = p.h / N;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){ const v = F(p.x0 + (i + .5) * dx, p.y0 + (j + .5) * dy); mk('rect', { x: (p.x + i * cw).toFixed(1), y: (p.y + p.h - (j + 1) * ch).toFixed(1), width: (cw + .5).toFixed(1), height: (ch + .5).toFixed(1), style: colour(v) }, g); } }
+// the range of F over a grid on the pane
+function fRange(p, F, N){ let lo = Infinity, hi = -Infinity; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++){ const v = F(p.x0 + (p.x1 - p.x0) * i / N, p.y0 + (p.y1 - p.y0) * j / N); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }
+// click on a pane → its math coordinates (or null if outside)
+function paneClick(svg, ev, p){ const [X, Y] = svgPt(svg, ev); if (X < p.x || X > p.x + p.w || Y < p.y || Y > p.y + p.h) return null; return [p.x0 + (X - p.x) / p.w * (p.x1 - p.x0), p.y0 + (p.y + p.h - Y) / p.h * (p.y1 - p.y0)]; }
+// an arrow from a to b along a gentle curve; returns the point for its label
+function curveArrow(svg, a, b, rA, rB, bend, col, w){ const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], nr = [-u[1], u[0]], C = [(a[0] + b[0]) / 2 + bend * nr[0], (a[1] + b[1]) / 2 + bend * nr[1]];
+  const un = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; }, sA = un(a, C), sB = un(b, C), S = [a[0] + sA[0] * rA, a[1] + sA[1] * rA], E = [b[0] + sB[0] * (rB + 2), b[1] + sB[1] * (rB + 2)], t = un(C, E);
+  mk('path', { d: `M${S[0].toFixed(1)},${S[1].toFixed(1)}Q${C[0].toFixed(1)},${C[1].toFixed(1)} ${(E[0] - 7 * t[0]).toFixed(1)},${(E[1] - 7 * t[1]).toFixed(1)}`, style: `fill:none;stroke:${col};stroke-width:${w}` }, svg);
+  const h = 9 + w; mk('path', { d: `M${E[0]},${E[1]}L${E[0] - h * t[0] - .5 * h * t[1]},${E[1] - h * t[1] + .5 * h * t[0]}L${E[0] - h * t[0] + .5 * h * t[1]},${E[1] - h * t[1] - .5 * h * t[0]}Z`, style: `fill:${col}` }, svg);
+  return [.25 * S[0] + .5 * C[0] + .25 * E[0] + 8 * nr[0], .25 * S[1] + .5 * C[1] + .25 * E[1] + 8 * nr[1]]; }
+// eigenvalues of a symmetric 2 × 2 matrix, largest first (exact formula, signs kept)
+const eig2s = H => { const m = (H[0][0] + H[1][1]) / 2, d = Math.hypot((H[0][0] - H[1][1]) / 2, H[0][1]); return [m + d, m - d]; };
+const r2s = v => { const s = g3(Math.round(v * 100) / 100); return s; };
+const vec2 = v => `(${g3(v[0])}, ${g3(v[1])})`;
+// an arrow in math coordinates
+const mArrow = (svg, p, a, b, col, w) => arrow(svg, p.X(a[0]), p.Y(a[1]), p.X(b[0]), p.Y(b[1]), col, w || 2.5);
+const supS = n => String(n).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const ex = v => Math.log10(Math.max(v, 1e-300));
+// a pane whose vertical axis is log10 of the value, with ticks at powers of 10
+function logPane(svg, x, y, w, h, x0, x1, lo, hi, title, xt){ const p = zPane(svg, x, y, w, h, x0, x1, lo, hi); const st = Math.max(1, Math.ceil((hi - lo) / 6)), k0 = Math.ceil(lo);
+  for (let k = k0; k <= hi + 1e-9; k += st){ const Y = p.Y(k); mk('line', { x1: p.x, y1: Y, x2: p.x + p.w, y2: Y, style: 'stroke:var(--line);stroke-dasharray:2 3' }, svg); zt(svg, p.x - 5, Y + 4, '10' + supS(k), 'font:11px var(--sans);fill:var(--muted)', 'end'); }
+  if (title) zt(svg, p.x + 4, p.y + 13, title, 'font:11px var(--sans);fill:var(--muted)'); zTicksX(svg, p, niceTicks(x0, x1, 6), null, xt); return p; }
+const logCurve = (svg, p, xs, vs, style) => zCurve(svg, p, xs, vs.map(v => Math.max(p.y0, Math.min(p.y1 + 1, ex(v)))), style);
+
+/* =====================================================================
+   6. THE FFT ITSELF, AND SMALL HELPERS
+   ===================================================================== */
+// in-place radix-2 FFT (Cooley–Tukey, bit-reversal first); re and im are arrays of length 2^m; inv = true gives the inverse without the 1/N
+function fftIP(re, im, inv){ const n = re.length;
+  for (let i = 1, j = 0; i < n; i++){ let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j){ [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }   // bit-reversal reorder
+  for (let len = 2; len <= n; len <<= 1){ const ang = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len){ let cr = 1, ci = 0;
+      for (let j = 0; j < len / 2; j++){ const a = i + j, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;   // twiddle times the odd half
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;                        // the butterfly
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } }
+// FFT of a real or complex list; returns new arrays [re, im]; the inverse includes the 1/N
+function fftOf(re0, im0, inv){ const re = re0.slice(), im = im0 ? im0.slice() : re0.map(() => 0); fftIP(re, im, inv); if (inv){ const n = re.length; for (let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; } } return [re, im]; }
+// the direct DFT, N² work (for checking and timing)
+function dftDirect(re, im){ const n = re.length, cs = [...Array(n)].map((_, j) => Math.cos(2 * Math.PI * j / n)), sn = [...Array(n)].map((_, j) => -Math.sin(2 * Math.PI * j / n)), R = Array(n), I = Array(n);
+  for (let k = 0; k < n; k++){ let sr = 0, si = 0; for (let j = 0; j < n; j++){ const q = (k * j) % n, c = cs[q], s = sn[q]; sr += re[j] * c - im[j] * s; si += re[j] * s + im[j] * c; } R[k] = sr; I[k] = si; } return [R, I]; }
+const c2 = v => { const r = Math.round(v * 100) / 100; return Math.abs(r) < .005 ? 0 : r; };       // 2 decimals, no −0
+// a complex number as short text: 3, −1.5i, 2 − 0.41i
+const cstr = (a, b) => { const x = c2(a), y = c2(b), n = v => String(v).replace('-', '−'); if (!y) return n(x); const ys = Math.abs(y) === 1 ? '' : String(Math.abs(y)); if (!x) return (y < 0 ? '−' : '') + ys + 'i'; return `${n(x)} ${y < 0 ? '−' : '+'} ${ys}i`; };
+const p10 = k => k === 0 ? '1' : k === 1 ? '10' : '10' + supS(k);
+const gcdI = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b){ [a, b] = [b, a % b]; } return a; };
+const isPow2 = n => n >= 1 && (n & (n - 1)) === 0;
+const subS = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+
+/* =====================================================================
+   7. THE DFT AS A MATCHING GAME
+   ===================================================================== */
+const DFM = [
+  { name: 'one wave', f: (n, N) => Math.cos(2 * PI * 3 * n / N), s: 'cos(2π·3n/N): 3 turns' },
+  { name: 'shifted wave', f: (n, N) => Math.cos(2 * PI * 3 * n / N - PI / 3), s: 'cos(2π·3n/N − 60°)' },
+  { name: 'two waves', f: (n, N) => Math.cos(2 * PI * 2 * n / N) + .6 * Math.cos(2 * PI * 5 * n / N + 1), s: 'cos(2π·2n/N) + 0.6 cos(2π·5n/N + 1)' },
+  { name: 'square wave', f: (n, N) => (n % (N / 2)) < N / 4 ? 1 : -1, s: 'a square wave, 2 turns' },
+  { name: 'one spike', f: n => n === 0 ? 1 : 0, s: 'a single spike at n = 0' },
+];
+const DFP = [
+  { name: 'Matching bin', m: 0, n: 16, k: 3, desc: 'The signal makes 3 turns over the 16 samples, and so does the test arrow at <i>k</i> = 3. The products all lean the same way and their average is ½: a big match. (A cosine splits into two spinning arrows, at <i>k</i> = 3 and <i>k</i> = 13, each with half the size.)' },
+  { name: 'Wrong bin', m: 0, n: 16, k: 4, desc: 'At <i>k</i> = 4 the test arrow spins at a different rate from the signal, so the products spread evenly around the circle and cancel exactly: |<i>X</i>₄| = 0. Different whole-number frequencies never interfere.' },
+  { name: 'Phase', m: 1, n: 16, k: 3, desc: 'The same wave shifted by 60°. |<i>X</i>₃| is unchanged, but the sum now points at −60°: the angle of <i>X<sub>k</sub></i> records where the wave’s peaks are.' },
+  { name: 'Two waves', m: 2, n: 32, k: 5, desc: 'Two waves added: the spectrum has peaks at bins 2 and 5 (and their mirrors 30 and 27), with heights in the ratio 1 : 0.6, the same as the amounts mixed in.' },
+  { name: 'Square wave', m: 3, n: 32, k: 6, desc: 'A square wave contains odd multiples of its basic frequency, 2, 6, 10, 14, …, with sizes falling like 1/1, 1/3, 1/5, …, just like its Fourier series (5.U.2).' },
+  { name: 'One spike', m: 4, n: 16, k: 5, desc: 'A single spike matches every frequency equally: every bin has size 1. A sharp event contains all frequencies, which is why a click sounds like a burst of every pitch.' },
+];
+const Df = { e: 1, anim: null, m: 0 };
+const markDf = buttons('dfPresets', DFP, i => setDf(i));
+const markDfM = buttons('dfMode', DFM, i => { markDf(-1); aDf.stop(); Df.m = i; markDfM(i); if (readDf()) drawDf(); });
+function setDf(i){ const P = DFP[i]; markDf(i); aDf.stop(); Df.m = P.m; markDfM(P.m); $('dfN').value = P.n; $('dfK').value = P.k; $('dfDesc').innerHTML = P.desc; if (readDf()) aDf.play(); }
+function readDf(){ const N = zInt('dfN', 8, 64), er = t => { $('dfErr').textContent = t; return false; }; if (isNaN(N) || N % 4) return er('N must be a multiple of 4 from 8 to 64.');
+  const k = zInt('dfK', 0, N - 1); if (isNaN(k)) return er(`The bin k must be a whole number from 0 to ${N - 1}.`); $('dfErr').textContent = '';
+  const x = [...Array(N)].map((_, n) => DFM[Df.m].f(n, N)), [R, I] = dftDirect(x, x.map(() => 0)); Object.assign(Df, { N, k, x, R, I }); return true; }
+function drawDf(){ const svg = $('dfSvg'); svg.innerHTML = ''; const { N, x, R, I } = Df, k = eAnim(Df) ? Math.min(N - 1, Math.floor(Df.e * N)) : Df.k, shown = eAnim(Df) ? k : N - 1;
+  // top left: samples and the test wave
+  const T = zPane(svg, 40, 15, 440, 165, -.5, N - .5, -1.9, 1.9), TG = zClipP(svg, T); mk('line', { x1: T.x, y1: T.Y(0), x2: T.x + T.w, y2: T.Y(0), style: 'stroke:var(--line2)' }, TG);
+  const ts = [...Array(301)].map((_, i) => -.5 + N * i / 300); zCurve(svg, T, ts, ts.map(t => Math.cos(2 * PI * k * t / N)), 'stroke:var(--ob);stroke-width:1.4;opacity:.8');
+  x.forEach((v, n) => { mk('line', { x1: T.X(n), y1: T.Y(0), x2: T.X(n), y2: T.Y(v), style: 'stroke:var(--ga);stroke-width:2' }, TG); mk('circle', { cx: T.X(n), cy: T.Y(v), r: 3.5, style: 'fill:var(--ga)' }, TG); });
+  zTicksX(svg, T, niceTicks(0, N - 1, 8), null, null); zt(svg, T.x + 4, T.y + 13, `samples x_n: ${DFM[Df.m].s}`, 'font:11px var(--sans);fill:var(--muted)');
+  // bottom left: the spectrum
+  const mags = R.map((r, j) => Math.hypot(r, I[j]) / N), top = Math.max(.55, ...mags) * 1.1, B = zPane(svg, 40, 222, 440, 138, -.5, N - .5, 0, top), bw = Math.max(2, .7 * B.w / N);
+  mk('rect', { x: B.X(N / 2 - .5), y: B.y, width: B.X(N - .5) - B.X(N / 2 - .5), height: B.h, style: 'fill:var(--st);opacity:.1' }, svg); zt(svg, B.X(N - .5) - 4, B.y + 13, 'mirror half', 'font:11px var(--sans);fill:var(--muted)', 'end');
+  for (let j = 0; j <= shown; j++) mk('rect', { x: B.X(j) - bw / 2, y: B.Y(mags[j]), width: bw, height: Math.max(.5, B.Y(0) - B.Y(mags[j])), style: `fill:${j === k ? 'var(--pt)' : 'var(--ob)'};opacity:${j === k ? 1 : .75}` }, svg);
+  zTicksX(svg, B, niceTicks(0, N - 1, 8), null, 'bin k'); zt(svg, B.x + 4, B.y + 13, '|X_k| / N', 'font:11px var(--sans);fill:var(--muted)');
+  // right: products in the complex plane
+  const P = zPaneEq(svg, 530, 15, 340, 250, 0, 0, 1.6 * Math.max(1, ...x.map(Math.abs))), PG = zClipP(svg, P);
+  mk('circle', { cx: P.X(0), cy: P.Y(0), r: P.X(1) - P.X(0), style: 'fill:none;stroke:var(--line2);stroke-dasharray:3 3' }, PG);
+  mk('line', { x1: P.x, y1: P.Y(0), x2: P.x + P.w, y2: P.Y(0), style: 'stroke:var(--line2)' }, PG); mk('line', { x1: P.X(0), y1: P.y, x2: P.X(0), y2: P.y + P.h, style: 'stroke:var(--line2)' }, PG);
+  let sr = 0, si = 0; x.forEach((v, n) => { const a = -2 * PI * k * n / N, pr = v * Math.cos(a), pi = v * Math.sin(a); sr += pr; si += pi; mk('line', { x1: P.X(0), y1: P.Y(0), x2: P.X(pr), y2: P.Y(pi), style: 'stroke:var(--ga);stroke-width:1;opacity:.35' }, PG); mk('circle', { cx: P.X(pr), cy: P.Y(pi), r: 3.5, style: 'fill:var(--ga)' }, PG); });
+  if (Math.hypot(sr, si) / N > .02) mArrow(PG, P, [0, 0], [sr / N, si / N], 'var(--pt)', 3.5); mk('circle', { cx: P.X(sr / N), cy: P.Y(si / N), r: 5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, PG);
+  zt(svg, P.x + 4, P.y + 13, `x_n · w^(${k}n), n = 0 … ${N - 1}`, 'font:11px var(--sans);fill:var(--muted)');
+  const Xr = R[k], Xi = I[k], mg = Math.hypot(Xr, Xi), ph = mg > 1e-9 ? Math.atan2(Xi, Xr) * 180 / PI : 0;
+  zSide(svg, 295, `bin k = ${k} (${k} turns over the ${N} samples)`, 'font:700 13px var(--sans);fill:var(--ink)', 530);
+  zSide(svg, 318, `X${subS(k)} = ${cstr(Xr, Xi)}`, 'font:13px var(--sans);fill:var(--pt)', 530);
+  zSide(svg, 341, `|X${subS(k)}| = ${g3(mg)}, |X${subS(k)}|/N = ${g3(mg / N)}`, 'font:13px var(--sans);fill:var(--pt)', 530);
+  zSide(svg, 364, mg > 1e-9 ? `phase ${g3(ph)}°` : 'phase: none (the sum is 0)', null, 530);
+  $('dfOut').innerHTML = `At bin k = ${k}, the ${N} products x<sub>n</sub>·w<sup>${k}n</sup> add up to X<sub>${k}</sub> = ${cstr(Xr, Xi)}: size ${g3(mg)} (${g3(mg / N)} per sample)${mg > 1e-9 ? `, angle ${g3(ph)}°` : ''}.`; }
+const aDf = anim(Df, 'dfPlay', drawDf, () => Math.min(5000, 90 * (Df.N || 16) + 600));
+$('dfPlay').onclick = () => { if (Df.anim){ aDf.stop(); drawDf(); } else if (readDf()) aDf.play(); };
+hookInputs(['dfN', 'dfK'], () => { markDf(-1); aDf.stop(); if (readDf()) drawDf(); });
+
+/* =====================================================================
+   8. POWERS OF w AROUND THE CIRCLE
+   ===================================================================== */
+const RUP = [
+  { name: 'N = 8, k = 1', n: 8, k: 1, desc: '<i>w</i> = e<sup>−2π<i>i</i>/8</sup> steps one eighth of a turn clockwise each time and visits all 8 points. The arrows are spread evenly, so their average is 0. Half way round, <i>w</i>⁴ = −1.' },
+  { name: 'N = 8, k = 2', n: 8, k: 2, desc: '<i>w</i>² jumps two points at a time and visits only the even points: these are exactly the 4th roots of unity. This is the fact the FFT uses: the even samples need the half-size circle.' },
+  { name: 'N = 8, k = 3', n: 8, k: 3, desc: 'Three points at a time: since 3 and 8 share no factor, the jumps still visit every point, in the order 0, 3, 6, 1, 4, 7, 2, 5. The average is 0 again.' },
+  { name: 'N = 8, k = 8', n: 8, k: 8, desc: '<i>k</i> = <i>N</i>: every power lands back on 1, all the arrows agree, and the average is 1. Bin 8 is the same as bin 0: frequencies repeat every <i>N</i>.' },
+  { name: 'N = 12, k = 4', n: 12, k: 4, desc: '4 and 12 share the factor 4, so <i>w</i>⁴ visits only 12/4 = 3 points (a triangle), each 4 times. Still evenly spread, still averaging 0.' },
+];
+const Ru = { e: 1, anim: null };
+const markRu = buttons('ruPresets', RUP, i => setRu(i));
+function setRu(i){ const P = RUP[i]; markRu(i); aRu.stop(); $('ruN').value = P.n; $('ruK').value = P.k; $('ruDesc').innerHTML = P.desc; if (readRu()) aRu.play(); }
+function readRu(){ const N = zInt('ruN', 2, 32), k = zInt('ruK', 0, 64), er = t => { $('ruErr').textContent = t; return false; };
+  if (isNaN(N)) return er('N must be a whole number from 2 to 32.'); if (isNaN(k)) return er('k must be a whole number from 0 to 64.'); $('ruErr').textContent = ''; Object.assign(Ru, { N, k }); return true; }
+function drawRu(){ const svg = $('ruSvg'); svg.innerHTML = ''; const { N, k } = Ru, m = eAnim(Ru) ? Math.min(N - 1, Math.floor(Ru.e * N)) : N - 1, pt = j => [Math.cos(2 * PI * j / N), -Math.sin(2 * PI * j / N)];
+  const P = zPaneEq(svg, 40, 15, 470, 365, 0, 0, 1.45), G = zClipP(svg, P);
+  mk('circle', { cx: P.X(0), cy: P.Y(0), r: P.X(1) - P.X(0), style: 'fill:none;stroke:var(--line2)' }, G);
+  mk('line', { x1: P.x, y1: P.Y(0), x2: P.x + P.w, y2: P.Y(0), style: 'stroke:var(--line2)' }, G); mk('line', { x1: P.X(0), y1: P.y, x2: P.X(0), y2: P.y + P.h, style: 'stroke:var(--line2)' }, G);
+  for (let j = 0; j < N; j++){ const q = pt(j); if (N % 2 === 0 && j % 2 === 0) mk('circle', { cx: P.X(q[0]), cy: P.Y(q[1]), r: 9, style: 'fill:none;stroke:var(--qb);stroke-width:2' }, G);
+    mk('circle', { cx: P.X(q[0]), cy: P.Y(q[1]), r: 4, style: 'fill:var(--ink)' }, G); if (N <= 16) zt(G, P.X(1.2 * q[0]), P.Y(1.2 * q[1]) + 4, `w${supS(j)}`, 'font:12px var(--sans);fill:var(--muted)', 'middle'); }
+  let d = ''; for (let n = 0; n <= m; n++){ const q = pt(k * n); d += (n ? 'L' : 'M') + P.X(q[0]).toFixed(1) + ',' + P.Y(q[1]).toFixed(1); }
+  mk('path', { d, style: 'fill:none;stroke:var(--ob);stroke-width:1.3;opacity:.55;stroke-dasharray:4 3' }, G);
+  for (let n = 0; n <= m; n++){ const q = pt(k * n); mArrow(G, P, [0, 0], [.93 * q[0], .93 * q[1]], 'var(--ob)', n === m ? 3 : 1.6); }
+  const cur = pt(k * m); mk('circle', { cx: P.X(cur[0]), cy: P.Y(cur[1]), r: 6, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:1.5' }, G);
+  let ar = 0, ai = 0; for (let n = 0; n <= m; n++){ const q = pt(k * n); ar += q[0]; ai += q[1]; } ar /= (m + 1); ai /= (m + 1);
+  if (Math.hypot(ar, ai) > .03) mArrow(G, P, [0, 0], [ar, ai], 'var(--pt)', 3.5); mk('circle', { cx: P.X(ar), cy: P.Y(ai), r: 5, style: 'fill:var(--pt);stroke:var(--paper);stroke-width:1.5' }, G);
+  const g = gcdI(k, N) || N, visits = N / g;
+  zSide(svg, 40, `w = e^(−2πi/${N}) = ${cstr(Math.cos(2 * PI / N), -Math.sin(2 * PI / N))}`, 'font:700 13px var(--sans);fill:var(--ink)', 560);
+  zSide(svg, 66, `step n = ${m}: w^(${k}·${m}) = w${supS((k * m) % N)} = ${cstr(cur[0], cur[1])}`, 'font:13px var(--sans);fill:var(--ob)', 560);
+  zSide(svg, 92, `each step jumps ${k % N} of the ${N} points clockwise`, null, 560);
+  zSide(svg, 118, k % N === 0 ? 'every power is 1' : `visits ${visits} different points (N / gcd(k, N) = ${N}/${g})`, null, 560);
+  zSide(svg, 152, `average of the ${m + 1} arrows so far: ${cstr(ar, ai)}`, 'font:13px var(--sans);fill:var(--pt)', 560);
+  zSide(svg, 175, m === N - 1 ? (k % N === 0 ? 'all N arrows: average 1 (k is a multiple of N)' : 'all N arrows: average 0 (they cancel)') : '', 'font:13px var(--sans);fill:var(--pt)', 560);
+  if (N % 2 === 0){ zSide(svg, 215, `w${supS(N / 2)} = −1: half a turn flips the sign`, 'font:13px var(--sans);fill:var(--ink)', 560); zSide(svg, 238, `blue rings: the even powers w⁰, w², w⁴, …`, 'font:13px var(--sans);fill:var(--qb)', 560); zSide(svg, 261, `are the ${N / 2}th roots of unity (w² is their w)`, 'font:13px var(--sans);fill:var(--qb)', 560); }
+  else zSide(svg, 215, `N is odd: no point at −1, and no even/odd split`, null, 560);
+  $('ruOut').innerHTML = `With N = ${N} and k = ${k}, the powers w<sup>${k}n</sup> jump ${k % N} points at a time and visit ${k % N === 0 ? 'only the point 1' : visits + ' different points'}. The average of the first ${m + 1} arrows is ${cstr(ar, ai)}${m === N - 1 ? (k % N === 0 ? ': all N agree.' : ': over all N steps they cancel exactly.') : '.'}`; }
+const aRu = anim(Ru, 'ruPlay', drawRu, () => Math.min(5000, 260 * (Ru.N || 8) + 400));
+$('ruPlay').onclick = () => { if (Ru.anim){ aRu.stop(); drawRu(); } else if (readRu()) aRu.play(); };
+hookInputs(['ruN', 'ruK'], () => { markRu(-1); aRu.stop(); if (readRu()) drawRu(); });
+
+/* =====================================================================
+   9. THE BUTTERFLY DIAGRAM
+   ===================================================================== */
+const BFP = [
+  { name: 'Eight samples', x: '1 2 3 4 0 0 0 0', s: 3, b: 2, desc: 'Eight samples, three stages of four butterflies each: 12 twiddle multiplications instead of the 64 of the direct sum. The outputs match the direct DFT to rounding.' },
+  { name: 'Four samples', x: '1 0 -1 0', s: 2, b: 2, desc: 'A cosine making one turn over 4 samples. After the first stage the pairs (<i>x</i>₀, <i>x</i>₂) and (<i>x</i>₁, <i>x</i>₃) are combined; the second stage uses the twiddle <i>w</i> = −<i>i</i>. The result is 2 at bins 1 and 3, 0 elsewhere.' },
+  { name: 'A constant', x: '1 1 1 1 1 1 1 1', s: 1, b: 1, desc: 'A constant signal: every butterfly’s bottom output is 0 from the first stage on, and all of the sum ends up in <i>X</i>₀ = 8. Only the zero frequency is present.' },
+  { name: 'Alternating', x: '1 -1 1 -1 1 -1 1 -1', s: 3, b: 1, desc: 'The fastest possible wave, flipping every sample: everything ends up in <i>X</i>₄ = 8, the bin at the Nyquist frequency.' },
+];
+const Bf = { e: 1, anim: null };
+const markBf = buttons('bfPresets', BFP, i => setBf(i));
+function setBf(i){ const P = BFP[i]; markBf(i); aBf.stop(); $('bfX').value = P.x; $('bfS').value = P.s; $('bfB').value = P.b; $('bfDesc').innerHTML = P.desc; if (readBf()) aBf.play(); }
+const brev = (i, m) => { let r = 0; for (let b = 0; b < m; b++) if (i & (1 << b)) r |= 1 << (m - 1 - b); return r; };
+function readBf(){ const v = $('bfX').value.trim().split(/[\s,]+/).map(parseNum), er = t => { $('bfErr').textContent = t; return false; };
+  if (!(v.length === 4 || v.length === 8) || !v.every(q => isFinite(q) && Math.abs(q) <= 100)) return er('Type 4 or 8 numbers, each from −100 to 100, separated by spaces.');
+  const N = v.length, m = Math.log2(N), s = zInt('bfS', 1, m), b = zInt('bfB', 1, N / 2); if (isNaN(s)) return er(`The stage must be a whole number from 1 to ${m}.`); if (isNaN(b)) return er(`The butterfly must be a whole number from 1 to ${N / 2}.`); $('bfErr').textContent = '';
+  const ord = [...Array(N)].map((_, i) => brev(i, m)), st = [ord.map(i => [v[i], 0])], bfs = [];
+  for (let k = 1; k <= m; k++){ const size = 2 ** k, h = size / 2, prev = st[k - 1], cur = prev.map(q => q.slice()), list = [];
+    for (let g = 0; g < N; g += size) for (let j = 0; j < h; j++){ const i1 = g + j, i2 = i1 + h, a = prev[i1], c = prev[i2], ang = -2 * PI * j / size, wr = Math.cos(ang), wi = Math.sin(ang), tr = c[0] * wr - c[1] * wi, ti = c[0] * wi + c[1] * wr;
+      cur[i1] = [a[0] + tr, a[1] + ti]; cur[i2] = [a[0] - tr, a[1] - ti]; list.push({ i1, i2, j, size, a, c, w: [wr, wi], t: [tr, ti] }); }
+    st.push(cur); bfs.push(list); }
+  const [R, I] = dftDirect(v, v.map(() => 0)), diff = Math.max(...st[m].map((q, k) => Math.hypot(q[0] - R[k], q[1] - I[k])));
+  Object.assign(Bf, { v, N, m, s, b, ord, st, bfs, diff }); return true; }
+function drawBf(){ const svg = $('bfSvg'); svg.innerHTML = ''; const { N, m, s, b, ord, st, bfs, diff } = Bf, vis = eAnim(Bf) ? Math.min(m, Math.floor(Bf.e * (m + 1))) : m;
+  const X = c => 75 + c * (700 / m), Y = r => 28 + r * (232 / (N - 1)), hl = bfs[s - 1][b - 1];
+  for (let c = 1; c <= vis; c++) bfs[c - 1].forEach(q => { const on = q === hl, x0 = X(c - 1), x1 = X(c);
+    [[q.i1, q.i1, 'var(--ga)'], [q.i2, q.i1, 'var(--ga)'], [q.i1, q.i2, 'var(--ob)'], [q.i2, q.i2, 'var(--ob)']].forEach(([r0, r1, col]) => mk('line', { x1: x0 + 6, y1: Y(r0), x2: x1 - 6, y2: Y(r1), style: `stroke:${on ? 'var(--pt)' : col};stroke-width:${on ? 3 : 1.4};opacity:${on ? 1 : .7}` }, svg));
+    if (q.j > 0) zt(svg, x0 + .55 * (x1 - x0), Y(q.i2) + 13, `×w${subS(q.size)}${supS(q.j)}`, `font:11px var(--sans);fill:${on ? 'var(--pt)' : 'var(--muted)'}`, 'middle'); });
+  for (let c = 0; c <= vis; c++) st[c].forEach((q, r) => { mk('circle', { cx: X(c), cy: Y(r), r: 5, style: 'fill:var(--ink)' }, svg); zt(svg, X(c) + 8, Y(r) + (c === m ? 4 : -6), cstr(q[0], q[1]), `font:${c === m ? 700 : 400} 11.5px var(--mono);fill:var(--ink)`, 'start'); });
+  st[0].forEach((_, r) => zt(svg, X(0) - 12, Y(r) + 4, `x${subS(ord[r])}`, 'font:13px var(--sans);fill:var(--ga)', 'end'));
+  if (vis === m) st[m].forEach((_, r) => zt(svg, X(m) + 2, Y(r) - 7, `X${subS(r)} =`, 'font:11px var(--sans);fill:var(--muted)', 'end'));
+  for (let c = 1; c <= m; c++) zt(svg, (X(c - 1) + X(c)) / 2, 285, `stage ${c}: ${N / 2} butterflies of size ${2 ** c}`, `font:11px var(--sans);fill:${c <= vis ? 'var(--muted)' : 'var(--line2)'}`, 'middle');
+  const { a, c, w, t } = hl, A = cstr(a[0], a[1]), B = cstr(c[0], c[1]), W = cstr(w[0], w[1]), T = cstr(t[0], t[1]);
+  zSide(svg, 318, `stage ${s}, butterfly ${b}: a = ${A}, b = ${B}, twiddle w${subS(hl.size)}${supS(hl.j)} = ${W}`, 'font:700 13px var(--sans);fill:var(--pt)', 40);
+  zSide(svg, 342, `w·b = ${T};  top = a + w·b = ${cstr(a[0] + t[0], a[1] + t[1])};  bottom = a − w·b = ${cstr(a[0] - t[0], a[1] - t[1])}`, 'font:13px var(--sans);fill:var(--ink)', 40);
+  zSide(svg, 366, `${m * N / 2} butterflies, each with one twiddle multiplication (unlabelled: twiddle 1; direct sum: ${N * N}); largest difference from the direct DFT ${fe(diff)}`, 'font:12.5px var(--sans);fill:var(--muted)', 40);
+  $('bfOut').innerHTML = `The FFT of (${Bf.v.map(q => String(q).replace('-', '−')).join(', ')}) is (${st[m].map(q => cstr(q[0], q[1])).join(', ')}), the same as the direct sum to within ${fe(diff)}.`; }
+const aBf = anim(Bf, 'bfPlay', drawBf, () => 1100 * ((Bf.m || 3) + 1));
+$('bfPlay').onclick = () => { if (Bf.anim){ aBf.stop(); drawBf(); } else if (readBf()) aBf.play(); };
+hookInputs(['bfX', 'bfS', 'bfB'], () => { markBf(-1); aBf.stop(); if (readBf()) drawBf(); });
+
+/* =====================================================================
+   10. N² AGAINST N LOG N
+   ===================================================================== */
+// time a function in milliseconds, repeating it until at least 8 ms have passed
+const timeIt = f => { let reps = 0; const t0 = performance.now(); do { f(); reps++; } while (performance.now() - t0 < 8 && reps < 2000); return (performance.now() - t0) / reps; };
+let OCT = null;                                                                       // measured times, filled on first use
+function ocMeasure(){ if (OCT) return OCT; const z = zNoise(4); OCT = [];
+  for (let p = 4; p <= 11; p++){ const N = 2 ** p, re = [...Array(N)].map(() => z()), im = re.map(() => 0); OCT.push({ p, d: timeIt(() => dftDirect(re, im)), f: timeIt(() => fftOf(re, im)) }); } return OCT; }
+const dur = s => s < 1e-6 ? g3(s * 1e9) + ' ns' : s < 1e-3 ? g3(s * 1e6) + ' µs' : s < 1 ? g3(s * 1e3) + ' ms' : s < 120 ? g3(s) + ' s' : s < 7200 ? g3(s / 60) + ' minutes' : s < 172800 ? g3(s / 3600) + ' hours' : s < 6.3e7 ? g3(s / 86400) + ' days' : g3(s / 3.156e7) + ' years';
+const OCP = [
+  { name: 'N = 1024', p: 10, desc: 'About a million multiplications directly, 5120 with the FFT: 200 times fewer. The dots are times measured in this browser for N up to 2048: the direct sum’s grow 4-fold each time N doubles, the FFT’s only a little over 2-fold.' },
+  { name: 'A million samples', p: 20, desc: '<i>N</i> = 2²⁰ ≈ a million: about 10¹² multiplications directly (17 minutes at a billion a second) against 10⁷ with the FFT (a hundredth of a second). This is the size of a few seconds of audio or a 1000 × 1000 picture.' },
+  { name: 'A billion samples', p: 30, desc: '<i>N</i> = 2³⁰: the direct sum would take about 36 years at a billion multiplications a second; the FFT takes about 16 seconds.' },
+  { name: 'Tiny: N = 4', p: 2, desc: 'For tiny <i>N</i> the difference hardly matters: 16 against 4. The FFT’s advantage, <i>N</i>/log₂ <i>N</i>, grows without limit.' },
+];
+const Oc = { e: 1, anim: null };
+const markOc = buttons('ocPresets', OCP, i => setOc(i));
+function setOc(i){ const P = OCP[i]; markOc(i); aOc.stop(); $('ocP').value = P.p; $('ocDesc').innerHTML = P.desc; if (readOc()) aOc.play(); }
+function readOc(){ const p = zInt('ocP', 1, 30); if (isNaN(p)){ $('ocErr').textContent = 'p must be a whole number from 1 to 30 (N = 2 to the power p).'; return false; } $('ocErr').textContent = ''; Oc.p = p; ocMeasure(); return true; }
+function drawOc(){ const svg = $('ocSvg'); svg.innerHTML = ''; const P = Oc.p, p = eAnim(Oc) ? 1 + Oc.e * (P - 1) : P, N = 2 ** p, dir = N * N, ff = N / 2 * p, T = OCT;
+  const R = zPane(svg, 60, 15, 430, 320, 1, 30, 0, 19), xs = [...Array(59)].map((_, i) => 1 + i * 29 / 58);
+  zTicksX(svg, R, [1, 5, 10, 15, 20, 25, 30], q => '2' + supS(q), 'N (log scale)'); zTicksY(svg, R, [0, 3, 6, 9, 12, 15, 18], p10); zt(svg, R.x + 4, R.y + 13, 'complex multiplications (log scale)', 'font:11px var(--sans);fill:var(--muted)');
+  zCurve(svg, R, xs, xs.map(q => 2 * q * Math.log10(2)), 'stroke:var(--ob);stroke-width:2.4'); zCurve(svg, R, xs, xs.map(q => Math.log10(2 ** q / 2 * q)), 'stroke:var(--qb);stroke-width:2.4');
+  // measured times, drawn on the same scale as "multiplications at 10⁹ per second" (1 ms ↔ 10⁶)
+  T.forEach(t => { mk('circle', { cx: R.X(t.p), cy: R.Y(Math.log10(t.d * 1e6)), r: 4, style: 'fill:var(--pt);stroke:var(--ob);stroke-width:1.5' }, svg); mk('circle', { cx: R.X(t.p), cy: R.Y(Math.log10(Math.max(t.f, 1e-6) * 1e6)), r: 4, style: 'fill:var(--pt);stroke:var(--qb);stroke-width:1.5' }, svg); });
+  mk('line', { x1: R.X(p), y1: R.y, x2: R.X(p), y2: R.y + R.h, style: 'stroke:var(--ink);opacity:.4' }, svg);
+  mk('circle', { cx: R.X(p), cy: R.Y(Math.log10(dir)), r: 5.5, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:1.5' }, svg); mk('circle', { cx: R.X(p), cy: R.Y(Math.log10(ff)), r: 5.5, style: 'fill:var(--qb);stroke:var(--paper);stroke-width:1.5' }, svg);
+  zt(svg, R.X(29), R.Y(2 * 29 * Math.log10(2)) + 16, 'N²', 'font:700 13px var(--sans);fill:var(--ob)', 'end'); zt(svg, R.X(29), R.Y(Math.log10(2 ** 29 / 2 * 29)) + 18, '(N/2) log₂ N', 'font:700 13px var(--sans);fill:var(--qb)', 'end');
+  // right: time at a billion per second, as bars on a log scale from 1 ns to 100 years
+  const B = zPane(svg, 540, 70, 330, 80, -9, 9.5, 0, 2), bar = (sec, j, col, lab) => { const X = B.X(Math.max(-9, Math.min(9.5, Math.log10(sec)))), Y = B.Y(1.75 - j); mk('rect', { x: B.x, y: Y, width: Math.max(2, X - B.x), height: 24, style: `fill:${col};opacity:.85` }, svg); zt(svg, B.x + 6, Y - 5, lab, `font:12.5px var(--sans);fill:${col}`); };
+  bar(dir / 1e9, 0, 'var(--ob)', `direct: ${dur(dir / 1e9)}`); bar(ff / 1e9, 1, 'var(--qb)', `FFT: ${dur(ff / 1e9)}`);
+  zTicksX(svg, B, [-9, -6, -3, 0, 3, 6, 9], q => ({ '-9': '1 ns', '-6': '1 µs', '-3': '1 ms', '0': '1 s', '3': '17 min', '6': '12 days', '9': '32 yr' })[q], null);
+  zt(svg, 540, 40, `N = 2${supS(Math.round(p))} = ${Math.round(N).toLocaleString('en-US').replace(/,/g, ' ')}`, 'font:700 13px var(--sans);fill:var(--ink)');
+  zt(svg, 540, 58, 'time at a billion multiplications a second', 'font:11px var(--sans);fill:var(--muted)');
+  zSide(svg, 200, `direct: N² = ${fe(dir)} multiplications`, 'font:13px var(--sans);fill:var(--ob)', 540);
+  zSide(svg, 222, `FFT: (N/2) log₂ N = ${fe(ff)}`, 'font:13px var(--sans);fill:var(--qb)', 540);
+  zSide(svg, 244, `the FFT needs ${fe(dir / ff)} times fewer`, 'font:700 13px var(--sans);fill:var(--ink)', 540);
+  zSide(svg, 274, 'measured here (dots, 1 ms drawn at 10⁶):', 'font:12px var(--sans);fill:var(--pt)', 540);
+  [T[4], T[6], T[7]].forEach((t, j) => zSide(svg, 294 + 18 * j, `N = ${2 ** t.p}: direct ${g3(t.d)} ms, FFT ${g3(t.f)} ms`, 'font:12px var(--sans);fill:var(--muted)', 540));
+  $('ocOut').innerHTML = `For N = 2<sup>${Math.round(p)}</sup>, the direct DFT needs ${fe(dir)} complex multiplications (${dur(dir / 1e9)} at a billion a second) and the FFT ${fe(ff)} (${dur(ff / 1e9)}): ${fe(dir / ff)} times fewer.`; }
+const aOc = anim(Oc, 'ocPlay', drawOc, 3000);
+$('ocPlay').onclick = () => { if (Oc.anim){ aOc.stop(); drawOc(); } else if (readOc()) aOc.play(); };
+hookInputs(['ocP'], () => { markOc(-1); aOc.stop(); if (readOc()) drawOc(); });
+
+/* =====================================================================
+   11. THE SPECTRUM OF A SIGNAL
+   ===================================================================== */
+const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], 0: [941, 1336] };
+// each mode: sampling rate, number of samples, unit, the input's meaning and range, and the components [frequency, amplitude, phase]
+const SPM = [
+  { name: 'tone', fs: 4096, N: 1024, u: 'Hz', fl: 'tone frequency (Hz, 1–2047)', lo: 1, hi: 2047, comp: f => [[f, 1, 0]] },
+  { name: 'chord', fs: 4096, N: 1024, u: 'Hz', fl: 'lowest note (Hz, 50–1300)', lo: 50, hi: 1300, comp: f => [[f, 1, 0], [f * 1.25992, .8, 1], [f * 1.49831, .7, 2]] },
+  { name: 'phone key', fs: 4096, N: 1024, u: 'Hz', fl: 'key (0–9)', lo: 0, hi: 9, int: true, comp: f => DTMF[f].map((q, j) => [q, 1, j]) },
+  { name: 'tides (made up)', fs: 24, N: 1024, u: 'cycles/day', fl: 'main period (hours, 4–48)', lo: 4, hi: 48, comp: f => [[24 / f, 1, 0], [1, .4, 1]] },
+];
+const SPW = [{ name: 'no window' }, { name: 'Hann window' }], SPH = [{ name: 'half' }, { name: 'full (with mirror)' }];
+const SPP = [
+  { name: 'A tone on a bin', m: 0, w: 0, h: 0, f: 440, s: 0, desc: '440 Hz with 4096 samples a second and 1024 samples: bins are 4 Hz apart and 440 Hz is exactly bin 110, so the spectrum is one clean spike and everything else is at rounding level, about −300 dB (drawn at the floor).' },
+  { name: 'Off a bin: leakage', m: 0, w: 0, h: 0, f: 442, s: 0, desc: '442 Hz falls half way between bins 110 and 111. The tone no longer fits a whole number of cycles into the record, and its energy leaks across the whole spectrum, falling off only slowly: still about −48 dB a hundred bins away.' },
+  { name: 'Off a bin, Hann window', m: 0, w: 1, h: 0, f: 442, s: 0, desc: 'The same 442 Hz tone with a Hann window tapering both ends to zero. The peak gets a little wider, but the leakage falls away fast, below −100 dB within a few dozen bins.' },
+  { name: 'Phone key 5', m: 2, w: 1, h: 0, f: 5, s: .5, desc: 'The 5 key sends 770 Hz and 1336 Hz together. The two peaks stand out clearly even with noise added: this is how a phone line decodes a keypress.' },
+  { name: 'A chord', m: 1, w: 1, h: 0, f: 440, s: 0, desc: 'An A major chord, 440, 554 and 659 Hz. With the Hann window the three notes stand out as separate peaks, with heights matching the mix (1, 0.8, 0.7).' },
+  { name: 'Tides (made up)', m: 3, w: 1, h: 0, f: 12.42, s: .3, desc: 'Made-up hourly water levels for 1024 hours (about 43 days): a 12.42-hour cycle (the Moon) and a weaker daily cycle, plus noise. The peaks sit at 1.93 and 1 cycles per day.' },
+  { name: 'The mirror half', m: 0, w: 0, h: 1, f: 440, s: 0, desc: 'The full spectrum of real samples: the peak at 440 Hz has a twin at 4096 − 440 = 3656 Hz. That twin is not a second tone; above 2048 Hz (the Nyquist frequency) the spectrum just mirrors the lower half.' },
+];
+const Sp = { e: 1, anim: null, m: 0, w: 0, h: 0 };
+const markSp = buttons('spPresets', SPP, i => setSp(i));
+const spRe = () => { markSp(-1); aSp.stop(); if (readSp()) drawSp(); };
+const markSpM = buttons('spMode', SPM, i => { Sp.m = i; markSpM(i); $('spFl').textContent = SPM[i].fl; $('spF').value = [440, 440, 5, 12.42][i]; spRe(); });
+const markSpW = buttons('spWin', SPW, i => { Sp.w = i; markSpW(i); spRe(); });
+const markSpH = buttons('spHalf', SPH, i => { Sp.h = i; markSpH(i); spRe(); });
+function setSp(i){ const P = SPP[i]; markSp(i); aSp.stop(); Object.assign(Sp, { m: P.m, w: P.w, h: P.h }); markSpM(P.m); markSpW(P.w); markSpH(P.h); $('spFl').textContent = SPM[P.m].fl; $('spF').value = P.f; $('spS').value = P.s; $('spDesc').innerHTML = P.desc; if (readSp()) aSp.play(); }
+function readSp(){ const M = SPM[Sp.m], f = M.int ? zInt('spF', M.lo, M.hi) : zNum('spF', M.lo, M.hi), s = zNum('spS', 0, 5), er = t => { $('spErr').textContent = t; return false; };
+  if (isNaN(f)) return er(`The ${M.fl.replace(/ \(.*/, '')} must be ${M.int ? 'a whole number' : 'a number'} from ${M.lo} to ${M.hi}.`); if (isNaN(s)) return er('The noise σ must be a number from 0 to 5.'); $('spErr').textContent = '';
+  const z = zNoise(5), noise = [...Array(M.N)].map(() => z()); Object.assign(Sp, { M, f, s, noise }); return true; }
+// the spectrum (in dB relative to the peak) for components shifted by `sh` bins
+function spCompute(sh){ const { M, f, s, noise } = Sp, N = M.N, comp = M.comp(f).map(c => [c[0] + sh * M.fs / N, c[1], c[2]]), win = n => Sp.w ? .5 * (1 - Math.cos(2 * PI * n / N)) : 1;
+  const x = [...Array(N)].map((_, n) => win(n) * (comp.reduce((a, c) => a + c[1] * Math.sin(2 * PI * c[0] * n / M.fs + c[2]), 0) + s * noise[n])), [R, I] = fftOf(x), mag = R.map((r, k) => Math.hypot(r, I[k])), mx = Math.max(...mag);
+  return { x, comp, db: mag.map(v => 20 * Math.log10(Math.max(v / mx, 1e-15))), win }; }
+function drawSp(){ const svg = $('spSvg'); svg.innerHTML = ''; const { M } = Sp, N = M.N, sh = eAnim(Sp) ? Sp.e : 0, { x, comp, db, win } = spCompute(sh), half = !Sp.h, K = half ? N / 2 : N - 1, df = M.fs / N;
+  // left: the samples (whole record), with the window's outline
+  const amp = Math.max(...x.map(Math.abs), .1) * 1.1, T = zPane(svg, 40, 15, 330, 285, 0, N - 1, -amp, amp), TG = zClipP(svg, T), ns = [...Array(N)].map((_, n) => n);
+  zCurve(svg, T, ns, x, 'stroke:var(--ga);stroke-width:.7'); if (Sp.w){ const wa = Math.max(...comp.map(c => c[1])) * comp.length; zCurve(svg, T, ns, ns.map(n => Math.min(amp, wa * win(n))), 'stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3;opacity:.6'); }
+  zTicksX(svg, T, niceTicks(0, N, 4), null, 'sample n'); zt(svg, T.x + 4, T.y + 13, Sp.w ? 'samples × Hann window' : 'samples', 'font:11px var(--sans);fill:var(--muted)');
+  // right: the spectrum in dB
+  const R = zPane(svg, 430, 15, 440, 285, 0, K * df, -120, 5), RG = zClipP(svg, R), fk = [...Array(K + 1)].map((_, k) => k * df);
+  zTicksY(svg, R, [-120, -100, -80, -60, -40, -20, 0], v => v + ' dB'); zTicksX(svg, R, niceTicks(0, K * df, 6), null, `frequency (${M.u})`);
+  if (!half) mk('rect', { x: R.X(M.fs / 2), y: R.y, width: R.x + R.w - R.X(M.fs / 2), height: R.h, style: 'fill:var(--st);opacity:.12' }, RG);
+  comp.forEach(c => [c[0], ...(half ? [] : [M.fs - c[0]])].forEach(q => mk('line', { x1: R.X(q), y1: R.y, x2: R.X(q), y2: R.y + R.h, style: 'stroke:var(--pt);stroke-width:1.2;stroke-dasharray:3 3' }, RG)));
+  zCurve(svg, R, fk, db.slice(0, K + 1).map(v => Math.max(-125, v)), 'stroke:var(--ob);stroke-width:1.4');
+  if (!half) zt(svg, R.X(M.fs / 2) + 4, R.y + 13, 'mirror half', 'font:11px var(--sans);fill:var(--muted)');
+  // the biggest local peaks in the first half
+  const pk = []; for (let k = 1; k < N / 2; k++) if (db[k] > db[k - 1] && db[k] >= db[k + 1] && db[k] > -30) pk.push(k); pk.sort((a, b) => db[b] - db[a]);
+  const top = pk.slice(0, comp.length).sort((a, b) => a - b), unit = M.u === 'Hz' ? ' Hz' : ' per day';
+  const far = Math.min(N / 2 - 1, (top[0] || 0) + 100), leak = db[far];
+  zSide(svg, 360, `bins ${g3(df)} ${M.u} apart; Nyquist frequency ${g3(M.fs / 2)} ${M.u}; ${Sp.w ? 'Hann window' : 'no window'}${sh ? `; frequencies shifted by ${g3(sh)} bin` : ''}`, 'font:12.5px var(--sans);fill:var(--muted)', 40);
+  zSide(svg, 382, `peaks found at ${top.map(k => g3(k * df) + unit).join(', ')}; true ${comp.map(c => g3(c[0]) + unit).join(', ')}; level 100 bins past the first peak ${g3(leak)} dB`, 'font:12.5px var(--sans);fill:var(--ink)', 40);
+  $('spOut').innerHTML = `${Sp.w ? 'With' : 'Without'} a window, the spectrum peaks at ${top.map(k => g3(k * df) + unit).join(', ')} (the true frequencies are ${comp.map(c => g3(c[0]) + unit).join(', ')}). The bins are ${g3(df)} ${M.u} apart, and 100 bins past the first peak the spectrum is at ${g3(leak)} dB.`; }
+const aSp = anim(Sp, 'spPlay', drawSp, 4000);
+$('spPlay').onclick = () => { if (Sp.anim){ aSp.stop(); drawSp(); } else if (readSp()) aSp.play(); };
+hookInputs(['spF', 'spS'], spRe);
+
+/* =====================================================================
+   12. FOOLED BY THE SAMPLES (ALIASING)
+   ===================================================================== */
+const ALP = [
+  { name: 'Slow enough', f: 3, fs: 10, desc: '3 cycles a second sampled 10 times a second: below the Nyquist frequency of 5, so the slowest wave through the samples is the true wave itself. The wheel turns 0.3 of a turn between pictures and looks right.' },
+  { name: 'f = 7, fs = 10', f: 7, fs: 10, desc: '7 is above the Nyquist frequency 5. Its samples fit a wave of 7 − 10 = −3: a 3-cycle wave running backwards. The wheel turns 0.7 of a turn between pictures, which looks exactly like 0.3 of a turn backwards.' },
+  { name: 'f = fs: standing still', f: 10, fs: 10, desc: 'Sampling exactly once per cycle catches the wave at the same point every time: the samples are constant and the wheel seems frozen. Strobe lights use this to “freeze” spinning machinery.' },
+  { name: 'Just at Nyquist', f: 5, fs: 10, desc: 'Exactly 2 samples per cycle of a sine: here every sample happens to land on a zero crossing, so the samples are all 0 and the wave is invisible. Sampling must be faster than twice the frequency, not equal to it.' },
+  { name: 'Wagon wheel', f: 23, fs: 24, desc: 'A wheel spinning 23 times a second filmed at 24 frames a second turns 23/24 of a turn between frames, which looks like 1/24 of a turn backwards: it seems to creep slowly in reverse, once a second.' },
+  { name: 'f = 11, fs = 10', f: 11, fs: 10, desc: '11 cycles a second look exactly like 1 cycle a second: the samples fit a slow wave perfectly. Once sampled, nothing can tell these two apart.' },
+];
+const Al = { e: 1, anim: null };
+const markAl = buttons('alPresets', ALP, i => setAl(i));
+function setAl(i){ const P = ALP[i]; markAl(i); aAl.stop(); $('alF').value = P.f; $('alS').value = P.fs; $('alDesc').innerHTML = P.desc; if (readAl()) aAl.play(); }
+function readAl(){ const f = zNum('alF', 0, 40), fs = zNum('alS', 2, 40), er = t => { $('alErr').textContent = t; return false; };
+  if (isNaN(f)) return er('The true frequency f must be a number from 0 to 40.'); if (isNaN(fs)) return er('The sampling rate must be a number from 2 to 40.'); $('alErr').textContent = '';
+  Object.assign(Al, { f, fs, fa: f - fs * Math.round(f / fs) }); return true; }
+function drawAl(){ const svg = $('alSvg'); svg.innerHTML = ''; const { f, fs, fa } = Al, tc = eAnim(Al) ? Al.e : 1, nS = Math.floor(fs * tc + 1e-9);
+  const P = zPane(svg, 40, 15, 480, 300, 0, 1, -1.35, 1.35), G = zClipP(svg, P), ts = [...Array(1201)].map((_, i) => i / 1200);
+  mk('line', { x1: P.x, y1: P.Y(0), x2: P.x + P.w, y2: P.Y(0), style: 'stroke:var(--line2)' }, G);
+  zCurve(svg, P, ts.filter(t => t <= tc), ts.filter(t => t <= tc).map(t => Math.sin(2 * PI * f * t)), 'stroke:var(--ga);stroke-width:1.5');
+  zCurve(svg, P, ts, ts.map(t => Math.sin(2 * PI * fa * t)), 'stroke:var(--qb);stroke-width:2.2;stroke-dasharray:6 4');
+  for (let n = 0; n <= nS; n++){ const t = n / fs; if (t > 1 + 1e-9) break; mk('circle', { cx: P.X(t), cy: P.Y(Math.sin(2 * PI * f * t)), r: 5, style: 'fill:var(--ob);stroke:var(--paper);stroke-width:1.5' }, G); }
+  zTicksX(svg, P, [0, .2, .4, .6, .8, 1], null, 'time (seconds)'); zTicksY(svg, P, [-1, 0, 1], null);
+  // right: the wheel, seen only at the sample times
+  const n = nS, ang = 2 * PI * f * n / fs, prev = 2 * PI * f * (n - 1) / fs, cx = 700, cy = 150, r = 105;
+  mk('circle', { cx, cy, r, style: 'fill:var(--paper);stroke:var(--ink);stroke-width:2.5' }, svg);
+  for (let j = 0; j < 3; j++){ const a = ang + 2 * PI * j / 3; mk('line', { x1: cx, y1: cy, x2: cx + r * Math.sin(a), y2: cy - r * Math.cos(a), style: `stroke:${j ? 'var(--muted)' : 'var(--ob)'};stroke-width:${j ? 2 : 4}` }, svg); }
+  if (n > 0) mk('line', { x1: cx, y1: cy, x2: cx + r * Math.sin(prev), y2: cy - r * Math.cos(prev), style: 'stroke:var(--ob);stroke-width:2;opacity:.3;stroke-dasharray:4 3' }, svg);
+  mk('circle', { cx: cx + r * Math.sin(ang), cy: cy - r * Math.cos(ang), r: 7, style: 'fill:var(--ob)' }, svg); mk('circle', { cx, cy, r: 5, style: 'fill:var(--ink)' }, svg);
+  const step = fa / fs; if (Math.abs(step) > .005){ const a0 = ang, a1 = ang + 2 * PI * step * .9, rr = r + 18, pts = [...Array(21)].map((_, i) => { const a = a0 + (a1 - a0) * i / 20; return [cx + rr * Math.sin(a), cy - rr * Math.cos(a)]; });
+    mk('path', { d: pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(''), style: 'fill:none;stroke:var(--qb);stroke-width:2.5' }, svg); const q = pts[20], q0 = pts[18]; arrow(svg, q0[0], q0[1], q[0], q[1], 'var(--qb)', 2.5); }
+  zt(svg, cx, 22, `picture ${n} of ${Math.floor(fs + 1e-9)} this second`, 'font:12px var(--sans);fill:var(--muted)', 'middle');
+  zSide(svg, 290, `true: ${g3(f)} turns a second = ${g3(f / fs)} of a turn per picture`, 'font:13px var(--sans);fill:var(--ga)', 560);
+  zSide(svg, 312, `seen: ${g3(Math.abs(step))} of a turn ${step < -1e-9 ? 'backwards' : step > 1e-9 ? 'forwards' : '(standing still)'} per picture`, 'font:13px var(--sans);fill:var(--qb)', 560);
+  zSide(svg, 334, `alias f − fs·round(f/fs) = ${g3(fa)}`, 'font:13px var(--sans);fill:var(--qb)', 560);
+  zSide(svg, 356, `Nyquist frequency fs/2 = ${g3(fs / 2)}: ${f < fs / 2 ? 'f is below it, no aliasing' : f === fs / 2 ? 'f is exactly at it' : 'f is above it, aliased'}`, 'font:12.5px var(--sans);fill:var(--muted)', 560);
+  $('alOut').innerHTML = `A wave of ${g3(f)} cycles a second sampled ${g3(fs)} times a second gives the same samples as a wave of ${g3(fa)} cycles a second${f < fs / 2 ? ', itself: it is below the Nyquist frequency.' : '. It is at or above the Nyquist frequency ' + g3(fs / 2) + ', so it is seen as its alias.'}`; }
+const aAl = anim(Al, 'alPlay', drawAl, 4500);
+$('alPlay').onclick = () => { if (Al.anim){ aAl.stop(); drawAl(); } else if (readAl()) aAl.play(); };
+hookInputs(['alF', 'alS'], () => { markAl(-1); aAl.stop(); if (readAl()) drawAl(); });
+
+/* =====================================================================
+   13. EDIT THE SPECTRUM, THEN TRANSFORM BACK
+   ===================================================================== */
+// the made-up recording: 1024 samples at 1024 per second
+const FLN = 1024, FLt = [...Array(FLN)].map((_, n) => n / FLN), FLclean = FLt.map(t => Math.sin(2 * PI * 3 * t) + .5 * Math.sin(2 * PI * 7 * t + 1)), FLhum = FLt.map(t => .8 * Math.sin(2 * PI * 60 * t) + .3 * Math.sin(2 * PI * 180 * t + .5));
+const FLz = (() => { const z = zNoise(17); return FLt.map(() => z()); })();
+const rms = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length);
+const FLP = [
+  { name: 'As recorded', c: 512, w: 0, s: .5, desc: 'Nothing removed: the filtered signal is the recording. The spectrum shows the two slow waves at 3 and 7 Hz, sharp hum spikes at 60 and 180 Hz, and a flat floor of hiss across every frequency.' },
+  { name: 'Notch out the hum', c: 512, w: 2, s: .5, desc: 'Zero the bins within 2 Hz of 60, 120 and 180 Hz and transform back: the hum is gone, but the hiss, spread over all frequencies, is still there.' },
+  { name: 'Low-pass at 20 Hz', c: 20, w: 0, s: .5, desc: 'Keep only the bins below 20 Hz. This removes the hum and nearly all the hiss at once, and the result follows the clean slow waves closely; only the hiss below 20 Hz survives.' },
+  { name: 'Cutoff too low', c: 5, w: 0, s: .5, desc: 'Cut at 5 Hz and the 7 Hz wave is thrown away with the noise: the result is a smooth 3 Hz wave that misses part of the real signal. A filter can’t tell signal from noise in the same band.' },
+];
+const Fl = { e: 1, anim: null };
+const markFl = buttons('flPresets', FLP, i => setFl(i));
+function setFl(i){ const P = FLP[i]; markFl(i); aFl.stop(); $('flC').value = P.c; $('flW').value = P.w; $('flS').value = P.s; $('flDesc').innerHTML = P.desc; if (readFl()) aFl.play(); }
+function readFl(){ const c = zNum('flC', 1, 512), w = zNum('flW', 0, 20), s = zNum('flS', 0, 3), er = t => { $('flErr').textContent = t; return false; };
+  if (isNaN(c)) return er('The cutoff must be a number from 1 to 512 Hz.'); if (isNaN(w)) return er('The notch half-width must be a number from 0 to 20 Hz.'); if (isNaN(s)) return er('The hiss σ must be a number from 0 to 3.'); $('flErr').textContent = '';
+  const raw = FLclean.map((v, n) => v + FLhum[n] + s * FLz[n]), [R, I] = fftOf(raw), keep = [...Array(FLN)].map((_, k) => { const f = Math.min(k, FLN - k); return f <= c && !(w > 0 && [60, 120, 180].some(h => Math.abs(f - h) <= w)); });
+  const [r2] = fftOf(R.map((v, k) => keep[k] ? v : 0), I.map((v, k) => keep[k] ? v : 0), true);
+  Object.assign(Fl, { c, w, s, raw, filt: r2, keep, amp: R.map((v, k) => 2 * Math.hypot(v, I[k]) / FLN) }); return true; }
+function drawFl(){ const svg = $('flSvg'); svg.innerHTML = ''; const { raw, filt, keep, amp } = Fl, b = eAnim(Fl) ? Fl.e : 1, shown = raw.map((v, n) => v + b * (filt[n] - v)), H = 512;
+  const P = zPane(svg, 40, 15, 440, 300, 0, .5, -3.2, 3.2), G = zClipP(svg, P), tt = FLt.slice(0, H);
+  zCurve(svg, P, tt, raw.slice(0, H), 'stroke:var(--ob);stroke-width:.9;opacity:.45'); zCurve(svg, P, tt, FLclean.slice(0, H), 'stroke:var(--ga);stroke-width:2;stroke-dasharray:5 3'); zCurve(svg, P, tt, shown.slice(0, H), 'stroke:var(--qb);stroke-width:1.6');
+  zTicksX(svg, P, [0, .1, .2, .3, .4, .5], null, 'time (seconds)'); zTicksY(svg, P, [-3, -2, -1, 0, 1, 2, 3], null);
+  const R = zPane(svg, 530, 15, 340, 230, 0, 512, -3, .3), RG = zClipP(svg, R), fk = [...Array(513)].map((_, k) => k);
+  for (let k = 0; k <= 512; k++) if (keep[k]) mk('rect', { x: R.X(k - .5), y: R.y, width: Math.max(.8, R.X(k + .5) - R.X(k - .5)), height: R.h, style: 'fill:var(--pt);opacity:.13' }, RG);
+  zCurve(svg, R, fk, amp.slice(0, 513).map(v => Math.max(-3.2, Math.log10(Math.max(v, 1e-6)))), 'stroke:var(--ob);stroke-width:1.1');
+  zTicksY(svg, R, [-3, -2, -1, 0], p10); zTicksX(svg, R, [0, 60, 120, 180, 300, 400, 512], null, 'frequency (Hz)'); zt(svg, R.x + 4, R.y + 13, 'amplitude (log scale)', 'font:11px var(--sans);fill:var(--muted)');
+  const e0 = rms(raw, FLclean), e1 = rms(filt, FLclean), nk = keep.slice(0, 513).filter(Boolean).length;
+  zSide(svg, 285, `keeping ${nk} of 513 frequencies (0 to 512 Hz)`, 'font:700 13px var(--sans);fill:var(--pt)', 530);
+  zSide(svg, 308, `recorded: typical distance from clean ${g3(e0)}`, 'font:13px var(--sans);fill:var(--ob)', 530);
+  zSide(svg, 331, `filtered: typical distance from clean ${g3(e1)}`, 'font:13px var(--sans);fill:var(--qb)', 530);
+  zSide(svg, 354, b < 1 ? `blending: ${Math.round(100 * b)}% filtered` : 'transform → zero bins → transform back', 'font:12.5px var(--sans);fill:var(--muted)', 530);
+  $('flOut').innerHTML = `Keeping ${nk} of the 513 frequencies: the recording’s typical (root-mean-square) distance from the clean slow waves is ${g3(e0)}; after filtering it is ${g3(e1)}.`; }
+const aFl = anim(Fl, 'flPlay', drawFl, 2500);
+$('flPlay').onclick = () => { if (Fl.anim){ aFl.stop(); drawFl(); } else if (readFl()) aFl.play(); };
+hookInputs(['flC', 'flW', 'flS'], () => { markFl(-1); aFl.stop(); if (readFl()) drawFl(); });
+
+/* =====================================================================
+   14. MULTIPLY BY TRANSFORMING
+   ===================================================================== */
+const CVM = [{ name: 'polynomials' }, { name: 'whole numbers' }];
+const CVP = [
+  { name: '(1 + 2x)(3 + x + 4x²)', m: 0, a: '1 2', b: '3 1 4', l: 4, desc: 'Lengths 2 and 3 need at least 2 + 3 − 1 = 4 slots. The product of the two spectra, transformed back, gives 3 + 7<i>x</i> + 6<i>x</i>² + 8<i>x</i>³, exactly the long multiplication.' },
+  { name: 'Too little padding', m: 0, a: '1 2 3', b: '4 5 6', l: 4, desc: 'Lengths 3 and 3 need 5 slots, but <i>L</i> = 4. The <i>x</i>⁴ coefficient, 18, has nowhere to go and wraps round onto the constant term: 4 + 18 = 22. That is circular convolution.' },
+  { name: 'Enough padding', m: 0, a: '1 2 3', b: '4 5 6', l: 8, desc: 'With <i>L</i> = 8 there is room: (1 + 2<i>x</i> + 3<i>x</i>²)(4 + 5<i>x</i> + 6<i>x</i>²) = 4 + 13<i>x</i> + 28<i>x</i>² + 27<i>x</i>³ + 18<i>x</i>⁴, with zeros after.' },
+  { name: '1234 × 5678', m: 1, a: '1234', b: '5678', l: 8, desc: 'The digits, lowest first, are convolved like polynomial coefficients; the results (some bigger than 9) are then carried: 7 006 652. Libraries multiply numbers with millions of digits this way.' },
+  { name: 'Bigger numbers', m: 1, a: '98765432', b: '12345678', l: 16, desc: 'Two 8-digit numbers: 15 slots needed, so <i>L</i> = 16. The convolution’s entries reach the hundreds before carrying.' },
+];
+const Cv = { e: 1, anim: null, m: 0 };
+const markCv = buttons('cvPresets', CVP, i => setCv(i));
+const markCvM = buttons('cvMode', CVM, i => { markCv(-1); aCv.stop(); Cv.m = i; markCvM(i); cvLab(); if (readCv()) drawCv(); });
+const cvLab = () => { $('cvAl').innerHTML = Cv.m ? 'first number (up to 8 digits)' : '<i>a</i>: coefficients, lowest power first'; $('cvBl').innerHTML = Cv.m ? 'second number (up to 8 digits)' : '<i>b</i>: coefficients, lowest power first'; };
+function setCv(i){ const P = CVP[i]; markCv(i); aCv.stop(); Cv.m = P.m; markCvM(P.m); cvLab(); $('cvA').value = P.a; $('cvB').value = P.b; $('cvL').value = P.l; $('cvDesc').innerHTML = P.desc; if (readCv()) aCv.play(); }
+function readCv(){ const er = t => { $('cvErr').textContent = t; return false; }; let a, b;
+  if (Cv.m){ const sa = $('cvA').value.trim(), sb = $('cvB').value.trim(); if (!/^\d{1,8}$/.test(sa) || !/^\d{1,8}$/.test(sb)) return er('Type each number as 1 to 8 digits.'); a = [...sa].reverse().map(Number); b = [...sb].reverse().map(Number); }
+  else { const pa = $('cvA').value.trim().split(/[\s,]+/).map(parseNum), pb = $('cvB').value.trim().split(/[\s,]+/).map(parseNum), ok = v => v.length >= 1 && v.length <= 8 && v.every(q => isInt(q) && Math.abs(q) <= 9);
+    if (!ok(pa) || !ok(pb)) return er('Type 1 to 8 whole-number coefficients for each, each from −9 to 9, separated by spaces.'); a = pa; b = pb; }
+  const L = zInt('cvL', 2, 32); if (isNaN(L) || !isPow2(L) || L < Math.max(a.length, b.length)) return er(`L must be a power of 2 from 2 to 32, at least as long as each list (${Math.max(a.length, b.length)}).`); $('cvErr').textContent = '';
+  const pad = v => [...v, ...Array(L - v.length).fill(0)], A = fftOf(pad(a)), B = fftOf(pad(b)), C = [A[0].map((r, k) => r * B[0][k] - A[1][k] * B[1][k]), A[0].map((r, k) => r * B[1][k] + A[1][k] * B[0][k])];
+  const c = fftOf(C[0], C[1], true)[0].map(v => Math.round(v * 1e6) / 1e6), lin = Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => lin[i + j] += x * y));
+  Object.assign(Cv, { a, b, L, A, B, C, c, lin, wrap: lin.length > L }); return true; }
+function drawCv(){ const svg = $('cvSvg'); svg.innerHTML = ''; const { a, b, L, A, B, C, c, lin, wrap } = Cv, vis = eAnim(Cv) ? Math.min(5, Math.floor(Cv.e * 6)) : 5, pad = v => [...v, ...Array(L - v.length).fill(0)];
+  const x0 = 175, W = 690, cw = W / L, rows = [[18, 'a, padded'], [86, 'b, padded'], [154, '|A| and |B|'], [222, '|A · B|'], [290, 'inverse DFT']];
+  rows.forEach(([y, lab], r) => { zt(svg, 20, y + 34, lab, `font:12.5px var(--sans);fill:${r < vis ? 'var(--ink)' : 'var(--line2)'}`); mk('line', { x1: x0, y1: y + 56, x2: x0 + W, y2: y + 56, style: 'stroke:var(--line2)' }, svg); });
+  const barRow = (vals, y, col, mx, lab, off, wd) => vals.forEach((v, k) => { const h = 46 * Math.abs(v) / (mx || 1), X = x0 + k * cw + cw * (off || .2), w = cw * (wd || .6); mk('rect', { x: X, y: v >= 0 ? y + 56 - h : y + 56, width: w, height: Math.max(.5, h), style: `fill:${col};opacity:.85` }, svg); if (lab && L <= 16) zt(svg, X + w / 2, (v >= 0 ? y + 56 - h : y + 56 + h + 10) - 3, lab(v, k), 'font:11px var(--mono);fill:var(--ink)', 'middle'); });
+  const big = Math.max(...a.map(Math.abs), ...b.map(Math.abs), 1), mA = A[0].map((r, k) => Math.hypot(r, A[1][k])), mB = B[0].map((r, k) => Math.hypot(r, B[1][k])), mC = C[0].map((r, k) => Math.hypot(r, C[1][k]));
+  if (vis > 0) barRow(pad(a), 18, 'var(--ga)', big, v => g3(v)); if (vis > 1) barRow(pad(b), 86, 'var(--ob)', big, v => g3(v));
+  if (vis > 2){ const m = Math.max(...mA, ...mB); barRow(mA, 154, 'var(--ga)', m, null, .12, .36); barRow(mB, 154, 'var(--ob)', m, null, .52, .36); }
+  if (vis > 3) barRow(mC, 222, 'var(--en)', Math.max(...mC), null);
+  if (vis > 4){ const m = Math.max(...c.map(Math.abs), ...lin.map(Math.abs), 1); barRow(c, 290, 'var(--qb)', m, v => g3(v));
+    lin.forEach((v, k) => { if (k >= L) return; const h = 46 * Math.abs(v) / m; mk('rect', { x: x0 + k * cw + cw * .14, y: v >= 0 ? 346 - h : 346, width: cw * .72, height: Math.max(.5, h), style: 'fill:none;stroke:var(--pt);stroke-width:2;stroke-dasharray:4 2' }, svg); }); }
+  for (let k = 0; k < L; k++) zt(svg, x0 + (k + .5) * cw, 382, String(k), 'font:11px var(--sans);fill:var(--muted)', 'middle');
+  const ps = v => v.map((q, k) => q === 0 ? '' : (k === 0 ? g3(q) : `${q < 0 ? '−' : '+'} ${Math.abs(q) === 1 ? '' : g3(Math.abs(q))}x${k > 1 ? supS(k) : ''}`)).filter(Boolean).join(' ').replace(/^\+ /, '') || '0';
+  let txt; if (Cv.m){ const val = c.reduce((s, v, k) => s + BigInt(Math.round(v)) * 10n ** BigInt(k), 0n), A0 = BigInt([...a].reverse().join('')), B0 = BigInt([...b].reverse().join(''));
+    txt = `digit convolution [${c.slice(0, Math.max(lin.length, 1)).map(v => Math.round(v)).join(', ')}] → after carrying ${val.toString()}; ${A0} × ${B0} = ${(A0 * B0).toString()}${wrap ? ' (wrapped: wrong)' : ''}`; }
+  else txt = `result ${ps(c.map(Math.round))}; true product ${ps(lin)}`;
+  zt(svg, 20, 378, wrap ? `L = ${L} < ${lin.length}: wrap-around!` : `L = ${L} ≥ ${lin.length}: no wrap`, `font:700 12px var(--sans);fill:${wrap ? 'var(--bad)' : 'var(--ga)'}`);
+  $('cvOut').innerHTML = `${txt}. Lengths ${a.length} and ${b.length} need at least ${lin.length} slots; L = ${L}${wrap ? `, so the coefficients beyond position ${L - 1} wrap round and add onto the start.` : ', so nothing wraps.'}`; }
+const aCv = anim(Cv, 'cvPlay', drawCv, 3500);
+$('cvPlay').onclick = () => { if (Cv.anim){ aCv.stop(); drawCv(); } else if (readCv()) aCv.play(); };
+hookInputs(['cvA', 'cvB', 'cvL'], () => { markCv(-1); aCv.stop(); if (readCv()) drawCv(); });
+
+/* =====================================================================
+   15. A PICTURE AND ITS SPECTRUM (2D FFT)
+   ===================================================================== */
+const IMS = 64;
+// 2D FFT of a 64 × 64 grid (rows, then columns); re and im are flat arrays
+function fft2(re0, im0, inv){ const n = IMS, re = re0.slice(), im = im0.slice();
+  for (let r = 0; r < n; r++){ const a = re.slice(r * n, r * n + n), b = im.slice(r * n, r * n + n); fftIP(a, b, inv); for (let c = 0; c < n; c++){ re[r * n + c] = a[c]; im[r * n + c] = b[c]; } }
+  for (let c = 0; c < n; c++){ const a = [], b = []; for (let r = 0; r < n; r++){ a.push(re[r * n + c]); b.push(im[r * n + c]); } fftIP(a, b, inv); for (let r = 0; r < n; r++){ re[r * n + c] = a[r]; im[r * n + c] = b[r]; } }
+  if (inv) for (let i = 0; i < n * n; i++){ re[i] /= n * n; im[i] /= n * n; } return [re, im]; }
+const IMM = [
+  { name: 'stripes', f: (x, y) => .5 + .5 * Math.cos(2 * PI * (3 * x + 5 * y) / IMS) },
+  { name: 'crossed stripes', f: (x, y) => .5 + .25 * Math.cos(2 * PI * 4 * x / IMS) + .25 * Math.cos(2 * PI * (2 * x - 9 * y) / IMS) },
+  { name: 'disk', f: (x, y) => Math.hypot(x - 31.5, y - 31.5) < 16 ? 1 : 0 },
+  { name: 'house', f: (x, y) => { const body = x >= 16 && x < 48 && y >= 30 && y < 56, roof = y >= 10 && y < 30 && Math.abs(x - 31.5) < (y - 10) * 0.95 + 1, door = x >= 27 && x < 37 && y >= 42 && y < 56, win = x >= 19 && x < 25 && y >= 35 && y < 41; return (body || roof) && !door && !win ? 1 : body && (door || win) ? .25 : 0; } },
+];
+const IMK = [{ name: 'largest coefficients' }, { name: 'lowest frequencies' }];
+const IMP = [
+  { name: 'Stripes', m: 0, k: 0, p: 1, desc: 'A stripe pattern is one wave in two dimensions, so the spectrum is just three dots: the average in the centre, and a pair for the stripes, on a line at right angles to them. Keeping 1% of the coefficients already rebuilds it perfectly.' },
+  { name: 'Crossed stripes', m: 1, k: 0, p: 1, desc: 'Two stripe patterns added: two pairs of dots, one per direction. Finer stripes sit further from the centre.' },
+  { name: 'A disk, 5% largest', m: 2, k: 0, p: 5, desc: 'Sharp edges need many frequencies: the disk’s spectrum is a set of rings. Keeping the largest 5% of the coefficients gives a recognisable disk with soft edges and faint rings inside; keep more and the edge sharpens.' },
+  { name: 'House, low frequencies', m: 3, k: 1, p: 3, desc: 'Keeping only the lowest 3% of frequencies (a disk in the middle of the spectrum) blurs the picture: fine detail lives at high frequencies.' },
+  { name: 'House, largest 3%', m: 3, k: 0, p: 3, desc: 'Keeping the largest 3% instead, wherever they are, keeps more of the detail (the roof line, the window) from the same number of coefficients, with a smaller error: the idea behind compression such as JPEG.' },
+];
+const Im = { e: 1, anim: null, m: 0, k: 0 };
+const markIm = buttons('imPresets', IMP, i => setIm(i));
+const markImM = buttons('imMode', IMM, i => { markIm(-1); aIm.stop(); Im.m = i; markImM(i); if (readIm()) drawIm(); });
+const markImK = buttons('imKeep', IMK, i => { markIm(-1); aIm.stop(); Im.k = i; markImK(i); if (readIm()) drawIm(); });
+function setIm(i){ const P = IMP[i]; markIm(i); aIm.stop(); Im.m = P.m; Im.k = P.k; markImM(P.m); markImK(P.k); $('imP').value = P.p; $('imDesc').innerHTML = P.desc; if (readIm()) aIm.play(); }
+function readIm(){ const p = zNum('imP', .1, 100); if (isNaN(p)){ $('imErr').textContent = 'Keep must be a number from 0.1 to 100 (percent).'; return false; } $('imErr').textContent = '';
+  const n = IMS, img = [...Array(n * n)].map((_, i) => IMM[Im.m].f(i % n, Math.floor(i / n))), [R, I] = fft2(img, img.map(() => 0)), mag = R.map((r, i) => Math.hypot(r, I[i]));
+  const fr = i => { const u = i % n, v = Math.floor(i / n), uu = u > n / 2 ? u - n : u, vv = v > n / 2 ? v - n : v; return Math.hypot(uu, vv); };
+  const order = [...Array(n * n)].map((_, i) => i).sort((a, b) => Im.k ? fr(a) - fr(b) || mag[b] - mag[a] : mag[b] - mag[a]);
+  Object.assign(Im, { p, img, R, I, mag, order }); return true; }
+// draw a grey-scale (or coloured) 64 × 64 picture into the SVG as an image
+function imgTo(svg, x, y, s, px){ const cv = document.createElement('canvas'); cv.width = IMS; cv.height = IMS; const ctx = cv.getContext('2d'), d = ctx.createImageData(IMS, IMS);
+  px.forEach((q, i) => { d.data[4 * i] = q[0]; d.data[4 * i + 1] = q[1]; d.data[4 * i + 2] = q[2]; d.data[4 * i + 3] = 255; }); ctx.putImageData(d, 0, 0);
+  mk('image', { x, y, width: s, height: s, href: cv.toDataURL(), style: 'image-rendering:pixelated' }, svg); mk('rect', { x, y, width: s, height: s, style: 'fill:none;stroke:var(--line2)' }, svg); }
+function drawIm(){ const svg = $('imSvg'); svg.innerHTML = ''; const n = IMS, { img, R, I, mag, order } = Im, p = eAnim(Im) ? .1 * (Im.p / .1) ** Im.e : Im.p, K = Math.max(1, Math.round(n * n * p / 100)), kept = new Uint8Array(n * n);
+  for (let j = 0; j < K; j++) kept[order[j]] = 1;
+  const [r2] = fft2(R.map((v, i) => kept[i] ? v : 0), I.map((v, i) => kept[i] ? v : 0), true), g = v => { const q = Math.max(0, Math.min(255, Math.round(255 * v))); return [q, q, q]; };
+  imgTo(svg, 25, 25, 260, img.map(g));
+  const lm = mag.map(v => Math.log(1 + v)), mx = Math.max(...lm), sp = [...Array(n * n)].map((_, i) => { const u = i % n, v = Math.floor(i / n), src = ((v + n / 2) % n) * n + (u + n / 2) % n, q = Math.round(235 * lm[src] / mx) + 10;
+    return kept[src] ? [Math.min(255, 90 + q), Math.round(q * .55), Math.min(255, 60 + Math.round(q * .7))] : [Math.round(q * .45), Math.round(q * .45), Math.round(q * .45)]; });
+  imgTo(svg, 320, 25, 260, sp); imgTo(svg, 615, 25, 260, r2.map(g));
+  [[155, 'the picture'], [450, 'spectrum (kept in pink)'], [745, 'rebuilt from the kept part']].forEach(([x, t]) => zt(svg, x, 304, t, 'font:12.5px var(--sans);fill:var(--muted)', 'middle'));
+  const err = Math.sqrt(img.reduce((s, v, i) => s + (v - r2[i]) ** 2, 0) / img.reduce((s, v) => s + v * v, 0));
+  zSide(svg, 338, `kept ${K} of ${n * n} coefficients (${g3(100 * K / (n * n))}%), the ${Im.k ? 'lowest frequencies' : 'largest ones'}`, 'font:700 13px var(--sans);fill:var(--pt)', 25);
+  zSide(svg, 362, `relative error of the rebuilt picture: ${g3(100 * err)}%`, 'font:13px var(--sans);fill:var(--ink)', 25);
+  $('imOut').innerHTML = `Keeping the ${Im.k ? 'lowest-frequency' : 'largest'} ${K} of the ${n * n} Fourier coefficients (${g3(100 * K / (n * n))}%) rebuilds the ${IMM[Im.m].name} picture with a relative error of ${g3(100 * err)}%.`; }
+const aIm = anim(Im, 'imPlay', drawIm, 4000);
+$('imPlay').onclick = () => { if (Im.anim){ aIm.stop(); drawIm(); } else if (readIm()) aIm.play(); };
+hookInputs(['imP'], () => { markIm(-1); aIm.stop(); if (readIm()) drawIm(); });
+
+/* =====================================================================
+   16. QUIZ
+   ===================================================================== */
+const Q = { right: 0, total: 0 };
+let qq = null;
+function qReset(){ $('qChoice').innerHTML = ''; $('qFb').className = 'feedback'; $('qFb').innerHTML = ''; }
+function qScore(ok){ if (qq.counted) return; qq.counted = true; Q.total++; if (ok) Q.right++; $('score').textContent = `Score: ${Q.right} / ${Q.total}`; }
+function qFeedback(ok, html){ $('qFb').className = 'feedback ' + (ok ? 'ok' : 'bad'); $('qFb').innerHTML = (ok ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + html; }
+function qChoices(list, correctIdx, explain){
+  qq.correctIdx = correctIdx; qq.explainFn = explain;
+  list.forEach((c, k) => { const b = document.createElement('button'); b.innerHTML = sx(c); b.onclick = () => { const ok = k === correctIdx; qScore(ok); [...$('qChoice').children].forEach((x, j) => { x.classList.remove('right', 'wrong'); if (j === k) x.classList.add(ok ? 'right' : 'wrong'); }); qFeedback(ok, explain(k)); }; $('qChoice').appendChild(b); });
+}
+function qMC(s, ok, bad, why, keep){
+  bad = bad.filter((b, i, a) => b[0] !== ok && a.findIndex(c => c[0] === b[0]) === i).slice(0, keep ? 9 : 3);
+  const opts = keep ? [ok, ...bad.map(b => b[0])].sort((a, b) => keep.indexOf(a) - keep.indexOf(b)) : shuffle([ok, ...bad.map(b => b[0])]), msg = {}; bad.forEach(b => msg[b[0]] = b[1]);
+  $('qText').innerHTML = sx(s); qChoices(opts, opts.indexOf(ok), k => sx((opts[k] !== ok ? msg[opts[k]] + ' ' : '') + why));
+}
+const sgS = v => (v < 0 ? '−' : '') + Math.abs(v);
+const qTitles = { df: 'A small DFT by hand', fr: 'The frequency of a bin', oc: 'Counting operations', al: 'Alias frequency', bq: 'One butterfly', pd: 'How much padding?' };
+function qDf(){ if (rint(0, 1)){ const a = rint(-5, 9), b = rint(-5, 9), k = rint(0, 1), ok = String(k ? a - b : a + b).replace('-', '−');
+    qMC(`Find X${subS(k)} for the 2 samples x₀ = ${par(a)}, x₁ = ${par(b)}. (For N = 2, w = e^{−πi} = −1.)`, ok, uniqBad(ok, [[String(k ? a + b : a - b).replace('-', '−'), k ? 'For k = 1 the arrow w¹ = −1 flips x₁: X₁ = x₀ − x₁.' : 'For k = 0 every arrow is 1: X₀ = x₀ + x₁.'], [String((a + b) / 2).replace('-', '−'), 'The DFT is a plain sum, with no 1/N in front.'], [String(k ? b - a : -(a + b)).replace('-', '−'), 'Check the sign: x₀ is multiplied by w⁰ = 1.'], [String(a * b).replace('-', '−'), 'The DFT adds the samples times arrows; it never multiplies samples together.']]),
+      `X${subS(k)} = x₀·w⁰ + x₁·w^{${k}} = ${par(a)} ${k ? '−' : '+'} ${par(b)} = ${ok}.`); return; }
+  const w = [[1, 0], [0, -1], [-1, 0], [0, 1]]; let x, k, X, ok, bad;
+  do { x = [rint(-3, 5), rint(-3, 5), rint(-3, 5), rint(-3, 5)]; k = pick([0, 1, 2, 3]); X = x.reduce((s, v, n) => { const q = w[(k * n) % 4]; return [s[0] + v * q[0], s[1] + v * q[1]]; }, [0, 0]); ok = cstr(X[0], X[1]);
+    bad = uniqBad(ok, [[cstr(X[0], -X[1]), 'That uses arrows turning the wrong way: w = e^{−2πi/N} turns clockwise, so w = −i, not i.'], [cstr(x.reduce((s, v) => s + v, 0), 0), 'That just adds the samples: that is X₀. Multiply each sample by w^{kn} first.'], [cstr(x[0] - x[1] + x[2] - x[3], 0), 'That uses w^{2n} = (1, −1, 1, −1), the arrows for k = 2.'], [cstr(X[0] / 4, X[1] / 4), 'The forward DFT has no 1/N in front.'], [cstr(x[0] - x[2], x[3] - x[1]), 'That is X₁, the bin with w^{n} = (1, −i, −1, i).'], [cstr(-X[0], -X[1]), 'Check the signs: x₀ is always multiplied by w⁰ = 1.']]); } while (bad.length < 3);
+  qMC(`Find X${subS(k)} for the samples (${x.map(v => String(v).replace('-', '−')).join(', ')}). For N = 4 the arrows are w = e^{−πi/2} = −i, so w⁰, w¹, w², w³ = 1, −i, −1, i.`, ok,
+    bad,
+    `X${subS(k)} = Σ x_n w^{${k}n} = ${x.map((v, n) => `${par(v)}·(${cstr(...w[(k * n) % 4])})`).join(' + ')} = ${ok}.`); }
+function qFr(){ const fs = pick([1000, 8000, 44100, 4096, 48000]), N = pick([256, 512, 1024, 2048, 4096]), k = rint(1, N / 2 - 1), f = k * fs / N, ok = g3(f) + ' Hz';
+  qMC(`Samples are taken ${fs} times a second, and an FFT of N = ${N} samples has a peak at bin k = ${k}. What frequency is that?`, ok,
+    uniqBad(ok, [[g3(k * N / fs) + ' Hz', 'Bins are fs/N apart, not N/fs: multiply k by fs/N.'], [g3(k / N) + ' Hz', 'k/N is the fraction of the sampling rate; multiply by fs too.'], [g3(k) + ' Hz', 'Bin k is k turns over the whole record, not k cycles per second; the record lasts N/fs seconds.'], [g3((N - k) * fs / N) + ' Hz', 'That is the mirror bin’s frequency; for k below N/2 the frequency is k·fs/N.']]),
+    `The bins are fs/N = ${fs}/${N} = ${g3(fs / N)} Hz apart, so bin ${k} is ${k} × ${g3(fs / N)} = ${ok}.`); }
+function qOc(){ const p = pick([8, 10, 12, 16, 20]), N = 2 ** p, d = N * N, f = N / 2 * p;
+  if (rint(0, 1)){ const ok = String(f); qMC(`How many complex multiplications does a radix-2 FFT of N = 2^{${p}} = ${N} samples need?`, ok,
+      uniqBad(ok, [[String(d), 'N² is the direct DFT. The FFT has log₂ N stages of N/2 butterflies.'], [String(N * p), 'Each butterfly does one multiplication for two outputs: N/2 per stage, not N.'], [String(N / 2), 'That is one stage; there are log₂ N = ' + p + ' stages.'], [String(N * 2), 'Count stages × butterflies per stage: ' + p + ' × ' + N / 2 + '.']]), `log₂ N = ${p} stages, each with N/2 = ${N / 2} butterflies, one multiplication each: ${p} × ${N / 2} = ${ok}.`); return; }
+  const r = d / f, ok = g3(Math.round(r)) + ' times fewer';
+  qMC(`For N = 2^{${p}} = ${N}, about how many times fewer multiplications does the FFT need than the direct DFT?`, ok,
+    uniqBad(ok, [[g3(Math.round(N / p)) + ' times fewer', 'N²/(N log₂ N) forgets that the FFT needs only N/2 multiplications per stage: the ratio is 2N/log₂ N.'], [g3(N) + ' times fewer', 'That would mean the FFT costs only about N; it costs (N/2) log₂ N, so the ratio is 2N/log₂ N.'], [g3(p) + ' times fewer', 'The saving grows with N itself, not with log₂ N.'], [g3(Math.round(2 * N / p * p)) + ' times fewer', 'Divide by log₂ N = ' + p + '.']]),
+    `Direct: N² = ${fe(d)}. FFT: (N/2) log₂ N = ${N / 2} × ${p} = ${fe(f)}. Ratio 2N/log₂ N = ${g3(r)}.`); }
+function qAl(){ const fs = pick([10, 20, 24, 30, 100, 1000]), m = rint(0, 3), base = rint(1, Math.floor(fs / 2) - 1), f = m === 0 ? base : m === 1 ? fs - base : m === 2 ? fs + base : 2 * fs - base, fa = Math.abs(f - fs * Math.round(f / fs)), ok = g3(fa);
+  qMC(`A signal at ${f} Hz is sampled ${fs} times a second. At what frequency (between 0 and ${fs / 2} Hz) does it appear?`, ok,
+    uniqBad(ok, [[g3(f), f < fs / 2 ? 'Right here would be fine, but check the options.' : `${f} Hz is above the Nyquist frequency ${fs / 2} Hz, so it can’t appear as itself.`], [g3(f % fs), 'Taking the remainder by fs is only half the story: it must also be folded into 0 to fs/2.'], [g3(Math.abs(fs - f % fs)), 'Find the nearest multiple of fs and take the distance to it.'], [g3(f / 2), 'Aliasing shifts by multiples of fs; it doesn’t halve the frequency.']]),
+    `Subtract the nearest multiple of fs: |${f} − ${fs * Math.round(f / fs)}| = ${ok} Hz.${f < fs / 2 ? ' It is already below the Nyquist frequency, so it appears as itself.' : ''}`); }
+function qBq(){ let a, b; do { a = rint(-4, 6); b = rint(-4, 6); } while (!b || a === b || a === -b || !a); const t = rint(0, 2), W = [[1, 0, '1'], [-1, 0, '−1'], [0, -1, '−i']][t], wb = [b * W[0], b * W[1]], top = rint(0, 1), ok = top ? cstr(a + wb[0], wb[1]) : cstr(a - wb[0], -wb[1]);
+  qMC(`A butterfly has inputs a = ${par(a)}, b = ${par(b)} and twiddle w = ${W[2]}. What is its ${top ? 'top output a + w·b' : 'bottom output a − w·b'}?`, ok,
+    uniqBad(ok, [[top ? cstr(a - wb[0], -wb[1]) : cstr(a + wb[0], wb[1]), top ? 'That is the bottom output, a − w·b.' : 'That is the top output, a + w·b.'], [top ? cstr(a + b, 0) : cstr(a - b, 0), 'Multiply b by the twiddle w first.'], [top ? cstr(b + a * W[0], a * W[1]) : cstr(b - a * W[0], -a * W[1]), 'The twiddle multiplies b, not a.'], [cstr(a * b * W[0], a * b * W[1]), 'A butterfly adds and subtracts; only the twiddle multiplies.']]),
+    `w·b = ${W[2]} × ${par(b)} = ${cstr(wb[0], wb[1])}, so ${top ? 'a + w·b' : 'a − w·b'} = ${ok}.`); }
+function qPd(){ const n = rint(2, 40), m = rint(2, 40), need = n + m - 1, L = 2 ** Math.ceil(Math.log2(need)), ok = String(L), np = v => String(2 ** Math.ceil(Math.log2(v)));
+  qMC(`Two polynomials with ${n} and ${m} coefficients are multiplied with a power-of-2 FFT. What is the smallest padded length L that avoids wrap-around?`, ok,
+    uniqBad(ok, [[np(Math.max(n, m)), 'Long enough for each input is not enough: the product has n + m − 1 coefficients.'], [String(need), 'That is the number of coefficients needed, but a radix-2 FFT needs a power of 2.'], [np(n * m), 'The product has n + m − 1 coefficients, not n·m.'], [String(2 * L), 'That works but is twice as long as necessary.']]),
+    `The product has ${n} + ${m} − 1 = ${need} coefficients, and the next power of 2 is ${L}.`); }
+let lastType = null;
+function qNew(){
+  qReset();
+  let t; do { t = pick(['df', 'fr', 'oc', 'al', 'bq', 'pd']); } while (t === lastType);
+  lastType = t; qq = { type: t, counted: false }; $('qTitle').textContent = qTitles[t];
+  ({ df: qDf, fr: qFr, oc: qOc, al: qAl, bq: qBq, pd: qPd })[t]();
+}
+$('qShow').onclick = () => {
+  qScore(false);
+  [...$('qChoice').children].forEach((b, j) => { if (j === qq.correctIdx) b.classList.add('right'); });
+  $('qFb').className = 'feedback bad'; $('qFb').innerHTML = '<b>Answer shown.</b> ' + qq.explainFn(qq.correctIdx);
+};
+$('qNew').onclick = qNew;
+
+/* =====================================================================
+   17. START
+   ===================================================================== */
+setDf(0); setRu(1); setBf(0); setOc(0); setSp(1); setAl(1); setFl(2); setCv(0); setIm(4);
+qNew();
+</script>
+
+</body></html>
